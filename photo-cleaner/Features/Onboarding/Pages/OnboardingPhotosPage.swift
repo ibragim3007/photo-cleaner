@@ -9,6 +9,7 @@ struct OnboardingPhotosPage: View {
     @State private var isRequesting = false
     @State private var thumbnails: [UIImage] = []
     @State private var revealsBadges = false
+    @Environment(\.scenePhase) private var scenePhase
 
     private static let gridCount = 9
     private static let cell: CGFloat = 70
@@ -21,30 +22,46 @@ struct OnboardingPhotosPage: View {
                 .frame(maxHeight: .infinity)
 
             VStack(alignment: .leading, spacing: DS.Spacing.l) {
-                OnboardingTitle(title: "Доступ к фото")
-                    .dsAppear(index: 1)
+                OnboardingTitle(
+                    title: "Доступ к фото",
+                    subtitle: isBlocked ? "Сейчас доступ закрыт. Включите его в\u{00A0}Настройках — это три касания" : nil
+                )
+                .dsAppear(index: 1)
 
-                VStack(spacing: DS.Spacing.s) {
-                    OnboardingPoint(icon: .glyph(.shield), swatch: .sky, text: "Анализ идёт только на iPhone")
-                        .dsAppear(index: 2)
-                    OnboardingPoint(icon: .symbol("checkmark"), swatch: .sky, text: "Удаляем только после вашего «да»")
-                        .dsAppear(index: 3)
+                if isBlocked {
+                    SettingsGuide()
+                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                } else {
+                    VStack(spacing: DS.Spacing.s) {
+                        OnboardingPoint(icon: .glyph(.shield), swatch: .sky, text: "Анализ идёт только на iPhone")
+                            .dsAppear(index: 2)
+                        OnboardingPoint(icon: .symbol("checkmark"), swatch: .sky, text: "Удаляем только после вашего «да»")
+                            .dsAppear(index: 3)
+                    }
+                    .transition(.opacity)
                 }
             }
             .padding(.horizontal, DS.Spacing.screen + DS.Spacing.xxs)
             .padding(.bottom, DS.Spacing.xl)
 
             OnboardingFooter(
-                title: status == .notDetermined ? "Разрешить доступ" : "Продолжить",
+                title: status.isGranted ? "Продолжить" : "Дать доступ",
                 swatch: .sky,
                 isBusy: isRequesting,
-                action: requestAccess
+                action: primaryAction
             ) {
                 if status == .notDetermined {
                     Text("В окне iOS выберите «Полный доступ»")
                         .dsFont(DS.Typography.caption)
                         .foregroundStyle(DS.Palette.textSecondary)
                         .padding(.top, DS.Spacing.xxs)
+                        .transition(.opacity)
+                } else if isBlocked {
+                    Button("Продолжить без доступа", action: onContinue)
+                        .dsFont(DS.Typography.button)
+                        .foregroundStyle(DS.Palette.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .buttonStyle(DSPressableButtonStyle())
                         .transition(.opacity)
                 }
             }
@@ -54,7 +71,13 @@ struct OnboardingPhotosPage: View {
         .task {
             if status.isGranted { await loadThumbnails() }
         }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { refreshAfterSettings() }
+        }
     }
+
+    /// Access was refused earlier — the system prompt won't show again, only Settings can fix it.
+    private var isBlocked: Bool { status == .denied || status == .restricted }
 
     // MARK: Hero
 
@@ -138,23 +161,50 @@ struct OnboardingPhotosPage: View {
 
     // MARK: Actions
 
-    private func requestAccess() {
+    private func primaryAction() {
         guard !isRequesting else { return }
-        guard status == .notDetermined else {
+        switch status {
+        case .notDetermined:
+            requestAccess()
+        case .denied, .restricted:
+            openSettings()
+        case .authorized, .limited:
             onContinue()
-            return
         }
+    }
+
+    private func requestAccess() {
         Task {
             isRequesting = true
             status = await PhotoManager.shared.requestAuthorization()
             isRequesting = false
             if status.isGranted {
-                await loadThumbnails()
-                // Let the real photos land before moving on.
-                try? await Task.sleep(for: .seconds(1.3))
+                await finishGranted()
+            } else {
+                // Refused: stay here and show how to turn it on in Settings.
+                DSHaptics.shared.play(.tap)
             }
-            onContinue()
         }
+    }
+
+    private func openSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
+    }
+
+    /// Back from Settings: if access is now on, show the photos and move on.
+    private func refreshAfterSettings() {
+        let wasGranted = status.isGranted
+        status = PhotoManager.shared.currentAuthorization()
+        guard status.isGranted, !wasGranted else { return }
+        Task { await finishGranted() }
+    }
+
+    private func finishGranted() async {
+        await loadThumbnails()
+        // Let the real photos land before moving on.
+        try? await Task.sleep(for: .seconds(1.3))
+        onContinue()
     }
 
     private func loadThumbnails() async {
@@ -174,6 +224,63 @@ struct OnboardingPhotosPage: View {
         }
         DSHaptics.shared.play(.save)
         withAnimation(.spring(response: 0.45, dampingFraction: 0.6)) { revealsBadges = true }
+    }
+}
+
+/// Three steps that mirror what the user will see in Settings.
+private struct SettingsGuide: View {
+    private struct Step: Identifiable {
+        let id: Int
+        let symbol: String
+        let swatch: DS.Swatch
+        let text: AttributedString
+    }
+
+    private let steps: [Step] = [
+        Step(id: 1, symbol: "gearshape.fill", swatch: .ocean, text: Self.bold("Нажмите", "«Дать доступ»", "— откроются Настройки")),
+        Step(id: 2, symbol: "photo.on.rectangle.angled", swatch: .sunset, text: Self.bold("Выберите раздел", "«Фото»", "")),
+        Step(id: 3, symbol: "checkmark", swatch: .keep, text: Self.bold("Отметьте", "«Полный доступ»", "и вернитесь сюда")),
+    ]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(steps) { step in
+                HStack(spacing: DS.Spacing.s) {
+                    DSGlossyBadge(systemName: step.symbol, swatch: step.swatch, size: 32)
+                    Text(step.text)
+                        .dsFont(DS.Typography.callout)
+                        .foregroundStyle(DS.Palette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Text("\(step.id)")
+                        .dsFont(DS.Typography.caption)
+                        .foregroundStyle(DS.Palette.textTertiary)
+                        .monospacedDigit()
+                }
+                .padding(.horizontal, DS.Spacing.s)
+                .padding(.vertical, DS.Spacing.xs + 2)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(Text("Шаг \(step.id): ") + Text(step.text))
+
+                if step.id < steps.count {
+                    Rectangle()
+                        .fill(DS.Palette.hairline)
+                        .frame(height: 1)
+                        .padding(.leading, DS.Spacing.s + 32 + DS.Spacing.s)
+                }
+            }
+        }
+        .padding(.vertical, DS.Spacing.xxs)
+        .glassEffect(.regular, in: .rect(cornerRadius: DS.Radius.l))
+    }
+
+    private static func bold(_ before: String, _ key: String, _ after: String) -> AttributedString {
+        var keyPart = AttributedString(key)
+        keyPart.font = .system(.subheadline, weight: .semibold)
+        var result = AttributedString(before + "\u{00A0}")
+        result += keyPart
+        if !after.isEmpty { result += AttributedString(" " + after) }
+        return result
     }
 }
 

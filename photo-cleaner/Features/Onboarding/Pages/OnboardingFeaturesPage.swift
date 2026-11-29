@@ -63,8 +63,36 @@ struct OnboardingFeaturesPage: View {
             Spacer(minLength: 0)
         }
         .padding(DS.Spacing.s)
-        .dsSurface(radius: DS.Radius.l)
+        .background { cardBackground(feature.mode.swatch) }
         .accessibilityElement(children: .combine)
+    }
+
+    /// The icon's own color washes into the card from the left, with a light top rim:
+    /// each card lifts off the dark background and reads as part of its icon.
+    private func cardBackground(_ swatch: DS.Swatch) -> some View {
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
+        return shape
+            .fill(DS.Palette.surface)
+            .overlay {
+                shape.fill(
+                    LinearGradient(
+                        colors: [swatch.glow.opacity(0.28), swatch.glow.opacity(0.06)],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+            }
+            .overlay {
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.22), swatch.glow.opacity(0.18), Color.white.opacity(0.04)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 1
+                )
+            }
+            .shadow(color: swatch.glow.opacity(0.18), radius: 16, x: 0, y: 8)
     }
 }
 

@@ -10,7 +10,14 @@ struct DeviceStorage: Equatable {
         return min(1, max(0, 1 - Double(free) / Double(total)))
     }
 
+    var used: Int64 { max(0, total - free) }
+
     var freeFormatted: String { DS.Format.bytes(free) }
+    var usedFormatted: String { DS.Format.bytes(used) }
+    var usedPercent: String { "\(Int((usedFraction * 100).rounded()))%" }
+
+    /// Running out: under 10% or under 5 GB free.
+    var isLow: Bool { free < 5_000_000_000 || Double(free) < Double(total) * 0.1 }
 
     static func current() -> DeviceStorage? {
         let url = URL(fileURLWithPath: NSHomeDirectory())
@@ -24,34 +31,87 @@ struct DeviceStorage: Equatable {
     }
 }
 
-/// Compact glass capsule: usage ring + free space.
+/// Compact glass capsule: usage ring + free or used space.
 struct StorageChip: View {
+    enum Mode {
+        /// Blue ring, «… свободно» (Home).
+        case free
+        /// Onboarding: always alarming. Low space → «Осталось …», otherwise «… занято · 83%».
+        case alarm
+    }
+
     let storage: DeviceStorage
+    var mode: Mode = .free
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pulses = false
+
+    private var isAlarm: Bool { mode == .alarm }
+    private var isLow: Bool { isAlarm && storage.isLow }
+    private var ringColors: [Color] { isAlarm ? DS.Swatch.delete.colors : DS.Swatch.ocean.colors }
+    private var alarmRed: Color { DS.Palette.Tint.delete }
 
     var body: some View {
         HStack(spacing: DS.Spacing.xs) {
-            ZStack {
-                Circle()
-                    .stroke(DS.Palette.textTertiary.opacity(0.35), lineWidth: 3)
-                Circle()
-                    .trim(from: 0, to: storage.usedFraction)
-                    .stroke(
-                        AngularGradient(colors: DS.Swatch.ocean.colors, center: .center),
-                        style: StrokeStyle(lineWidth: 3, lineCap: .round)
-                    )
-                    .rotationEffect(.degrees(-90))
-            }
-            .frame(width: 16, height: 16)
-
-            (Text(storage.freeFormatted).foregroundStyle(DS.Palette.textPrimary)
-                + Text(" свободно").foregroundStyle(DS.Palette.textSecondary))
+            ring
+            text
                 .dsFont(DS.Typography.caption)
                 .monospacedDigit()
         }
         .padding(.horizontal, DS.Spacing.s)
         .padding(.vertical, DS.Spacing.xs)
-        .glassEffect(.regular, in: .capsule)
+        .glassEffect(isAlarm ? .regular.tint(alarmRed.opacity(isLow ? 0.28 : 0.14)) : .regular, in: .capsule)
+        .overlay {
+            if isAlarm {
+                Capsule()
+                    .strokeBorder(alarmRed.opacity(pulses ? (isLow ? 0.75 : 0.45) : 0.18), lineWidth: 1)
+            }
+        }
+        .shadow(color: isAlarm ? alarmRed.opacity(pulses ? (isLow ? 0.55 : 0.35) : 0.08) : .clear, radius: pulses ? 14 : 6)
+        .onAppear {
+            guard isAlarm, !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: isLow ? 0.7 : 1.4).repeatForever(autoreverses: true)) { pulses = true }
+        }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Свободно \(storage.freeFormatted)")
+        .accessibilityLabel(accessibilityText)
+    }
+
+    private var ring: some View {
+        ZStack {
+            Circle()
+                .stroke(DS.Palette.textTertiary.opacity(0.35), lineWidth: 3)
+            Circle()
+                .trim(from: 0, to: storage.usedFraction)
+                .stroke(
+                    AngularGradient(colors: ringColors, center: .center),
+                    style: StrokeStyle(lineWidth: 3, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+                .shadow(color: isAlarm ? alarmRed.opacity(pulses ? 0.9 : 0.3) : .clear, radius: pulses ? 4 : 1)
+        }
+        .frame(width: 16, height: 16)
+    }
+
+    private var text: Text {
+        switch mode {
+        case .free:
+            return Text(storage.freeFormatted).foregroundStyle(DS.Palette.textPrimary)
+                + Text(" свободно").foregroundStyle(DS.Palette.textSecondary)
+        case .alarm where storage.isLow:
+            return Text("Осталось ").foregroundStyle(DS.Palette.textSecondary)
+                + Text(storage.freeFormatted).fontWeight(.bold).foregroundStyle(alarmRed)
+        case .alarm:
+            return Text(storage.usedFormatted).foregroundStyle(DS.Palette.textPrimary)
+                + Text(" занято · ").foregroundStyle(DS.Palette.textSecondary)
+                + Text(storage.usedPercent).fontWeight(.bold).foregroundStyle(alarmRed)
+        }
+    }
+
+    private var accessibilityText: String {
+        switch mode {
+        case .free: "Свободно \(storage.freeFormatted)"
+        case .alarm where storage.isLow: "Осталось всего \(storage.freeFormatted)"
+        case .alarm: "Занято \(storage.usedFormatted), \(storage.usedPercent) памяти"
+        }
     }
 }

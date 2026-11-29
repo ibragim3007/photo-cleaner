@@ -87,7 +87,7 @@ struct OnboardingWelcomePage: View {
                 .onboardingPop(delay: 0.25, from: 0.5)
 
             if let storage {
-                StorageChip(storage: storage)
+                StorageChip(storage: storage, mode: .alarm)
                     .onboardingFloat(amplitude: 5, period: 4.6, delay: 0.8)
                     .offset(x: -96, y: -138)
                     .onboardingPop(delay: 0.7)

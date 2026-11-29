@@ -122,7 +122,7 @@ struct OnboardingProgressBar: View {
                     ZStack(alignment: .leading) {
                         Capsule().fill(DS.Palette.textTertiary.opacity(0.28))
                         Capsule()
-                            .fill(DS.Swatch.ocean.gradient)
+                            .fill(DS.Palette.accent)
                             .frame(width: geo.size.width * fraction)
                     }
                 }
