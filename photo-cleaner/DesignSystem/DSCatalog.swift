@@ -110,6 +110,7 @@ struct DSCatalog: View {
                 DSMediaCard(kind: .video, width: 72)
                 DSGlossyBadge(systemName: "xmark", swatch: .delete, size: 36)
                 DSGlossyBadge(systemName: "heart.fill", swatch: .keep, size: 36)
+                DSGlossyBadge(glyph: .squeeze, swatch: .grape, size: 36)
                 DSTag(text: "Скоро")
             }
             .padding(DS.Spacing.m)

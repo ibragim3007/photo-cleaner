@@ -46,6 +46,8 @@ extension DS {
             static let sun = Color(hex: 0xFFC43D)
             /// Violet text/icon tint for the grape-themed screens (readable in both themes).
             static let grape = Color(light: 0x6A4BEF, dark: 0xBE9BFF)
+            /// Coral-pink text/icon tint for the sunset-themed screens.
+            static let sunset = Color(light: 0xE8436F, dark: 0xFF8FA6)
         }
     }
 

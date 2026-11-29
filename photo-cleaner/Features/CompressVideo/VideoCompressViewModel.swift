@@ -134,6 +134,8 @@ final class VideoCompressViewModel {
     var toast: DSToastMessage?
 
     private var runTask: Task<Void, Never>?
+    /// False when the videos were handed over by another screen (see `prepare(with:reduction:)`).
+    private var ownsLibrary = true
 
     var overallProgress: Double {
         let weights = jobs.map { max($0.video.duration, 1) }
@@ -234,7 +236,23 @@ final class VideoCompressViewModel {
     func finish() {
         selection = []
         probes = [:]
+        guard ownsLibrary else { return }
         Task { await reload() }
+    }
+
+    /// Opens the flow for videos picked on another screen (e.g. «Свайп видео»),
+    /// starting in «Компактно» at the strength that screen's estimates used.
+    func prepare(with videos: [LibraryVideo], reduction: Double) {
+        guard phase != .running else { return }
+        ownsLibrary = false
+        self.videos = videos
+        selection = Set(videos.map(\.id))
+        libraryState = videos.isEmpty ? .empty : .ready
+        quality = .reduced
+        self.reduction = reduction
+        phase = .setup
+        jobs = []
+        originalsDeleted = false
     }
 
     /// Fresh setup step for a new selection.

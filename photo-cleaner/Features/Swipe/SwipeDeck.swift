@@ -8,30 +8,43 @@ import UIKit
 ///   blends toward the next photo's colors in step with your finger, so it never jumps.
 /// - Release past the threshold (or flick) to throw; buttons throw programmatically;
 ///   undo brings the last card back from the side it left.
-/// - `accessory` adds controls to the top card's corner (share, album…).
-struct SwipeDeck<Item: Identifiable, Accessory: View>: View {
+/// - `style` sets what each direction means; `caption` adds a line under each button
+///   (and under the stamp), e.g. how much space the action frees.
+/// - `accessory` adds controls to the top card's corner (share, album…);
+///   `media` is layered over each card's photo (e.g. a playing video).
+struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     /// Remaining items, top card first. Only the first few are rendered.
     let items: [Item]
+    var style: SwipeDeckStyle
     let load: (Item, CGSize) async -> SwipeCardContent?
     let onSwipe: (Item, SwipeDirection) -> Void
     var canUndo: Bool
     var onUndo: () -> SwipeDirection?
+    var caption: ((Item, SwipeDirection) -> String?)?
     let accessory: (Item, SwipeCardContent?) -> Accessory
+    /// Item, its content, and whether it's the top card.
+    let media: (Item, SwipeCardContent?, Bool) -> Media
 
     init(
         items: [Item],
+        style: SwipeDeckStyle = .photos,
         load: @escaping (Item, CGSize) async -> SwipeCardContent?,
         onSwipe: @escaping (Item, SwipeDirection) -> Void,
         canUndo: Bool = false,
         onUndo: @escaping () -> SwipeDirection? = { nil },
-        @ViewBuilder accessory: @escaping (Item, SwipeCardContent?) -> Accessory
+        caption: ((Item, SwipeDirection) -> String?)? = nil,
+        @ViewBuilder accessory: @escaping (Item, SwipeCardContent?) -> Accessory,
+        @ViewBuilder media: @escaping (Item, SwipeCardContent?, Bool) -> Media
     ) {
         self.items = items
+        self.style = style
         self.load = load
         self.onSwipe = onSwipe
         self.canUndo = canUndo
         self.onUndo = onUndo
+        self.caption = caption
         self.accessory = accessory
+        self.media = media
     }
 
     @State private var contents: [Item.ID: SwipeCardContent] = [:]
@@ -128,18 +141,24 @@ struct SwipeDeck<Item: Identifiable, Accessory: View>: View {
         let opacity = min(1, max(0, CGFloat(depthCount - 1) - level))
         let dealDelay = Double(depthCount - 1 - depth) * 0.08
 
+        let decision = isTop ? dragDirection : nil
+
         SwipeCardView(
             content: contents[item.id],
-            decision: isTop ? dragDirection : nil,
+            style: style,
+            decision: decision,
+            decisionDetail: decision.flatMap { caption?(item, $0) },
             progress: isTop ? progress : 0,
             isArmed: isTop && armed != nil,
             tilt: isTop && !reduceMotion ? tilt : 0
-        )
+        ) {
+            media(item, contents[item.id], isTop)
+        }
         .accessibilityElement(children: .combine)
-        .accessibilityHint(isTop ? "Свайп влево — удалить, вправо — оставить, вверх — в альбом" : "")
-        .accessibilityAction(named: "Удалить") { throwTop(.left) }
-        .accessibilityAction(named: "Оставить") { throwTop(.right) }
-        .accessibilityAction(named: "В альбом «\(PhotoManager.momentsAlbumTitle)»") { throwTop(.up) }
+        .accessibilityHint(isTop ? style.cardHint : "")
+        .accessibilityAction(named: style.left.accessibilityLabel) { throwTop(.left) }
+        .accessibilityAction(named: style.right.accessibilityLabel) { throwTop(.right) }
+        .accessibilityAction(named: style.up.accessibilityLabel) { throwTop(.up) }
         .overlay(alignment: .topTrailing) {
             if isTop {
                 accessory(item, contents[item.id])
@@ -303,7 +322,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View>: View {
     }
 
     private func spawnBurst(_ direction: SwipeDirection) {
-        let burst = SwipeBurst(direction: direction)
+        let burst = SwipeBurst(direction: direction, swatch: style[direction].swatch)
         bursts.append(burst)
         Task {
             try? await Task.sleep(for: .seconds(0.9))
@@ -346,49 +365,111 @@ struct SwipeDeck<Item: Identifiable, Accessory: View>: View {
     // MARK: Action bar
 
     private var actionBar: some View {
-        HStack(spacing: DS.Spacing.l) {
-            Button(action: undo) {
-                Image(systemName: "arrow.uturn.backward")
-                    .font(.system(size: 18, weight: .bold, design: .rounded))
-                    .foregroundStyle(DS.Palette.textPrimary)
-                    .frame(width: 40, height: 40)
+        HStack(alignment: .top, spacing: DS.Spacing.l) {
+            labeled(nil) {
+                Button(action: undo) {
+                    Image(systemName: "arrow.uturn.backward")
+                        .font(.system(size: 18, weight: .bold, design: .rounded))
+                        .foregroundStyle(DS.Palette.textPrimary)
+                        .frame(width: 40, height: 40)
+                }
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .disabled(!canUndo || isThrowing)
+                .opacity(canUndo ? 1 : 0.4)
+                .accessibilityLabel("Отменить")
             }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
-            .disabled(!canUndo || isThrowing)
-            .opacity(canUndo ? 1 : 0.4)
-            .accessibilityLabel("Отменить")
+            // Keeps the small undo button centered on the big ones.
+            .padding(.top, 16)
 
-            decisionButton(.left, size: 72)
-            decisionButton(.right, size: 72)
-            decisionButton(.up, size: 52)
+            switch style.upPlacement {
+            case .trailing:
+                decisionButton(.left, size: 72)
+                decisionButton(.right, size: 72)
+                decisionButton(.up, size: 52)
+                    .padding(.top, 10)
+            case .center:
+                decisionButton(.left, size: 72)
+                decisionButton(.up, size: 60)
+                    .padding(.top, 6)
+                decisionButton(.right, size: 72)
+            }
         }
         .animation(DS.Motion.standard, value: canUndo)
     }
 
     private func decisionButton(_ direction: SwipeDirection, size: CGFloat) -> some View {
         let boost = dragDirection == direction ? progress : 0
-        return Button {
-            throwTop(direction)
-        } label: {
-            DSGlossyBadge(systemName: direction.symbol, swatch: direction.swatch, size: size)
+        let action = style[direction]
+        return labeled(direction) {
+            Button {
+                throwTop(direction)
+            } label: {
+                DSGlossyBadge(icon: action.icon, swatch: action.swatch, size: size)
+            }
+            .buttonStyle(DSPressableButtonStyle(pressedScale: 0.86))
+            .scaleEffect(1 + 0.2 * boost)
+            .disabled(visible.isEmpty)
+            .accessibilityLabel(action.accessibilityLabel)
+            .accessibilityValue(captionText(for: direction) ?? "")
         }
-        .buttonStyle(DSPressableButtonStyle(pressedScale: 0.86))
-        .scaleEffect(1 + 0.2 * boost)
-        .disabled(visible.isEmpty)
-        .accessibilityLabel(direction == .up ? "В альбом «\(PhotoManager.momentsAlbumTitle)»" : direction.label)
+    }
+
+    private func captionText(for direction: SwipeDirection) -> String? {
+        guard let caption, let top = visible.first else { return nil }
+        return caption(top, direction)
+    }
+
+    /// Button with its caption underneath (only when the deck has captions).
+    @ViewBuilder
+    private func labeled(_ direction: SwipeDirection?, @ViewBuilder button: () -> some View) -> some View {
+        if caption == nil {
+            button()
+        } else {
+            VStack(spacing: 6) {
+                button()
+                Text(direction.flatMap(captionText) ?? " ")
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
+                    .foregroundStyle(direction.map { AnyShapeStyle(style[$0].swatch.gradient) } ?? AnyShapeStyle(.clear))
+                    .contentTransition(.numericText())
+                    .animation(.snappy, value: direction.flatMap(captionText))
+                    .accessibilityHidden(true)
+            }
+        }
     }
 }
 
-extension SwipeDeck where Accessory == EmptyView {
+extension SwipeDeck where Media == EmptyView {
     init(
         items: [Item],
+        style: SwipeDeckStyle = .photos,
+        load: @escaping (Item, CGSize) async -> SwipeCardContent?,
+        onSwipe: @escaping (Item, SwipeDirection) -> Void,
+        canUndo: Bool = false,
+        onUndo: @escaping () -> SwipeDirection? = { nil },
+        caption: ((Item, SwipeDirection) -> String?)? = nil,
+        @ViewBuilder accessory: @escaping (Item, SwipeCardContent?) -> Accessory
+    ) {
+        self.init(
+            items: items, style: style, load: load, onSwipe: onSwipe,
+            canUndo: canUndo, onUndo: onUndo, caption: caption, accessory: accessory
+        ) { _, _, _ in EmptyView() }
+    }
+}
+
+extension SwipeDeck where Accessory == EmptyView, Media == EmptyView {
+    init(
+        items: [Item],
+        style: SwipeDeckStyle = .photos,
         load: @escaping (Item, CGSize) async -> SwipeCardContent?,
         onSwipe: @escaping (Item, SwipeDirection) -> Void,
         canUndo: Bool = false,
         onUndo: @escaping () -> SwipeDirection? = { nil }
     ) {
-        self.init(items: items, load: load, onSwipe: onSwipe, canUndo: canUndo, onUndo: onUndo) { _, _ in
+        self.init(items: items, style: style, load: load, onSwipe: onSwipe, canUndo: canUndo, onUndo: onUndo) { _, _ in
             EmptyView()
         }
     }

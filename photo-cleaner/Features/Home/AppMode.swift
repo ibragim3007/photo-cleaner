@@ -25,7 +25,7 @@ enum AppMode: String, CaseIterable, Identifiable, Hashable {
     var accessibilityHint: String {
         switch self {
         case .swipePhotos: "Свайп влево удаляет фото, вправо — оставляет"
-        case .swipeVideos: "Свайп влево удаляет видео, вправо — оставляет"
+        case .swipeVideos: "Свайп влево удаляет видео, вправо — оставляет, вверх — сжимает"
         case .compressPhotos: "Уменьшает размер фотографий"
         case .compressVideos: "Уменьшает размер видео"
         case .similarPhotos: "Находит похожие фото и дубликаты"
@@ -44,6 +44,6 @@ enum AppMode: String, CaseIterable, Identifiable, Hashable {
 
     /// Whether the mode is already implemented.
     var isAvailable: Bool {
-        self == .swipePhotos || self == .compressVideos
+        self == .swipePhotos || self == .swipeVideos || self == .compressVideos
     }
 }

@@ -15,10 +15,12 @@ struct SwipeBurst: Identifiable {
 
     let id = UUID()
     let direction: SwipeDirection
+    let swatch: DS.Swatch
     let particles: [Particle]
 
-    init(direction: SwipeDirection) {
+    init(direction: SwipeDirection, swatch: DS.Swatch) {
         self.direction = direction
+        self.swatch = swatch
         let base: Double = switch direction {
         case .left: .pi
         case .right: 0
@@ -43,7 +45,7 @@ struct SwipeBurstView: View {
     @State private var fired = false
 
     var body: some View {
-        let swatch = burst.direction.swatch
+        let swatch = burst.swatch
         ZStack {
             ForEach(burst.particles) { particle in
                 Group {

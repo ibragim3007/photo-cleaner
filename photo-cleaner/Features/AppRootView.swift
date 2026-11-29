@@ -18,9 +18,11 @@ struct AppRootView: View {
         switch mode {
         case .swipePhotos:
             PhotoSwipeScreen()
+        case .swipeVideos:
+            VideoSwipeScreen()
         case .compressVideos:
             VideoCompressScreen()
-        case .swipeVideos, .compressPhotos, .similarPhotos:
+        case .compressPhotos, .similarPhotos:
             ComingSoonView(mode: mode)
         }
     }

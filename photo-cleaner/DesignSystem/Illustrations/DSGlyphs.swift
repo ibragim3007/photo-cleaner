@@ -18,25 +18,31 @@ enum DSGlyph: CaseIterable {
     case sparkle
     /// Feather — light file.
     case feather
+    /// Speaker with sound waves — video sound on.
+    case soundOn
+    /// Speaker with a cross — video muted.
+    case soundOff
 }
 
 /// A `DSGlyph` stroked with any style.
 struct DSGlyphView<Style: ShapeStyle>: View {
     let glyph: DSGlyph
     var size: CGFloat = 22
+    /// Stroke width as a share of `size`.
+    var weight: CGFloat = 0.085
     let style: Style
 
     var body: some View {
         DSGlyphShape(glyph: glyph)
-            .stroke(style, style: StrokeStyle(lineWidth: max(1.4, size * 0.085), lineCap: .round, lineJoin: .round))
+            .stroke(style, style: StrokeStyle(lineWidth: max(1.4, size * weight), lineCap: .round, lineJoin: .round))
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }
 }
 
 extension DSGlyphView where Style == Color {
-    init(glyph: DSGlyph, size: CGFloat = 22, color: Color = DS.Palette.textPrimary) {
-        self.init(glyph: glyph, size: size, style: color)
+    init(glyph: DSGlyph, size: CGFloat = 22, weight: CGFloat = 0.085, color: Color = DS.Palette.textPrimary) {
+        self.init(glyph: glyph, size: size, weight: weight, style: color)
     }
 }
 
@@ -138,6 +144,19 @@ struct DSGlyphShape: Shape {
             path.move(to: p(0.30, 0.72))
             path.addCurve(to: p(0.86, 0.14), control1: p(0.24, 0.40), control2: p(0.52, 0.12))
             path.addCurve(to: p(0.30, 0.72), control1: p(0.88, 0.48), control2: p(0.60, 0.74))
+
+        case .soundOn, .soundOff:
+            // Speaker body: small box + flared cone.
+            path.addPath(polyline([p(0.10, 0.38), p(0.24, 0.38), p(0.46, 0.18), p(0.46, 0.82), p(0.24, 0.62), p(0.10, 0.62)], closed: true))
+            if glyph == .soundOn {
+                path.move(to: p(0.62, 0.36))
+                path.addQuadCurve(to: p(0.62, 0.64), control: p(0.70, 0.50))
+                path.move(to: p(0.74, 0.24))
+                path.addQuadCurve(to: p(0.74, 0.76), control: p(0.90, 0.50))
+            } else {
+                path.addPath(polyline([p(0.62, 0.38), p(0.86, 0.62)]))
+                path.addPath(polyline([p(0.86, 0.38), p(0.62, 0.62)]))
+            }
         }
         return path
     }

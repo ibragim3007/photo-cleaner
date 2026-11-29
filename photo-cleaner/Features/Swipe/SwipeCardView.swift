@@ -6,7 +6,7 @@ enum SwipeDirection: Equatable {
     case left
     /// Keep.
     case right
-    /// Keep and add to «Лучшие моменты».
+    /// Bonus action — its meaning comes from `SwipeDeckStyle` (album, compress…).
     case up
 
     /// Horizontal sign (0 for up).
@@ -15,30 +15,6 @@ enum SwipeDirection: Equatable {
         case .left: -1
         case .right: 1
         case .up: 0
-        }
-    }
-
-    var swatch: DS.Swatch {
-        switch self {
-        case .left: .delete
-        case .right: .keep
-        case .up: .gold
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .left: "xmark"
-        case .right: "heart.fill"
-        case .up: "star.fill"
-        }
-    }
-
-    var label: String {
-        switch self {
-        case .left: "Удалить"
-        case .right: "Оставить"
-        case .up: "В альбом"
         }
     }
 
@@ -85,16 +61,21 @@ struct SwipeCardContent {
 
 /// A single photo card: blurred bleed, feathered full photo, caption,
 /// a glare that follows the drag, and the delete / keep treatment.
-struct SwipeCardView: View {
+/// `media` is layered right above the photo (e.g. a playing video) and under everything else.
+struct SwipeCardView<Media: View>: View {
     let content: SwipeCardContent?
+    var style: SwipeDeckStyle = .photos
     /// Where the card is heading while dragged (nil when idle or not on top).
     var decision: SwipeDirection? = nil
+    /// Small line under the stamp, e.g. how much space the action frees.
+    var decisionDetail: String? = nil
     /// 0…1 — how close the drag is to committing.
     var progress: CGFloat = 0
     /// Drag is past the threshold — the stamp "clicks" in.
     var isArmed: Bool = false
     /// -1…1 — horizontal tilt, drives the glare.
     var tilt: CGFloat = 0
+    @ViewBuilder var media: () -> Media
 
     private let shape = RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
 
@@ -110,6 +91,8 @@ struct SwipeCardView: View {
                     ProgressView()
                         .tint(.white)
                 }
+
+                media()
             }
             .frame(width: geo.size.width, height: geo.size.height)
             // Overlays never affect layout.
@@ -131,7 +114,7 @@ struct SwipeCardView: View {
     // MARK: Photo
 
     private func photo(_ content: SwipeCardContent, size: CGSize) -> some View {
-        let fitted = Self.fittedSize(content.image.size, in: size)
+        let fitted = CardFit.fittedSize(content.image.size, in: size)
 
         return ZStack {
             if let backdrop = content.backdrop {
@@ -147,38 +130,9 @@ struct SwipeCardView: View {
             Image(uiImage: content.image)
                 .resizable()
                 .frame(width: fitted.width, height: fitted.height)
-                .mask { Self.featherMask(fitted: fitted, in: size) }
+                .mask { CardFit.featherMask(fitted: fitted, in: size) }
         }
         .frame(width: size.width, height: size.height)
-    }
-
-    private static func fittedSize(_ image: CGSize, in container: CGSize) -> CGSize {
-        guard image.width > 0, image.height > 0 else { return container }
-        let scale = min(container.width / image.width, container.height / image.height)
-        return CGSize(width: image.width * scale, height: image.height * scale)
-    }
-
-    /// Softens the photo edges that sit on the blurred bleed, so there's no hard "cut" line.
-    @ViewBuilder
-    private static func featherMask(fitted: CGSize, in container: CGSize) -> some View {
-        let feather: CGFloat = 28
-        if fitted.height < container.height - 1 {
-            let f = min(0.25, feather / fitted.height)
-            LinearGradient(
-                stops: [.init(color: .clear, location: 0), .init(color: .black, location: f),
-                        .init(color: .black, location: 1 - f), .init(color: .clear, location: 1)],
-                startPoint: .top, endPoint: .bottom
-            )
-        } else if fitted.width < container.width - 1 {
-            let f = min(0.25, feather / fitted.width)
-            LinearGradient(
-                stops: [.init(color: .clear, location: 0), .init(color: .black, location: f),
-                        .init(color: .black, location: 1 - f), .init(color: .clear, location: 1)],
-                startPoint: .leading, endPoint: .trailing
-            )
-        } else {
-            Color.black
-        }
     }
 
     // MARK: Caption
@@ -245,9 +199,9 @@ struct SwipeCardView: View {
     private var tint: some View {
         if let decision {
             ZStack {
-                decision.swatch.glow.opacity(0.3)
+                style[decision].swatch.glow.opacity(0.3)
                 LinearGradient(
-                    colors: [decision.swatch.glow.opacity(0.35), decision.swatch.glow.opacity(0)],
+                    colors: [style[decision].swatch.glow.opacity(0.35), style[decision].swatch.glow.opacity(0)],
                     startPoint: decision.leadingEdge,
                     endPoint: decision.trailingEdge
                 )
@@ -261,11 +215,19 @@ struct SwipeCardView: View {
     private var stamp: some View {
         if let decision {
             VStack(spacing: DS.Spacing.s) {
-                DSGlossyBadge(systemName: decision.symbol, swatch: decision.swatch, size: 96)
-                Text(decision.label)
-                    .dsFont(DS.Typography.title)
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.35), radius: 8, y: 2)
+                DSGlossyBadge(icon: style[decision].icon, swatch: style[decision].swatch, size: 96)
+                VStack(spacing: 2) {
+                    Text(style[decision].label)
+                        .dsFont(DS.Typography.title)
+                    if let decisionDetail, decisionDetail != style[decision].label {
+                        Text(decisionDetail)
+                            .dsFont(DS.Typography.headline)
+                            .monospacedDigit()
+                            .opacity(0.9)
+                    }
+                }
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.35), radius: 8, y: 2)
             }
             .scaleEffect((0.55 + 0.45 * progress) * (isArmed ? 1.12 : 1))
             .rotationEffect(.degrees(Double(decision.sign) * -14 * Double(1 - progress)))
@@ -284,7 +246,7 @@ struct SwipeCardView: View {
             )
             if let decision {
                 shape
-                    .strokeBorder(decision.swatch.gradient, lineWidth: 3)
+                    .strokeBorder(style[decision].swatch.gradient, lineWidth: 3)
                     .opacity(Double(progress))
             }
         }
@@ -296,13 +258,64 @@ struct SwipeCardView: View {
         ZStack {
             if let decision {
                 shape
-                    .fill(decision.swatch.gradient)
+                    .fill(style[decision].swatch.gradient)
                     .blur(radius: 26)
                     .opacity(0.75 * Double(progress))
             }
             shape
                 .fill(.black)
                 .shadow(color: .black.opacity(0.28), radius: 26, x: 0, y: 16)
+        }
+    }
+}
+
+extension SwipeCardView where Media == EmptyView {
+    init(
+        content: SwipeCardContent?,
+        style: SwipeDeckStyle = .photos,
+        decision: SwipeDirection? = nil,
+        decisionDetail: String? = nil,
+        progress: CGFloat = 0,
+        isArmed: Bool = false,
+        tilt: CGFloat = 0
+    ) {
+        self.init(
+            content: content, style: style, decision: decision, decisionDetail: decisionDetail,
+            progress: progress, isArmed: isArmed, tilt: tilt
+        ) { EmptyView() }
+    }
+}
+
+// MARK: - Fitting
+
+/// How a photo (or video) sits on the card: aspect-fit with feathered edges over a blurred bleed.
+enum CardFit {
+    static func fittedSize(_ image: CGSize, in container: CGSize) -> CGSize {
+        guard image.width > 0, image.height > 0 else { return container }
+        let scale = min(container.width / image.width, container.height / image.height)
+        return CGSize(width: image.width * scale, height: image.height * scale)
+    }
+
+    /// Softens the edges that sit on the blurred bleed, so there's no hard "cut" line.
+    @ViewBuilder
+    static func featherMask(fitted: CGSize, in container: CGSize) -> some View {
+        let feather: CGFloat = 28
+        if fitted.height < container.height - 1 {
+            let f = min(0.25, feather / fitted.height)
+            LinearGradient(
+                stops: [.init(color: .clear, location: 0), .init(color: .black, location: f),
+                        .init(color: .black, location: 1 - f), .init(color: .clear, location: 1)],
+                startPoint: .top, endPoint: .bottom
+            )
+        } else if fitted.width < container.width - 1 {
+            let f = min(0.25, feather / fitted.width)
+            LinearGradient(
+                stops: [.init(color: .clear, location: 0), .init(color: .black, location: f),
+                        .init(color: .black, location: 1 - f), .init(color: .clear, location: 1)],
+                startPoint: .leading, endPoint: .trailing
+            )
+        } else {
+            Color.black
         }
     }
 }

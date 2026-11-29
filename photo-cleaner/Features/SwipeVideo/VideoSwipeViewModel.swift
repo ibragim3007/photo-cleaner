@@ -1,0 +1,251 @@
+import Observation
+import Photos
+import SwiftUI
+import UIKit
+
+/// «Свайп видео»: heaviest videos first. Left queues a video for deletion,
+/// right keeps it, up queues it for compression. Every action shows how much it frees.
+@MainActor
+@Observable
+final class VideoSwipeViewModel {
+    enum LibraryState: Equatable { case loading, denied, empty, ready }
+
+    struct SwipeRecord {
+        let video: LibraryVideo
+        let direction: SwipeDirection
+        /// Whether the swipe put the video in a queue that undo must take it out of.
+        let didChange: Bool
+    }
+
+    /// Compression strength the estimates assume; the compress flow opens with the same setting.
+    static let compressionStrength = 0.5
+
+    private(set) var libraryState: LibraryState = .loading
+    private(set) var videos: [LibraryVideo] = []
+    private(set) var currentIndex = 0
+    private(set) var deleteQueue: [LibraryVideo] = []
+    private(set) var compressQueue: [LibraryVideo] = []
+    private(set) var history: [SwipeRecord] = []
+    private(set) var isDeleting = false
+    var toast: DSToastMessage?
+
+    /// Card videos play muted unless the user turns the sound on; remembered between launches.
+    var isMuted: Bool = UserDefaults.standard.object(forKey: VideoSwipeViewModel.mutedKey) as? Bool ?? true {
+        didSet { UserDefaults.standard.set(isMuted, forKey: Self.mutedKey) }
+    }
+
+    private static let mutedKey = "videoSwipe.isMuted"
+    private var savingsCache: [String: Int64] = [:]
+
+    // MARK: Derived
+
+    var hasMoreCards: Bool { currentIndex < videos.count }
+    var remainingVideos: ArraySlice<LibraryVideo> { videos[min(currentIndex, videos.count)...] }
+    var canUndo: Bool { !history.isEmpty }
+
+    var libraryBytes: Int64 { videos.reduce(0) { $0 + $1.bytes } }
+    var deleteBytes: Int64 { deleteQueue.reduce(0) { $0 + $1.bytes } }
+    var compressBytes: Int64 { compressQueue.reduce(0) { $0 + $1.bytes } }
+    var compressSavings: Int64 { compressQueue.reduce(0) { $0 + estimatedSavings(for: $1) } }
+    /// Space the queued actions free: deleted videos plus what compression saves.
+    var freedBytes: Int64 { deleteBytes + compressSavings }
+    var hasQueue: Bool { !deleteQueue.isEmpty || !compressQueue.isEmpty }
+
+    /// Rough share of the library size the queued actions free (0…1).
+    var freedShare: Double { libraryBytes > 0 ? Double(freedBytes) / Double(libraryBytes) : 0 }
+
+    // MARK: Loading
+
+    func load() async {
+        var status = PhotoAuthorizationState.from(PHPhotoLibrary.authorizationStatus(for: .readWrite))
+        if status == .notDetermined {
+            status = .from(await PHPhotoLibrary.requestAuthorization(for: .readWrite))
+        }
+        guard status == .authorized || status == .limited else {
+            libraryState = .denied
+            return
+        }
+        guard videos.isEmpty else { return }
+
+        libraryState = .loading
+        let fetched = await Task.detached(priority: .userInitiated) { VideoLibrary.fetchVideos() }.value
+        videos = fetched
+        currentIndex = 0
+        history.removeAll()
+        libraryState = fetched.isEmpty ? .empty : .ready
+        if !fetched.isEmpty {
+            toast = DSToastMessage(symbol: "arrow.down.circle.fill", text: "Сначала — самые тяжёлые видео", swatch: .sunset)
+        }
+    }
+
+    func openSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
+    }
+
+    // MARK: Card
+
+    func cardContent(for video: LibraryVideo, targetSize: CGSize) async -> SwipeCardContent? {
+        guard let poster = await PhotoManager.shared.requestThumbnail(for: video.asset, targetSize: targetSize) else {
+            return nil
+        }
+        var meta = [DS.Format.duration(video.duration)]
+        if let kind = video.kindTitle { meta.append(kind) }
+        return SwipeCardContent(
+            image: poster,
+            title: video.asset.creationDate.map(DS.Format.date),
+            subtitle: meta.joined(separator: " · "),
+            isFavorite: video.asset.isFavorite
+        )
+    }
+
+    /// Line under each action button and the drag stamp.
+    func caption(for video: LibraryVideo, _ direction: SwipeDirection) -> String {
+        switch direction {
+        case .left:
+            return "−\(DS.Format.bytes(video.bytes))"
+        case .up:
+            let saved = estimatedSavings(for: video)
+            return saved > 0 ? "≈ −\(DS.Format.bytes(saved))" : "Уже лёгкое"
+        case .right:
+            return "Оставить"
+        }
+    }
+
+    /// What compressing the video at `compressionStrength` should save, from Photos metadata.
+    func estimatedSavings(for video: LibraryVideo) -> Int64 {
+        if let cached = savingsCache[video.id] { return cached }
+        let plan = CompressionPlanner.plan(
+            for: VideoProbe.estimate(for: video),
+            bytes: video.bytes,
+            mode: .reduced(Self.compressionStrength)
+        )
+        let saved = plan.map { max(0, video.bytes - $0.estimatedBytes) } ?? 0
+        savingsCache[video.id] = saved
+        return saved
+    }
+
+    // MARK: Swipes
+
+    func swipe(_ video: LibraryVideo, _ direction: SwipeDirection) {
+        var didChange = false
+        switch direction {
+        case .left:
+            didChange = enqueue(video, in: \.deleteQueue)
+        case .up:
+            didChange = enqueue(video, in: \.compressQueue)
+        case .right:
+            break
+        }
+        history.append(SwipeRecord(video: video, direction: direction, didChange: didChange))
+        currentIndex = min(currentIndex + 1, videos.count)
+    }
+
+    /// Reverts the last swipe. Returns its direction so the card flies back from that side.
+    func undo() -> SwipeDirection? {
+        guard let last = history.popLast() else { return nil }
+        if last.didChange {
+            remove(last.video, from: last.direction == .left ? \.deleteQueue : \.compressQueue)
+        }
+        currentIndex = max(0, currentIndex - 1)
+        return last.direction
+    }
+
+    /// Takes a video out of both queues — it simply stays in the library.
+    func keep(_ video: LibraryVideo) {
+        remove(video, from: \.deleteQueue)
+        remove(video, from: \.compressQueue)
+    }
+
+    func isQueued(_ video: LibraryVideo) -> Bool {
+        deleteQueue.contains { $0.id == video.id } || compressQueue.contains { $0.id == video.id }
+    }
+
+    private func enqueue(_ video: LibraryVideo, in queue: ReferenceWritableKeyPath<VideoSwipeViewModel, [LibraryVideo]>) -> Bool {
+        guard !self[keyPath: queue].contains(where: { $0.id == video.id }) else { return false }
+        self[keyPath: queue].append(video)
+        return true
+    }
+
+    private func remove(_ video: LibraryVideo, from queue: ReferenceWritableKeyPath<VideoSwipeViewModel, [LibraryVideo]>) {
+        self[keyPath: queue].removeAll { $0.id == video.id }
+    }
+
+    // MARK: Deleting
+
+    /// Moves every queued video to «Недавно удалённые» (one system prompt).
+    func deleteQueued() async {
+        let queued = deleteQueue
+        guard !queued.isEmpty, !isDeleting else { return }
+        isDeleting = true
+        defer { isDeleting = false }
+        do {
+            try await PhotoManager.shared.delete(assets: queued.map(\.asset))
+            let freed = queued.reduce(0) { $0 + $1.bytes }
+            DSHaptics.shared.play(.delete)
+            withAnimation(DS.Motion.standard) {
+                deleteQueue.removeAll()
+                dropFromLibrary(Set(queued.map(\.id)))
+            }
+            toast = DSToastMessage(symbol: "trash.fill", text: "Освобождено \(DS.Format.bytes(freed))", swatch: .delete)
+        } catch {
+            // The user declined the system prompt — everything stays queued.
+        }
+    }
+
+    // MARK: Compressing
+
+    /// A compress flow preloaded with the queue, in the mode the estimates assumed.
+    func makeCompressModel() -> VideoCompressViewModel {
+        let model = VideoCompressViewModel()
+        model.prepare(with: compressQueue, reduction: Self.compressionStrength)
+        return model
+    }
+
+    /// Takes the compress flow's outcome back: handled videos leave the queue,
+    /// failed or cancelled ones stay for another try; deleted originals leave the deck.
+    func absorb(_ model: VideoCompressViewModel) {
+        guard !model.jobs.isEmpty else { return }
+        let handled = model.jobs.filter { job in
+            switch job.state {
+            case .done, .skipped: true
+            default: false
+            }
+        }
+        let handledIDs = Set(handled.map(\.id))
+        withAnimation(DS.Motion.standard) {
+            compressQueue.removeAll { handledIDs.contains($0.id) }
+            if model.originalsDeleted {
+                dropFromLibrary(Set(model.doneJobs.map(\.id)))
+            }
+        }
+        // Undoing a swipe whose video was already compressed would be misleading.
+        if !handled.isEmpty { history.removeAll() }
+    }
+
+    /// Removes videos that no longer exist; all of them were already swiped, so the deck doesn't move.
+    private func dropFromLibrary(_ ids: Set<String>) {
+        let before = videos[..<min(currentIndex, videos.count)].filter { ids.contains($0.id) }.count
+        videos.removeAll { ids.contains($0.id) }
+        currentIndex = max(0, currentIndex - before)
+        history.removeAll { ids.contains($0.video.id) }
+        deleteQueue.removeAll { ids.contains($0.id) }
+        compressQueue.removeAll { ids.contains($0.id) }
+    }
+}
+
+// MARK: - Video traits
+
+extension LibraryVideo {
+    /// "Слоу-мо", "Таймлапс", "Киноэффект" or nil for a regular video.
+    var kindTitle: String? {
+        let subtypes = asset.mediaSubtypes
+        if subtypes.contains(.videoHighFrameRate) { return "Слоу-мо" }
+        if subtypes.contains(.videoTimelapse) { return "Таймлапс" }
+        if subtypes.contains(.videoCinematic) { return "Киноэффект" }
+        return nil
+    }
+
+    /// "4K", "1080p" — shown as a tag on the card.
+    var resolutionTitle: String { DS.Format.resolution(shortSide: shortSide) }
+}

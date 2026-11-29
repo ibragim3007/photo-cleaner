@@ -127,20 +127,41 @@ struct DSMediaCard: View {
     }
 }
 
-/// Round glossy badge with a symbol. `.filled` uses the swatch gradient,
-/// `.light` is white with a tinted symbol.
+/// Round glossy badge with an SF Symbol or a custom `DSGlyph`.
+/// `.filled` uses the swatch gradient, `.light` is white with a tinted icon.
 struct DSGlossyBadge: View {
     enum Style { case filled, light }
+    enum Icon: Hashable {
+        case symbol(String)
+        case glyph(DSGlyph)
+    }
 
-    let systemName: String
+    let icon: Icon
     let swatch: DS.Swatch
     var style: Style = .filled
     var size: CGFloat
 
+    init(icon: Icon, swatch: DS.Swatch, style: Style = .filled, size: CGFloat) {
+        self.icon = icon
+        self.swatch = swatch
+        self.style = style
+        self.size = size
+    }
+
+    init(systemName: String, swatch: DS.Swatch, style: Style = .filled, size: CGFloat) {
+        self.init(icon: .symbol(systemName), swatch: swatch, style: style, size: size)
+    }
+
+    init(glyph: DSGlyph, swatch: DS.Swatch, style: Style = .filled, size: CGFloat) {
+        self.init(icon: .glyph(glyph), swatch: swatch, style: style, size: size)
+    }
+
+    private var iconStyle: AnyShapeStyle {
+        style == .filled ? AnyShapeStyle(.white) : AnyShapeStyle(swatch.gradient)
+    }
+
     var body: some View {
-        Image(systemName: systemName)
-            .font(.system(size: size * 0.44, weight: .heavy, design: .rounded))
-            .foregroundStyle(style == .filled ? AnyShapeStyle(.white) : AnyShapeStyle(swatch.gradient))
+        iconView
             .frame(width: size, height: size)
             .background {
                 Circle().fill(style == .filled ? AnyShapeStyle(swatch.gradient) : AnyShapeStyle(.white))
@@ -150,6 +171,19 @@ struct DSGlossyBadge: View {
             }
             .shadow(color: (style == .filled ? swatch.glow : .black).opacity(0.3), radius: size * 0.22, x: 0, y: size * 0.1)
             .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var iconView: some View {
+        switch icon {
+        case .symbol(let name):
+            Image(systemName: name)
+                .font(.system(size: size * 0.44, weight: .heavy, design: .rounded))
+                .foregroundStyle(iconStyle)
+        case .glyph(let glyph):
+            // Heavier stroke so glyphs sit next to heavy SF Symbols.
+            DSGlyphView(glyph: glyph, size: size * 0.5, weight: 0.13, style: iconStyle)
+        }
     }
 }
 
