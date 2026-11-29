@@ -2,9 +2,12 @@ import SwiftUI
 import Photos
 import UIKit
 
-/// "Свайп фото": swipe left to queue for deletion, right to keep.
+/// "Свайп фото": swipe left to queue for deletion, right to keep,
+/// up to keep and add to «Лучшие моменты». Cards can also be shared or put in any album.
 struct PhotoSwipeScreen: View {
     @StateObject private var viewModel = PhotoViewModel()
+    @State private var newAlbumAsset: PHAsset?
+    @State private var newAlbumTitle = ""
     @Environment(\.displayScale) private var displayScale
 
     private var isRunningInPreviews: Bool {
@@ -31,10 +34,33 @@ struct PhotoSwipeScreen: View {
                 ToolbarItem(placement: .topBarTrailing) { trashButton }
             }
         }
+        .dsToast($viewModel.toast)
+        .alert("Новый альбом", isPresented: isCreatingAlbum) {
+            TextField("Название", text: $newAlbumTitle)
+            Button("Создать") { createAlbum() }
+            Button("Отмена", role: .cancel) { newAlbumTitle = "" }
+        } message: {
+            Text("Фото сразу окажется в нём")
+        }
         .task {
             guard !isRunningInPreviews else { return }
             await viewModel.onAppear()
         }
+    }
+
+    private var isCreatingAlbum: Binding<Bool> {
+        Binding(
+            get: { newAlbumAsset != nil },
+            set: { if !$0 { newAlbumAsset = nil } }
+        )
+    }
+
+    private func createAlbum() {
+        let title = newAlbumTitle
+        newAlbumTitle = ""
+        guard let asset = newAlbumAsset else { return }
+        DSHaptics.shared.play(.save)
+        Task { await viewModel.createAlbum(named: title, with: asset) }
     }
 
     // MARK: Content
@@ -68,11 +94,16 @@ struct PhotoSwipeScreen: View {
                         switch direction {
                         case .left: viewModel.swipeLeftDelete(item.asset)
                         case .right: viewModel.swipeRightKeep(item.asset)
+                        case .up: viewModel.swipeUpSave(item.asset)
                         }
                     },
                     canUndo: viewModel.canUndo,
                     onUndo: { viewModel.undo() }
-                )
+                ) { item, content in
+                    SwipeCardActions(asset: item.asset, preview: content?.image, viewModel: viewModel) {
+                        newAlbumAsset = item.asset
+                    }
+                }
                 .transition(.opacity)
             } else if viewModel.isLoading {
                 ProgressView()

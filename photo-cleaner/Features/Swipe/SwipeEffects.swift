@@ -19,7 +19,11 @@ struct SwipeBurst: Identifiable {
 
     init(direction: SwipeDirection) {
         self.direction = direction
-        let base = direction == .left ? Double.pi : 0
+        let base: Double = switch direction {
+        case .left: .pi
+        case .right: 0
+        case .up: -.pi / 2
+        }
         particles = (0..<18).map { index in
             let angle = base + Double.random(in: -1.25...1.25)
             let distance = CGFloat.random(in: 70...180)

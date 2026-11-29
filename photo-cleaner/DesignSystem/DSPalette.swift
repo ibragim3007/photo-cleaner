@@ -73,6 +73,8 @@ extension DS {
         static let delete = Swatch(colors: [Color(hex: 0xFF7A85), Color(hex: 0xFF3B57)])
         /// Badge green.
         static let keep = Swatch(colors: [Color(hex: 0x5BEA9E), Color(hex: 0x1FBF6E)])
+        /// Warm gold — «Лучшие моменты», things worth remembering.
+        static let gold = Swatch(colors: [Color(hex: 0xFFD86B), Color(hex: 0xFFB53D), Color(hex: 0xFF8F3D)])
     }
 }
 

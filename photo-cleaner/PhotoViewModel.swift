@@ -20,11 +20,19 @@ final class PhotoViewModel: ObservableObject {
     /// Swipe history for undo.
     @Published private(set) var history: [SwipeRecord] = []
 
+    /// User albums that accept photos.
+    @Published private(set) var albums: [PhotoAlbum] = []
+    /// Asset ID → IDs of albums that contain it.
+    @Published private(set) var albumMembership: [String: Set<String>] = [:]
+    /// Short confirmation shown at the top of the screen.
+    @Published var toast: DSToastMessage?
+
     struct SwipeRecord {
         let asset: PHAsset
         let direction: SwipeDirection
-        /// False when a left swipe hit an asset that was already queued.
-        let didQueue: Bool
+        /// Whether the swipe changed anything that undo must revert
+        /// (queued for deletion on left, added to «Лучшие моменты» on up).
+        let didChange: Bool
     }
 
     private let manager: PhotoManager
@@ -71,6 +79,7 @@ final class PhotoViewModel: ObservableObject {
         assets = manager.fetchRandomPhotos(limit: 300)
         currentIndex = 0
         history.removeAll()
+        albums = manager.fetchUserAlbums()
     }
 
     func thumbnail(for asset: PHAsset, targetSize: CGSize) async -> UIImage? {
@@ -99,6 +108,7 @@ final class PhotoViewModel: ObservableObject {
         if bytes > 0 {
             meta.append(DS.Format.bytes(bytes))
         }
+        albumMembership[asset.localIdentifier] = manager.albumIDs(containing: asset)
 
         return SwipeCardContent(
             image: image,
@@ -114,23 +124,142 @@ final class PhotoViewModel: ObservableObject {
             deletionQueue.append(asset)
             deletionQueueBytes += manager.estimatedFileSizeBytes(for: asset)
         }
-        history.append(SwipeRecord(asset: asset, direction: .left, didQueue: !alreadyQueued))
+        history.append(SwipeRecord(asset: asset, direction: .left, didChange: !alreadyQueued))
         advance()
     }
 
     func swipeRightKeep(_ asset: PHAsset) {
-        history.append(SwipeRecord(asset: asset, direction: .right, didQueue: false))
+        history.append(SwipeRecord(asset: asset, direction: .right, didChange: false))
         advance()
+    }
+
+    /// Swipe up: keep the photo and add it to «Лучшие моменты».
+    func swipeUpSave(_ asset: PHAsset) {
+        let alreadySaved = isInMoments(asset)
+        history.append(SwipeRecord(asset: asset, direction: .up, didChange: !alreadySaved))
+        advance()
+        if alreadySaved {
+            showToast(symbol: "star.fill", text: "Уже в «\(PhotoManager.momentsAlbumTitle)»", swatch: .gold)
+        } else {
+            Task { await addToMoments(asset) }
+        }
     }
 
     /// Reverts the last swipe. Returns its direction so the card can fly back from that side.
     func undo() -> SwipeDirection? {
         guard let last = history.popLast() else { return nil }
-        if last.didQueue {
-            unqueueFromDeletion(last.asset)
+        if last.didChange {
+            switch last.direction {
+            case .left:
+                unqueueFromDeletion(last.asset)
+            case .up:
+                if let album = momentsAlbum {
+                    Task { await remove(last.asset, from: album, quietly: true) }
+                }
+            case .right:
+                break
+            }
         }
         currentIndex = max(0, currentIndex - 1)
         return last.direction
+    }
+
+    // MARK: Albums
+
+    var momentsAlbum: PhotoAlbum? {
+        albums.first { $0.title == PhotoManager.momentsAlbumTitle }
+    }
+
+    var otherAlbums: [PhotoAlbum] {
+        albums.filter { $0.title != PhotoManager.momentsAlbumTitle }
+    }
+
+    func isInMoments(_ asset: PHAsset) -> Bool {
+        guard let album = momentsAlbum else { return false }
+        return isIn(asset, album: album)
+    }
+
+    func isIn(_ asset: PHAsset, album: PhotoAlbum) -> Bool {
+        albumMembership[asset.localIdentifier]?.contains(album.id) == true
+    }
+
+    func toggleMoments(_ asset: PHAsset) async {
+        if let album = momentsAlbum, isIn(asset, album: album) {
+            await remove(asset, from: album)
+        } else {
+            await addToMoments(asset)
+        }
+    }
+
+    func toggle(_ asset: PHAsset, in album: PhotoAlbum) async {
+        if isIn(asset, album: album) {
+            await remove(asset, from: album)
+        } else {
+            await add(asset, to: album)
+        }
+    }
+
+    /// Adds to «Лучшие моменты», creating the album on first use.
+    func addToMoments(_ asset: PHAsset) async {
+        let title = PhotoManager.momentsAlbumTitle
+        do {
+            if let album = momentsAlbum {
+                try await manager.add(asset, toAlbumWithID: album.id)
+            } else {
+                try await manager.createAlbum(titled: title, adding: asset)
+            }
+            refreshAlbums(for: asset)
+            showToast(symbol: "star.fill", text: "Добавлено в «\(title)»", swatch: .gold)
+        } catch {
+            showError()
+        }
+    }
+
+    func createAlbum(named rawTitle: String, with asset: PHAsset) async {
+        let title = rawTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return }
+        do {
+            try await manager.createAlbum(titled: title, adding: asset)
+            refreshAlbums(for: asset)
+            showToast(symbol: "rectangle.stack.badge.plus", text: "Создан альбом «\(title)»", swatch: .ocean)
+        } catch {
+            showError()
+        }
+    }
+
+    private func add(_ asset: PHAsset, to album: PhotoAlbum) async {
+        do {
+            try await manager.add(asset, toAlbumWithID: album.id)
+            refreshAlbums(for: asset)
+            showToast(symbol: "checkmark", text: "Добавлено в «\(album.title)»", swatch: .keep)
+        } catch {
+            showError()
+        }
+    }
+
+    private func remove(_ asset: PHAsset, from album: PhotoAlbum, quietly: Bool = false) async {
+        do {
+            try await manager.remove(asset, fromAlbumWithID: album.id)
+            refreshAlbums(for: asset)
+            if !quietly {
+                showToast(symbol: "minus", text: "Убрано из «\(album.title)»", swatch: .sky)
+            }
+        } catch {
+            showError()
+        }
+    }
+
+    private func refreshAlbums(for asset: PHAsset) {
+        albums = manager.fetchUserAlbums()
+        albumMembership[asset.localIdentifier] = manager.albumIDs(containing: asset)
+    }
+
+    private func showToast(symbol: String, text: String, swatch: DS.Swatch) {
+        toast = DSToastMessage(symbol: symbol, text: text, swatch: swatch)
+    }
+
+    private func showError() {
+        showToast(symbol: "exclamationmark", text: "Не удалось изменить альбом", swatch: .delete)
     }
 
     private func advance() {

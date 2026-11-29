@@ -4,17 +4,35 @@ import UIKit
 /// Interactive photo pile + action bar + living background.
 ///
 /// - Cards behind lie in a loose, slightly rotated pile and straighten up as they rise.
-/// - Drag: 3D tilt, glare, full-card tint, stamp; the background blends toward
-///   the next photo's colors in step with your finger, so it never jumps.
+/// - Drag left / right / up: 3D tilt, glare, full-card tint, stamp; the background
+///   blends toward the next photo's colors in step with your finger, so it never jumps.
 /// - Release past the threshold (or flick) to throw; buttons throw programmatically;
-///   undo brings the last card back from its side.
-struct SwipeDeck<Item: Identifiable>: View {
+///   undo brings the last card back from the side it left.
+/// - `accessory` adds controls to the top card's corner (share, album…).
+struct SwipeDeck<Item: Identifiable, Accessory: View>: View {
     /// Remaining items, top card first. Only the first few are rendered.
     let items: [Item]
     let load: (Item, CGSize) async -> SwipeCardContent?
     let onSwipe: (Item, SwipeDirection) -> Void
-    var canUndo: Bool = false
-    var onUndo: () -> SwipeDirection? = { nil }
+    var canUndo: Bool
+    var onUndo: () -> SwipeDirection?
+    let accessory: (Item, SwipeCardContent?) -> Accessory
+
+    init(
+        items: [Item],
+        load: @escaping (Item, CGSize) async -> SwipeCardContent?,
+        onSwipe: @escaping (Item, SwipeDirection) -> Void,
+        canUndo: Bool = false,
+        onUndo: @escaping () -> SwipeDirection? = { nil },
+        @ViewBuilder accessory: @escaping (Item, SwipeCardContent?) -> Accessory
+    ) {
+        self.items = items
+        self.load = load
+        self.onSwipe = onSwipe
+        self.canUndo = canUndo
+        self.onUndo = onUndo
+        self.accessory = accessory
+    }
 
     @State private var contents: [Item.ID: SwipeCardContent] = [:]
     @State private var drag: CGSize = .zero
@@ -34,20 +52,33 @@ struct SwipeDeck<Item: Identifiable>: View {
     private var haptics: DSHaptics { .shared }
 
     private var visible: [Item] { Array(items.prefix(depthCount)) }
-    private var threshold: CGFloat { max(90, deckSize.width * 0.3) }
-    private var progress: CGFloat { min(1, abs(drag.width) / threshold) }
-    private var tilt: CGFloat { max(-1, min(1, drag.width / threshold)) }
-    private var dragDirection: SwipeDirection? {
-        if drag.width < -2 { return .left }
-        if drag.width > 2 { return .right }
+    private var horizontalThreshold: CGFloat { max(90, deckSize.width * 0.3) }
+    private var verticalThreshold: CGFloat { max(110, deckSize.height * 0.22) }
+    private var dragDirection: SwipeDirection? { direction(for: drag) }
+    private var progress: CGFloat { progress(for: drag) }
+    private var tilt: CGFloat { max(-1, min(1, drag.width / horizontalThreshold)) }
+
+    /// Up wins only when the drag is clearly vertical.
+    private func direction(for translation: CGSize) -> SwipeDirection? {
+        if translation.height < -8, -translation.height > abs(translation.width) * 1.2 { return .up }
+        if translation.width < -2 { return .left }
+        if translation.width > 2 { return .right }
         return nil
+    }
+
+    private func progress(for translation: CGSize) -> CGFloat {
+        switch direction(for: translation) {
+        case .up: min(1, -translation.height / verticalThreshold)
+        case .left, .right: min(1, abs(translation.width) / horizontalThreshold)
+        case nil: 0
+        }
     }
 
     /// Top photo's colors, blending into the next photo's as the top card leaves.
     private var ambientPalette: AmbientPalette {
         let top = visible.first.flatMap { contents[$0.id]?.palette } ?? .fallback
         let next = visible.dropFirst().first.flatMap { contents[$0.id]?.palette } ?? top
-        let mix = abs(drag.width) / max(1, deckSize.width)
+        let mix = max(abs(drag.width) / max(1, deckSize.width), abs(drag.height) / max(1, deckSize.height))
         return top.mixed(with: next, by: Double(mix))
     }
 
@@ -65,7 +96,10 @@ struct SwipeDeck<Item: Identifiable>: View {
                 .overlay {
                     ForEach(bursts) { burst in
                         SwipeBurstView(burst: burst)
-                            .offset(x: burst.direction.sign * geo.size.width * 0.34)
+                            .offset(
+                                x: burst.direction.sign * geo.size.width * 0.34,
+                                y: burst.direction == .up ? -geo.size.height * 0.32 : 0
+                            )
                     }
                 }
                 .onAppear { deckSize = geo.size }
@@ -101,6 +135,19 @@ struct SwipeDeck<Item: Identifiable>: View {
             isArmed: isTop && armed != nil,
             tilt: isTop && !reduceMotion ? tilt : 0
         )
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(isTop ? "Свайп влево — удалить, вправо — оставить, вверх — в альбом" : "")
+        .accessibilityAction(named: "Удалить") { throwTop(.left) }
+        .accessibilityAction(named: "Оставить") { throwTop(.right) }
+        .accessibilityAction(named: "В альбом «\(PhotoManager.momentsAlbumTitle)»") { throwTop(.up) }
+        .overlay(alignment: .topTrailing) {
+            if isTop {
+                accessory(item, contents[item.id])
+                    .padding(DS.Spacing.s)
+                    .opacity(Double(max(0, 1 - progress * 2)))
+                    .allowsHitTesting(drag == .zero)
+            }
+        }
         .scaleEffect(1 - 0.05 * level, anchor: .top)
         .rotationEffect(.degrees(pile.angle * Double(settle)))
         .offset(x: pile.x * settle, y: -peek * level)
@@ -121,10 +168,6 @@ struct SwipeDeck<Item: Identifiable>: View {
         .zIndex(Double(depthCount - depth))
         .allowsHitTesting(isTop)
         .gesture(dragGesture(for: item))
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(isTop ? "Свайп влево — удалить, вправо — оставить" : "")
-        .accessibilityAction(named: "Удалить") { throwTop(.left) }
-        .accessibilityAction(named: "Оставить") { throwTop(.right) }
         .accessibilityHidden(!isTop)
     }
 
@@ -151,8 +194,7 @@ struct SwipeDeck<Item: Identifiable>: View {
                 }
                 drag = value.translation
 
-                let width = value.translation.width
-                let newArmed: SwipeDirection? = abs(width) >= threshold ? (width < 0 ? .left : .right) : nil
+                let newArmed = progress(for: value.translation) >= 1 ? direction(for: value.translation) : nil
                 if newArmed != armed {
                     haptics.play(newArmed == nil ? .disarm : .arm)
                     armed = newArmed
@@ -161,12 +203,25 @@ struct SwipeDeck<Item: Identifiable>: View {
             .onEnded { value in
                 isDragging = false
                 guard !isThrowing else { return }
-                let width = value.translation.width
-                let predicted = value.predictedEndTranslation.width
-                let flicked = abs(predicted) > deckSize.width * 0.9 && (predicted < 0) == (width < 0)
+                let translation = value.translation
+                let predicted = value.predictedEndTranslation
+                let current = direction(for: translation)
 
-                if abs(width) >= threshold || flicked {
-                    throwTop(width < 0 ? .left : .right, vertical: value.predictedEndTranslation.height)
+                var target: SwipeDirection? = progress(for: translation) >= 1 ? current : nil
+                if target == nil, let current {
+                    // Flicks count even if the finger didn't travel far.
+                    switch current {
+                    case .up:
+                        if -predicted.height > deckSize.height * 0.8 { target = .up }
+                    case .left, .right:
+                        if abs(predicted.width) > deckSize.width * 0.9, (predicted.width < 0) == (translation.width < 0) {
+                            target = current
+                        }
+                    }
+                }
+
+                if let target {
+                    throwTop(target, velocity: predicted)
                 } else {
                     armed = nil
                     withAnimation(.spring(response: 0.45, dampingFraction: 0.6)) {
@@ -178,19 +233,37 @@ struct SwipeDeck<Item: Identifiable>: View {
 
     // MARK: Actions
 
-    private func throwTop(_ direction: SwipeDirection, vertical: CGFloat = 0) {
+    /// Off-screen position for a card leaving (or returning) in `direction`.
+    private func offscreen(_ direction: SwipeDirection, scale: CGFloat) -> CGSize {
+        let width = max(deckSize.width, 300)
+        let height = max(deckSize.height, 500)
+        switch direction {
+        case .left, .right:
+            return CGSize(width: direction.sign * width * scale, height: drag.height)
+        case .up:
+            return CGSize(width: drag.width, height: -height * scale)
+        }
+    }
+
+    private func throwTop(_ direction: SwipeDirection, velocity: CGSize = .zero) {
         guard !isThrowing, let item = visible.first else { return }
         isThrowing = true
         armed = nil
-        haptics.play(direction == .left ? .delete : .keep)
+        switch direction {
+        case .left: haptics.play(.delete)
+        case .right: haptics.play(.keep)
+        case .up: haptics.play(.save)
+        }
         if !reduceMotion {
             spawnBurst(direction)
         }
 
-        let target = CGSize(
-            width: direction.sign * max(deckSize.width, 300) * 1.5,
-            height: drag.height + vertical * 0.3
-        )
+        var target = offscreen(direction, scale: 1.5)
+        switch direction {
+        case .left, .right: target.height += velocity.height * 0.3
+        case .up: target.width += velocity.width * 0.2
+        }
+
         withAnimation(.spring(response: 0.42, dampingFraction: 0.9)) {
             drag = target
         } completion: {
@@ -217,7 +290,10 @@ struct SwipeDeck<Item: Identifiable>: View {
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) {
-            drag = CGSize(width: direction.sign * max(deckSize.width, 300) * 1.3, height: -40)
+            drag = .zero
+            var start = offscreen(direction, scale: 1.3)
+            if direction != .up { start.height = -40 }
+            drag = start
         }
         DispatchQueue.main.async {
             withAnimation(.spring(response: 0.6, dampingFraction: 0.75)) {
@@ -270,14 +346,12 @@ struct SwipeDeck<Item: Identifiable>: View {
     // MARK: Action bar
 
     private var actionBar: some View {
-        HStack(spacing: DS.Spacing.xl) {
-            decisionButton(.left)
-
+        HStack(spacing: DS.Spacing.l) {
             Button(action: undo) {
                 Image(systemName: "arrow.uturn.backward")
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .font(.system(size: 18, weight: .bold, design: .rounded))
                     .foregroundStyle(DS.Palette.textPrimary)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 40, height: 40)
             }
             .buttonStyle(.glass)
             .buttonBorderShape(.circle)
@@ -285,21 +359,37 @@ struct SwipeDeck<Item: Identifiable>: View {
             .opacity(canUndo ? 1 : 0.4)
             .accessibilityLabel("Отменить")
 
-            decisionButton(.right)
+            decisionButton(.left, size: 72)
+            decisionButton(.right, size: 72)
+            decisionButton(.up, size: 52)
         }
         .animation(DS.Motion.standard, value: canUndo)
     }
 
-    private func decisionButton(_ direction: SwipeDirection) -> some View {
+    private func decisionButton(_ direction: SwipeDirection, size: CGFloat) -> some View {
         let boost = dragDirection == direction ? progress : 0
         return Button {
             throwTop(direction)
         } label: {
-            DSGlossyBadge(systemName: direction.symbol, swatch: direction.swatch, size: 72)
+            DSGlossyBadge(systemName: direction.symbol, swatch: direction.swatch, size: size)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.86))
         .scaleEffect(1 + 0.2 * boost)
         .disabled(visible.isEmpty)
-        .accessibilityLabel(direction.label)
+        .accessibilityLabel(direction == .up ? "В альбом «\(PhotoManager.momentsAlbumTitle)»" : direction.label)
+    }
+}
+
+extension SwipeDeck where Accessory == EmptyView {
+    init(
+        items: [Item],
+        load: @escaping (Item, CGSize) async -> SwipeCardContent?,
+        onSwipe: @escaping (Item, SwipeDirection) -> Void,
+        canUndo: Bool = false,
+        onUndo: @escaping () -> SwipeDirection? = { nil }
+    ) {
+        self.init(items: items, load: load, onSwipe: onSwipe, canUndo: canUndo, onUndo: onUndo) { _, _ in
+            EmptyView()
+        }
     }
 }

@@ -2,12 +2,62 @@ import SwiftUI
 import UIKit
 
 enum SwipeDirection: Equatable {
-    case left, right
+    /// Queue for deletion.
+    case left
+    /// Keep.
+    case right
+    /// Keep and add to «Лучшие моменты».
+    case up
 
-    var sign: CGFloat { self == .left ? -1 : 1 }
-    var swatch: DS.Swatch { self == .left ? .delete : .keep }
-    var symbol: String { self == .left ? "xmark" : "heart.fill" }
-    var label: String { self == .left ? "Удалить" : "Оставить" }
+    /// Horizontal sign (0 for up).
+    var sign: CGFloat {
+        switch self {
+        case .left: -1
+        case .right: 1
+        case .up: 0
+        }
+    }
+
+    var swatch: DS.Swatch {
+        switch self {
+        case .left: .delete
+        case .right: .keep
+        case .up: .gold
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .left: "xmark"
+        case .right: "heart.fill"
+        case .up: "star.fill"
+        }
+    }
+
+    var label: String {
+        switch self {
+        case .left: "Удалить"
+        case .right: "Оставить"
+        case .up: "В альбом"
+        }
+    }
+
+    /// Edge of the card the color wash grows from.
+    var leadingEdge: UnitPoint {
+        switch self {
+        case .left: .leading
+        case .right: .trailing
+        case .up: .top
+        }
+    }
+
+    var trailingEdge: UnitPoint {
+        switch self {
+        case .left: .trailing
+        case .right: .leading
+        case .up: .bottom
+        }
+    }
 }
 
 /// Loaded data for one card.
@@ -198,8 +248,8 @@ struct SwipeCardView: View {
                 decision.swatch.glow.opacity(0.3)
                 LinearGradient(
                     colors: [decision.swatch.glow.opacity(0.35), decision.swatch.glow.opacity(0)],
-                    startPoint: decision == .left ? .leading : .trailing,
-                    endPoint: decision == .left ? .trailing : .leading
+                    startPoint: decision.leadingEdge,
+                    endPoint: decision.trailingEdge
                 )
             }
             .opacity(Double(progress))

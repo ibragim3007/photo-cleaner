@@ -18,6 +18,8 @@ final class DSHaptics {
         case keep
         /// Undo: quick rising "rewind" ticks.
         case undo
+        /// Saved to an album: bright rising sparkle.
+        case save
         /// Cards dealt onto the table.
         case deal
         /// Generic light confirmation.
@@ -77,6 +79,13 @@ final class DSHaptics {
                 tap(at: 0, intensity: 0.35, sharpness: 0.9),
                 tap(at: 0.06, intensity: 0.5, sharpness: 0.9),
                 tap(at: 0.12, intensity: 0.7, sharpness: 0.9),
+            ]
+        case .save:
+            [
+                tap(at: 0, intensity: 0.45, sharpness: 1),
+                tap(at: 0.06, intensity: 0.6, sharpness: 1),
+                tap(at: 0.12, intensity: 0.8, sharpness: 1),
+                rumble(at: 0.14, duration: 0.14, intensity: 0.35, sharpness: 0.9),
             ]
         case .deal:
             [
