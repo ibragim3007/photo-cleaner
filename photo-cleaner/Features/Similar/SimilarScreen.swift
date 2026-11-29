@@ -2,6 +2,9 @@ import SwiftUI
 
 /// «Похожие»: duplicates (same picture, safe to clean) and similar shots
 /// (same moment, worth a look), each group with the best photo marked.
+///
+/// Work can stop at any group: decisions are saved per photo, a group is gone
+/// once it's deleted from or kept, and the screen reopens where it was left.
 struct SimilarScreen: View {
     @State private var viewModel = SimilarViewModel()
 
@@ -24,12 +27,12 @@ struct SimilarScreen: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if viewModel.libraryState == .ready, !viewModel.selectedPhotos.isEmpty {
+                if viewModel.libraryState == .ready, !viewModel.deletablePhotos.isEmpty {
                     deleteBar
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(.spring(response: 0.42, dampingFraction: 0.8), value: viewModel.selectedPhotos.isEmpty)
+            .animation(.spring(response: 0.42, dampingFraction: 0.8), value: viewModel.deletablePhotos.isEmpty)
             .sensoryFeedback(.selection, trigger: viewModel.selection)
             .dsToast($viewModel.toast)
             .task { await viewModel.load() }
@@ -59,11 +62,19 @@ struct SimilarScreen: View {
             DSEmptyState(
                 systemName: "sparkles",
                 tint: DS.Palette.Tint.lagoon,
-                title: "Повторов нет",
-                message: "Дубликатов и похожих снимков не нашлось — медиатека в порядке"
+                title: "Всё чисто",
+                message: "Дубликатов и похожих снимков не осталось — медиатека в порядке"
             ) {
-                Button("Проверить снова") { Task { await viewModel.scan() } }
-                    .buttonStyle(.dsSecondary)
+                Button {
+                    Task { await viewModel.scan() }
+                } label: {
+                    HStack(spacing: DS.Spacing.xs) {
+                        if viewModel.isRefreshing { ProgressView() }
+                        Text(viewModel.isRefreshing ? "Проверяем…" : "Проверить снова")
+                    }
+                }
+                .buttonStyle(.dsSecondary)
+                .disabled(viewModel.isRefreshing)
             }
 
         case .ready:
@@ -85,15 +96,11 @@ struct SimilarScreen: View {
                             .padding(.top, DS.Spacing.xl)
                     } else {
                         ForEach(groups) { group in
-                            SimilarGroupSection(
-                                group: group,
-                                selection: viewModel.selection,
-                                onToggle: { photo in viewModel.toggle(photo) },
-                                onToggleGroup: { withAnimation(DS.Motion.standard) { viewModel.toggleGroup(group) } },
-                                onKeepAll: { withAnimation(DS.Motion.standard) { viewModel.keepAll(group) } },
-                                onMakeBest: { photo in withAnimation(DS.Motion.standard) { viewModel.makeBest(photo, in: group) } }
-                            )
-                            .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                            section(group)
+                                .transition(.asymmetric(
+                                    insertion: .opacity,
+                                    removal: .opacity.combined(with: .scale(scale: 0.9)).combined(with: .move(edge: .leading))
+                                ))
                         }
                     }
                 }
@@ -106,38 +113,61 @@ struct SimilarScreen: View {
         }
     }
 
+    private func section(_ group: SimilarGroup) -> some View {
+        SimilarGroupSection(
+            group: group,
+            selection: viewModel.selection,
+            isReviewed: viewModel.isReviewed(group),
+            isDeleting: viewModel.deletingID == group.id,
+            onToggle: { photo in viewModel.toggle(photo, in: group) },
+            onSelectSuggested: { withAnimation(DS.Motion.standard) { viewModel.selectSuggested(in: group) } },
+            onKeepAll: { withAnimation(DS.Motion.standard) { viewModel.keepAll(group) } },
+            onMakeBest: { photo in withAnimation(DS.Motion.standard) { viewModel.makeBest(photo, in: group) } },
+            onDelete: { Task { await viewModel.delete(group) } }
+        )
+    }
+
     // MARK: Header
 
     private var header: some View {
         let groups = viewModel.visibleGroups
         let photos = viewModel.photoCount(for: viewModel.tab)
-        return HStack(alignment: .center, spacing: DS.Spacing.s) {
-            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text("Можно освободить")
-                    .dsFont(DS.Typography.overline)
-                    .foregroundStyle(.white.opacity(0.8))
-                Text(DS.Format.bytes(viewModel.reclaimableBytes))
-                    .dsFont(DS.Typography.display)
-                    .monospacedDigit()
-                    .contentTransition(.numericText(value: Double(viewModel.reclaimableBytes)))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
-                Text("\(groups.count) \(DS.Format.plural(groups.count, "группа", "группы", "групп")) · \(photos) фото")
-                    .dsFont(DS.Typography.caption)
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .foregroundStyle(.white.opacity(0.85))
+        let reviewed = viewModel.reviewedCount(for: viewModel.tab)
+        let bytes = viewModel.selectedBytes
+        return VStack(alignment: .leading, spacing: DS.Spacing.s) {
+            HStack(alignment: .center, spacing: DS.Spacing.s) {
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    Text("Можно освободить")
+                        .dsFont(DS.Typography.overline)
+                        .foregroundStyle(.white.opacity(0.8))
+                    Text(DS.Format.bytes(bytes))
+                        .dsFont(DS.Typography.display)
+                        .monospacedDigit()
+                        .contentTransition(.numericText(value: Double(bytes)))
+                        .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
+                    Text("\(groups.count) \(DS.Format.plural(groups.count, "группа", "группы", "групп")) · \(photos) фото")
+                        .dsFont(DS.Typography.caption)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .foregroundStyle(.white.opacity(0.85))
+                }
+                .animation(.snappy, value: bytes)
+                Spacer(minLength: 0)
+                ModeIllustration(mode: .similarPhotos, size: 92, showsSparkles: true)
             }
-            .animation(.snappy, value: viewModel.reclaimableBytes)
-            Spacer(minLength: 0)
-            ModeIllustration(mode: .similarPhotos, size: 104, showsSparkles: true)
+
+            if !groups.isEmpty {
+                ReviewProgress(reviewed: reviewed, total: groups.count, isRefreshing: viewModel.isRefreshing)
+                    .padding(.trailing, DS.Spacing.xs)
+            }
         }
         .padding(.leading, DS.Spacing.l)
         .padding(.trailing, DS.Spacing.s)
         .padding(.vertical, DS.Spacing.m)
         .dsGlossy(.lagoon, radius: DS.Radius.xl)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Можно освободить \(DS.Format.bytes(viewModel.reclaimableBytes)), \(groups.count) групп, \(photos) фото")
+        .accessibilityLabel("Можно освободить \(DS.Format.bytes(bytes)), \(groups.count) групп, \(photos) фото, проверено \(reviewed) из \(groups.count)")
     }
 
     private var tabs: some View {
@@ -148,6 +178,7 @@ struct SimilarScreen: View {
                 Text("\(viewModel.groups(for: tab).count)")
                     .font(.system(size: 12, weight: .heavy, design: .rounded))
                     .monospacedDigit()
+                    .contentTransition(.numericText())
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
                     .background {
@@ -162,8 +193,8 @@ struct SimilarScreen: View {
         return HStack(alignment: .top, spacing: DS.Spacing.s) {
             DSGlyphBadge(glyph: isDuplicates ? .copies : .sparkle, swatch: isDuplicates ? .lagoon : .gold, size: 36)
             Text(isDuplicates
-                 ? "Один и тот же снимок в нескольких копиях. Оставляем лучшую — остальные можно удалять смело."
-                 : "Серии и почти одинаковые кадры. Мы отметили лучший — проверьте выбор перед удалением.")
+                 ? "Один и тот же снимок в нескольких копиях. Оставляем лучшую — лишние можно удалить разом или по группам."
+                 : "Серии и почти одинаковые кадры. Мы отметили лучший — проверьте группу и удалите лишнее. Прогресс сохраняется.")
                 .dsFont(DS.Typography.callout)
                 .foregroundStyle(DS.Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -179,16 +210,16 @@ struct SimilarScreen: View {
             systemName: isDuplicates ? "checkmark.seal" : "sparkles",
             tint: DS.Palette.Tint.lagoon,
             title: isDuplicates ? "Дубликатов нет" : "Похожих нет",
-            message: isDuplicates
-                ? "Одинаковых копий в медиатеке не нашлось"
-                : "Серий и почти одинаковых кадров не нашлось"
+            message: "Здесь всё разобрано"
         )
     }
 
     // MARK: Delete bar
 
     private var deleteBar: some View {
-        let count = viewModel.selectedPhotos.count
+        let count = viewModel.deletablePhotos.count
+        let bytes = viewModel.deletableBytes
+        let isDeleting = viewModel.deletingID == SimilarViewModel.bulkDeletionID
         return HStack(spacing: DS.Spacing.s) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(count) фото")
@@ -196,10 +227,12 @@ struct SimilarScreen: View {
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(count)))
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text(DS.Format.bytes(viewModel.selectedBytes))
+                Text(viewModel.tab == .duplicates
+                     ? DS.Format.bytes(bytes)
+                     : "\(DS.Format.bytes(bytes)) · в проверенных")
                     .dsFont(DS.Typography.caption)
                     .monospacedDigit()
-                    .contentTransition(.numericText(value: Double(viewModel.selectedBytes)))
+                    .contentTransition(.numericText(value: Double(bytes)))
                     .foregroundStyle(DS.Palette.textSecondary)
             }
             .animation(.snappy, value: viewModel.selection)
@@ -210,7 +243,7 @@ struct SimilarScreen: View {
                 Task { await viewModel.deleteSelected() }
             } label: {
                 HStack(spacing: DS.Spacing.xs) {
-                    if viewModel.isDeleting {
+                    if isDeleting {
                         ProgressView().tint(.white)
                     } else {
                         Image(systemName: "trash.fill")
@@ -221,7 +254,7 @@ struct SimilarScreen: View {
             }
             .buttonStyle(.dsDestructive)
             .fixedSize()
-            .disabled(viewModel.isDeleting)
+            .disabled(viewModel.deletingID != nil)
         }
         .padding(.leading, DS.Spacing.l)
         .padding(.trailing, 6)
@@ -229,6 +262,50 @@ struct SimilarScreen: View {
         .glassEffect(.regular, in: .capsule)
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.bottom, DS.Spacing.xs)
+    }
+}
+
+// MARK: - Review progress
+
+/// «Проверено 3 из 12» with a thin bar, inside the glossy header.
+struct ReviewProgress: View {
+    let reviewed: Int
+    let total: Int
+    let isRefreshing: Bool
+
+    private var share: Double { total > 0 ? Double(reviewed) / Double(total) : 0 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: DS.Spacing.xs) {
+                Text("Проверено \(reviewed) из \(total)")
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(reviewed)))
+                Spacer(minLength: 0)
+                if isRefreshing {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .tint(.white)
+                    Text("Ищем новые")
+                        .transition(.opacity)
+                }
+            }
+            .font(.system(size: 12, weight: .semibold, design: .rounded))
+            .foregroundStyle(.white.opacity(0.9))
+
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.22))
+                    Capsule()
+                        .fill(.white)
+                        .frame(width: max(share > 0 ? 6 : 0, geo.size.width * share))
+                        .shadow(color: .white.opacity(0.6), radius: 4)
+                }
+            }
+            .frame(height: 6)
+        }
+        .animation(DS.Motion.standard, value: reviewed)
+        .animation(DS.Motion.standard, value: isRefreshing)
     }
 }
 

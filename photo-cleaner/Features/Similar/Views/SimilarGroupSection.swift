@@ -1,18 +1,22 @@
 import Photos
 import SwiftUI
 
-/// One group: header with a select toggle, then a horizontal strip of cards,
-/// the best photo first.
+/// One group: header with keep / delete actions, then a horizontal strip of
+/// cards, the best photo first. Each group can be finished on its own.
 struct SimilarGroupSection: View {
     let group: SimilarGroup
     let selection: Set<String>
+    let isReviewed: Bool
+    /// This group's photos are being deleted.
+    let isDeleting: Bool
     let onToggle: (SimilarPhoto) -> Void
-    let onToggleGroup: () -> Void
+    let onSelectSuggested: () -> Void
     let onKeepAll: () -> Void
     let onMakeBest: (SimilarPhoto) -> Void
+    let onDelete: () -> Void
 
-    private var isGroupSelected: Bool {
-        group.photos.contains { selection.contains($0.id) }
+    private var selectedCount: Int {
+        group.photos.filter { selection.contains($0.id) }.count
     }
 
     var body: some View {
@@ -54,16 +58,29 @@ struct SimilarGroupSection: View {
     private var header: some View {
         HStack(alignment: .center, spacing: DS.Spacing.s) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .dsFont(DS.Typography.headline)
-                    .foregroundStyle(DS.Palette.textPrimary)
+                HStack(spacing: 6) {
+                    Text(title)
+                        .dsFont(DS.Typography.headline)
+                        .foregroundStyle(DS.Palette.textPrimary)
+                        .lineLimit(1)
+                        .fixedSize()
+                    if isReviewed {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(DS.Swatch.keep.gradient)
+                            .transition(.scale.combined(with: .opacity))
+                            .accessibilityLabel("Проверено")
+                    }
+                }
                 Text(subtitle)
                     .dsFont(DS.Typography.caption)
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                     .foregroundStyle(DS.Palette.textSecondary)
+                    .contentTransition(.opacity)
             }
+            .animation(DS.Motion.standard, value: isReviewed)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
 
@@ -71,15 +88,26 @@ struct SimilarGroupSection: View {
 
             HStack(spacing: DS.Spacing.xs) {
                 GroupHeaderButton(title: "Оставить все", systemImage: "checkmark", tint: DS.Palette.Tint.keep, action: onKeepAll)
-                    .accessibilityHint("Ничего из группы не будет удалено")
-                GroupHeaderButton(
-                    title: isGroupSelected ? "Снять" : "Выбрать",
-                    tint: isGroupSelected ? DS.Palette.textSecondary : DS.Palette.Tint.lagoon,
-                    action: onToggleGroup
-                )
-                .animation(DS.Motion.standard, value: isGroupSelected)
+                    .accessibilityHint("Ничего из группы не будет удалено, группа уйдёт из списка")
+
+                if selectedCount > 0 {
+                    GroupHeaderButton(
+                        title: "Удалить \(selectedCount)",
+                        systemImage: "trash.fill",
+                        tint: DS.Palette.Tint.delete,
+                        isLoading: isDeleting,
+                        action: onDelete
+                    )
+                    .accessibilityHint("Удаляет отмеченные фото, остальные из группы останутся")
+                    .transition(.scale(scale: 0.85).combined(with: .opacity))
+                } else {
+                    GroupHeaderButton(title: "Выбрать", tint: DS.Palette.Tint.lagoon, action: onSelectSuggested)
+                        .transition(.scale(scale: 0.85).combined(with: .opacity))
+                }
             }
             .fixedSize()
+            .disabled(isDeleting)
+            .animation(DS.Motion.standard, value: selectedCount > 0)
         }
     }
 
@@ -217,25 +245,33 @@ struct GroupHeaderButton: View {
     let title: String
     var systemImage: String? = nil
     let tint: Color
+    var isLoading = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 4) {
-                if let systemImage {
+                if isLoading {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .tint(tint)
+                } else if let systemImage {
                     Image(systemName: systemImage)
                         .font(.system(size: 10, weight: .black, design: .rounded))
                 }
                 Text(title)
-                    .contentTransition(.interpolate)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
             }
             .dsFont(DS.Typography.caption)
             .fontWeight(.semibold)
             .foregroundStyle(tint)
-            .padding(.horizontal, DS.Spacing.s)
+            .lineLimit(1)
+            .padding(.horizontal, 10)
             .padding(.vertical, DS.Spacing.xs)
             .background(Capsule().fill(tint.opacity(0.12)))
             .overlay(Capsule().strokeBorder(tint.opacity(0.18), lineWidth: 1))
+            .animation(.snappy, value: title)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))
     }
