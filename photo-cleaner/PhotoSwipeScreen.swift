@@ -1,11 +1,11 @@
 //
-//  ContentView.swift
+//  PhotoSwipeScreen.swift
 //  photo-cleaner
 //
 
 import SwiftUI
 
-struct ContentView: View {
+struct PhotoSwipeScreen: View {
     @StateObject private var viewModel = PhotoViewModel()
 
     private var isRunningInPreviews: Bool {
@@ -13,48 +13,49 @@ struct ContentView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if isRunningInPreviews {
-                    PreviewSwipeStack(urls: PhotoManager.previewMockImageURLs)
-                        .padding(.horizontal)
-                        .padding(.bottom, 12)
-                } else {
-                    switch viewModel.authorization {
-                    case .notDetermined:
-                        ProgressView("Requesting Photo Library access…")
+        Group {
+            if isRunningInPreviews {
+                PreviewSwipeStack(urls: PhotoManager.previewMockImageURLs)
+                    .padding(.horizontal)
+                    .padding(.bottom, 12)
+            } else {
+                switch viewModel.authorization {
+                case .notDetermined:
+                    ProgressView("Requesting Photo Library access…")
 
-                    case .denied, .restricted:
-                        UnauthorizedView(openSettings: viewModel.openSettings)
+                case .denied, .restricted:
+                    UnauthorizedView(openSettings: viewModel.openSettings)
 
-                    case .authorized, .limited:
-                        VStack(spacing: 12) {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text("Space to be freed")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                    Text(viewModel.spaceToBeFreedFormatted)
-                                        .font(.title3.weight(.semibold))
-                                }
-                                Spacer()
-                                // MARK: - Updated Trailing Controls
-                                headerTrailingControls
+                case .authorized, .limited:
+                    VStack(spacing: 12) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Space to be freed")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                Text(viewModel.spaceToBeFreedFormatted)
+                                    .font(.title3.weight(.semibold))
                             }
-                            .padding(.horizontal)
-
-                            SwipeView(viewModel: viewModel)
-                                .padding(.horizontal)
-                                .padding(.bottom, 12)
+                            Spacer()
+                            // MARK: - Updated Trailing Controls
+                            headerTrailingControls
                         }
+                        .padding(.horizontal)
+
+                        SwipeView(viewModel: viewModel)
+                            .padding(.horizontal)
+                            .padding(.bottom, 12)
                     }
                 }
             }
-            .navigationTitle("Photo Cleaner")
-            .task {
-                guard !isRunningInPreviews else { return }
-                await viewModel.onAppear()
-            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .dsScreenBackground()
+        .navigationTitle(AppMode.swipePhotos.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            guard !isRunningInPreviews else { return }
+            await viewModel.onAppear()
         }
     }
 
@@ -254,5 +255,5 @@ private struct PreviewRemoteCard: View {
 }
 
 #Preview {
-    ContentView()
+    NavigationStack { PhotoSwipeScreen() }
 }

@@ -4,7 +4,7 @@ import SwiftUI
 struct PhotoCleanerApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            AppRootView()
         }
     }
 }
