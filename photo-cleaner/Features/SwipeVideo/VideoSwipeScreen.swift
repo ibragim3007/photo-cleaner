@@ -11,7 +11,7 @@ struct VideoSwipeScreen: View {
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .dsScreenBackground()
+            .background { background }
             .navigationBarTitleDisplayMode(.inline)
             // Card swipes must never pop the screen; the back button still works.
             .disablesSwipeBack(viewModel.libraryState == .ready && viewModel.hasMoreCards)
@@ -67,6 +67,17 @@ struct VideoSwipeScreen: View {
         }
     }
 
+    /// While the deck is up, its own full-screen mesh covers everything — skip the aurora
+    /// behind it, whose 90pt blur the GPU would otherwise keep recompositing.
+    @ViewBuilder
+    private var background: some View {
+        if viewModel.libraryState == .ready && viewModel.hasMoreCards {
+            DS.Palette.background.ignoresSafeArea()
+        } else {
+            DSAuroraBackground()
+        }
+    }
+
     private var deck: some View {
         SwipeDeck(
             items: Array(viewModel.remainingVideos.prefix(4)),
@@ -82,8 +93,8 @@ struct VideoSwipeScreen: View {
             accessory: { video, content in
                 VideoCardActions(video: video, preview: content?.image, viewModel: viewModel)
             },
-            media: { video, _, isTop in
-                VideoCardMedia(video: video, isTop: isTop, isMuted: viewModel.isMuted)
+            media: { video, content, isTop in
+                VideoCardMedia(video: video, content: content, isTop: isTop, isMuted: viewModel.isMuted)
             }
         )
     }

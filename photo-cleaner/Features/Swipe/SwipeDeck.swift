@@ -413,6 +413,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         var content = raw
         content.image = output.artwork
         content.palette = output.palette
+        content.bleed = output.bleed
         content.renderedSize = size
         failed.remove(item.id)
         // Animated so the background glides to the first photo's colors.

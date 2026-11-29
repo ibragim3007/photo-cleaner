@@ -45,6 +45,8 @@ struct SwipeCardContent {
     var image: UIImage
     /// 3×3 average colors for the ambient background (set when the card is baked).
     var palette: AmbientPalette?
+    /// Tiny blurred bleed behind the photo (set when the card is baked).
+    var bleed: UIImage?
     /// Card size (points) `image` was baked for; nil while it's still the raw photo.
     var renderedSize: CGSize?
     var title: String?

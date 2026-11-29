@@ -10,12 +10,16 @@ nonisolated enum SwipeCardRenderer {
     struct Output: Sendable {
         let artwork: UIImage
         let palette: AmbientPalette?
+        /// The tiny blurred bleed (not darkened), for layers drawn over the card — e.g. a video's soft edges.
+        let bleed: UIImage?
     }
+
+    /// Darkening laid over the bleed; layers that recreate the bleed must apply it too.
+    static let bleedDarkening: CGFloat = 0.18
 
     /// Bleed blur in card points (matches the old live `.blur(radius: 34)`).
     private static let bleedBlur: CGFloat = 34
     private static let bleedSaturation: CGFloat = 1.3
-    private static let bleedDarkening: CGFloat = 0.18
     /// Width of the tiny copy used for the bleed and the ambient colors.
     private static let thumbWidth: CGFloat = 64
     private static let feather: CGFloat = 28
@@ -58,7 +62,7 @@ nonisolated enum SwipeCardRenderer {
             drawFeathered(photo, in: photoRect, container: size, context: cg)
         }
 
-        return Output(artwork: artwork, palette: palette)
+        return Output(artwork: artwork, palette: palette, bleed: bleed.map { UIImage(cgImage: $0) })
     }
 
     // MARK: Steps

@@ -8,6 +8,8 @@ import UniformTypeIdentifiers
 /// that makes heavy videos obvious, the resolution tag, a playback line and tap-to-pause.
 struct VideoCardMedia: View {
     let video: LibraryVideo
+    /// The card's baked content — its bleed gives the video soft edges.
+    let content: SwipeCardContent?
     let isTop: Bool
     let isMuted: Bool
 
@@ -22,10 +24,16 @@ struct VideoCardMedia: View {
             let fitted = CardFit.fittedSize(video.pixelSize, in: geo.size)
             ZStack {
                 if isTop, let player = playback.player {
-                    PlayerLayerView(player: player)
+                    // No mask on the video: masking a moving layer costs an offscreen pass
+                    // per frame. The veil on top gives the same soft edges as a still texture.
+                    PlayerLayerView(player: player) { playback.markReady() }
                         .frame(width: fitted.width, height: fitted.height)
-                        .mask { CardFit.featherMask(fitted: fitted, in: geo.size) }
                         .opacity(playback.isReady ? 1 : 0)
+
+                    if let bleed = content?.bleed {
+                        VideoFeatherVeil(bleed: bleed, fitted: fitted, container: geo.size)
+                            .opacity(playback.isReady ? 1 : 0)
+                    }
                 }
 
                 if isTop, playback.isPaused {
@@ -49,7 +57,7 @@ struct VideoCardMedia: View {
         }
         .overlay(alignment: .top) {
             if isTop {
-                progressLine
+                VideoPlaybackLine(playback: playback)
                     .transition(.opacity)
             }
         }
@@ -63,7 +71,7 @@ struct VideoCardMedia: View {
         }
         .onChange(of: isMuted) { _, muted in playback.isMuted = muted }
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { playback.pause() }
+            phase == .active ? playback.resume() : playback.suspend()
         }
         .onDisappear { playback.stop() }
     }
@@ -79,11 +87,8 @@ struct VideoCardMedia: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, DS.Spacing.xs)
                 .frame(height: 26)
-                .background(Capsule().fill(.black.opacity(0.28)))
-                .background(.ultraThinMaterial, in: Capsule())
-                .environment(\.colorScheme, .dark)
+                .background(Capsule().fill(Self.chipFill))
         }
-        .shadow(color: .black.opacity(0.2), radius: 6, y: 2)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(DS.Format.bytes(video.bytes)), \(video.resolutionTitle)")
     }
@@ -109,34 +114,80 @@ struct VideoCardMedia: View {
                     .shadow(color: DS.Swatch.sunset.glow.opacity(0.45), radius: 10, y: 4)
             } else {
                 Capsule()
-                    .fill(.black.opacity(0.28))
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .environment(\.colorScheme, .dark)
+                    .fill(Self.chipFill)
             }
         }
     }
 
-    // MARK: Playback line
+    /// Solid dark glass look without a material: a live blur over a playing video
+    /// would be recomputed for every frame.
+    private static let chipFill = Color.black.opacity(0.42)
+}
 
-    /// Stories-style line across the top edge.
-    private var progressLine: some View {
-        GeometryReader { geo in
-            Capsule()
-                .fill(.white.opacity(0.28))
-                .overlay(alignment: .leading) {
-                    Capsule()
-                        .fill(.white)
-                        .frame(width: max(3, geo.size.width * playback.progress))
-                        .shadow(color: .white.opacity(0.6), radius: 3)
-                }
+// MARK: - Soft video edges
+
+/// Lays the card's own bleed over the video's edges, fading inward — the same picture as
+/// feathering the video with a mask, but drawn once into a still texture (`drawingGroup`),
+/// so nothing extra is rendered for each video frame.
+struct VideoFeatherVeil: View {
+    let bleed: UIImage
+    let fitted: CGSize
+    let container: CGSize
+
+    private let feather: CGFloat = 28
+
+    var body: some View {
+        let origin = CGPoint(x: (container.width - fitted.width) / 2, y: (container.height - fitted.height) / 2)
+        let vertical = fitted.height < container.height - 1
+        let horizontal = !vertical && fitted.width < container.width - 1
+
+        ZStack(alignment: .topLeading) {
+            if vertical {
+                let band = min(fitted.height * 0.25, feather)
+                strip(CGRect(x: origin.x, y: origin.y, width: fitted.width, height: band), from: .top, to: .bottom)
+                strip(CGRect(x: origin.x, y: origin.y + fitted.height - band, width: fitted.width, height: band), from: .bottom, to: .top)
+            } else if horizontal {
+                let band = min(fitted.width * 0.25, feather)
+                strip(CGRect(x: origin.x, y: origin.y, width: band, height: fitted.height), from: .leading, to: .trailing)
+                strip(CGRect(x: origin.x + fitted.width - band, y: origin.y, width: band, height: fitted.height), from: .trailing, to: .leading)
+            }
         }
-        .frame(height: 3)
-        .padding(.horizontal, DS.Spacing.l)
-        .padding(.top, 7)
-        .opacity(playback.isReady ? 1 : 0)
-        .animation(.easeOut(duration: 0.3), value: playback.isReady)
+        .frame(width: container.width, height: container.height, alignment: .topLeading)
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
+    }
+
+    /// One edge band: the bleed exactly where the card has it, opaque at the edge, clear inward.
+    private func strip(_ rect: CGRect, from edge: UnitPoint, to inward: UnitPoint) -> some View {
+        Image(uiImage: bleed)
+            .resizable()
+            .scaledToFill()
+            .frame(width: container.width, height: container.height)
+            .overlay(Color.black.opacity(Double(SwipeCardRenderer.bleedDarkening)))
+            .offset(x: -rect.minX, y: -rect.minY)
+            .frame(width: rect.width, height: rect.height, alignment: .topLeading)
+            .clipped()
+            .mask(LinearGradient(colors: [.black, .clear], startPoint: edge, endPoint: inward))
+            .drawingGroup()
+            .offset(x: rect.minX, y: rect.minY)
+    }
+}
+
+// MARK: - Playback line
+
+/// Stories-style line across the top edge. Its own view, so the once-a-second position
+/// update refreshes only this line, not the whole card.
+private struct VideoPlaybackLine: View {
+    let playback: VideoCardPlayback
+
+    var body: some View {
+        PlaybackLineView(progress: playback.progress, isPlaying: playback.isPlaying, duration: playback.duration)
+            .frame(height: 3)
+            .padding(.horizontal, DS.Spacing.l)
+            .padding(.top, 7)
+            .opacity(playback.isReady ? 1 : 0)
+            .animation(.easeOut(duration: 0.3), value: playback.isReady)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
