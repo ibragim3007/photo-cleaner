@@ -1,11 +1,13 @@
 import SwiftUI
 import UIKit
 
-/// Interactive card stack + action bar.
+/// Interactive photo pile + action bar + living background.
 ///
-/// - Drag: 3D tilt, glare, stamp; cards behind rise as you pull.
-/// - Release past the threshold (or flick fast) to throw the card.
-/// - Buttons throw programmatically; undo brings the last card back from its side.
+/// - Cards behind lie in a loose, slightly rotated pile and straighten up as they rise.
+/// - Drag: 3D tilt, glare, full-card tint, stamp; the background blends toward
+///   the next photo's colors in step with your finger, so it never jumps.
+/// - Release past the threshold (or flick) to throw; buttons throw programmatically;
+///   undo brings the last card back from its side.
 struct SwipeDeck<Item: Identifiable>: View {
     /// Remaining items, top card first. Only the first few are rendered.
     let items: [Item]
@@ -13,24 +15,23 @@ struct SwipeDeck<Item: Identifiable>: View {
     let onSwipe: (Item, SwipeDirection) -> Void
     var canUndo: Bool = false
     var onUndo: () -> SwipeDirection? = { nil }
-    /// Tiny image of the top card for the ambient background.
-    @Binding var ambient: UIImage?
 
     @State private var contents: [Item.ID: SwipeCardContent] = [:]
     @State private var drag: CGSize = .zero
     @State private var deckSize: CGSize = .zero
     @State private var isThrowing = false
+    @State private var isDragging = false
     @State private var pendingReturn: SwipeDirection?
     @State private var armed: SwipeDirection?
-    @State private var commits = 0
-    @State private var undos = 0
     @State private var bursts: [SwipeBurst] = []
+    @State private var dealt = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let depthCount = 4
     /// How far each card behind peeks out above the one in front.
     private let peek: CGFloat = 12
+    private var haptics: DSHaptics { .shared }
 
     private var visible: [Item] { Array(items.prefix(depthCount)) }
     private var threshold: CGFloat { max(90, deckSize.width * 0.3) }
@@ -42,6 +43,14 @@ struct SwipeDeck<Item: Identifiable>: View {
         return nil
     }
 
+    /// Top photo's colors, blending into the next photo's as the top card leaves.
+    private var ambientPalette: AmbientPalette {
+        let top = visible.first.flatMap { contents[$0.id]?.palette } ?? .fallback
+        let next = visible.dropFirst().first.flatMap { contents[$0.id]?.palette } ?? top
+        let mix = abs(drag.width) / max(1, deckSize.width)
+        return top.mixed(with: next, by: Double(mix))
+    }
+
     var body: some View {
         VStack(spacing: DS.Spacing.xl) {
             GeometryReader { geo in
@@ -51,13 +60,14 @@ struct SwipeDeck<Item: Identifiable>: View {
                             // Leave room above for the cards peeking out behind.
                             .frame(height: max(0, geo.size.height - peek * 2))
                     }
-
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
+                .overlay {
                     ForEach(bursts) { burst in
                         SwipeBurstView(burst: burst)
                             .offset(x: burst.direction.sign * geo.size.width * 0.34)
                     }
                 }
-                .frame(width: geo.size.width, height: geo.size.height)
                 .onAppear { deckSize = geo.size }
                 .onChange(of: geo.size) { _, size in deckSize = size }
             }
@@ -65,13 +75,10 @@ struct SwipeDeck<Item: Identifiable>: View {
 
             actionBar
         }
-        .onChange(of: visible.first?.id) { _, _ in
-            syncAmbient()
-            flyBackIfNeeded()
-        }
-        .sensoryFeedback(.impact(weight: .light, intensity: 0.7), trigger: armed) { _, new in new != nil }
-        .sensoryFeedback(.impact(weight: .medium), trigger: commits)
-        .sensoryFeedback(.impact(weight: .light), trigger: undos)
+        .padding(.horizontal, DS.Spacing.l)
+        .padding(.vertical, DS.Spacing.s)
+        .background { SwipeAmbientMesh(palette: ambientPalette) }
+        .onChange(of: visible.first?.id) { _, _ in flyBackIfNeeded() }
     }
 
     // MARK: Card
@@ -81,18 +88,29 @@ struct SwipeDeck<Item: Identifiable>: View {
         let isTop = depth == 0
         // Cards behind move one step forward as the top card is dragged away.
         let level = isTop ? 0 : max(0, CGFloat(depth) - progress)
+        // 0 once a card reaches the top — it straightens out of the pile.
+        let settle = min(1, level)
+        let pile = pileOffset(for: item.id)
         let opacity = min(1, max(0, CGFloat(depthCount - 1) - level))
+        let dealDelay = Double(depthCount - 1 - depth) * 0.08
 
         SwipeCardView(
             content: contents[item.id],
             decision: isTop ? dragDirection : nil,
             progress: isTop ? progress : 0,
+            isArmed: isTop && armed != nil,
             tilt: isTop && !reduceMotion ? tilt : 0
         )
-        .scaleEffect(1 - 0.06 * level, anchor: .top)
-        .offset(y: -peek * level)
-        .brightness(-0.04 * Double(level))
+        .scaleEffect(1 - 0.05 * level, anchor: .top)
+        .rotationEffect(.degrees(pile.angle * Double(settle)))
+        .offset(x: pile.x * settle, y: -peek * level)
+        .brightness(-0.05 * Double(level))
         .opacity(Double(opacity))
+        // Deal-in: cards fly up from below one after another.
+        .offset(y: dealt ? 0 : deckSize.height + 160 + CGFloat(depth) * 50)
+        .rotationEffect(.degrees(dealt ? 0 : pile.angle * 4))
+        .animation(.spring(response: 0.75, dampingFraction: 0.78).delay(dealDelay), value: dealt)
+        // Interactive drag (top card only).
         .offset(isTop ? drag : .zero)
         .rotationEffect(.degrees(isTop ? Double(drag.width / 16) : 0), anchor: .bottom)
         .rotation3DEffect(
@@ -110,18 +128,38 @@ struct SwipeDeck<Item: Identifiable>: View {
         .accessibilityHidden(!isTop)
     }
 
+    /// Stable per-photo "messy pile" rotation and shift.
+    private func pileOffset(for id: Item.ID) -> (angle: Double, x: CGFloat) {
+        var hasher = Hasher()
+        hasher.combine(id)
+        let bits = UInt(bitPattern: hasher.finalize())
+        let unit = Double(bits % 1_000) / 1_000
+        let sign: Double = (bits >> 12) & 1 == 0 ? -1 : 1
+        let angle = sign * (2 + unit * 2.5)
+        return (angle, CGFloat(angle) * 1.2)
+    }
+
     // MARK: Gesture
 
     private func dragGesture(for item: Item) -> some Gesture {
         DragGesture(minimumDistance: 4)
             .onChanged { value in
                 guard !isThrowing else { return }
+                if !isDragging {
+                    isDragging = true
+                    haptics.play(.grab)
+                }
                 drag = value.translation
+
                 let width = value.translation.width
                 let newArmed: SwipeDirection? = abs(width) >= threshold ? (width < 0 ? .left : .right) : nil
-                if newArmed != armed { armed = newArmed }
+                if newArmed != armed {
+                    haptics.play(newArmed == nil ? .disarm : .arm)
+                    armed = newArmed
+                }
             }
             .onEnded { value in
+                isDragging = false
                 guard !isThrowing else { return }
                 let width = value.translation.width
                 let predicted = value.predictedEndTranslation.width
@@ -144,7 +182,7 @@ struct SwipeDeck<Item: Identifiable>: View {
         guard !isThrowing, let item = visible.first else { return }
         isThrowing = true
         armed = nil
-        commits += 1
+        haptics.play(direction == .left ? .delete : .keep)
         if !reduceMotion {
             spawnBurst(direction)
         }
@@ -153,7 +191,7 @@ struct SwipeDeck<Item: Identifiable>: View {
             width: direction.sign * max(deckSize.width, 300) * 1.5,
             height: drag.height + vertical * 0.3
         )
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.9)) {
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.9)) {
             drag = target
         } completion: {
             var transaction = Transaction()
@@ -168,7 +206,7 @@ struct SwipeDeck<Item: Identifiable>: View {
 
     private func undo() {
         guard !isThrowing, let direction = onUndo() else { return }
-        undos += 1
+        haptics.play(.undo)
         pendingReturn = direction
     }
 
@@ -182,7 +220,7 @@ struct SwipeDeck<Item: Identifiable>: View {
             drag = CGSize(width: direction.sign * max(deckSize.width, 300) * 1.3, height: -40)
         }
         DispatchQueue.main.async {
-            withAnimation(.spring(response: 0.55, dampingFraction: 0.75)) {
+            withAnimation(.spring(response: 0.6, dampingFraction: 0.75)) {
                 drag = .zero
             }
         }
@@ -197,25 +235,36 @@ struct SwipeDeck<Item: Identifiable>: View {
         }
     }
 
+    private func deal() {
+        guard !dealt else { return }
+        if reduceMotion {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { dealt = true }
+        } else {
+            dealt = true
+            haptics.play(.deal)
+        }
+    }
+
     // MARK: Loading
 
     private func loadVisible() async {
         let size = deckSize == .zero ? CGSize(width: 360, height: 540) : deckSize
         for item in visible where contents[item.id] == nil {
             if let content = await load(item, size) {
-                contents[item.id] = content
-                if item.id == visible.first?.id { syncAmbient() }
+                // Animated so the background glides to the first photo's colors.
+                withAnimation(.easeInOut(duration: 0.9)) {
+                    contents[item.id] = content
+                }
             }
             if Task.isCancelled { return }
         }
+        deal()
         if contents.count > 12 {
             let keep = Set(visible.map(\.id))
             contents = contents.filter { keep.contains($0.key) }
         }
-    }
-
-    private func syncAmbient() {
-        ambient = visible.first.flatMap { contents[$0.id]?.backdrop }
     }
 
     // MARK: Action bar

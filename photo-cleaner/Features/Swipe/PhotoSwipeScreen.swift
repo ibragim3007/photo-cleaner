@@ -5,7 +5,6 @@ import UIKit
 /// "Свайп фото": swipe left to queue for deletion, right to keep.
 struct PhotoSwipeScreen: View {
     @StateObject private var viewModel = PhotoViewModel()
-    @State private var ambient: UIImage?
     @Environment(\.displayScale) private var displayScale
 
     private var isRunningInPreviews: Bool {
@@ -15,16 +14,17 @@ struct PhotoSwipeScreen: View {
     var body: some View {
         Group {
             if isRunningInPreviews {
-                PreviewDeckHost(ambient: $ambient)
-                    .padding(.horizontal, DS.Spacing.l)
-                    .padding(.vertical, DS.Spacing.s)
+                PreviewDeckHost()
             } else {
                 content
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(SwipeAmbientBackground(image: ambient))
+        .dsScreenBackground()
         .navigationBarTitleDisplayMode(.inline)
+        // Card swipes must never pop the screen; the back button still works.
+        // Re-enabled on the "done" state, where there's nothing to swipe.
+        .disablesSwipeBack(isRunningInPreviews || viewModel.hasMoreCards)
         .toolbar {
             if !isRunningInPreviews, viewModel.authorization.isGranted, !viewModel.assets.isEmpty {
                 ToolbarItem(placement: .principal) { progressHeader }
@@ -71,19 +71,14 @@ struct PhotoSwipeScreen: View {
                         }
                     },
                     canUndo: viewModel.canUndo,
-                    onUndo: { viewModel.undo() },
-                    ambient: $ambient
+                    onUndo: { viewModel.undo() }
                 )
-                .padding(.horizontal, DS.Spacing.l)
-                .padding(.top, DS.Spacing.s)
-                .padding(.bottom, DS.Spacing.s)
                 .transition(.opacity)
             } else if viewModel.isLoading {
                 ProgressView()
             } else {
                 doneView
                     .transition(.scale(scale: 0.92).combined(with: .opacity))
-                    .onAppear { ambient = nil }
             }
         }
     }
@@ -199,8 +194,6 @@ private extension PhotoAuthorizationState {
 // MARK: - Preview deck (no PhotoKit)
 
 private struct PreviewDeckHost: View {
-    @Binding var ambient: UIImage?
-
     @State private var index = 0
     @State private var history: [SwipeDirection] = []
 
@@ -230,8 +223,7 @@ private struct PreviewDeckHost: View {
                 guard let last = history.popLast() else { return nil }
                 index -= 1
                 return last
-            },
-            ambient: $ambient
+            }
         )
     }
 }
