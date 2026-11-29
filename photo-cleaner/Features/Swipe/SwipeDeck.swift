@@ -454,34 +454,31 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
 
     // MARK: Action bar
 
-    /// Delete / keep are the big buttons; album and compress sit between them.
-    private let mainButtonSize: CGFloat = 64
-    private let bonusButtonSize: CGFloat = 54
+    /// Only delete and keep, mirrored around the center. Up / down stay swipe-only;
+    /// undo sits at the leading edge so it doesn't pull the pair off center.
+    private let mainButtonSize: CGFloat = 72
+    private let undoSize: CGFloat = 40
 
     private var actionBar: some View {
-        HStack(alignment: .top, spacing: DS.Spacing.s) {
-            labeled(nil) {
-                Button(action: undo) {
-                    Image(systemName: "arrow.uturn.backward")
-                        .font(.system(size: 18, weight: .bold, design: .rounded))
-                        .foregroundStyle(DS.Palette.textPrimary)
-                        .frame(width: 40, height: 40)
-                }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .disabled(!canUndo || isThrowing)
-                .opacity(canUndo ? 1 : 0.4)
-                .accessibilityLabel("Отменить")
-            }
-            // Keeps the small undo button centered on the big ones.
-            .padding(.top, (mainButtonSize - 40) / 2)
-
+        HStack(alignment: .top, spacing: DS.Spacing.xxxl) {
             decisionButton(.left, size: mainButtonSize)
-            decisionButton(.up, size: bonusButtonSize)
-                .padding(.top, (mainButtonSize - bonusButtonSize) / 2)
-            decisionButton(.down, size: bonusButtonSize)
-                .padding(.top, (mainButtonSize - bonusButtonSize) / 2)
             decisionButton(.right, size: mainButtonSize)
+        }
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .topLeading) {
+            Button(action: undo) {
+                Image(systemName: "arrow.uturn.backward")
+                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .foregroundStyle(DS.Palette.textPrimary)
+                    .frame(width: undoSize, height: undoSize)
+            }
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .disabled(!canUndo || isThrowing)
+            .opacity(canUndo ? 1 : 0.4)
+            .accessibilityLabel("Отменить")
+            // Level with the centers of the big buttons.
+            .padding(.top, (mainButtonSize - undoSize) / 2)
         }
         .animation(DS.Motion.standard, value: canUndo)
     }
