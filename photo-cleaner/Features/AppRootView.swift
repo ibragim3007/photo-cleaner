@@ -25,7 +25,7 @@ struct AppRootView: View {
         case .compressPhotos:
             PhotoCompressScreen()
         case .similarPhotos:
-            ComingSoonView(mode: mode)
+            SimilarScreen()
         }
     }
 }

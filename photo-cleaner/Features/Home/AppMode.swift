@@ -28,7 +28,7 @@ enum AppMode: String, CaseIterable, Identifiable, Hashable {
         case .swipeVideos: "Свайп влево удаляет видео, вправо — оставляет, вниз — сжимает"
         case .compressPhotos: "Уменьшает размер фото, оставляя их на прежних местах в галерее"
         case .compressVideos: "Уменьшает размер видео"
-        case .similarPhotos: "Находит похожие фото и дубликаты"
+        case .similarPhotos: "Находит дубликаты и похожие фото и предлагает оставить лучшее"
         }
     }
 
@@ -43,7 +43,5 @@ enum AppMode: String, CaseIterable, Identifiable, Hashable {
     }
 
     /// Whether the mode is already implemented.
-    var isAvailable: Bool {
-        self != .similarPhotos
-    }
+    var isAvailable: Bool { true }
 }

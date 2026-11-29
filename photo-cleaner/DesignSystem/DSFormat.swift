@@ -56,6 +56,14 @@ extension DS {
             "−\(Int((share * 100).rounded()))%"
         }
 
+        /// Russian plural form: plural(3, "копия", "копии", "копий") → "копии".
+        static func plural(_ count: Int, _ one: String, _ few: String, _ many: String) -> String {
+            let (mod10, mod100) = (count % 10, count % 100)
+            if mod10 == 1 && mod100 != 11 { return one }
+            if (2...4).contains(mod10) && !(12...14).contains(mod100) { return few }
+            return many
+        }
+
         private static func number(_ value: Double, digits: Int) -> String {
             value.formatted(.number.precision(.fractionLength(digits)).locale(locale))
         }

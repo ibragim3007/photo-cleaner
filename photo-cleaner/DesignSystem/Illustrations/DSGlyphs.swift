@@ -26,6 +26,8 @@ enum DSGlyph: CaseIterable {
     case live
     /// 3×3 grid with the middle cell marked — "stays in the same place".
     case gridSpot
+    /// Two stacked frames — exact copies of one photo.
+    case copies
 }
 
 /// A `DSGlyph` stroked with any style.
@@ -174,6 +176,18 @@ struct DSGlyphShape: Shape {
                 path.move(to: CGPoint(x: center.x + radius * cos(start), y: center.y + radius * sin(start)))
                 path.addArc(center: center, radius: radius, startAngle: .radians(start), endAngle: .radians(start + 0.12), clockwise: false)
             }
+
+        case .copies:
+            path.addRoundedRect(
+                in: CGRect(origin: p(0.32, 0.32), size: CGSize(width: rect.width * 0.56, height: rect.height * 0.56)),
+                cornerSize: CGSize(width: rect.width * 0.12, height: rect.width * 0.12),
+                style: .continuous
+            )
+            path.move(to: p(0.12, 0.62))
+            path.addLine(to: p(0.12, 0.24))
+            path.addQuadCurve(to: p(0.24, 0.12), control: p(0.12, 0.12))
+            path.addLine(to: p(0.62, 0.12))
+            path.addPath(polyline([p(0.47, 0.60), p(0.57, 0.70), p(0.74, 0.51)]))
 
         case .gridSpot:
             let cell = rect.width * 0.22

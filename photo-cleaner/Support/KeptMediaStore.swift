@@ -11,6 +11,8 @@ import Observation
 final class KeptMediaStore {
     static let photos = KeptMediaStore(fileName: "kept-photos.json")
     static let videos = KeptMediaStore(fileName: "kept-videos.json")
+    /// «Похожие»: groups kept whole with «Оставить все», by `SimilarGroup.id`.
+    static let similarGroups = KeptMediaStore(fileName: "kept-similar-groups.json")
 
     private(set) var ids: Set<String>
     @ObservationIgnored private let url: URL

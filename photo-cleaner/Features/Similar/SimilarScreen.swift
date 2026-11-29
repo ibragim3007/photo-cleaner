@@ -1,0 +1,293 @@
+import SwiftUI
+
+/// «Похожие»: duplicates (same picture, safe to clean) and similar shots
+/// (same moment, worth a look), each group with the best photo marked.
+struct SimilarScreen: View {
+    @State private var viewModel = SimilarViewModel()
+
+    var body: some View {
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .dsScreenBackground()
+            .navigationTitle(AppMode.similarPhotos.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if viewModel.libraryState == .ready, !viewModel.visibleGroups.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(viewModel.allSuggestedSelected ? "Снять все" : "Выбрать все") {
+                            withAnimation(DS.Motion.standard) { viewModel.toggleAll() }
+                        }
+                        .fontWeight(.semibold)
+                        .foregroundStyle(DS.Palette.Tint.lagoon)
+                        .contentTransition(.interpolate)
+                    }
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                if viewModel.libraryState == .ready, !viewModel.selectedPhotos.isEmpty {
+                    deleteBar
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(.spring(response: 0.42, dampingFraction: 0.8), value: viewModel.selectedPhotos.isEmpty)
+            .sensoryFeedback(.selection, trigger: viewModel.selection)
+            .dsToast($viewModel.toast)
+            .task { await viewModel.load() }
+            .onDisappear { viewModel.cancel() }
+    }
+
+    // MARK: Content
+
+    @ViewBuilder
+    private var content: some View {
+        switch viewModel.libraryState {
+        case .loading:
+            SimilarScanningView(progress: viewModel.progress)
+
+        case .denied:
+            DSEmptyState(
+                systemName: "photo.badge.exclamationmark",
+                tint: DS.Palette.Tint.lagoon,
+                title: "Нужен доступ к фото",
+                message: "Разрешите полный доступ к медиатеке в настройках, чтобы искать дубликаты"
+            ) {
+                Button("Открыть настройки", action: viewModel.openSettings)
+                    .buttonStyle(DSPrimaryButtonStyle(swatch: .lagoon))
+            }
+
+        case .ready where viewModel.isEmpty:
+            DSEmptyState(
+                systemName: "sparkles",
+                tint: DS.Palette.Tint.lagoon,
+                title: "Повторов нет",
+                message: "Дубликатов и похожих снимков не нашлось — медиатека в порядке"
+            ) {
+                Button("Проверить снова") { Task { await viewModel.scan() } }
+                    .buttonStyle(.dsSecondary)
+            }
+
+        case .ready:
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: DS.Spacing.xl) {
+                    VStack(alignment: .leading, spacing: DS.Spacing.m) {
+                        header
+                            .dsAppear(index: 0)
+                        tabs
+                            .dsAppear(index: 1)
+                        tabNote
+                            .dsAppear(index: 2)
+                    }
+                    .padding(.horizontal, DS.Spacing.screen)
+
+                    let groups = viewModel.visibleGroups
+                    if groups.isEmpty {
+                        tabEmptyState
+                            .padding(.top, DS.Spacing.xl)
+                    } else {
+                        ForEach(groups) { group in
+                            SimilarGroupSection(
+                                group: group,
+                                selection: viewModel.selection,
+                                onToggle: { photo in viewModel.toggle(photo) },
+                                onToggleGroup: { withAnimation(DS.Motion.standard) { viewModel.toggleGroup(group) } },
+                                onKeepAll: { withAnimation(DS.Motion.standard) { viewModel.keepAll(group) } },
+                                onMakeBest: { photo in withAnimation(DS.Motion.standard) { viewModel.makeBest(photo, in: group) } }
+                            )
+                            .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                        }
+                    }
+                }
+                .padding(.top, DS.Spacing.xs)
+                .padding(.bottom, DS.Spacing.xl)
+                .animation(DS.Motion.standard, value: viewModel.tab)
+            }
+            .scrollIndicators(.hidden)
+            .refreshable { await viewModel.scan() }
+        }
+    }
+
+    // MARK: Header
+
+    private var header: some View {
+        let groups = viewModel.visibleGroups
+        let photos = viewModel.photoCount(for: viewModel.tab)
+        return HStack(alignment: .center, spacing: DS.Spacing.s) {
+            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                Text("Можно освободить")
+                    .dsFont(DS.Typography.overline)
+                    .foregroundStyle(.white.opacity(0.8))
+                Text(DS.Format.bytes(viewModel.reclaimableBytes))
+                    .dsFont(DS.Typography.display)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(viewModel.reclaimableBytes)))
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
+                Text("\(groups.count) \(DS.Format.plural(groups.count, "группа", "группы", "групп")) · \(photos) фото")
+                    .dsFont(DS.Typography.caption)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .foregroundStyle(.white.opacity(0.85))
+            }
+            .animation(.snappy, value: viewModel.reclaimableBytes)
+            Spacer(minLength: 0)
+            ModeIllustration(mode: .similarPhotos, size: 104, showsSparkles: true)
+        }
+        .padding(.leading, DS.Spacing.l)
+        .padding(.trailing, DS.Spacing.s)
+        .padding(.vertical, DS.Spacing.m)
+        .dsGlossy(.lagoon, radius: DS.Radius.xl)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Можно освободить \(DS.Format.bytes(viewModel.reclaimableBytes)), \(groups.count) групп, \(photos) фото")
+    }
+
+    private var tabs: some View {
+        DSSegmentedPicker(selection: $viewModel.tab, options: SimilarViewModel.Tab.allCases, swatch: .lagoon) { tab, isSelected in
+            HStack(spacing: 6) {
+                Text(tab.title)
+                    .dsFont(DS.Typography.button)
+                Text("\(viewModel.groups(for: tab).count)")
+                    .font(.system(size: 12, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background {
+                        Capsule().fill(isSelected ? Color.white.opacity(0.25) : DS.Palette.textTertiary.opacity(0.18))
+                    }
+            }
+        }
+    }
+
+    private var tabNote: some View {
+        let isDuplicates = viewModel.tab == .duplicates
+        return HStack(alignment: .top, spacing: DS.Spacing.s) {
+            DSGlyphBadge(glyph: isDuplicates ? .copies : .sparkle, swatch: isDuplicates ? .lagoon : .gold, size: 36)
+            Text(isDuplicates
+                 ? "Один и тот же снимок в нескольких копиях. Оставляем лучшую — остальные можно удалять смело."
+                 : "Серии и почти одинаковые кадры. Мы отметили лучший — проверьте выбор перед удалением.")
+                .dsFont(DS.Typography.callout)
+                .foregroundStyle(DS.Palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .contentTransition(.opacity)
+        }
+        .id(viewModel.tab)
+        .transition(.opacity)
+    }
+
+    private var tabEmptyState: some View {
+        let isDuplicates = viewModel.tab == .duplicates
+        return DSEmptyState(
+            systemName: isDuplicates ? "checkmark.seal" : "sparkles",
+            tint: DS.Palette.Tint.lagoon,
+            title: isDuplicates ? "Дубликатов нет" : "Похожих нет",
+            message: isDuplicates
+                ? "Одинаковых копий в медиатеке не нашлось"
+                : "Серий и почти одинаковых кадров не нашлось"
+        )
+    }
+
+    // MARK: Delete bar
+
+    private var deleteBar: some View {
+        let count = viewModel.selectedPhotos.count
+        return HStack(spacing: DS.Spacing.s) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(count) фото")
+                    .dsFont(DS.Typography.headline)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(count)))
+                    .foregroundStyle(DS.Palette.textPrimary)
+                Text(DS.Format.bytes(viewModel.selectedBytes))
+                    .dsFont(DS.Typography.caption)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(viewModel.selectedBytes)))
+                    .foregroundStyle(DS.Palette.textSecondary)
+            }
+            .animation(.snappy, value: viewModel.selection)
+
+            Spacer(minLength: DS.Spacing.xs)
+
+            Button {
+                Task { await viewModel.deleteSelected() }
+            } label: {
+                HStack(spacing: DS.Spacing.xs) {
+                    if viewModel.isDeleting {
+                        ProgressView().tint(.white)
+                    } else {
+                        Image(systemName: "trash.fill")
+                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                    }
+                    Text("Удалить")
+                }
+            }
+            .buttonStyle(.dsDestructive)
+            .fixedSize()
+            .disabled(viewModel.isDeleting)
+        }
+        .padding(.leading, DS.Spacing.l)
+        .padding(.trailing, 6)
+        .padding(.vertical, 6)
+        .glassEffect(.regular, in: .capsule)
+        .padding(.horizontal, DS.Spacing.screen)
+        .padding(.bottom, DS.Spacing.xs)
+    }
+}
+
+// MARK: - Scanning
+
+/// Progress ring with the phase the scanner is in.
+struct SimilarScanningView: View {
+    let progress: SimilarScanProgress
+
+    private var title: String {
+        switch progress.phase {
+        case .reading: "Читаем медиатеку"
+        case .fingerprinting: "Изучаем снимки"
+        case .comparing: "Сравниваем кадры"
+        case .ranking: "Выбираем лучшие"
+        }
+    }
+
+    private var detail: String {
+        guard progress.total > 0, progress.phase != .comparing else { return "Это может занять пару минут" }
+        let locale = DS.Format.locale
+        return "\(progress.done.formatted(.number.locale(locale))) из \(progress.total.formatted(.number.locale(locale)))"
+    }
+
+    var body: some View {
+        VStack(spacing: DS.Spacing.l) {
+            DSProgressRing(progress: progress.overall, swatch: .lagoon, lineWidth: 10) {
+                ModeIllustration(mode: .similarPhotos, size: 72)
+            }
+            .frame(width: 128, height: 128)
+
+            VStack(spacing: DS.Spacing.xxs) {
+                Text(title)
+                    .dsFont(DS.Typography.title)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                    .contentTransition(.opacity)
+                Text(detail)
+                    .dsFont(DS.Typography.callout)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .foregroundStyle(DS.Palette.textSecondary)
+            }
+            .animation(.smooth, value: progress)
+
+            HStack(spacing: 6) {
+                DSGlyphView(glyph: .shield, size: 16, weight: 0.1, color: DS.Palette.Tint.lagoon)
+                Text("Фото не покидают iPhone")
+                    .dsFont(DS.Typography.caption)
+                    .foregroundStyle(DS.Palette.textTertiary)
+            }
+            .padding(.horizontal, DS.Spacing.s)
+            .padding(.vertical, 6)
+            .background(Capsule().fill(DS.Palette.surfaceMuted.opacity(0.7)))
+            .padding(.top, DS.Spacing.xs)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+#Preview {
+    NavigationStack { SimilarScreen() }
+}

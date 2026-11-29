@@ -50,6 +50,8 @@ extension DS {
             static let sunset = Color(light: 0xE8436F, dark: 0xFF8FA6)
             /// Sky-blue text/icon tint for the sky-themed screens.
             static let sky = Color(light: 0x1F7CF0, dark: 0x7CCBFF)
+            /// Teal text/icon tint for the lagoon-themed screens.
+            static let lagoon = Color(light: 0x0E8F80, dark: 0x5CE6C2)
         }
     }
 
