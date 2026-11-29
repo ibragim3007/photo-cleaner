@@ -1,0 +1,204 @@
+import Foundation
+import Photos
+
+// MARK: - Library digest
+
+/// What's worth cleaning right now, measured on the user's real library.
+/// Cheap enough to build when the app goes to the background (sizes come from resource metadata).
+nonisolated struct LibraryDigest: @unchecked Sendable {
+    /// Videos of 100 MB and up the user hasn't marked as kept.
+    var heavyVideoCount = 0
+    var heavyVideoBytes: Int64 = 0
+    /// Screenshots taken in the last 7 days.
+    var weekScreenshots = 0
+    var weekScreenshotBytes: Int64 = 0
+    /// Photos (not screenshots) from the last 3 days — a trip or an event.
+    var recentPhotos = 0
+    /// Filled in on the main actor by the caller (`DeviceStorage` lives there).
+    var storage: DeviceStorage?
+
+    static let heavyVideoThreshold: Int64 = 100_000_000
+
+    static func make(keptVideos: Set<String>, now: Date = .now) -> LibraryDigest {
+        var digest = LibraryDigest()
+
+        let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+        guard status == .authorized || status == .limited else { return digest }
+
+        let heavy = VideoLibrary.fetchVideos(excluding: keptVideos).prefix { $0.bytes >= heavyVideoThreshold }
+        digest.heavyVideoCount = heavy.count
+        digest.heavyVideoBytes = heavy.reduce(0) { $0 + $1.bytes }
+
+        let screenshotSubtype = PHAssetMediaSubtype.photoScreenshot.rawValue
+        let week = PHFetchOptions()
+        week.predicate = NSPredicate(
+            format: "mediaType == %d AND (mediaSubtypes & %d) != 0 AND creationDate > %@",
+            PHAssetMediaType.image.rawValue, screenshotSubtype, now.addingTimeInterval(-7 * 86_400) as NSDate
+        )
+        let screenshots = PHAsset.fetchAssets(with: week)
+        digest.weekScreenshots = screenshots.count
+        screenshots.enumerateObjects { asset, _, _ in
+            digest.weekScreenshotBytes += VideoLibrary.fileSize(of: asset)
+        }
+
+        let recent = PHFetchOptions()
+        recent.predicate = NSPredicate(
+            format: "mediaType == %d AND (mediaSubtypes & %d) == 0 AND creationDate > %@",
+            PHAssetMediaType.image.rawValue, screenshotSubtype, now.addingTimeInterval(-3 * 86_400) as NSDate
+        )
+        digest.recentPhotos = PHAsset.fetchAssets(with: recent).count
+        return digest
+    }
+}
+
+// MARK: - «Recently Deleted» ledger
+
+/// Deleting through PhotoKit only moves items to «Недавно удалённые»: the space comes back
+/// after 30 days or when the user empties that album. We remember what we sent there,
+/// so a reminder can say exactly how much is still waiting.
+nonisolated enum RecentlyDeletedLedger {
+    private struct Entry: Codable {
+        let date: Date
+        let bytes: Int64
+    }
+
+    private static let entriesKey = "recentlyDeleted.entries"
+    /// Deletions up to this date were already covered by a reminder that fired.
+    private static let remindedKey = "recentlyDeleted.remindedUpTo"
+    private static let scheduledKey = "recentlyDeleted.scheduled"
+
+    static func record(bytes: Int64, at date: Date = .now) {
+        guard bytes > 0 else { return }
+        var entries = load()
+        entries.append(Entry(date: date, bytes: bytes))
+        save(entries)
+    }
+
+    /// Bytes still sitting in «Недавно удалённые» that no reminder has covered yet.
+    static func pending(now: Date = .now) -> (bytes: Int64, latest: Date)? {
+        settleFiredReminder(now: now)
+        let remindedUpTo = UserDefaults.standard.object(forKey: remindedKey) as? Date ?? .distantPast
+        let cutoff = now.addingTimeInterval(-30 * 86_400)
+        let open = load().filter { $0.date > remindedUpTo && $0.date > cutoff }
+        guard let latest = open.map(\.date).max() else { return nil }
+        return (open.reduce(0) { $0 + $1.bytes }, latest)
+    }
+
+    /// A reminder for deletions up to `coversUpTo` is set for `fireDate`.
+    static func noteScheduled(coversUpTo: Date, fireDate: Date) {
+        UserDefaults.standard.set([coversUpTo, fireDate], forKey: scheduledKey)
+    }
+
+    /// Once a scheduled reminder's time has passed, its deletions count as reminded.
+    private static func settleFiredReminder(now: Date) {
+        guard let pair = UserDefaults.standard.array(forKey: scheduledKey) as? [Date], pair.count == 2,
+              pair[1] <= now else { return }
+        UserDefaults.standard.set(pair[0], forKey: remindedKey)
+        UserDefaults.standard.removeObject(forKey: scheduledKey)
+        // Old entries are no longer useful.
+        save(load().filter { $0.date > now.addingTimeInterval(-30 * 86_400) })
+    }
+
+    private static func load() -> [Entry] {
+        guard let data = UserDefaults.standard.data(forKey: entriesKey) else { return [] }
+        return (try? JSONDecoder().decode([Entry].self, from: data)) ?? []
+    }
+
+    private static func save(_ entries: [Entry]) {
+        UserDefaults.standard.set(try? JSONEncoder().encode(entries), forKey: entriesKey)
+    }
+}
+
+// MARK: - Tips
+
+/// One notification worth sending: real numbers, one clear next step.
+struct CleanupTip: Identifiable {
+    enum Kind: String {
+        case recentlyDeleted, lowStorage, heavyVideos, freshPhotos, screenshots
+    }
+
+    let kind: Kind
+    let title: String
+    let body: String
+    /// Screen the tap opens; nil opens the home screen.
+    let mode: AppMode?
+    let fireDate: Date
+
+    var id: Kind { kind }
+
+    /// Most useful first. At most `limit`, so the user never gets a pile of them.
+    static func make(
+        from digest: LibraryDigest,
+        deleted: (bytes: Int64, latest: Date)?,
+        now: Date = .now,
+        limit: Int = 2
+    ) -> [CleanupTip] {
+        var tips: [CleanupTip] = []
+        let calendar = Calendar.current
+
+        func at(days: Int, hour: Int, minute: Int = 0, from base: Date = now) -> Date {
+            let day = calendar.date(byAdding: .day, value: days, to: base) ?? base
+            let date = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
+            return date > now ? date : (calendar.date(byAdding: .day, value: 1, to: date) ?? date)
+        }
+
+        if let deleted, deleted.bytes >= 50_000_000 {
+            tips.append(CleanupTip(
+                kind: .recentlyDeleted,
+                title: "\(DS.Format.bytes(deleted.bytes)) ещё не освободились",
+                body: "Они ждут в «Недавно удалённых». Фото → Альбомы → Недавно удалённые → Удалить все",
+                mode: nil,
+                fireDate: at(days: 1, hour: 20, from: deleted.latest)
+            ))
+        }
+
+        if let storage = digest.storage, storage.isLow {
+            // HEVC 4K at 30 fps is about 170 MB a minute — a number people can feel.
+            let minutes = max(1, Int(storage.free / 170_000_000))
+            tips.append(CleanupTip(
+                kind: .lowStorage,
+                title: "Осталось \(storage.freeFormatted)",
+                body: "Это примерно \(minutes)\u{00A0}мин видео в\u{00A0}4K. Освободим место, пока камера не остановилась?",
+                mode: .swipeVideos,
+                fireDate: at(days: 1, hour: 10)
+            ))
+        }
+
+        if digest.heavyVideoBytes >= 300_000_000 {
+            let count = digest.heavyVideoCount
+            tips.append(CleanupTip(
+                kind: .heavyVideos,
+                title: "Можно освободить \(DS.Format.bytes(digest.heavyVideoBytes))",
+                body: count == 1
+                    ? "Одно видео весит больше всех. Оно ещё нужно?"
+                    : "\(count)\u{00A0}\(DS.Format.plural(count, "видео занимает", "видео занимают", "видео занимают")) больше всего места. Разберите их за минуту",
+                mode: .swipeVideos,
+                fireDate: at(days: 2, hour: 19, minute: 30)
+            ))
+        }
+
+        if digest.recentPhotos >= 60 {
+            let count = digest.recentPhotos
+            tips.append(CleanupTip(
+                kind: .freshPhotos,
+                title: "\(count)\u{00A0}\(DS.Format.plural(count, "новое фото", "новых фото", "новых фото")) за пару дней",
+                body: "Наверняка там серии похожих кадров. Оставим лучшие, остальное — в корзину",
+                mode: .similarPhotos,
+                fireDate: at(days: 1, hour: 20)
+            ))
+        }
+
+        if digest.weekScreenshots >= 15 {
+            let count = digest.weekScreenshots
+            tips.append(CleanupTip(
+                kind: .screenshots,
+                title: "\(count)\u{00A0}\(DS.Format.plural(count, "скриншот", "скриншота", "скриншотов")) за неделю",
+                body: "\(DS.Format.bytes(digest.weekScreenshotBytes)) того, что обычно нужно один раз. Разберите свайпами",
+                mode: .swipePhotos,
+                fireDate: at(days: 3, hour: 11)
+            ))
+        }
+
+        return Array(tips.prefix(limit))
+    }
+}

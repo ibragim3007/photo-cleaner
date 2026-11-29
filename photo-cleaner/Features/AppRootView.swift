@@ -4,6 +4,8 @@ import SwiftUI
 struct AppRootView: View {
     @AppStorage(OnboardingView.completedKey) private var onboardingCompleted = false
     @State private var path: [AppMode] = []
+    @Environment(\.scenePhase) private var scenePhase
+    private let router = NotificationRouter.shared
 
     var body: some View {
         ZStack {
@@ -21,6 +23,14 @@ struct AppRootView: View {
             }
         }
         .animation(.smooth(duration: 0.5), value: onboardingCompleted)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { CleanupNotifier.rescheduleInBackground() }
+        }
+        .onChange(of: router.pendingMode) { _, mode in
+            guard let mode, onboardingCompleted else { return }
+            path = [mode]
+            router.pendingMode = nil
+        }
     }
 
     /// Opens the picked mode right away; back leads to the home screen.

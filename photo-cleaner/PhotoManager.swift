@@ -182,6 +182,8 @@ final class PhotoManager {
     /// Deletes all queued assets in ONE transaction so the system confirmation popup appears only once.
     func delete(assets: [PHAsset]) async throws {
         guard !assets.isEmpty else { return }
+        // Read before deleting: a deleted asset no longer reports its resources.
+        let bytes = assets.reduce(Int64(0)) { $0 + VideoLibrary.fileSize(of: $1) }
 
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             PHPhotoLibrary.shared().performChanges({
@@ -199,6 +201,8 @@ final class PhotoManager {
                 }
             })
         }
+        // It went to «Недавно удалённые» — the space only comes back once that's emptied.
+        RecentlyDeletedLedger.record(bytes: bytes)
     }
   
     // MARK: Preview helpers (not used by PhotoKit flow)

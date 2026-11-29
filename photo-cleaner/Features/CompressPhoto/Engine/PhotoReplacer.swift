@@ -32,6 +32,9 @@ nonisolated enum PhotoReplacer {
             return result
         }
 
+        // Originals go to «Недавно удалённые»; remember how much space waits there.
+        let originalBytes = items.reduce(Int64(0)) { $0 + VideoLibrary.fileSize(of: $1.original) }
+
         do {
             try await PHPhotoLibrary.shared().performChanges {
                 for (item, albums) in zip(items, albums) {
@@ -59,6 +62,7 @@ nonisolated enum PhotoReplacer {
                 }
                 PHAssetChangeRequest.deleteAssets(items.map(\.original) as NSArray)
             }
+            RecentlyDeletedLedger.record(bytes: originalBytes)
             return .replaced
         } catch let error as PHPhotosError where error.code == .userCancelled {
             return .declined

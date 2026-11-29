@@ -7,6 +7,22 @@ struct OnboardingNotificationsPage: View {
 
     @State private var status: UNAuthorizationStatus?
     @State private var isRequesting = false
+    /// Sample banners — the user's real numbers when the library can be measured in time.
+    @State private var banners: [Banner]?
+
+    private struct Banner: Identifiable {
+        let id: String
+        let title: String
+        let text: String
+        let time: String
+    }
+
+    /// Shown when there's no photo access or nothing worth a tip yet.
+    private static let fallback: [Banner] = [
+        Banner(id: "videos", title: "Можно освободить 1,8\u{00A0}ГБ", text: "6 видео занимают больше всего места", time: "сейчас"),
+        // No number here: it may sit next to the user's real ones.
+        Banner(id: "deleted", title: "Место ещё не вернулось", text: "Очистите «Недавно удалённые»", time: "завтра"),
+    ]
 
     private var canAsk: Bool { status == .notDetermined }
 
@@ -43,6 +59,28 @@ struct OnboardingNotificationsPage: View {
         .task {
             status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         }
+        .task { banners = await loadBanners() }
+    }
+
+    /// Real tips from the library, or the samples if measuring takes too long.
+    private func loadBanners() async -> [Banner] {
+        let tips = await withTaskGroup(of: [CleanupTip]?.self) { group in
+            group.addTask { await CleanupNotifier.currentTips() }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(1.2))
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
+        guard let tips, !tips.isEmpty else { return Self.fallback }
+        let real = tips.enumerated().map { index, tip in
+            Banner(id: tip.kind.rawValue, title: tip.title, text: tip.body, time: index == 0 ? "сейчас" : "завтра")
+        }
+        // One real tip + one sample on another topic keeps the stack looking full.
+        guard real.count == 1 else { return real }
+        return real + [tips[0].kind == .recentlyDeleted ? Self.fallback[0] : Self.fallback[1]]
     }
 
     // MARK: Hero
@@ -53,13 +91,17 @@ struct OnboardingNotificationsPage: View {
                 .onboardingPop(delay: 0.05, from: 0.5)
 
             VStack(spacing: DS.Spacing.xs) {
-                banner(title: "Photo Cleaner", time: "сейчас", text: "Память почти заполнена. Освободим место?")
-                    .onboardingDrop(delay: 0.45)
-                banner(title: "Сводка недели", time: "вс", text: "Новые скриншоты и серии ждут разбора")
-                    .padding(.horizontal, DS.Spacing.s)
-                    .opacity(0.85)
-                    .onboardingDrop(delay: 0.8)
+                if let banners {
+                    ForEach(Array(banners.enumerated()), id: \.element.id) { index, item in
+                        banner(title: item.title, time: item.time, text: item.text)
+                            .padding(.horizontal, index == 0 ? 0 : DS.Spacing.s)
+                            .opacity(index == 0 ? 1 : 0.85)
+                            .onboardingDrop(delay: index == 0 ? 0.1 : 0.45)
+                    }
+                }
             }
+            // Room for two banners, so the bell doesn't jump when they land.
+            .frame(minHeight: 170, alignment: .top)
         }
     }
 
@@ -102,7 +144,11 @@ struct OnboardingNotificationsPage: View {
             isRequesting = true
             let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound])) ?? false
             isRequesting = false
-            if granted { DSHaptics.shared.play(.save) }
+            if granted {
+                DSHaptics.shared.play(.save)
+                // Plan the first tips now, not only on the next trip to the background.
+                Task { await CleanupNotifier.reschedule() }
+            }
             onContinue()
         }
     }
