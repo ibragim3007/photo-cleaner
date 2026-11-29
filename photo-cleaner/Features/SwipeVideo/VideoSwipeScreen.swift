@@ -24,6 +24,7 @@ struct VideoSwipeScreen: View {
                 }
             }
             .dsToast($viewModel.toast)
+            .swipeGuide(.videos, isEligible: viewModel.libraryState == .ready && viewModel.hasMoreCards)
             .onAppear { VideoCardPlayback.configureAudio(muted: viewModel.isMuted) }
             .onDisappear { VideoCardPlayback.configureAudio(muted: true) }
             .task { await viewModel.load() }

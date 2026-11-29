@@ -8,6 +8,9 @@ struct PhotoCleanerApp: App {
         if ProcessInfo.processInfo.arguments.contains("-resetOnboarding") {
             UserDefaults.standard.removeObject(forKey: OnboardingView.completedKey)
         }
+        if ProcessInfo.processInfo.arguments.contains("-resetSwipeGuide") {
+            SwipeGuideKind.resetAll()
+        }
         #endif
     }
 

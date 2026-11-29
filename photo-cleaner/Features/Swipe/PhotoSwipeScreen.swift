@@ -50,6 +50,7 @@ struct PhotoSwipeScreen: View {
             compressModel = nil
         }
         .dsToast($viewModel.toast)
+        .swipeGuide(.photos, isEligible: !isRunningInPreviews && viewModel.authorization.isGranted && viewModel.hasMoreCards)
         .alert("Новый альбом", isPresented: isCreatingAlbum) {
             TextField("Название", text: $newAlbumTitle)
             Button("Создать") { createAlbum() }
