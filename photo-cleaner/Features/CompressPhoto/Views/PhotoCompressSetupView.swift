@@ -17,14 +17,17 @@ struct PhotoCompressSetupView: View {
                 VStack(spacing: DS.Spacing.s) {
                     DSSegmentedPicker(
                         selection: $viewModel.preset,
-                        options: PhotoCompressViewModel.Preset.allCases,
+                        options: viewModel.availablePresets,
                         swatch: .sky
                     ) { preset, isSelected in
-                        HStack(spacing: DS.Spacing.xs) {
+                        HStack(spacing: DS.Spacing.xxs) {
                             DSGlyphView(glyph: preset.glyph, size: 18, color: isSelected ? .white : DS.Palette.textSecondary)
                             Text(preset.title)
                                 .dsFont(DS.Typography.button)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                         }
+                        .padding(.horizontal, DS.Spacing.xxs)
                     }
 
                     ZStack {
@@ -34,6 +37,11 @@ struct PhotoCompressSetupView: View {
                                 .transition(.move(edge: .leading).combined(with: .opacity))
                         case .compact:
                             compactCard
+                                .transition(viewModel.selectionHasLive
+                                            ? .opacity
+                                            : .move(edge: .trailing).combined(with: .opacity))
+                        case .removeLive:
+                            removeLiveCard
                                 .transition(.move(edge: .trailing).combined(with: .opacity))
                         }
                     }
@@ -41,7 +49,7 @@ struct PhotoCompressSetupView: View {
                 }
                 .dsAppear(index: 2)
 
-                if viewModel.selectionHasLive {
+                if viewModel.selectionHasLive && viewModel.preset != .removeLive {
                     liveCard
                         .dsAppear(index: 3)
                 }
@@ -59,12 +67,14 @@ struct PhotoCompressSetupView: View {
             } label: {
                 HStack(spacing: DS.Spacing.xs) {
                     DSGlyphView(glyph: viewModel.preset.glyph, size: 20, color: .white)
-                    Text("Сжать \(viewModel.selection.count) фото")
+                    Text(viewModel.preset == .removeLive
+                         ? "Убрать Live у \(viewModel.selectedLiveCount) фото"
+                         : "Сжать \(viewModel.selection.count) фото")
                         .contentTransition(.numericText())
                 }
             }
             .buttonStyle(DSPrimaryButtonStyle(swatch: .sky))
-            .disabled(viewModel.selection.isEmpty)
+            .disabled(viewModel.preset == .removeLive ? viewModel.selectedLiveCount == 0 : viewModel.selection.isEmpty)
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.bottom, DS.Spacing.xs)
         }
@@ -309,6 +319,35 @@ struct PhotoCompressSetupView: View {
         }
     }
 
+    // MARK: Remove Live
+
+    private var removeLiveCard: some View {
+        let plain = viewModel.selection.count - viewModel.selectedLiveCount
+
+        return VStack(alignment: .leading, spacing: DS.Spacing.m) {
+            CompressFeatureRow(
+                glyph: .live,
+                title: "Только движение",
+                detail: "Уберём видео из Live Photo — останется обычное фото",
+                swatch: .sky,
+                trailing: "\(viewModel.selectedLiveCount) Live"
+            )
+            CompressFeatureRow(
+                glyph: .gem,
+                title: "Снимок без изменений",
+                detail: "Тот же файл: качество, разрешение, формат и метаданные не тронем",
+                swatch: .sky
+            )
+
+            if plain > 0 {
+                skipBanner("Обычные фото без Live в выборке не тронем: \(plain)")
+            }
+        }
+        .padding(DS.Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dsSurface()
+    }
+
     // MARK: Live Photo
 
     private var liveCard: some View {
@@ -341,7 +380,7 @@ struct PhotoCompressSetupView: View {
     private var safetyNote: some View {
         HStack(alignment: .top, spacing: DS.Spacing.s) {
             DSGlyphView(glyph: .gridSpot, size: 20, style: DS.Swatch.keep.gradient)
-            Text("Сжатые фото встанут на место оригиналов: та же дата, геопозиция, избранное и альбомы. Оригиналы 30 дней хранятся в «Недавно удалённых».")
+            Text("\(viewModel.preset == .removeLive ? "Фото без Live" : "Сжатые фото") встанут на место оригиналов: та же дата, геопозиция, избранное и альбомы. Оригиналы 30 дней хранятся в «Недавно удалённых».")
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

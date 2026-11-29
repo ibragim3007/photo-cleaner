@@ -36,11 +36,14 @@ final class PhotoViewModel: ObservableObject {
     }
 
     private let manager: PhotoManager
+    /// Photos kept in earlier swipes — they don't come back in later sessions.
+    private let kept: KeptMediaStore
     /// Asset ID → file size. Reading it is a PhotoKit database query, so each asset is asked once.
     private var fileSizes: [String: Int64] = [:]
 
-    init(manager: PhotoManager = .shared) {
+    init(manager: PhotoManager = .shared, kept: KeptMediaStore = .photos) {
         self.manager = manager
+        self.kept = kept
         self.authorization = manager.currentAuthorization()
     }
 
@@ -58,6 +61,20 @@ final class PhotoViewModel: ObservableObject {
     }
 
     var canUndo: Bool { !history.isEmpty }
+
+    /// Photos kept in this and earlier sessions.
+    var keptCount: Int { kept.count }
+
+    /// Brings every kept photo back. Photos already swiped in this session stay where
+    /// they are; the deck continues with a fresh set that can include the kept ones.
+    func restoreKept() {
+        kept.removeAll()
+        let swiped = Array(assets[..<min(currentIndex, assets.count)])
+        let fresh = manager.fetchRandomPhotos(limit: 300, excluding: Set(swiped.map(\.localIdentifier)))
+        withAnimation(DS.Motion.standard) {
+            assets = swiped + fresh
+        }
+    }
 
     func onAppear() async {
         authorization = manager.currentAuthorization()
@@ -78,7 +95,7 @@ final class PhotoViewModel: ObservableObject {
         // assets = manager.fetchScreenshots(limit: 300)
 
         // now: random photos from the whole library
-        assets = manager.fetchRandomPhotos(limit: 300)
+        assets = manager.fetchRandomPhotos(limit: 300, excluding: kept.ids)
         currentIndex = 0
         history.removeAll()
         albums = manager.fetchUserAlbums()
@@ -135,6 +152,7 @@ final class PhotoViewModel: ObservableObject {
     }
 
     func swipeRightKeep(_ asset: PHAsset) {
+        kept.insert(asset.localIdentifier)
         history.append(SwipeRecord(asset: asset, direction: .right, didChange: false))
         advance()
     }
@@ -142,6 +160,8 @@ final class PhotoViewModel: ObservableObject {
     /// Swipe up: keep the photo and add it to «Лучшие моменты».
     func swipeUpSave(_ asset: PHAsset) {
         let alreadySaved = isInMoments(asset)
+        // Up keeps the photo too — it won't come back either.
+        kept.insert(asset.localIdentifier)
         history.append(SwipeRecord(asset: asset, direction: .up, didChange: !alreadySaved))
         advance()
         if alreadySaved {
@@ -154,6 +174,9 @@ final class PhotoViewModel: ObservableObject {
     /// Reverts the last swipe. Returns its direction so the card can fly back from that side.
     func undo() -> SwipeDirection? {
         guard let last = history.popLast() else { return nil }
+        if last.direction != .left {
+            kept.remove(last.asset.localIdentifier)
+        }
         if last.didChange {
             switch last.direction {
             case .left:
@@ -298,6 +321,12 @@ final class PhotoViewModel: ObservableObject {
     func openSettings() {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
         UIApplication.shared.open(url)
+    }
+
+    /// "Оставить" in the deletion queue: the photo stays and won't come back in later sessions.
+    func keepFromQueue(_ asset: PHAsset) {
+        unqueueFromDeletion(asset)
+        kept.insert(asset.localIdentifier)
     }
 
     func unqueueFromDeletion(_ asset: PHAsset) {

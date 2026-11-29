@@ -22,6 +22,8 @@ struct PhotoJob: Identifiable, Equatable {
     var state: State = .waiting
     var stillURL: URL?
     var videoURL: URL?
+    /// Name the replacement is saved under.
+    var filename: String?
     var outputMegapixels: Double?
     var id: String { photo.id }
 
@@ -107,11 +109,14 @@ final class PhotoCompressViewModel {
 
     enum Preset: Hashable, CaseIterable {
         case gentle, compact
+        /// Drops Live Photo motion, leaves the still untouched.
+        case removeLive
 
         var title: String {
             switch self {
             case .gentle: "Бережно"
             case .compact: "Компактно"
+            case .removeLive: "Без Live"
             }
         }
 
@@ -119,8 +124,14 @@ final class PhotoCompressViewModel {
             switch self {
             case .gentle: .gem
             case .compact: .squeeze
+            case .removeLive: .live
             }
         }
+    }
+
+    /// "Без Live" makes sense only when there's motion to drop.
+    var availablePresets: [Preset] {
+        selectionHasLive ? Preset.allCases : [.gentle, .compact]
     }
 
     var preset: Preset = .gentle
@@ -131,6 +142,8 @@ final class PhotoCompressViewModel {
 
     var settings: PhotoCompressionSettings {
         switch preset {
+        case .removeLive:
+            return PhotoCompressionSettings(quality: 1, maxLongSide: nil, keepsLive: false, removesLiveOnly: true)
         case .gentle:
             return PhotoCompressionSettings(quality: 0.7, maxLongSide: nil, keepsLive: keepsLive)
         case .compact:
@@ -146,12 +159,15 @@ final class PhotoCompressViewModel {
     }
 
     var selectionHasLive: Bool { selectedPhotos.contains(where: \.isLive) }
+    var selectedLiveCount: Int { selectedPhotos.filter(\.isLive).count }
 
     /// Real-encode correction per source format, learned from the preview sample.
     private(set) var calibration: [LibraryPhoto.Format: Double] = [:]
 
     func estimatedBytes(for photo: LibraryPhoto) -> Int64 {
         let estimate = PhotoEncoder.estimatedBytes(for: photo, settings: settings, calibration: calibration[photo.format] ?? 1)
+        // Dropping motion is what was asked for, however little it frees.
+        if settings.removesLiveOnly { return estimate }
         return PhotoEncoder.isWorthReplacing(original: photo.bytes, with: estimate) ? estimate : photo.bytes
     }
 
@@ -220,6 +236,15 @@ final class PhotoCompressViewModel {
         }
         guard let data = sampleData?.data, !Task.isCancelled else { return }
 
+        if settings.removesLiveOnly {
+            // The still stays as is — "after" is the same picture, only lighter.
+            withAnimation(DS.Motion.standard) {
+                previewCompressed = previewOriginal
+                previewBytes = PhotoEncoder.estimatedBytes(for: sample, settings: settings)
+            }
+            return
+        }
+
         let rendered = await Task.detached(priority: .userInitiated) { () -> (UIImage?, Int)? in
             guard let encoded = try? PhotoEncoder.encode(data, settings: settings) else { return nil }
             return (PhotoEncoder.previewImage(from: encoded, maxPixelSize: Self.previewPixels), encoded.count)
@@ -250,6 +275,8 @@ final class PhotoCompressViewModel {
     private(set) var jobs: [PhotoJob] = []
     private(set) var outcome: Outcome = .none
     private(set) var isCancelling = false
+    /// The current / last run only drops Live Photo motion.
+    private(set) var runRemovesLive = false
     var toast: DSToastMessage?
 
     private var runTask: Task<Void, Never>?
@@ -329,6 +356,7 @@ final class PhotoCompressViewModel {
         jobs = []
         outcome = .none
         sampleIndex = 0
+        if !availablePresets.contains(preset) { preset = .gentle }
         if sampleData?.id != sample?.id { resetPreview() }
     }
 
@@ -341,14 +369,18 @@ final class PhotoCompressViewModel {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         workDirectory = directory
 
-        jobs = selectedPhotos.map { PhotoJob(photo: $0) }
+        let settings = settings
+        runRemovesLive = settings.removesLiveOnly
+        // Plain photos have nothing to drop — leave them out of the run.
+        let photos = runRemovesLive ? selectedPhotos.filter(\.isLive) : selectedPhotos
+        guard !photos.isEmpty else { return }
+        jobs = photos.map { PhotoJob(photo: $0) }
         isCancelling = false
         outcome = .none
         phase = .running
         DSHaptics.shared.play(.deal)
 
         UIApplication.shared.isIdleTimerDisabled = true
-        let settings = settings
         runTask = Task { [weak self] in
             await self?.run(settings: settings, in: directory)
         }
@@ -413,6 +445,10 @@ final class PhotoCompressViewModel {
     }
 
     private func process(_ index: Int, settings: PhotoCompressionSettings, in directory: URL) async {
+        if settings.removesLiveOnly {
+            await removeLive(index, in: directory)
+            return
+        }
         let photo = jobs[index].photo
         do {
             jobs[index].state = .downloading(0)
@@ -437,6 +473,7 @@ final class PhotoCompressViewModel {
             let stillURL = directory.appending(path: "\(index).heic")
             try encoded.write(to: stillURL)
             jobs[index].stillURL = stillURL
+            jobs[index].filename = PhotoReplacer.heicFilename(from: photo.originalFilename)
 
             if keepsMotion {
                 let videoURL = directory.appending(path: "\(index).mov")
@@ -452,6 +489,37 @@ final class PhotoCompressViewModel {
                 jobs[index].state = .cancelled
             } else {
                 jobs[index].state = .failed((error as? LocalizedError)?.errorDescription ?? "Не удалось сжать")
+            }
+        }
+    }
+
+    /// Copies the still as is and leaves the motion behind.
+    private func removeLive(_ index: Int, in directory: URL) async {
+        let photo = jobs[index].photo
+        do {
+            jobs[index].state = .downloading(0)
+            let stillURL = try await PhotoEncoder.exportStill(of: photo.asset, named: "\(index)", in: directory) { [weak self] progress in
+                Task { @MainActor in self?.update(index, ifDownloading: progress) }
+            }
+            try Task.checkCancellation()
+
+            let fileBytes = (try? stillURL.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? photo.imageBytes
+            guard fileBytes > 0, fileBytes < photo.bytes else {
+                try? FileManager.default.removeItem(at: stillURL)
+                jobs[index].state = .skipped
+                return
+            }
+
+            jobs[index].stillURL = stillURL
+            jobs[index].filename = PhotoReplacer.filename(from: photo.originalFilename, extension: stillURL.pathExtension)
+            jobs[index].outputMegapixels = photo.megapixels
+            withAnimation(DS.Motion.standard) { jobs[index].state = .ready(newBytes: fileBytes) }
+            DSHaptics.shared.play(.tap)
+        } catch {
+            if Task.isCancelled || error is CancellationError {
+                jobs[index].state = .cancelled
+            } else {
+                jobs[index].state = .failed((error as? LocalizedError)?.errorDescription ?? "Не удалось убрать Live")
             }
         }
     }
@@ -489,7 +557,7 @@ final class PhotoCompressViewModel {
                 original: job.photo.asset,
                 stillURL: stillURL,
                 videoURL: job.videoURL,
-                filename: PhotoReplacer.heicFilename(from: job.photo.originalFilename)
+                filename: job.filename
             )
         }
         do {

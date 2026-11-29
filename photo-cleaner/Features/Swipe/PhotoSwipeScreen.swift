@@ -26,8 +26,7 @@ struct PhotoSwipeScreen: View {
         .background { background }
         .navigationBarTitleDisplayMode(.inline)
         // Card swipes must never pop the screen; the back button still works.
-        // Re-enabled on the "done" state, where there's nothing to swipe.
-        .disablesSwipeBack(isRunningInPreviews || viewModel.hasMoreCards)
+        .disablesSwipeBack()
         .toolbar {
             if !isRunningInPreviews, viewModel.authorization.isGranted, !viewModel.assets.isEmpty {
                 ToolbarItem(placement: .principal) { progressHeader }
@@ -215,6 +214,12 @@ struct PhotoSwipeScreen: View {
                         DeletionQueueView(viewModel: viewModel)
                     }
                     .buttonStyle(.dsSecondary)
+                }
+            }
+
+            if viewModel.keptCount > 0 {
+                KeptRestoreButton(count: viewModel.keptCount, noun: "фото") {
+                    viewModel.restoreKept()
                 }
             }
         }

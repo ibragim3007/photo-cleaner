@@ -70,11 +70,19 @@ final class PhotoManager {
 
     // MARK: Fetching (Random Photos)
 
-    /// Random images across the whole library.
+    /// Random images across the whole library, leaving out `excluded` local identifiers
+    /// (photos the user already chose to keep).
     /// Note: This returns random assets by randomly sampling indices from PHFetchResult.
-    func fetchRandomPhotos(limit: Int = 250) -> [PHAsset] {
+    func fetchRandomPhotos(limit: Int = 250, excluding excluded: Set<String> = []) -> [PHAsset] {
         let options = PHFetchOptions()
-        options.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
+        let isImage = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
+        // Filtered by Photos itself, so kept photos are never even loaded.
+        options.predicate = excluded.isEmpty
+            ? isImage
+            : NSCompoundPredicate(andPredicateWithSubpredicates: [
+                isImage,
+                NSPredicate(format: "NOT (localIdentifier IN %@)", Array(excluded)),
+            ])
         // No sort needed for randomness.
 
         let result = PHAsset.fetchAssets(with: options)

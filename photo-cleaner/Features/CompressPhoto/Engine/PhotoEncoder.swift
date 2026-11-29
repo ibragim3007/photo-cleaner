@@ -12,10 +12,13 @@ nonisolated struct PhotoCompressionSettings: Hashable, Sendable {
     var maxLongSide: Int?
     /// Live Photos keep their motion (only the still is re-encoded).
     var keepsLive: Bool
+    /// Only drops the motion of Live Photos: the still is copied byte for byte,
+    /// `quality` and `maxLongSide` are ignored.
+    var removesLiveOnly = false
 
     /// Long side after compression.
     func outputLongSide(for photo: LibraryPhoto) -> Int {
-        guard let maxLongSide else { return photo.longSide }
+        guard !removesLiveOnly, let maxLongSide else { return photo.longSide }
         return min(photo.longSide, maxLongSide)
     }
 
@@ -54,6 +57,9 @@ nonisolated enum PhotoEncoder {
         settings: PhotoCompressionSettings,
         calibration: Double = 1
     ) -> Int64 {
+        if settings.removesLiveOnly {
+            return photo.isLive ? min(photo.imageBytes, photo.bytes) : photo.bytes
+        }
         let pixelShare = settings.outputMegapixels(for: photo) / max(0.01, photo.megapixels)
         let ratio = stillRatio(for: photo.format, quality: settings.quality) * pow(pixelShare, 0.9) * calibration
         let still = Double(photo.imageBytes) * min(max(ratio, 0.02), 1.2)
@@ -106,6 +112,30 @@ nonisolated enum PhotoEncoder {
         let options = PHAssetResourceRequestOptions()
         options.isNetworkAccessAllowed = true
         try await PHAssetResourceManager.default().writeData(for: video, toFile: url, options: options)
+    }
+
+    /// Writes the still of the current version to `directory`, byte for byte — no re-encode.
+    /// Returns the file, named `name` with the still's own extension.
+    static func exportStill(
+        of asset: PHAsset,
+        named name: String,
+        in directory: URL,
+        onDownload: (@Sendable (Double) -> Void)? = nil
+    ) async throws -> URL {
+        let resources = PHAssetResource.assetResources(for: asset)
+        guard let still = resources.first(where: { $0.type == .fullSizePhoto })
+            ?? resources.first(where: { $0.type == .photo })
+        else { throw PhotoCompressionError.unavailable }
+
+        let ext = UTType(still.uniformTypeIdentifier)?.preferredFilenameExtension ?? "heic"
+        let url = directory.appending(path: "\(name).\(ext)")
+        let options = PHAssetResourceRequestOptions()
+        options.isNetworkAccessAllowed = true
+        if let onDownload {
+            options.progressHandler = { onDownload($0) }
+        }
+        try await PHAssetResourceManager.default().writeData(for: still, toFile: url, options: options)
+        return url
     }
 
     // MARK: Encoding

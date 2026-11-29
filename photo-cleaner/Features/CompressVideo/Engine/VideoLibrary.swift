@@ -18,7 +18,8 @@ nonisolated enum VideoLibrary {
     // MARK: Fetching
 
     /// Every video in the library, heaviest first.
-    static func fetchVideos() -> [LibraryVideo] {
+    /// `excluded` local identifiers are skipped before their sizes are read.
+    static func fetchVideos(excluding excluded: Set<String> = []) -> [LibraryVideo] {
         let options = PHFetchOptions()
         options.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.video.rawValue)
         let result = PHAsset.fetchAssets(with: options)
@@ -26,6 +27,7 @@ nonisolated enum VideoLibrary {
         var videos: [LibraryVideo] = []
         videos.reserveCapacity(result.count)
         result.enumerateObjects { asset, _, _ in
+            guard !excluded.contains(asset.localIdentifier) else { return }
             videos.append(LibraryVideo(asset: asset, bytes: fileSize(of: asset)))
         }
         return videos.sorted { $0.bytes > $1.bytes }

@@ -96,12 +96,14 @@ struct PhotoCompressProgressView: View {
 
     private func title(isReplacing: Bool) -> String {
         if viewModel.isCancelling { return "Останавливаем…" }
-        return isReplacing ? "Ставим на место" : "Сжимаем фото"
+        if isReplacing { return "Ставим на место" }
+        return viewModel.runRemovesLive ? "Убираем Live" : "Сжимаем фото"
     }
 
     private func statusLine(for job: PhotoJob?, isReplacing: Bool) -> String {
         if isReplacing {
-            return "Подтвердите замену — оригиналы уйдут в «Недавно удалённые», а сжатые фото займут их место"
+            let copies = viewModel.runRemovesLive ? "фото без Live" : "сжатые фото"
+            return "Подтвердите замену — оригиналы уйдут в «Недавно удалённые», а \(copies) займут их место"
         }
         switch job?.state {
         case .downloading(let p) where p > 0: return "Загружаем из iCloud · \(Int(p * 100))%"

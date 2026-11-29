@@ -111,7 +111,8 @@ struct PhotoCompressResultView: View {
     private var summary: String {
         switch viewModel.outcome {
         case .declined:
-            return "Медиатека не изменилась. Сжатые копии готовы — замените, когда будете готовы"
+            let copies = viewModel.runRemovesLive ? "Копии без Live" : "Сжатые копии"
+            return "Медиатека не изменилась. \(copies) готовы — замените, когда будете готовы"
         case .cancelled:
             return "Ничего не изменилось — все фото на месте"
         case .failed(let reason):
@@ -133,7 +134,9 @@ struct PhotoCompressResultView: View {
         case .replaced where !viewModel.replacedJobs.isEmpty:
             "Фото на прежних местах в галерее. Оригиналы — в «Недавно удалённых»: очистите альбом, чтобы место освободилось сразу, или верните их в течение 30 дней."
         case .declined:
-            "Оригиналы не тронуты. Если не заменять, сжатые копии просто удалятся."
+            viewModel.runRemovesLive
+                ? "Оригиналы не тронуты. Если не заменять, копии без Live просто удалятся."
+                : "Оригиналы не тронуты. Если не заменять, сжатые копии просто удалятся."
         default:
             nil
         }

@@ -36,12 +36,17 @@ final class VideoSwipeViewModel {
 
     private static let mutedKey = "videoSwipe.isMuted"
     private var savingsCache: [String: Int64] = [:]
+    /// Videos kept in earlier swipes — they don't come back in later sessions.
+    private let kept = KeptMediaStore.videos
 
     // MARK: Derived
 
     var hasMoreCards: Bool { currentIndex < videos.count }
     var remainingVideos: ArraySlice<LibraryVideo> { videos[min(currentIndex, videos.count)...] }
     var canUndo: Bool { !history.isEmpty }
+
+    /// Videos kept in this and earlier sessions.
+    var keptCount: Int { kept.count }
 
     var libraryBytes: Int64 { videos.reduce(0) { $0 + $1.bytes } }
     var deleteBytes: Int64 { deleteQueue.reduce(0) { $0 + $1.bytes } }
@@ -68,13 +73,28 @@ final class VideoSwipeViewModel {
         guard videos.isEmpty else { return }
 
         libraryState = .loading
-        let fetched = await Task.detached(priority: .userInitiated) { VideoLibrary.fetchVideos() }.value
+        let excluded = kept.ids
+        let fetched = await Task.detached(priority: .userInitiated) { VideoLibrary.fetchVideos(excluding: excluded) }.value
         videos = fetched
         currentIndex = 0
         history.removeAll()
-        libraryState = fetched.isEmpty ? .empty : .ready
+        // Nothing left but kept videos is "all clean", not "no videos".
+        libraryState = fetched.isEmpty && excluded.isEmpty ? .empty : .ready
         if !fetched.isEmpty {
             toast = DSToastMessage(symbol: "arrow.down.circle.fill", text: "Сначала — самые тяжёлые видео", swatch: .sunset)
+        }
+    }
+
+    /// Brings every kept video back. Videos already swiped in this session (and their queues)
+    /// stay as they are; the rest of the library returns to the deck, heaviest first.
+    func restoreKept() async {
+        kept.removeAll()
+        let swiped = Array(videos[..<min(currentIndex, videos.count)])
+        let swipedIDs = Set(swiped.map(\.id))
+        let fresh = await Task.detached(priority: .userInitiated) { VideoLibrary.fetchVideos(excluding: swipedIDs) }.value
+        withAnimation(DS.Motion.standard) {
+            videos = swiped + fresh
+            if libraryState == .empty, !videos.isEmpty { libraryState = .ready }
         }
     }
 
@@ -135,7 +155,7 @@ final class VideoSwipeViewModel {
         case .up:
             didChange = enqueue(video, in: \.compressQueue)
         case .right:
-            break
+            kept.insert(video.id)
         }
         history.append(SwipeRecord(video: video, direction: direction, didChange: didChange))
         currentIndex = min(currentIndex + 1, videos.count)
@@ -144,6 +164,9 @@ final class VideoSwipeViewModel {
     /// Reverts the last swipe. Returns its direction so the card flies back from that side.
     func undo() -> SwipeDirection? {
         guard let last = history.popLast() else { return nil }
+        if last.direction == .right {
+            kept.remove(last.video.id)
+        }
         if last.didChange {
             remove(last.video, from: last.direction == .left ? \.deleteQueue : \.compressQueue)
         }
@@ -151,10 +174,12 @@ final class VideoSwipeViewModel {
         return last.direction
     }
 
-    /// Takes a video out of both queues — it simply stays in the library.
+    /// Takes a video out of both queues — it simply stays in the library
+    /// and won't come back in later sessions.
     func keep(_ video: LibraryVideo) {
         remove(video, from: \.deleteQueue)
         remove(video, from: \.compressQueue)
+        kept.insert(video.id)
     }
 
     func isQueued(_ video: LibraryVideo) -> Bool {

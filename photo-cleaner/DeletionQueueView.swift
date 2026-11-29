@@ -82,7 +82,7 @@ private struct DeletionQueueCell: View {
             .overlay { shape.strokeBorder(DS.Palette.hairline, lineWidth: 1) }
             .overlay(alignment: .topTrailing) {
                 Button {
-                    viewModel.unqueueFromDeletion(asset)
+                    viewModel.keepFromQueue(asset)
                 } label: {
                     Image(systemName: "arrow.uturn.backward")
                         .font(.system(size: 11, weight: .bold))

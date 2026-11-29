@@ -14,7 +14,7 @@ struct VideoSwipeScreen: View {
             .background { background }
             .navigationBarTitleDisplayMode(.inline)
             // Card swipes must never pop the screen; the back button still works.
-            .disablesSwipeBack(viewModel.libraryState == .ready && viewModel.hasMoreCards)
+            .disablesSwipeBack()
             .toolbar {
                 if viewModel.libraryState == .ready, !viewModel.videos.isEmpty {
                     if viewModel.hasMoreCards {
@@ -193,6 +193,7 @@ struct VideoSwipeScreen: View {
                         .padding(.top, DS.Spacing.xs)
                         .dsAppear(index: 0)
                     VideoSwipeSummary(viewModel: viewModel)
+                    restoreKeptButton
                 }
                 .padding(.horizontal, DS.Spacing.screen)
                 .padding(.bottom, DS.Spacing.xl)
@@ -221,9 +222,22 @@ struct VideoSwipeScreen: View {
 
                 Button("На главную") { dismiss() }
                     .buttonStyle(.dsSecondary)
+
+                restoreKeptButton
             }
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.bottom, DS.Spacing.l)
+        }
+    }
+}
+
+extension VideoSwipeScreen {
+    @ViewBuilder
+    fileprivate var restoreKeptButton: some View {
+        if viewModel.keptCount > 0 {
+            KeptRestoreButton(count: viewModel.keptCount, noun: "видео") {
+                Task { await viewModel.restoreKept() }
+            }
         }
     }
 }

@@ -67,8 +67,13 @@ nonisolated enum PhotoReplacer {
 
     /// "IMG_1234.JPG" → "IMG_1234.HEIC".
     static func heicFilename(from original: String?) -> String? {
+        filename(from: original, extension: "heic")
+    }
+
+    /// "IMG_1234.HEIC" + "jpeg" → "IMG_1234.JPEG".
+    static func filename(from original: String?, extension ext: String) -> String? {
         guard let original, !original.isEmpty else { return nil }
         let base = (original as NSString).deletingPathExtension
-        return base + ".HEIC"
+        return base + "." + ext.uppercased()
     }
 }
