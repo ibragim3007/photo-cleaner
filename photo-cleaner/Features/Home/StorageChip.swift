@@ -10,11 +10,7 @@ struct DeviceStorage: Equatable {
         return min(1, max(0, 1 - Double(free) / Double(total)))
     }
 
-    var freeFormatted: String {
-        let gb = Double(free) / 1_000_000_000
-        let digits = gb < 10 ? 1 : 0
-        return "\(gb.formatted(.number.precision(.fractionLength(digits)))) ГБ"
-    }
+    var freeFormatted: String { DS.Format.bytes(free) }
 
     static func current() -> DeviceStorage? {
         let url = URL(fileURLWithPath: NSHomeDirectory())

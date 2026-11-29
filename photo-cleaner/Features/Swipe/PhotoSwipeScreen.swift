@@ -1,0 +1,241 @@
+import SwiftUI
+import Photos
+import UIKit
+
+/// "Свайп фото": swipe left to queue for deletion, right to keep.
+struct PhotoSwipeScreen: View {
+    @StateObject private var viewModel = PhotoViewModel()
+    @State private var ambient: UIImage?
+    @Environment(\.displayScale) private var displayScale
+
+    private var isRunningInPreviews: Bool {
+        ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+    }
+
+    var body: some View {
+        Group {
+            if isRunningInPreviews {
+                PreviewDeckHost(ambient: $ambient)
+                    .padding(.horizontal, DS.Spacing.l)
+                    .padding(.vertical, DS.Spacing.s)
+            } else {
+                content
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(SwipeAmbientBackground(image: ambient))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if !isRunningInPreviews, viewModel.authorization.isGranted, !viewModel.assets.isEmpty {
+                ToolbarItem(placement: .principal) { progressHeader }
+                ToolbarItem(placement: .topBarTrailing) { trashButton }
+            }
+        }
+        .task {
+            guard !isRunningInPreviews else { return }
+            await viewModel.onAppear()
+        }
+    }
+
+    // MARK: Content
+
+    @ViewBuilder
+    private var content: some View {
+        switch viewModel.authorization {
+        case .notDetermined:
+            ProgressView()
+
+        case .denied, .restricted:
+            DSEmptyState(
+                systemName: "photo.badge.exclamationmark",
+                tint: DS.Palette.accent,
+                title: "Нужен доступ к фото",
+                message: "Разрешите доступ в настройках, чтобы начать чистку"
+            ) {
+                Button("Открыть настройки", action: viewModel.openSettings)
+                    .buttonStyle(.dsPrimary)
+            }
+
+        case .authorized, .limited:
+            if viewModel.hasMoreCards {
+                SwipeDeck(
+                    items: viewModel.remainingAssets.prefix(4).map(AssetItem.init),
+                    load: { item, size in
+                        let pixels = CGSize(width: size.width * displayScale, height: size.height * displayScale)
+                        return await viewModel.cardContent(for: item.asset, targetSize: pixels)
+                    },
+                    onSwipe: { item, direction in
+                        switch direction {
+                        case .left: viewModel.swipeLeftDelete(item.asset)
+                        case .right: viewModel.swipeRightKeep(item.asset)
+                        }
+                    },
+                    canUndo: viewModel.canUndo,
+                    onUndo: { viewModel.undo() },
+                    ambient: $ambient
+                )
+                .padding(.horizontal, DS.Spacing.l)
+                .padding(.top, DS.Spacing.s)
+                .padding(.bottom, DS.Spacing.s)
+                .transition(.opacity)
+            } else if viewModel.isLoading {
+                ProgressView()
+            } else {
+                doneView
+                    .transition(.scale(scale: 0.92).combined(with: .opacity))
+                    .onAppear { ambient = nil }
+            }
+        }
+    }
+
+    // MARK: Toolbar
+
+    private var progressHeader: some View {
+        let total = viewModel.assets.count
+        let position = min(viewModel.currentIndex + 1, total)
+        let fraction = total > 0 ? CGFloat(viewModel.currentIndex) / CGFloat(total) : 0
+        let barWidth: CGFloat = 96
+
+        return VStack(spacing: 6) {
+            Text("\(position) из \(total)")
+                .dsFont(DS.Typography.caption)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .foregroundStyle(DS.Palette.textPrimary)
+
+            Capsule()
+                .fill(DS.Palette.textTertiary.opacity(0.3))
+                .frame(width: barWidth, height: 4)
+                .overlay(alignment: .leading) {
+                    Capsule()
+                        .fill(DS.Swatch.ocean.gradient)
+                        .frame(width: max(4, barWidth * fraction), height: 4)
+                }
+        }
+        .animation(.snappy, value: viewModel.currentIndex)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Фото \(position) из \(total)")
+    }
+
+    private var trashButton: some View {
+        NavigationLink {
+            DeletionQueueView(viewModel: viewModel)
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "trash.fill")
+                    .symbolEffect(.bounce, value: viewModel.deletionQueue.count)
+                if !viewModel.deletionQueue.isEmpty {
+                    Text(viewModel.spaceToBeFreedFormatted)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                }
+            }
+            .font(.system(size: 15, weight: .semibold, design: .rounded))
+            .foregroundStyle(viewModel.deletionQueue.isEmpty ? DS.Palette.textTertiary : DS.Palette.Tint.delete)
+            .padding(.horizontal, 4)
+            .animation(.snappy, value: viewModel.deletionQueueBytes)
+        }
+        .disabled(viewModel.deletionQueue.isEmpty)
+        .accessibilityLabel("К удалению: \(viewModel.deletionQueue.count), \(viewModel.spaceToBeFreedFormatted)")
+    }
+
+    // MARK: Done
+
+    private var doneView: some View {
+        let count = viewModel.deletionQueue.count
+        let hasQueue = count > 0
+
+        return VStack(spacing: DS.Spacing.xl) {
+            Spacer()
+
+            ModeIllustration(mode: .swipePhotos, size: 150, showsSparkles: true)
+                .padding(DS.Spacing.xl)
+                .dsGlossy(.ocean, radius: 44)
+
+            VStack(spacing: DS.Spacing.xs) {
+                Text(hasQueue ? "Готово" : "Всё чисто")
+                    .dsFont(DS.Typography.display)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                Text(hasQueue ? "\(count) фото · \(viewModel.spaceToBeFreedFormatted)" : "Вы просмотрели все фото")
+                    .dsFont(DS.Typography.callout)
+                    .foregroundStyle(DS.Palette.textSecondary)
+            }
+
+            Spacer()
+
+            if hasQueue {
+                VStack(spacing: DS.Spacing.s) {
+                    Button {
+                        Task { await viewModel.cleanTrash() }
+                    } label: {
+                        Text("Удалить \(count) фото")
+                    }
+                    .buttonStyle(.dsDestructive)
+                    .disabled(viewModel.isCleaning)
+
+                    NavigationLink("Проверить") {
+                        DeletionQueueView(viewModel: viewModel)
+                    }
+                    .buttonStyle(.dsSecondary)
+                }
+            }
+        }
+        .padding(.horizontal, DS.Spacing.screen)
+        .padding(.bottom, DS.Spacing.l)
+    }
+}
+
+// MARK: - Helpers
+
+private struct AssetItem: Identifiable {
+    let asset: PHAsset
+    var id: String { asset.localIdentifier }
+}
+
+private extension PhotoAuthorizationState {
+    var isGranted: Bool { self == .authorized || self == .limited }
+}
+
+// MARK: - Preview deck (no PhotoKit)
+
+private struct PreviewDeckHost: View {
+    @Binding var ambient: UIImage?
+
+    @State private var index = 0
+    @State private var history: [SwipeDirection] = []
+
+    private struct PreviewItem: Identifiable {
+        let id: Int
+        let url: URL
+    }
+
+    private let items = PhotoManager.previewMockImageURLs.enumerated().map { PreviewItem(id: $0.offset, url: $0.element) }
+
+    var body: some View {
+        SwipeDeck(
+            items: Array(items[min(index, items.count)...]),
+            load: { item, _ in
+                guard
+                    let (data, _) = try? await URLSession.shared.data(from: item.url),
+                    let image = UIImage(data: data)
+                else { return nil }
+                return SwipeCardContent(image: image, title: "14 мая 2024", subtitle: "Live Photo · 3,4 МБ", isFavorite: item.id == 1)
+            },
+            onSwipe: { _, direction in
+                history.append(direction)
+                index += 1
+            },
+            canUndo: !history.isEmpty,
+            onUndo: {
+                guard let last = history.popLast() else { return nil }
+                index -= 1
+                return last
+            },
+            ambient: $ambient
+        )
+    }
+}
+
+#Preview {
+    NavigationStack { PhotoSwipeScreen() }
+}

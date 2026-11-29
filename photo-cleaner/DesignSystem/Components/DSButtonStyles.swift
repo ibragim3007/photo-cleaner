@@ -16,8 +16,10 @@ struct DSPressableButtonStyle: ButtonStyle {
 
 // MARK: - Primary
 
-/// Full-width glossy capsule with the brand gradient. One per screen.
+/// Full-width glossy gradient capsule. One per screen.
+/// Use `.dsPrimary` (brand) or `.dsDestructive` (red) for irreversible actions.
 struct DSPrimaryButtonStyle: ButtonStyle {
+    var swatch: DS.Swatch = .ocean
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -28,9 +30,9 @@ struct DSPrimaryButtonStyle: ButtonStyle {
             .padding(.horizontal, DS.Spacing.l)
             .background {
                 Capsule()
-                    .fill(DS.Swatch.ocean.gradient)
+                    .fill(swatch.gradient)
                     .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1))
-                    .shadow(color: DS.Swatch.ocean.glow.opacity(0.35), radius: 14, y: 8)
+                    .shadow(color: swatch.glow.opacity(0.35), radius: 14, y: 8)
             }
             .opacity(isEnabled ? 1 : 0.35)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
@@ -63,6 +65,7 @@ extension ButtonStyle where Self == DSPressableButtonStyle {
 
 extension ButtonStyle where Self == DSPrimaryButtonStyle {
     static var dsPrimary: DSPrimaryButtonStyle { .init() }
+    static var dsDestructive: DSPrimaryButtonStyle { .init(swatch: .delete) }
 }
 
 extension ButtonStyle where Self == DSSecondaryButtonStyle {

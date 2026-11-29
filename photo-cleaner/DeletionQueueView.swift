@@ -2,47 +2,57 @@ import SwiftUI
 import Photos
 import UIKit
 
+/// Review screen: everything queued for deletion, with one destructive action.
 struct DeletionQueueView: View {
     @ObservedObject var viewModel: PhotoViewModel
 
-    // ровно 3 колонки
-    private let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 3)
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                header
-
-                LazyVGrid(columns: columns, alignment: .center, spacing: 10) {
-                    ForEach(viewModel.deletionQueue, id: \.localIdentifier) { asset in
-                        DeletionQueueCell(asset: asset, viewModel: viewModel)
-                    }
+            LazyVGrid(columns: columns, spacing: DS.Spacing.xs) {
+                ForEach(viewModel.deletionQueue, id: \.localIdentifier) { asset in
+                    DeletionQueueCell(asset: asset, viewModel: viewModel)
+                        .transition(.scale(scale: 0.8).combined(with: .opacity))
                 }
             }
-            .padding()
+            .padding(.horizontal, DS.Spacing.screen)
+            .padding(.top, DS.Spacing.s)
+            .padding(.bottom, DS.Spacing.xl)
+            .animation(DS.Motion.standard, value: viewModel.deletionQueue.map(\.localIdentifier))
         }
-        .navigationTitle("To Delete")
+        .overlay {
+            if viewModel.deletionQueue.isEmpty {
+                DSEmptyState(
+                    systemName: "checkmark",
+                    tint: DS.Palette.Tint.keep,
+                    title: "Пусто",
+                    message: "Здесь появятся фото, отмеченные к удалению"
+                )
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if !viewModel.deletionQueue.isEmpty {
+                Button {
+                    Task { await viewModel.cleanTrash() }
+                } label: {
+                    HStack(spacing: DS.Spacing.xs) {
+                        if viewModel.isCleaning {
+                            ProgressView().tint(.white)
+                        }
+                        Text("Удалить \(viewModel.deletionQueue.count) фото · \(viewModel.spaceToBeFreedFormatted)")
+                            .contentTransition(.numericText())
+                    }
+                }
+                .buttonStyle(.dsDestructive)
+                .disabled(viewModel.isCleaning)
+                .padding(.horizontal, DS.Spacing.screen)
+                .padding(.bottom, DS.Spacing.xs)
+            }
+        }
+        .dsScreenBackground()
+        .navigationTitle("К удалению")
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("\(viewModel.deletionQueue.count) selected")
-                    .font(.headline)
-                Text("Space: \(viewModel.spaceToBeFreedFormatted)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            Button {
-                Task { await viewModel.cleanTrash() }
-            } label: {
-                Label("Clean", systemImage: "trash")
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(viewModel.deletionQueue.isEmpty || viewModel.isCleaning)
-        }
     }
 }
 
@@ -51,45 +61,48 @@ private struct DeletionQueueCell: View {
     @ObservedObject var viewModel: PhotoViewModel
 
     @State private var image: UIImage?
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(.secondary.opacity(0.12)) // фон на весь блок
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
 
-            if let image {
-                // Важно: aspectFit, чтобы всегда корректно отображалось при любом соотношении сторон.
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
-            } else {
-                ProgressView()
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .transition(.opacity)
+                } else {
+                    DS.Palette.surfaceMuted
+                }
             }
-        }
-        .overlay(alignment: .topTrailing) { // крестик относительно ВСЕГО блока
-            Button {
-                viewModel.unqueueFromDeletion(asset)
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.white)
-                    .padding(8)
-                    .background(.black.opacity(0.55))
-                    .clipShape(Circle())
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(DS.Palette.hairline, lineWidth: 1) }
+            .overlay(alignment: .topTrailing) {
+                Button {
+                    viewModel.unqueueFromDeletion(asset)
+                } label: {
+                    Image(systemName: "arrow.uturn.backward")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 26, height: 26)
+                        .background(Circle().fill(.black.opacity(0.45)))
+                        .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1))
+                }
+                .buttonStyle(DSPressableButtonStyle(pressedScale: 0.85))
+                .padding(6)
+                .accessibilityLabel("Оставить")
             }
-            .padding(8)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .aspectRatio(1, contentMode: .fit)
-        .task(id: asset.localIdentifier) {
-            image = nil
-            let scale = UIScreen.main.scale
-            let target = CGSize(width: 320 * scale, height: 320 * scale)
-            // Для aspectFit отображения — просим PhotoKit отдать thumbnail под aspectFit.
-            image = await viewModel.thumbnail(for: asset, targetSize: target, contentMode: .aspectFit)
-        }
+            .animation(.easeOut(duration: 0.2), value: image)
+            .task(id: asset.localIdentifier) {
+                let side = 240 * displayScale
+                image = await viewModel.thumbnail(
+                    for: asset,
+                    targetSize: CGSize(width: side, height: side),
+                    contentMode: .aspectFill
+                )
+            }
     }
 }
