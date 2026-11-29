@@ -48,6 +48,8 @@ extension DS {
             static let grape = Color(light: 0x6A4BEF, dark: 0xBE9BFF)
             /// Coral-pink text/icon tint for the sunset-themed screens.
             static let sunset = Color(light: 0xE8436F, dark: 0xFF8FA6)
+            /// Sky-blue text/icon tint for the sky-themed screens.
+            static let sky = Color(light: 0x1F7CF0, dark: 0x7CCBFF)
         }
     }
 

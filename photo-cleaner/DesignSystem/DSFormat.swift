@@ -45,6 +45,12 @@ extension DS {
             }
         }
 
+        /// "24 Мп", "8,1 Мп", "0,8 Мп".
+        static func megapixels(_ value: Double) -> String {
+            let digits = value < 10 && abs(value - value.rounded()) > 0.05 ? 1 : 0
+            return "\(number(value, digits: digits)) Мп"
+        }
+
         /// "−46%".
         static func reduction(_ share: Double) -> String {
             "−\(Int((share * 100).rounded()))%"

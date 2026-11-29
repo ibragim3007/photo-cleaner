@@ -166,6 +166,7 @@ private struct CatalogControls: View {
                 .frame(width: 96, height: 96)
                 DSSelectionCheck(isOn: isOn, swatch: .grape, size: 32)
                     .onTapGesture { isOn.toggle() }
+                DSToggle(isOn: $isOn, swatch: .sky)
             }
         }
     }

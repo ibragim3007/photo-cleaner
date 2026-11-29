@@ -22,7 +22,9 @@ struct AppRootView: View {
             VideoSwipeScreen()
         case .compressVideos:
             VideoCompressScreen()
-        case .compressPhotos, .similarPhotos:
+        case .compressPhotos:
+            PhotoCompressScreen()
+        case .similarPhotos:
             ComingSoonView(mode: mode)
         }
     }

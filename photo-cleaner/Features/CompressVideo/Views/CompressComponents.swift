@@ -103,6 +103,7 @@ struct SizeComparisonCard: View {
     let before: Int64
     let after: Int64
     var isEstimate = true
+    var swatch: DS.Swatch = .grape
 
     private var saved: Int64 { max(0, before - after) }
     private var share: Double { before > 0 ? Double(saved) / Double(before) : 0 }
@@ -118,7 +119,7 @@ struct SizeComparisonCard: View {
                         .dsFont(DS.Typography.display)
                         .monospacedDigit()
                         .contentTransition(.numericText(value: Double(saved)))
-                        .foregroundStyle(saved > 0 ? AnyShapeStyle(DS.Swatch.grape.gradient) : AnyShapeStyle(DS.Palette.textTertiary))
+                        .foregroundStyle(saved > 0 ? AnyShapeStyle(swatch.gradient) : AnyShapeStyle(DS.Palette.textTertiary))
                 }
                 Spacer(minLength: DS.Spacing.s)
                 if share >= 0.01 {
@@ -141,7 +142,7 @@ struct SizeComparisonCard: View {
                     title: "После",
                     bytes: after,
                     fraction: before > 0 ? Double(after) / Double(before) : 1,
-                    style: AnyShapeStyle(DS.Swatch.grape.gradient)
+                    style: AnyShapeStyle(swatch.gradient)
                 )
             }
         }

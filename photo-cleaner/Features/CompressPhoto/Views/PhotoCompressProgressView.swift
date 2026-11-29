@@ -1,0 +1,200 @@
+import SwiftUI
+
+/// Live progress: big ring around the current photo, a strip of every job and cancel.
+/// After compressing, the ring holds while the system asks to confirm the swap.
+struct PhotoCompressProgressView: View {
+    let viewModel: PhotoCompressViewModel
+
+    var body: some View {
+        let isReplacing = viewModel.phase == .replacing
+        let progress = viewModel.overallProgress
+        let current = viewModel.currentJob
+
+        VStack(spacing: DS.Spacing.xl) {
+            Spacer(minLength: DS.Spacing.l)
+
+            DSProgressRing(progress: progress, swatch: .sky, lineWidth: 16, isActive: !viewModel.isCancelling) {
+                ZStack {
+                    if let current, !isReplacing {
+                        VideoThumbnail(asset: current.photo.asset, pixelSide: 500)
+                            .id(current.id)
+                            .transition(.opacity.combined(with: .scale(scale: 1.1)))
+                    } else {
+                        Rectangle().fill(DS.Swatch.sky.gradient)
+                    }
+                    Circle().fill(.black.opacity(isReplacing ? 0.12 : 0.38))
+
+                    if isReplacing {
+                        DSGlyphView(glyph: .gridSpot, size: 72, weight: 0.07, color: .white)
+                            .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    } else {
+                        VStack(spacing: 2) {
+                            Text("\(Int((progress * 100).rounded(.down)))%")
+                                .font(.system(size: 44, weight: .bold, design: .rounded))
+                                .monospacedDigit()
+                                .contentTransition(.numericText(value: progress))
+                            Text("\(min(viewModel.finishedCount + 1, viewModel.jobs.count)) из \(viewModel.jobs.count)")
+                                .dsFont(DS.Typography.caption)
+                                .monospacedDigit()
+                                .contentTransition(.numericText())
+                                .opacity(0.85)
+                        }
+                        .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.3), radius: 6)
+                    }
+                }
+                .clipShape(Circle())
+                .animation(DS.Motion.standard, value: current?.id)
+                .animation(DS.Motion.entrance, value: isReplacing)
+            }
+            .frame(width: 236, height: 236)
+
+            VStack(spacing: DS.Spacing.xs) {
+                Text(title(isReplacing: isReplacing))
+                    .dsFont(DS.Typography.title)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                    .contentTransition(.opacity)
+                Text(statusLine(for: current, isReplacing: isReplacing))
+                    .dsFont(DS.Typography.callout)
+                    .foregroundStyle(DS.Palette.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .contentTransition(.opacity)
+                    .padding(.horizontal, DS.Spacing.xl)
+            }
+            .animation(.easeInOut(duration: 0.2), value: statusLine(for: current, isReplacing: isReplacing))
+
+            HStack(spacing: DS.Spacing.xs) {
+                DSGlyphView(glyph: .feather, size: 16, style: DS.Swatch.keep.gradient)
+                Text("Сэкономим ")
+                    .foregroundStyle(DS.Palette.textSecondary)
+                + Text(DS.Format.bytes(viewModel.savedBytes))
+                    .foregroundStyle(DS.Palette.textPrimary)
+                    .fontWeight(.semibold)
+            }
+            .dsFont(DS.Typography.callout)
+            .monospacedDigit()
+            .contentTransition(.numericText(value: Double(viewModel.savedBytes)))
+            .padding(.horizontal, DS.Spacing.m)
+            .padding(.vertical, DS.Spacing.xs)
+            .glassEffect(.regular, in: .capsule)
+            // Space stays reserved so the ring doesn't jump when the pill appears.
+            .opacity(viewModel.savedBytes > 0 ? 1 : 0)
+            .scaleEffect(viewModel.savedBytes > 0 ? 1 : 0.8)
+
+            Spacer(minLength: DS.Spacing.l)
+
+            jobStrip
+
+            Button("Отменить") { viewModel.cancel() }
+                .buttonStyle(.dsSecondary)
+                .disabled(viewModel.isCancelling || isReplacing)
+                .padding(.horizontal, DS.Spacing.screen)
+                .padding(.bottom, DS.Spacing.xs)
+        }
+        .animation(DS.Motion.standard, value: viewModel.savedBytes > 0)
+    }
+
+    private func title(isReplacing: Bool) -> String {
+        if viewModel.isCancelling { return "Останавливаем…" }
+        return isReplacing ? "Ставим на место" : "Сжимаем фото"
+    }
+
+    private func statusLine(for job: PhotoJob?, isReplacing: Bool) -> String {
+        if isReplacing {
+            return "Подтвердите замену — оригиналы уйдут в «Недавно удалённые», а сжатые фото займут их место"
+        }
+        switch job?.state {
+        case .downloading(let p) where p > 0: return "Загружаем из iCloud · \(Int(p * 100))%"
+        case .downloading: return "Готовим фото…"
+        default: return "Медиатека не изменится, пока вы не подтвердите замену"
+        }
+    }
+
+    // MARK: Strip
+
+    private var jobStrip: some View {
+        GeometryReader { geo in
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: DS.Spacing.xs) {
+                        ForEach(viewModel.jobs) { job in
+                            PhotoJobChip(job: job)
+                                .id(job.id)
+                        }
+                    }
+                    .padding(.horizontal, DS.Spacing.screen)
+                    .padding(.vertical, DS.Spacing.xxs)
+                    // Few photos sit centered; many scroll.
+                    .frame(minWidth: geo.size.width)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.hidden)
+                .onChange(of: viewModel.currentJob?.id) { _, id in
+                    guard let id else { return }
+                    withAnimation(DS.Motion.standard) { proxy.scrollTo(id, anchor: .center) }
+                }
+            }
+        }
+        .frame(height: 72)
+    }
+}
+
+/// Small thumbnail with a state overlay: waiting (dim), active (mini ring), ready, skipped, failed.
+private struct PhotoJobChip: View {
+    let job: PhotoJob
+
+    var body: some View {
+        VideoThumbnail(asset: job.photo.asset, pixelSide: 180)
+            .frame(width: 56, height: 64)
+            .overlay { overlay }
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
+                    .strokeBorder(DS.Swatch.sky.gradient, lineWidth: 2.5)
+                    .opacity(job.isActive ? 1 : 0)
+            }
+            .scaleEffect(job.isActive ? 1.06 : 1)
+            .animation(.spring(response: 0.35, dampingFraction: 0.7), value: job.state)
+    }
+
+    @ViewBuilder
+    private var overlay: some View {
+        switch job.state {
+        case .waiting:
+            Color.black.opacity(0.35)
+        case .downloading, .compressing:
+            ZStack {
+                Color.black.opacity(0.3)
+                Circle()
+                    .stroke(.white.opacity(0.3), lineWidth: 3)
+                    .frame(width: 26, height: 26)
+                Circle()
+                    .trim(from: 0, to: max(0.02, job.progress))
+                    .stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .frame(width: 26, height: 26)
+                    .animation(.smooth, value: job.progress)
+            }
+        case .ready, .replaced:
+            ZStack {
+                DS.Swatch.keep.gradient.opacity(0.35)
+                DSSelectionCheck(isOn: true, swatch: .keep, size: 24)
+            }
+            .transition(.opacity)
+        case .skipped:
+            ZStack {
+                Color.black.opacity(0.4)
+                DSGlyphView(glyph: .sparkle, size: 20, color: .white)
+            }
+        case .failed:
+            ZStack {
+                DS.Swatch.delete.gradient.opacity(0.5)
+                Image(systemName: "exclamationmark")
+                    .font(.system(size: 16, weight: .heavy))
+                    .foregroundStyle(.white)
+            }
+        case .cancelled:
+            Color.black.opacity(0.55)
+        }
+    }
+}

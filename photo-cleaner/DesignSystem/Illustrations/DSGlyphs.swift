@@ -22,6 +22,10 @@ enum DSGlyph: CaseIterable {
     case soundOn
     /// Speaker with a cross — video muted.
     case soundOff
+    /// Core, ring and a dotted halo — Live Photo motion.
+    case live
+    /// 3×3 grid with the middle cell marked — "stays in the same place".
+    case gridSpot
 }
 
 /// A `DSGlyph` stroked with any style.
@@ -156,6 +160,41 @@ struct DSGlyphShape: Shape {
             } else {
                 path.addPath(polyline([p(0.62, 0.38), p(0.86, 0.62)]))
                 path.addPath(polyline([p(0.86, 0.38), p(0.62, 0.62)]))
+            }
+
+        case .live:
+            path.addEllipse(in: CGRect(origin: p(0.4, 0.4), size: CGSize(width: rect.width * 0.2, height: rect.height * 0.2)))
+            path.addEllipse(in: CGRect(origin: p(0.24, 0.24), size: CGSize(width: rect.width * 0.52, height: rect.height * 0.52)))
+            // Dotted halo: short arcs around the ring.
+            let center = p(0.5, 0.5)
+            let radius = rect.width * 0.42
+            let dots = 14
+            for i in 0..<dots {
+                let start = Double(i) / Double(dots) * 2 * .pi
+                path.move(to: CGPoint(x: center.x + radius * cos(start), y: center.y + radius * sin(start)))
+                path.addArc(center: center, radius: radius, startAngle: .radians(start), endAngle: .radians(start + 0.12), clockwise: false)
+            }
+
+        case .gridSpot:
+            let cell = rect.width * 0.22
+            let gap = rect.width * 0.07
+            let origin = (rect.width - cell * 3 - gap * 2) / 2
+            for row in 0..<3 {
+                for column in 0..<3 {
+                    let frame = CGRect(
+                        x: rect.minX + origin + CGFloat(column) * (cell + gap),
+                        y: rect.minY + origin + CGFloat(row) * (cell + gap),
+                        width: cell,
+                        height: cell
+                    )
+                    let isCenter = row == 1 && column == 1
+                    path.addRoundedRect(in: isCenter ? frame : frame.insetBy(dx: cell * 0.22, dy: cell * 0.22),
+                                        cornerSize: CGSize(width: cell * 0.3, height: cell * 0.3), style: .continuous)
+                    if isCenter {
+                        path.addRoundedRect(in: frame.insetBy(dx: cell * 0.3, dy: cell * 0.3),
+                                            cornerSize: CGSize(width: cell * 0.12, height: cell * 0.12), style: .continuous)
+                    }
+                }
             }
         }
         return path
