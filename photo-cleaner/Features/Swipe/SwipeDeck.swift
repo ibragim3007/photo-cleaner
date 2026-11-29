@@ -369,7 +369,6 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             withTransaction(transaction) { dealt = true }
         } else {
             dealt = true
-            haptics.play(.deal)
         }
     }
 
