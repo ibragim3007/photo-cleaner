@@ -27,6 +27,29 @@ extension DS {
             dateFormatter.string(from: date)
         }
 
+        /// "0:42", "12:05", "1:02:03".
+        static func duration(_ seconds: TimeInterval) -> String {
+            let total = max(0, Int(seconds.rounded()))
+            let (h, m, s) = (total / 3600, total % 3600 / 60, total % 60)
+            return h > 0
+                ? String(format: "%d:%02d:%02d", h, m, s)
+                : String(format: "%d:%02d", m, s)
+        }
+
+        /// Video resolution by its short side: "4K", "1080p", "720p".
+        static func resolution(shortSide: Double) -> String {
+            switch shortSide {
+            case 2000...: "4K"
+            case 1400...: "1440p"
+            default: "\(Int(shortSide.rounded()))p"
+            }
+        }
+
+        /// "−46%".
+        static func reduction(_ share: Double) -> String {
+            "−\(Int((share * 100).rounded()))%"
+        }
+
         private static func number(_ value: Double, digits: Int) -> String {
             value.formatted(.number.precision(.fractionLength(digits)).locale(locale))
         }

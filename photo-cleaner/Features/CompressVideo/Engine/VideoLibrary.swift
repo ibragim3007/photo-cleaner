@@ -1,0 +1,122 @@
+import AVFoundation
+import Photos
+
+/// A library video plus what the compress screens need to show and sort it.
+nonisolated struct LibraryVideo: Identifiable, Hashable, @unchecked Sendable {
+    let asset: PHAsset
+    /// Storage taken by every resource of the asset — what deleting it frees.
+    let bytes: Int64
+
+    var id: String { asset.localIdentifier }
+    var duration: TimeInterval { asset.duration }
+    var pixelSize: CGSize { CGSize(width: asset.pixelWidth, height: asset.pixelHeight) }
+    var shortSide: Double { Double(min(asset.pixelWidth, asset.pixelHeight)) }
+}
+
+/// PhotoKit access for the video compressor. Everything here is safe to call off the main actor.
+nonisolated enum VideoLibrary {
+    // MARK: Fetching
+
+    /// Every video in the library, heaviest first.
+    static func fetchVideos() -> [LibraryVideo] {
+        let options = PHFetchOptions()
+        options.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.video.rawValue)
+        let result = PHAsset.fetchAssets(with: options)
+
+        var videos: [LibraryVideo] = []
+        videos.reserveCapacity(result.count)
+        result.enumerateObjects { asset, _, _ in
+            videos.append(LibraryVideo(asset: asset, bytes: fileSize(of: asset)))
+        }
+        return videos.sorted { $0.bytes > $1.bytes }
+    }
+
+    static func fileSize(of asset: PHAsset) -> Int64 {
+        PHAssetResource.assetResources(for: asset).reduce(into: Int64(0)) { total, resource in
+            // Not public API, but the only cheap way to read sizes without streaming the files.
+            if let size = resource.value(forKey: "fileSize") as? CLong {
+                total += Int64(size)
+            } else if let size = resource.value(forKey: "fileSize") as? Int64 {
+                total += size
+            }
+        }
+    }
+
+    // MARK: Reading
+
+    /// The playable video. With `allowsNetwork`, iCloud originals are downloaded first
+    /// and `onDownload` reports 0…1; without it, videos that aren't on the device fail fast.
+    static func avAsset(
+        for asset: PHAsset,
+        allowsNetwork: Bool = true,
+        onDownload: (@Sendable (Double) -> Void)? = nil
+    ) async throws -> AVAsset {
+        try await withCheckedThrowingContinuation { continuation in
+            let options = PHVideoRequestOptions()
+            options.isNetworkAccessAllowed = allowsNetwork
+            options.deliveryMode = .highQualityFormat
+            options.version = .current
+            if let onDownload {
+                options.progressHandler = { progress, _, _, _ in onDownload(progress) }
+            }
+
+            PHImageManager.default().requestAVAsset(forVideo: asset, options: options) { avAsset, _, info in
+                if let avAsset {
+                    continuation.resume(returning: avAsset)
+                } else if (info?[PHImageCancelledKey] as? Bool) == true {
+                    continuation.resume(throwing: CancellationError())
+                } else {
+                    let error = info?[PHImageErrorKey] as? Error
+                    continuation.resume(throwing: error ?? CompressionError.unavailable)
+                }
+            }
+        }
+    }
+
+    // MARK: Writing
+
+    /// Adds the compressed file to the library as a new video that keeps the original's
+    /// date, place, favorite flag and albums. The file is moved, not copied.
+    static func saveCompressedVideo(at url: URL, replacing original: PHAsset) async throws {
+        var albums: [PHAssetCollection] = []
+        PHAssetCollection.fetchAssetCollectionsContaining(original, with: .album, options: nil)
+            .enumerateObjects { collection, _, _ in
+                if collection.canPerform(.addContent) { albums.append(collection) }
+            }
+        let targetAlbums = albums
+
+        try await PHPhotoLibrary.shared().performChanges {
+            let request = PHAssetCreationRequest.forAsset()
+            let options = PHAssetResourceCreationOptions()
+            options.shouldMoveFile = true
+            request.addResource(with: .video, fileURL: url, options: options)
+            request.creationDate = original.creationDate
+            request.location = original.location
+            request.isFavorite = original.isFavorite
+
+            if let placeholder = request.placeholderForCreatedAsset {
+                for album in targetAlbums {
+                    PHAssetCollectionChangeRequest(for: album)?.addAssets([placeholder] as NSArray)
+                }
+            }
+        }
+    }
+}
+
+nonisolated enum CompressionError: LocalizedError {
+    case unavailable
+    case noVideoTrack
+    case unsupported
+    case notEnoughSpace
+    case failed(Error?)
+
+    var errorDescription: String? {
+        switch self {
+        case .unavailable: "Видео недоступно"
+        case .noVideoTrack: "В файле нет видеодорожки"
+        case .unsupported: "Формат не поддерживается"
+        case .notEnoughSpace: "Мало места на устройстве"
+        case .failed(let error): error?.localizedDescription ?? "Не удалось сжать"
+        }
+    }
+}

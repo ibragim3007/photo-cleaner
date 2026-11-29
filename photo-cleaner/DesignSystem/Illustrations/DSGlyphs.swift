@@ -1,0 +1,153 @@
+import SwiftUI
+
+/// Hand-drawn line icons for places where SF Symbols feel generic.
+/// Every glyph is drawn in a unit square and stroked with round caps, so it
+/// scales cleanly from 16 to 64 pt and matches the soft brand shapes.
+enum DSGlyph: CaseIterable {
+    /// Cut diamond — "no quality loss".
+    case gem
+    /// Arrows squeezing a frame — "smaller file".
+    case squeeze
+    /// Corner brackets around a play mark — resolution / frame size.
+    case frame
+    /// Chip with pins — codec.
+    case chip
+    /// Shield with a check — originals stay safe.
+    case shield
+    /// Four-point sparkle — already optimal.
+    case sparkle
+    /// Feather — light file.
+    case feather
+}
+
+/// A `DSGlyph` stroked with any style.
+struct DSGlyphView<Style: ShapeStyle>: View {
+    let glyph: DSGlyph
+    var size: CGFloat = 22
+    let style: Style
+
+    var body: some View {
+        DSGlyphShape(glyph: glyph)
+            .stroke(style, style: StrokeStyle(lineWidth: max(1.4, size * 0.085), lineCap: .round, lineJoin: .round))
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
+
+extension DSGlyphView where Style == Color {
+    init(glyph: DSGlyph, size: CGFloat = 22, color: Color = DS.Palette.textPrimary) {
+        self.init(glyph: glyph, size: size, style: color)
+    }
+}
+
+/// Glyph on a soft tinted rounded square — the custom-icon twin of `DSIconBadge`.
+struct DSGlyphBadge: View {
+    let glyph: DSGlyph
+    var swatch: DS.Swatch = .ocean
+    var size: CGFloat = DS.Size.iconBadge
+
+    var body: some View {
+        DSGlyphView(glyph: glyph, size: size * 0.5, style: swatch.gradient)
+            .frame(width: size, height: size)
+            .background {
+                RoundedRectangle(cornerRadius: size * 0.32, style: .continuous)
+                    .fill(swatch.gradient.opacity(0.14))
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: size * 0.32, style: .continuous)
+                    .strokeBorder(swatch.glow.opacity(0.14), lineWidth: 1)
+            }
+    }
+}
+
+struct DSGlyphShape: Shape {
+    let glyph: DSGlyph
+
+    func path(in rect: CGRect) -> Path {
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: rect.minX + x * rect.width, y: rect.minY + y * rect.height)
+        }
+        func polyline(_ points: [CGPoint], closed: Bool = false) -> Path {
+            var path = Path()
+            path.addLines(points)
+            if closed { path.closeSubpath() }
+            return path
+        }
+
+        var path = Path()
+        switch glyph {
+        case .gem:
+            path.addPath(polyline([p(0.28, 0.16), p(0.72, 0.16), p(0.92, 0.40), p(0.5, 0.88), p(0.08, 0.40)], closed: true))
+            path.addPath(polyline([p(0.08, 0.40), p(0.92, 0.40)]))
+            path.addPath(polyline([p(0.42, 0.16), p(0.35, 0.40), p(0.5, 0.88)]))
+            path.addPath(polyline([p(0.58, 0.16), p(0.65, 0.40), p(0.5, 0.88)]))
+
+        case .squeeze:
+            path.addRoundedRect(
+                in: CGRect(origin: p(0.37, 0.22), size: CGSize(width: rect.width * 0.26, height: rect.height * 0.56)),
+                cornerSize: CGSize(width: rect.width * 0.07, height: rect.width * 0.07),
+                style: .continuous
+            )
+            path.addPath(polyline([p(0.06, 0.5), p(0.25, 0.5)]))
+            path.addPath(polyline([p(0.16, 0.39), p(0.25, 0.5), p(0.16, 0.61)]))
+            path.addPath(polyline([p(0.94, 0.5), p(0.75, 0.5)]))
+            path.addPath(polyline([p(0.84, 0.39), p(0.75, 0.5), p(0.84, 0.61)]))
+
+        case .frame:
+            path.addPath(polyline([p(0.1, 0.34), p(0.1, 0.16), p(0.28, 0.16)]))
+            path.addPath(polyline([p(0.72, 0.16), p(0.9, 0.16), p(0.9, 0.34)]))
+            path.addPath(polyline([p(0.9, 0.66), p(0.9, 0.84), p(0.72, 0.84)]))
+            path.addPath(polyline([p(0.28, 0.84), p(0.1, 0.84), p(0.1, 0.66)]))
+            path.addPath(polyline([p(0.42, 0.36), p(0.64, 0.5), p(0.42, 0.64)], closed: true))
+
+        case .chip:
+            path.addRoundedRect(
+                in: CGRect(origin: p(0.24, 0.24), size: CGSize(width: rect.width * 0.52, height: rect.height * 0.52)),
+                cornerSize: CGSize(width: rect.width * 0.1, height: rect.width * 0.1),
+                style: .continuous
+            )
+            path.addRoundedRect(
+                in: CGRect(origin: p(0.41, 0.41), size: CGSize(width: rect.width * 0.18, height: rect.height * 0.18)),
+                cornerSize: CGSize(width: rect.width * 0.04, height: rect.width * 0.04),
+                style: .continuous
+            )
+            for t in [0.38, 0.62] as [CGFloat] {
+                path.addPath(polyline([p(t, 0.08), p(t, 0.24)]))
+                path.addPath(polyline([p(t, 0.76), p(t, 0.92)]))
+                path.addPath(polyline([p(0.08, t), p(0.24, t)]))
+                path.addPath(polyline([p(0.76, t), p(0.92, t)]))
+            }
+
+        case .shield:
+            path.move(to: p(0.5, 0.08))
+            path.addQuadCurve(to: p(0.86, 0.22), control: p(0.68, 0.18))
+            path.addLine(to: p(0.86, 0.46))
+            path.addCurve(to: p(0.5, 0.92), control1: p(0.86, 0.70), control2: p(0.70, 0.84))
+            path.addCurve(to: p(0.14, 0.46), control1: p(0.30, 0.84), control2: p(0.14, 0.70))
+            path.addLine(to: p(0.14, 0.22))
+            path.addQuadCurve(to: p(0.5, 0.08), control: p(0.32, 0.18))
+            path.closeSubpath()
+            path.addPath(polyline([p(0.34, 0.50), p(0.46, 0.62), p(0.67, 0.39)]))
+
+        case .sparkle:
+            path.addPath(DSSparkle().path(in: rect.insetBy(dx: rect.width * 0.1, dy: rect.height * 0.1)))
+
+        case .feather:
+            path.move(to: p(0.16, 0.86))
+            path.addLine(to: p(0.62, 0.40))
+            path.move(to: p(0.30, 0.72))
+            path.addCurve(to: p(0.86, 0.14), control1: p(0.24, 0.40), control2: p(0.52, 0.12))
+            path.addCurve(to: p(0.30, 0.72), control1: p(0.88, 0.48), control2: p(0.60, 0.74))
+        }
+        return path
+    }
+}
+
+#Preview {
+    HStack(spacing: DS.Spacing.m) {
+        ForEach(DSGlyph.allCases, id: \.self) { glyph in
+            DSGlyphBadge(glyph: glyph, swatch: .grape)
+        }
+    }
+    .padding()
+}

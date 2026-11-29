@@ -44,6 +44,8 @@ extension DS {
             static let delete = Color(hex: 0xFF4D63)
             static let keep = Color(hex: 0x2FCB7A)
             static let sun = Color(hex: 0xFFC43D)
+            /// Violet text/icon tint for the grape-themed screens (readable in both themes).
+            static let grape = Color(light: 0x6A4BEF, dark: 0xBE9BFF)
         }
     }
 

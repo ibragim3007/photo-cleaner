@@ -1,0 +1,351 @@
+import Observation
+import Photos
+import SwiftUI
+import UIKit
+
+/// One video in a compression run.
+struct CompressJob: Identifiable, Equatable {
+    enum State: Equatable {
+        case waiting
+        case downloading(Double)
+        case compressing(Double)
+        case saving
+        case done(newBytes: Int64)
+        /// Already efficient — re-encoding wouldn't make it noticeably smaller.
+        case skipped
+        case failed(String)
+        case cancelled
+    }
+
+    let video: LibraryVideo
+    var state: State = .waiting
+    /// Short side of the output frame, once the plan is known.
+    var outputShortSide: Double?
+    var id: String { video.id }
+
+    /// 0…1 share of this job's work.
+    var progress: Double {
+        switch state {
+        case .waiting: 0
+        case .downloading(let p): p * 0.1
+        case .compressing(let p): 0.1 + p * 0.86
+        case .saving: 0.97
+        case .done, .skipped, .failed, .cancelled: 1
+        }
+    }
+
+    var isActive: Bool {
+        switch state {
+        case .downloading, .compressing, .saving: true
+        default: false
+        }
+    }
+
+    var savedBytes: Int64 {
+        if case .done(let newBytes) = state { return max(0, video.bytes - newBytes) }
+        return 0
+    }
+}
+
+@MainActor
+@Observable
+final class VideoCompressViewModel {
+    // MARK: Library
+
+    enum LibraryState: Equatable { case loading, denied, empty, ready }
+
+    private(set) var libraryState: LibraryState = .loading
+    private(set) var videos: [LibraryVideo] = []
+    var selection: Set<String> = []
+
+    var totalBytes: Int64 { videos.reduce(0) { $0 + $1.bytes } }
+    var selectedVideos: [LibraryVideo] { videos.filter { selection.contains($0.id) } }
+    var selectedBytes: Int64 { selectedVideos.reduce(0) { $0 + $1.bytes } }
+    var allSelected: Bool { !videos.isEmpty && selection.count == videos.count }
+
+    // MARK: Setup
+
+    enum Quality: Hashable, CaseIterable {
+        case lossless, reduced
+
+        var title: String {
+            switch self {
+            case .lossless: "Без потерь"
+            case .reduced: "Компактно"
+            }
+        }
+
+        var glyph: DSGlyph {
+            switch self {
+            case .lossless: .gem
+            case .reduced: .squeeze
+            }
+        }
+    }
+
+    var quality: Quality = .lossless
+    /// Share of the video bitrate to cut in `.reduced` mode.
+    var reduction: Double = 0.5
+    static let reductionRange: ClosedRange<Double> = 0.1...0.9
+
+    /// Real codec/bitrate info, loaded for the selection in the background.
+    private(set) var probes: [String: VideoProbe] = [:]
+    private(set) var isProbing = false
+
+    var mode: CompressionMode {
+        quality == .lossless ? .lossless : .reduced(reduction)
+    }
+
+    func plan(for video: LibraryVideo) -> CompressionPlan? {
+        let probe = probes[video.id] ?? VideoProbe.estimate(for: video)
+        return CompressionPlanner.plan(for: probe, bytes: video.bytes, mode: mode)
+    }
+
+    /// Expected total size after compression (skipped videos keep their size).
+    var estimatedBytes: Int64 {
+        selectedVideos.reduce(0) { $0 + (plan(for: $1)?.estimatedBytes ?? $1.bytes) }
+    }
+
+    var estimatedSavings: Int64 { max(0, selectedBytes - estimatedBytes) }
+
+    /// How many selected videos won't get smaller in the current mode.
+    var estimatedSkipCount: Int {
+        selectedVideos.filter { plan(for: $0) == nil }.count
+    }
+
+    /// Resolution change for the heaviest selected video, e.g. ("4K", "1080p").
+    var resolutionChange: (from: String, to: String)? {
+        guard let video = selectedVideos.first, let plan = plan(for: video) else { return nil }
+        let source = probes[video.id]?.shortSide ?? video.shortSide
+        let from = DS.Format.resolution(shortSide: source)
+        let to = DS.Format.resolution(shortSide: plan.shortSide)
+        return (from, to)
+    }
+
+    // MARK: Run
+
+    enum Phase: Equatable { case setup, running, finished }
+
+    private(set) var phase: Phase = .setup
+    private(set) var jobs: [CompressJob] = []
+    private(set) var isCancelling = false
+    private(set) var isDeletingOriginals = false
+    private(set) var originalsDeleted = false
+    var toast: DSToastMessage?
+
+    private var runTask: Task<Void, Never>?
+
+    var overallProgress: Double {
+        let weights = jobs.map { max($0.video.duration, 1) }
+        let total = weights.reduce(0, +)
+        guard total > 0 else { return 0 }
+        return zip(jobs, weights).reduce(0) { $0 + $1.0.progress * $1.1 } / total
+    }
+
+    var currentJob: CompressJob? { jobs.first(where: \.isActive) ?? jobs.first { $0.state == .waiting } }
+    var finishedCount: Int { jobs.filter { $0.progress >= 1 }.count }
+    var savedBytes: Int64 { jobs.reduce(0) { $0 + $1.savedBytes } }
+    var doneJobs: [CompressJob] { jobs.filter { $0.savedBytes > 0 } }
+    var skippedCount: Int { jobs.filter { $0.state == .skipped }.count }
+    var failedCount: Int { jobs.filter { if case .failed = $0.state { true } else { false } }.count }
+
+    // MARK: - Library actions
+
+    func load() async {
+        var status = PhotoAuthorizationState.from(PHPhotoLibrary.authorizationStatus(for: .readWrite))
+        if status == .notDetermined {
+            status = .from(await PHPhotoLibrary.requestAuthorization(for: .readWrite))
+        }
+        guard status == .authorized || status == .limited else {
+            libraryState = .denied
+            return
+        }
+        await reload()
+    }
+
+    func reload() async {
+        if videos.isEmpty { libraryState = .loading }
+        let fetched = await Task.detached(priority: .userInitiated) { VideoLibrary.fetchVideos() }.value
+        videos = fetched
+        let ids = Set(fetched.map(\.id))
+        selection.formIntersection(ids)
+        libraryState = fetched.isEmpty ? .empty : .ready
+    }
+
+    func toggle(_ video: LibraryVideo) {
+        if selection.contains(video.id) {
+            selection.remove(video.id)
+        } else {
+            selection.insert(video.id)
+        }
+    }
+
+    func toggleSelectAll() {
+        selection = allSelected ? [] : Set(videos.map(\.id))
+    }
+
+    func openSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
+    }
+
+    /// Reads codec and bitrate of the selected videos that are on the device,
+    /// so estimates match the result. iCloud-only videos keep the rough estimate.
+    func loadProbes() async {
+        guard !isProbing else { return }
+        isProbing = true
+        defer { isProbing = false }
+
+        for video in selectedVideos where probes[video.id] == nil {
+            guard !Task.isCancelled else { return }
+            guard
+                let asset = try? await VideoLibrary.avAsset(for: video.asset, allowsNetwork: false),
+                let probe = try? await VideoProbe.load(from: asset, fileBytes: video.bytes)
+            else { continue }
+            withAnimation(DS.Motion.standard) { probes[video.id] = probe }
+        }
+    }
+
+    // MARK: - Run actions
+
+    func start() {
+        guard phase == .setup, !selection.isEmpty else { return }
+        jobs = selectedVideos.map { CompressJob(video: $0) }
+        isCancelling = false
+        originalsDeleted = false
+        phase = .running
+        DSHaptics.shared.play(.deal)
+
+        UIApplication.shared.isIdleTimerDisabled = true
+        let mode = mode
+        runTask = Task { [weak self] in
+            await self?.run(mode: mode)
+        }
+    }
+
+    func cancel() {
+        guard phase == .running else { return }
+        isCancelling = true
+        runTask?.cancel()
+    }
+
+    /// Leaving the result screen: clear the selection and refresh the library
+    /// (the compressed copies are new videos). The result stays on screen while it pops.
+    func finish() {
+        selection = []
+        probes = [:]
+        Task { await reload() }
+    }
+
+    /// Fresh setup step for a new selection.
+    func prepareSetup() {
+        guard phase != .running else { return }
+        phase = .setup
+        jobs = []
+        originalsDeleted = false
+    }
+
+    /// Moves the originals of every compressed video to "Recently Deleted" (one system prompt).
+    func deleteOriginals() async {
+        let assets = doneJobs.map(\.video.asset)
+        guard !assets.isEmpty, !isDeletingOriginals else { return }
+        isDeletingOriginals = true
+        defer { isDeletingOriginals = false }
+        do {
+            try await PhotoManager.shared.delete(assets: assets)
+            DSHaptics.shared.play(.delete)
+            withAnimation(DS.Motion.standard) { originalsDeleted = true }
+            toast = DSToastMessage(symbol: "trash.fill", text: "Оригиналы в «Недавно удалённых»", swatch: .grape)
+        } catch {
+            // The user declined the system prompt — nothing to do.
+        }
+    }
+
+    // MARK: - Pipeline
+
+    private func run(mode: CompressionMode) async {
+        let transcoder = VideoTranscoder()
+        let background = UIApplication.shared.beginBackgroundTask(withName: "Compress videos")
+
+        for index in jobs.indices {
+            if Task.isCancelled {
+                markCancelled(from: index)
+                break
+            }
+            await process(index, mode: mode, transcoder: transcoder)
+            if Task.isCancelled {
+                markCancelled(from: index)
+                break
+            }
+        }
+
+        UIApplication.shared.endBackgroundTask(background)
+        UIApplication.shared.isIdleTimerDisabled = false
+        runTask = nil
+        DSHaptics.shared.play(savedBytes > 0 ? .save : .tap)
+        withAnimation(DS.Motion.entrance) { phase = .finished }
+    }
+
+    private func process(_ index: Int, mode: CompressionMode, transcoder: VideoTranscoder) async {
+        let video = jobs[index].video
+        let url = FileManager.default.temporaryDirectory.appending(path: "compressed-\(UUID().uuidString).mov")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        do {
+            jobs[index].state = .downloading(0)
+            let asset = try await VideoLibrary.avAsset(for: video.asset) { [weak self] progress in
+                Task { @MainActor in self?.update(index, ifDownloading: progress) }
+            }
+            let probe = try await VideoProbe.load(from: asset, fileBytes: video.bytes)
+            probes[video.id] = probe
+
+            guard let plan = CompressionPlanner.plan(for: probe, bytes: video.bytes, mode: mode) else {
+                jobs[index].state = .skipped
+                return
+            }
+            jobs[index].outputShortSide = plan.shortSide
+            if let free = DeviceStorage.current()?.free, free < plan.estimatedBytes + 300_000_000 {
+                throw CompressionError.notEnoughSpace
+            }
+
+            jobs[index].state = .compressing(0)
+            try await transcoder.transcode(asset, plan: plan, to: url) { [weak self] progress in
+                Task { @MainActor in self?.update(index, ifCompressing: progress) }
+            }
+            try Task.checkCancellation()
+
+            let newBytes = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0
+            guard newBytes > 0, Double(newBytes) < Double(video.bytes) * (1 - CompressionPlanner.minimumGain / 2) else {
+                jobs[index].state = .skipped
+                return
+            }
+
+            jobs[index].state = .saving
+            try await VideoLibrary.saveCompressedVideo(at: url, replacing: video.asset)
+            withAnimation(DS.Motion.standard) { jobs[index].state = .done(newBytes: newBytes) }
+            DSHaptics.shared.play(.tap)
+        } catch {
+            if Task.isCancelled || error is CancellationError {
+                jobs[index].state = .cancelled
+            } else {
+                jobs[index].state = .failed((error as? LocalizedError)?.errorDescription ?? "Не удалось сжать")
+            }
+        }
+    }
+
+    private func update(_ index: Int, ifDownloading progress: Double) {
+        guard jobs.indices.contains(index), case .downloading = jobs[index].state else { return }
+        jobs[index].state = .downloading(progress)
+    }
+
+    private func update(_ index: Int, ifCompressing progress: Double) {
+        guard jobs.indices.contains(index), case .compressing = jobs[index].state else { return }
+        jobs[index].state = .compressing(progress)
+    }
+
+    private func markCancelled(from index: Int) {
+        for i in index..<jobs.count where jobs[i].state == .waiting || jobs[i].isActive {
+            jobs[i].state = .cancelled
+        }
+    }
+}

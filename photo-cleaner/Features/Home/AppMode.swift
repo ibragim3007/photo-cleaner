@@ -44,6 +44,6 @@ enum AppMode: String, CaseIterable, Identifiable, Hashable {
 
     /// Whether the mode is already implemented.
     var isAvailable: Bool {
-        self == .swipePhotos
+        self == .swipePhotos || self == .compressVideos
     }
 }

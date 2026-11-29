@@ -1,0 +1,249 @@
+import SwiftUI
+
+/// Choose how to compress: lossless, or "compact" with a strength slider.
+/// The size card above updates live as the settings change.
+struct CompressSetupView: View {
+    @Bindable var viewModel: VideoCompressViewModel
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: DS.Spacing.l) {
+                VideoFan(videos: viewModel.selectedVideos)
+                    .padding(.top, DS.Spacing.s)
+                    .dsAppear(index: 0)
+
+                SizeComparisonCard(before: viewModel.selectedBytes, after: viewModel.estimatedBytes)
+                    .dsAppear(index: 1)
+
+                VStack(spacing: DS.Spacing.s) {
+                    DSSegmentedPicker(
+                        selection: $viewModel.quality,
+                        options: VideoCompressViewModel.Quality.allCases,
+                        swatch: .grape
+                    ) { quality, isSelected in
+                        HStack(spacing: DS.Spacing.xs) {
+                            DSGlyphView(glyph: quality.glyph, size: 18, color: isSelected ? .white : DS.Palette.textSecondary)
+                            Text(quality.title)
+                                .dsFont(DS.Typography.button)
+                        }
+                    }
+
+                    ZStack {
+                        switch viewModel.quality {
+                        case .lossless:
+                            losslessCard
+                                .transition(.asymmetric(
+                                    insertion: .move(edge: .leading).combined(with: .opacity),
+                                    removal: .move(edge: .leading).combined(with: .opacity)
+                                ))
+                        case .reduced:
+                            reducedCard
+                                .transition(.asymmetric(
+                                    insertion: .move(edge: .trailing).combined(with: .opacity),
+                                    removal: .move(edge: .trailing).combined(with: .opacity)
+                                ))
+                        }
+                    }
+                    .animation(.spring(response: 0.45, dampingFraction: 0.85), value: viewModel.quality)
+                }
+                .dsAppear(index: 2)
+
+                safetyNote
+                    .dsAppear(index: 3)
+            }
+            .padding(.horizontal, DS.Spacing.screen)
+            .padding(.bottom, DS.Spacing.xl)
+        }
+        .scrollIndicators(.hidden)
+        .safeAreaInset(edge: .bottom) {
+            Button {
+                viewModel.start()
+            } label: {
+                HStack(spacing: DS.Spacing.xs) {
+                    DSGlyphView(glyph: viewModel.quality.glyph, size: 20, color: .white)
+                    Text("Сжать \(viewModel.selection.count) видео")
+                        .contentTransition(.numericText())
+                }
+            }
+            .buttonStyle(DSPrimaryButtonStyle(swatch: .grape))
+            .disabled(viewModel.selection.isEmpty)
+            .padding(.horizontal, DS.Spacing.screen)
+            .padding(.bottom, DS.Spacing.xs)
+        }
+        .task { await viewModel.loadProbes() }
+    }
+
+    // MARK: Lossless
+
+    private var losslessCard: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.m) {
+            CompressFeatureRow(
+                glyph: .frame,
+                title: "Исходное разрешение",
+                detail: "Тот же размер кадра и та же частота"
+            )
+            CompressFeatureRow(
+                glyph: .chip,
+                title: "Кодек HEVC",
+                detail: "Современное сжатие: картинка та же, места меньше"
+            )
+            CompressFeatureRow(
+                glyph: .gem,
+                title: "Без компромиссов",
+                detail: "Уже сжатые видео пропустим — хуже они не станут"
+            )
+
+            if let note = skipNote {
+                skipBanner(note)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .padding(DS.Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dsSurface()
+        .animation(DS.Motion.standard, value: viewModel.estimatedSkipCount)
+    }
+
+    private var skipNote: String? {
+        let skipped = viewModel.estimatedSkipCount
+        let total = viewModel.selection.count
+        guard skipped > 0 else { return nil }
+        if skipped == total {
+            return "Эти видео уже сжаты эффективно. Чтобы уменьшить их, выберите «Компактно»."
+        }
+        return "\(skipped) из \(total) видео уже сжаты эффективно — их пропустим."
+    }
+
+    private func skipBanner(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: DS.Spacing.s) {
+            DSGlyphView(glyph: .sparkle, size: 18, style: DS.Swatch.gold.gradient)
+            Text(text)
+                .dsFont(DS.Typography.caption)
+                .foregroundStyle(DS.Palette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(DS.Spacing.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
+                .fill(DS.Palette.Tint.sun.opacity(0.14))
+        }
+    }
+
+    // MARK: Reduced
+
+    private var reducedCard: some View {
+        let zone = Zone(viewModel.reduction)
+
+        return VStack(alignment: .leading, spacing: DS.Spacing.m) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Степень сжатия")
+                    .dsFont(DS.Typography.headline)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                Spacer()
+                Text(DS.Format.reduction(viewModel.reduction))
+                    .dsFont(DS.Typography.title)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: viewModel.reduction))
+                    .foregroundStyle(DS.Swatch.grape.gradient)
+                    .animation(.snappy, value: viewModel.reduction)
+            }
+
+            VStack(spacing: DS.Spacing.xxs) {
+                DSSlider(
+                    value: $viewModel.reduction,
+                    range: VideoCompressViewModel.reductionRange,
+                    step: 0.05,
+                    swatch: .grape,
+                    marks: [0.1, 0.3, 0.5, 0.7, 0.9],
+                    accessibilityLabel: "Степень сжатия",
+                    valueText: DS.Format.reduction
+                )
+                HStack {
+                    Text("Качество")
+                    Spacer()
+                    Text("Размер")
+                }
+                .dsFont(DS.Typography.caption)
+                .foregroundStyle(DS.Palette.textTertiary)
+            }
+
+            Rectangle()
+                .fill(DS.Palette.hairline)
+                .frame(height: 1)
+
+            CompressFeatureRow(glyph: zone.glyph, title: zone.title, detail: zone.detail)
+                .id(zone)
+                .transition(.opacity)
+                .animation(.easeInOut(duration: 0.2), value: zone)
+
+            if let change = viewModel.resolutionChange {
+                CompressFeatureRow(
+                    glyph: .frame,
+                    title: "Разрешение",
+                    detail: change.from == change.to ? "Остаётся исходным" : "Чтобы картинка не рассыпалась",
+                    trailing: change.from == change.to ? change.from : "\(change.from) → \(change.to)"
+                )
+                .animation(.snappy, value: change.to)
+            }
+        }
+        .padding(DS.Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dsSurface()
+    }
+
+    /// What the chosen strength means in plain words.
+    private enum Zone: Hashable {
+        case subtle, balanced, compact, maximum
+
+        init(_ share: Double) {
+            switch share {
+            case ..<0.32: self = .subtle
+            case ..<0.62: self = .balanced
+            case ..<0.82: self = .compact
+            default: self = .maximum
+            }
+        }
+
+        var title: String {
+            switch self {
+            case .subtle: "Почти незаметно"
+            case .balanced: "Баланс"
+            case .compact: "Заметно легче"
+            case .maximum: "Максимум"
+            }
+        }
+
+        var detail: String {
+            switch self {
+            case .subtle: "Разницу видно только при сравнении кадр в кадр"
+            case .balanced: "Отличное качество для просмотра на телефоне"
+            case .compact: "Детали мягче, зато видео заметно легче"
+            case .maximum: "Для архива и отправки в мессенджерах"
+            }
+        }
+
+        var glyph: DSGlyph {
+            switch self {
+            case .subtle: .gem
+            case .balanced: .sparkle
+            case .compact: .squeeze
+            case .maximum: .feather
+            }
+        }
+    }
+
+    // MARK: Footer
+
+    private var safetyNote: some View {
+        HStack(alignment: .top, spacing: DS.Spacing.s) {
+            DSGlyphView(glyph: .shield, size: 20, style: DS.Swatch.keep.gradient)
+            Text("Сжатые копии появятся в медиатеке с той же датой и в тех же альбомах. Оригиналы удалите сами, когда проверите результат.")
+                .dsFont(DS.Typography.caption)
+                .foregroundStyle(DS.Palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, DS.Spacing.xs)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}

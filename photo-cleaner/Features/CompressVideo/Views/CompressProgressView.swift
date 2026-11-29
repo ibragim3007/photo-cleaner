@@ -1,0 +1,181 @@
+import SwiftUI
+
+/// Live progress: big ring around the current video, a strip of every job and cancel.
+struct CompressProgressView: View {
+    let viewModel: VideoCompressViewModel
+
+    var body: some View {
+        let progress = viewModel.overallProgress
+        let current = viewModel.currentJob
+
+        VStack(spacing: DS.Spacing.xl) {
+            Spacer(minLength: DS.Spacing.l)
+
+            DSProgressRing(progress: progress, swatch: .grape, lineWidth: 16, isActive: !viewModel.isCancelling) {
+                ZStack {
+                    if let current {
+                        VideoThumbnail(asset: current.video.asset, pixelSide: 500)
+                            .id(current.id)
+                            .transition(.opacity.combined(with: .scale(scale: 1.1)))
+                    }
+                    Circle().fill(.black.opacity(0.38))
+
+                    VStack(spacing: 2) {
+                        Text("\(Int((progress * 100).rounded(.down)))%")
+                            .font(.system(size: 44, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .contentTransition(.numericText(value: progress))
+                        Text("\(min(viewModel.finishedCount + 1, viewModel.jobs.count)) из \(viewModel.jobs.count)")
+                            .dsFont(DS.Typography.caption)
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
+                            .opacity(0.85)
+                    }
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.3), radius: 6)
+                }
+                .clipShape(Circle())
+                .animation(DS.Motion.standard, value: current?.id)
+            }
+            .frame(width: 236, height: 236)
+
+            VStack(spacing: DS.Spacing.xs) {
+                Text(viewModel.isCancelling ? "Останавливаем…" : "Сжимаем видео")
+                    .dsFont(DS.Typography.title)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                    .contentTransition(.opacity)
+                Text(statusLine(for: current))
+                    .dsFont(DS.Typography.callout)
+                    .foregroundStyle(DS.Palette.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .contentTransition(.opacity)
+            }
+            .animation(.easeInOut(duration: 0.2), value: statusLine(for: current))
+
+            HStack(spacing: DS.Spacing.xs) {
+                DSGlyphView(glyph: .feather, size: 16, style: DS.Swatch.keep.gradient)
+                Text("Уже сэкономлено ")
+                    .foregroundStyle(DS.Palette.textSecondary)
+                + Text(DS.Format.bytes(viewModel.savedBytes))
+                    .foregroundStyle(DS.Palette.textPrimary)
+                    .fontWeight(.semibold)
+                }
+                .dsFont(DS.Typography.callout)
+                .monospacedDigit()
+                .padding(.horizontal, DS.Spacing.m)
+                .padding(.vertical, DS.Spacing.xs)
+                .glassEffect(.regular, in: .capsule)
+                // Space stays reserved so the ring doesn't jump when the pill appears.
+                .opacity(viewModel.savedBytes > 0 ? 1 : 0)
+                .scaleEffect(viewModel.savedBytes > 0 ? 1 : 0.8)
+
+            Spacer(minLength: DS.Spacing.l)
+
+            jobStrip
+
+            Button("Отменить") { viewModel.cancel() }
+                .buttonStyle(.dsSecondary)
+                .disabled(viewModel.isCancelling)
+                .padding(.horizontal, DS.Spacing.screen)
+                .padding(.bottom, DS.Spacing.xs)
+        }
+        .animation(DS.Motion.standard, value: viewModel.savedBytes > 0)
+    }
+
+    private func statusLine(for job: CompressJob?) -> String {
+        switch job?.state {
+        case .downloading(let p) where p > 0: "Загружаем из iCloud · \(Int(p * 100))%"
+        case .downloading: "Готовим видео…"
+        case .saving: "Сохраняем в медиатеку…"
+        default: "Не закрывайте приложение — это займёт немного времени"
+        }
+    }
+
+    // MARK: Strip
+
+    private var jobStrip: some View {
+        GeometryReader { geo in
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    HStack(spacing: DS.Spacing.xs) {
+                        ForEach(viewModel.jobs) { job in
+                            JobChip(job: job)
+                                .id(job.id)
+                        }
+                    }
+                    .padding(.horizontal, DS.Spacing.screen)
+                    .padding(.vertical, DS.Spacing.xxs)
+                    // Few videos sit centered; many scroll.
+                    .frame(minWidth: geo.size.width)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.hidden)
+                .onChange(of: viewModel.currentJob?.id) { _, id in
+                    guard let id else { return }
+                    withAnimation(DS.Motion.standard) { proxy.scrollTo(id, anchor: .center) }
+                }
+            }
+        }
+        .frame(height: 72)
+    }
+}
+
+/// Small thumbnail with a state overlay: waiting (dim), active (mini ring), done, skipped, failed.
+private struct JobChip: View {
+    let job: CompressJob
+
+    var body: some View {
+        VideoThumbnail(asset: job.video.asset, pixelSide: 180)
+            .frame(width: 56, height: 64)
+            .overlay { overlay }
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
+                    .strokeBorder(DS.Swatch.grape.gradient, lineWidth: 2.5)
+                    .opacity(job.isActive ? 1 : 0)
+            }
+            .scaleEffect(job.isActive ? 1.06 : 1)
+            .animation(.spring(response: 0.35, dampingFraction: 0.7), value: job.state)
+    }
+
+    @ViewBuilder
+    private var overlay: some View {
+        switch job.state {
+        case .waiting:
+            Color.black.opacity(0.35)
+        case .downloading, .compressing, .saving:
+            ZStack {
+                Color.black.opacity(0.3)
+                Circle()
+                    .stroke(.white.opacity(0.3), lineWidth: 3)
+                    .frame(width: 26, height: 26)
+                Circle()
+                    .trim(from: 0, to: max(0.02, job.progress))
+                    .stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .frame(width: 26, height: 26)
+                    .animation(.smooth, value: job.progress)
+            }
+        case .done:
+            ZStack {
+                DS.Swatch.keep.gradient.opacity(0.35)
+                DSSelectionCheck(isOn: true, swatch: .keep, size: 24)
+            }
+            .transition(.opacity)
+        case .skipped:
+            ZStack {
+                Color.black.opacity(0.4)
+                DSGlyphView(glyph: .sparkle, size: 20, color: .white)
+            }
+        case .failed:
+            ZStack {
+                DS.Swatch.delete.gradient.opacity(0.5)
+                Image(systemName: "exclamationmark")
+                    .font(.system(size: 16, weight: .heavy))
+                    .foregroundStyle(.white)
+            }
+        case .cancelled:
+            Color.black.opacity(0.55)
+        }
+    }
+}
