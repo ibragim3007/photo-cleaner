@@ -107,64 +107,41 @@ final class PhotoManager {
 
     // MARK: Thumbnails
 
+    /// One image at `targetSize`. Waits for the final (non-degraded) result, and cancels the
+    /// PhotoKit request when the calling task is cancelled (card thrown, cell scrolled away),
+    /// so no decode or iCloud download keeps running for an image nobody will show.
     func requestThumbnail(
         for asset: PHAsset,
         targetSize: CGSize,
-        contentMode: PHImageContentMode = .aspectFit // <-- was .aspectFill
+        contentMode: PHImageContentMode = .aspectFit
     ) async -> UIImage? {
-        await withCheckedContinuation { continuation in
-            let options = PHImageRequestOptions()
-            // High quality reduces (but does not eliminate) multi-callback behavior.
-            options.deliveryMode = .highQualityFormat
-            options.resizeMode = .fast
-            options.isNetworkAccessAllowed = true
+        let options = PHImageRequestOptions()
+        // One callback with the final image — no throwaway degraded decode first.
+        options.deliveryMode = .highQualityFormat
+        options.resizeMode = .fast
+        options.isNetworkAccessAllowed = true
 
-            let lock = NSLock()
-            var didResume = false
-            var bestSoFar: UIImage? = nil
-
-            // Fallback: if PhotoKit only gives us a degraded image, don't hang forever.
-            let fallbackDelay: TimeInterval = 0.25
-            DispatchQueue.main.asyncAfter(deadline: .now() + fallbackDelay) {
-                lock.lock()
-                defer { lock.unlock() }
-                guard !didResume else { return }
-                didResume = true
-                continuation.resume(returning: bestSoFar)
-            }
-
-            _ = self.imageManager.requestImage(
-                for: asset,
-                targetSize: targetSize,
-                contentMode: contentMode,
-                options: options
-            ) { image, info in
-                let isDegraded = (info?[PHImageResultIsDegradedKey] as? Bool) ?? false
-                let isCancelled = (info?[PHImageCancelledKey] as? Bool) ?? false
-                let error = info?[PHImageErrorKey] as? NSError
-
-                lock.lock()
-                defer { lock.unlock() }
-
-                guard !didResume else { return }
-
-                if isCancelled || error != nil {
-                    didResume = true
-                    continuation.resume(returning: nil)
-                    return
+        let request = ThumbnailRequest(manager: imageManager)
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                guard request.begin(continuation) else { return }
+                let id = imageManager.requestImage(
+                    for: asset,
+                    targetSize: targetSize,
+                    contentMode: contentMode,
+                    options: options
+                ) { image, info in
+                    let isDegraded = (info?[PHImageResultIsDegradedKey] as? Bool) ?? false
+                    let isCancelled = (info?[PHImageCancelledKey] as? Bool) ?? false
+                    let failed = isCancelled || info?[PHImageErrorKey] != nil
+                    // A degraded frame is only a stand-in; the final one follows.
+                    if isDegraded, image != nil, !failed { return }
+                    request.finish(failed ? nil : image)
                 }
-
-                if let image {
-                    bestSoFar = image
-                    // Prefer the final (non-degraded) result.
-                    if !isDegraded {
-                        didResume = true
-                        continuation.resume(returning: image)
-                        return
-                    }
-                }
-                // If it's degraded, wait for the final callback; fallback timer handles "final never arrives".
+                request.track(id)
             }
+        } onCancel: {
+            request.cancel()
         }
     }
 
@@ -231,5 +208,64 @@ final class PhotoManager {
         let cellPoints = floor(available / columns)
         let px = cellPoints * UIScreen.main.scale
         return CGSize(width: px, height: px)
+    }
+}
+
+// MARK: - Thumbnail request
+
+/// Ties one PhotoKit image request to one continuation: resumes it exactly once,
+/// and cancels the request if the task is cancelled first.
+nonisolated private final class ThumbnailRequest: @unchecked Sendable {
+    private let lock = NSLock()
+    private let manager: PHImageManager
+    private var continuation: CheckedContinuation<UIImage?, Never>?
+    private var requestID: PHImageRequestID?
+    private var isCancelled = false
+
+    init(manager: PHImageManager) {
+        self.manager = manager
+    }
+
+    /// Returns false (and resumes with nil) if the task was already cancelled.
+    func begin(_ continuation: CheckedContinuation<UIImage?, Never>) -> Bool {
+        lock.lock()
+        if isCancelled {
+            lock.unlock()
+            continuation.resume(returning: nil)
+            return false
+        }
+        self.continuation = continuation
+        lock.unlock()
+        return true
+    }
+
+    func track(_ id: PHImageRequestID) {
+        lock.lock()
+        if isCancelled {
+            lock.unlock()
+            manager.cancelImageRequest(id)
+            return
+        }
+        requestID = id
+        lock.unlock()
+    }
+
+    func finish(_ image: UIImage?) {
+        lock.lock()
+        let continuation = self.continuation
+        self.continuation = nil
+        lock.unlock()
+        continuation?.resume(returning: image)
+    }
+
+    func cancel() {
+        lock.lock()
+        isCancelled = true
+        let id = requestID
+        let continuation = self.continuation
+        self.continuation = nil
+        lock.unlock()
+        if let id { manager.cancelImageRequest(id) }
+        continuation?.resume(returning: nil)
     }
 }

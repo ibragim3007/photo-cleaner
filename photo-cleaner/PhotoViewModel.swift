@@ -36,6 +36,8 @@ final class PhotoViewModel: ObservableObject {
     }
 
     private let manager: PhotoManager
+    /// Asset ID → file size. Reading it is a PhotoKit database query, so each asset is asked once.
+    private var fileSizes: [String: Int64] = [:]
 
     init(manager: PhotoManager = .shared) {
         self.manager = manager
@@ -104,11 +106,15 @@ final class PhotoViewModel: ObservableObject {
         } else if asset.mediaSubtypes.contains(.photoLive) {
             meta.append("Live Photo")
         }
-        let bytes = manager.estimatedFileSizeBytes(for: asset)
+        let bytes = fileSize(of: asset)
         if bytes > 0 {
             meta.append(DS.Format.bytes(bytes))
         }
-        albumMembership[asset.localIdentifier] = manager.albumIDs(containing: asset)
+        // Publishing re-renders the whole screen, so only when something actually changed.
+        let albumIDs = manager.albumIDs(containing: asset)
+        if albumMembership[asset.localIdentifier] != albumIDs {
+            albumMembership[asset.localIdentifier] = albumIDs
+        }
 
         return SwipeCardContent(
             image: image,
@@ -122,7 +128,7 @@ final class PhotoViewModel: ObservableObject {
         let alreadyQueued = deletionQueue.contains(where: { $0.localIdentifier == asset.localIdentifier })
         if !alreadyQueued {
             deletionQueue.append(asset)
-            deletionQueueBytes += manager.estimatedFileSizeBytes(for: asset)
+            deletionQueueBytes += fileSize(of: asset)
         }
         history.append(SwipeRecord(asset: asset, direction: .left, didChange: !alreadyQueued))
         advance()
@@ -279,6 +285,7 @@ final class PhotoViewModel: ObservableObject {
 
             // Simple refresh so deleted items don't reappear in the feed.
             assets.removeAll()
+            fileSizes.removeAll()
             currentIndex = 0
             history.removeAll()
             await loadIfNeeded()
@@ -297,6 +304,13 @@ final class PhotoViewModel: ObservableObject {
         guard let idx = deletionQueue.firstIndex(where: { $0.localIdentifier == asset.localIdentifier }) else { return }
         deletionQueue.remove(at: idx)
         // MVP: recalc for this asset on removal (good enough for now)
-        deletionQueueBytes = max(0, deletionQueueBytes - manager.estimatedFileSizeBytes(for: asset))
+        deletionQueueBytes = max(0, deletionQueueBytes - fileSize(of: asset))
+    }
+
+    private func fileSize(of asset: PHAsset) -> Int64 {
+        if let cached = fileSizes[asset.localIdentifier] { return cached }
+        let bytes = manager.estimatedFileSizeBytes(for: asset)
+        fileSizes[asset.localIdentifier] = bytes
+        return bytes
     }
 }

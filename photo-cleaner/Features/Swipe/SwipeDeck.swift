@@ -47,7 +47,14 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         self.media = media
     }
 
+    /// Baked cards for the visible pile plus the last couple thrown (instant undo).
     @State private var contents: [Item.ID: SwipeCardContent] = [:]
+    /// Cards whose photo couldn't be loaded.
+    @State private var failed: Set<Item.ID> = []
+    /// Most recently thrown cards, kept in `contents` so undo doesn't reload them.
+    @State private var recentlyLeft: [Item.ID] = []
+    /// Background mesh pose; steps forward with every card.
+    @State private var meshPhase: Double = 0
     @State private var drag: CGSize = .zero
     @State private var deckSize: CGSize = .zero
     @State private var isThrowing = false
@@ -58,8 +65,11 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     @State private var dealt = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.displayScale) private var displayScale
 
     private let depthCount = 4
+    /// How many thrown cards stay baked in memory for undo.
+    private let undoCacheCount = 2
     /// How far each card behind peeks out above the one in front.
     private let peek: CGFloat = 12
     private var haptics: DSHaptics { .shared }
@@ -70,6 +80,10 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     private var dragDirection: SwipeDirection? { direction(for: drag) }
     private var progress: CGFloat { progress(for: drag) }
     private var tilt: CGFloat { max(-1, min(1, drag.width / horizontalThreshold)) }
+    /// Every card has the same frame: the deck minus room for the pile peeking above.
+    private var cardSize: CGSize {
+        CGSize(width: deckSize.width, height: max(0, deckSize.height - peek * 2))
+    }
 
     /// Up wins only when the drag is clearly vertical.
     private func direction(for translation: CGSize) -> SwipeDirection? {
@@ -92,7 +106,10 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         let top = visible.first.flatMap { contents[$0.id]?.palette } ?? .fallback
         let next = visible.dropFirst().first.flatMap { contents[$0.id]?.palette } ?? top
         let mix = max(abs(drag.width) / max(1, deckSize.width), abs(drag.height) / max(1, deckSize.height))
-        return top.mixed(with: next, by: Double(mix))
+        // Quantized: the full-screen mesh redraws only when the color visibly changes,
+        // not on every touch sample.
+        let steps = 40.0
+        return top.mixed(with: next, by: (min(1, Double(mix)) * steps).rounded() / steps)
     }
 
     var body: some View {
@@ -103,6 +120,11 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
                         card(item, depth: depth)
                             // Leave room above for the cards peeking out behind.
                             .frame(height: max(0, geo.size.height - peek * 2))
+                            // One load per card for as long as it stays in the pile —
+                            // swipes don't restart (or duplicate) the loads of cards behind.
+                            .task(id: LoadKey(id: item.id, size: cardSize)) {
+                                await loadContent(for: item)
+                            }
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
@@ -118,14 +140,19 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
                 .onAppear { deckSize = geo.size }
                 .onChange(of: geo.size) { _, size in deckSize = size }
             }
-            .task(id: visible.map(\.id)) { await loadVisible() }
 
             actionBar
         }
         .padding(.horizontal, DS.Spacing.l)
         .padding(.vertical, DS.Spacing.s)
-        .background { SwipeAmbientMesh(palette: ambientPalette) }
-        .onChange(of: visible.first?.id) { _, _ in flyBackIfNeeded() }
+        .background { SwipeAmbientMesh(palette: ambientPalette, phase: meshPhase) }
+        .onChange(of: visible.first?.id) { _, _ in
+            flyBackIfNeeded()
+            if !reduceMotion {
+                withAnimation(.easeInOut(duration: 1.4)) { meshPhase += 1 }
+            }
+        }
+        .onChange(of: visible.map(\.id)) { old, new in pruneContents(old: old, new: new) }
     }
 
     // MARK: Card
@@ -150,7 +177,12 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             decisionDetail: decision.flatMap { caption?(item, $0) },
             progress: isTop ? progress : 0,
             isArmed: isTop && armed != nil,
-            tilt: isTop && !reduceMotion ? tilt : 0
+            tilt: isTop && !reduceMotion ? tilt : 0,
+            // Plain overlay instead of `.brightness`, which is a live color filter.
+            dimming: 0.07 * level,
+            // Cards deeper in the pile are covered — their shadows would never show.
+            showsShadow: depth <= 1,
+            isUnavailable: failed.contains(item.id)
         ) {
             media(item, contents[item.id], isTop)
         }
@@ -170,7 +202,6 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         .scaleEffect(1 - 0.05 * level, anchor: .top)
         .rotationEffect(.degrees(pile.angle * Double(settle)))
         .offset(x: pile.x * settle, y: -peek * level)
-        .brightness(-0.05 * Double(level))
         .opacity(Double(opacity))
         // Deal-in: cards fly up from below one after another.
         .offset(y: dealt ? 0 : deckSize.height + 160 + CGFloat(depth) * 50)
@@ -344,22 +375,76 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
 
     // MARK: Loading
 
-    private func loadVisible() async {
-        let size = deckSize == .zero ? CGSize(width: 360, height: 540) : deckSize
-        for item in visible where contents[item.id] == nil {
-            if let content = await load(item, size) {
-                // Animated so the background glides to the first photo's colors.
-                withAnimation(.easeInOut(duration: 0.9)) {
-                    contents[item.id] = content
-                }
-            }
-            if Task.isCancelled { return }
+    private struct LoadKey: Hashable {
+        let id: Item.ID
+        let width: Int
+        let height: Int
+
+        init(id: Item.ID, size: CGSize) {
+            self.id = id
+            width = Int(size.width.rounded())
+            height = Int(size.height.rounded())
         }
-        deal()
-        if contents.count > 12 {
-            let keep = Set(visible.map(\.id))
+    }
+
+    /// Loads the photo, then bakes the finished card off the main thread.
+    private func loadContent(for item: Item) async {
+        let size = cardSize
+        guard size.width > 1, size.height > 1 else { return }
+        if let existing = contents[item.id], existing.renderedSize == size { return }
+
+        let isTop = visible.first?.id == item.id
+        guard let raw = await load(item, size) else {
+            if !Task.isCancelled {
+                failed.insert(item.id)
+                cardResolved(item)
+            }
+            return
+        }
+        guard !Task.isCancelled else { return }
+
+        let photo = raw.image
+        let scale = displayScale
+        let output = await Task.detached(priority: isTop ? .userInitiated : .utility) {
+            SwipeCardRenderer.render(photo: photo, size: size, scale: scale)
+        }.value
+        guard !Task.isCancelled else { return }
+
+        var content = raw
+        content.image = output.artwork
+        content.palette = output.palette
+        content.renderedSize = size
+        failed.remove(item.id)
+        // Animated so the background glides to the first photo's colors.
+        withAnimation(.easeInOut(duration: 0.9)) {
+            contents[item.id] = content
+        }
+        cardResolved(item)
+    }
+
+    /// Deals once the whole pile is ready — or shortly after the top card is, so one slow
+    /// (iCloud) photo behind doesn't hold up the table.
+    private func cardResolved(_ item: Item) {
+        guard !dealt else { return }
+        if visible.allSatisfy({ contents[$0.id] != nil || failed.contains($0.id) }) {
+            deal()
+        } else if item.id == visible.first?.id {
+            Task {
+                try? await Task.sleep(for: .milliseconds(450))
+                deal()
+            }
+        }
+    }
+
+    /// Keeps only what's on screen plus the last thrown cards; everything else is freed.
+    private func pruneContents(old: [Item.ID], new: [Item.ID]) {
+        let left = old.filter { !new.contains($0) }
+        recentlyLeft = Array((recentlyLeft.filter { !new.contains($0) } + left).suffix(undoCacheCount))
+        let keep = Set(new).union(recentlyLeft)
+        if contents.keys.contains(where: { !keep.contains($0) }) {
             contents = contents.filter { keep.contains($0.key) }
         }
+        failed = failed.filter { keep.contains($0) }
     }
 
     // MARK: Action bar

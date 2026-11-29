@@ -23,7 +23,7 @@ struct PhotoSwipeScreen: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .dsScreenBackground()
+        .background { background }
         .navigationBarTitleDisplayMode(.inline)
         // Card swipes must never pop the screen; the back button still works.
         // Re-enabled on the "done" state, where there's nothing to swipe.
@@ -45,6 +45,18 @@ struct PhotoSwipeScreen: View {
         .task {
             guard !isRunningInPreviews else { return }
             await viewModel.onAppear()
+        }
+    }
+
+    /// While the deck is up, its own full-screen mesh covers everything — skip the aurora
+    /// behind it, whose 90pt blur the GPU would otherwise keep recompositing.
+    @ViewBuilder
+    private var background: some View {
+        let showsDeck = isRunningInPreviews || (viewModel.authorization.isGranted && viewModel.hasMoreCards)
+        if showsDeck {
+            DS.Palette.background.ignoresSafeArea()
+        } else {
+            DSAuroraBackground()
         }
     }
 

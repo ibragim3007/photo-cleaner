@@ -26,7 +26,7 @@ struct SwipeBurst: Identifiable {
         case .right: 0
         case .up: -.pi / 2
         }
-        particles = (0..<18).map { index in
+        particles = (0..<14).map { index in
             let angle = base + Double.random(in: -1.25...1.25)
             let distance = CGFloat.random(in: 70...180)
             return Particle(
@@ -62,7 +62,7 @@ struct SwipeBurstView: View {
                 .opacity(fired ? 0 : 1)
             }
         }
-        .shadow(color: swatch.glow.opacity(0.6), radius: 6)
+        // No glow shadow: a shadow over moving particles is an offscreen pass every frame.
         .allowsHitTesting(false)
         .onAppear {
             withAnimation(.easeOut(duration: 0.8)) { fired = true }
@@ -74,7 +74,8 @@ struct SwipeBurstView: View {
 
 /// 3×3 grid of a photo's average colors (row-major, top-left first).
 /// Conforms to `VectorArithmetic`, so SwiftUI can interpolate it smoothly.
-struct AmbientPalette: VectorArithmetic {
+/// Nonisolated: it's computed off the main thread while a card is baked.
+nonisolated struct AmbientPalette: VectorArithmetic, Sendable {
     static let side = 3
     private static let count = side * side * 3
 
@@ -176,31 +177,37 @@ struct AmbientPalette: VectorArithmetic {
 
 // MARK: - Ambient mesh background
 
-/// Living background: a slowly drifting mesh gradient built from the photo's
-/// own 3×3 colors. Animatable, so palette changes glide instead of cutting.
+/// Living background: a mesh gradient built from the photo's own 3×3 colors.
+/// Animatable, so palette changes glide instead of cutting.
+///
+/// It only moves when something happens — the finger drags, a card leaves (the mesh
+/// glides to a new `phase`), a photo loads. When idle it's a still image, so the GPU
+/// does nothing instead of redrawing the whole screen 30 times a second.
 struct SwipeAmbientMesh: View, Animatable {
     var palette: AmbientPalette
+    /// Grows by 1 per card; each step shifts the mesh to a new pose.
+    var phase: Double
 
-    var animatableData: AmbientPalette {
-        get { palette }
-        set { palette = newValue }
+    var animatableData: AnimatablePair<AmbientPalette, Double> {
+        get { AnimatablePair(palette, phase) }
+        set {
+            palette = newValue.first
+            phase = newValue.second
+        }
     }
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let colors = meshColors
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
-            MeshGradient(
-                width: AmbientPalette.side,
-                height: AmbientPalette.side,
-                points: Self.points(at: context.date.timeIntervalSinceReferenceDate),
-                colors: colors,
-                smoothsColors: true,
-                colorSpace: .perceptual
-            )
-        }
+        MeshGradient(
+            width: AmbientPalette.side,
+            height: AmbientPalette.side,
+            points: Self.points(at: reduceMotion ? 0 : phase * 2.6),
+            colors: meshColors,
+            smoothsColors: true,
+            colorSpace: .perceptual
+        )
         .overlay { veil }
         .ignoresSafeArea()
         .allowsHitTesting(false)

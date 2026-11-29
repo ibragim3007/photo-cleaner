@@ -37,22 +37,23 @@ enum SwipeDirection: Equatable {
 }
 
 /// Loaded data for one card.
+///
+/// Screens hand over the raw photo; the deck then bakes it (off the main thread) into the
+/// finished card artwork — bleed + feathered photo in one bitmap — and replaces `image` with it.
 struct SwipeCardContent {
-    let image: UIImage
-    /// Tiny copy of the image used for blurred bleeds (cheap to blur).
-    let backdrop: UIImage?
-    /// 3×3 average colors for the ambient background.
-    let palette: AmbientPalette?
+    /// The photo, or the finished card artwork once `renderedSize` is set.
+    var image: UIImage
+    /// 3×3 average colors for the ambient background (set when the card is baked).
+    var palette: AmbientPalette?
+    /// Card size (points) `image` was baked for; nil while it's still the raw photo.
+    var renderedSize: CGSize?
     var title: String?
     var subtitle: String?
     var isFavorite: Bool
 
+    /// Cheap on purpose: all heavy image work happens later, in `SwipeCardRenderer`.
     init(image: UIImage, title: String? = nil, subtitle: String? = nil, isFavorite: Bool = false) {
         self.image = image
-        let aspect = image.size.width > 0 ? image.size.height / image.size.width : 1
-        let backdrop = image.preparingThumbnail(of: CGSize(width: 48, height: 48 * aspect))
-        self.backdrop = backdrop
-        self.palette = AmbientPalette(image: backdrop ?? image)
         self.title = title
         self.subtitle = subtitle
         self.isFavorite = isFavorite
@@ -75,6 +76,12 @@ struct SwipeCardView<Media: View>: View {
     var isArmed: Bool = false
     /// -1…1 — horizontal tilt, drives the glare.
     var tilt: CGFloat = 0
+    /// 0…1 — darkening for cards lower in the pile (a plain overlay, not a color filter).
+    var dimming: CGFloat = 0
+    /// Only the cards that can actually be seen casting one get the soft drop shadow.
+    var showsShadow: Bool = true
+    /// Loading failed: show a still placeholder instead of a spinner that never stops.
+    var isUnavailable: Bool = false
     @ViewBuilder var media: () -> Media
 
     private let shape = RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
@@ -87,6 +94,10 @@ struct SwipeCardView<Media: View>: View {
                 if let content {
                     photo(content, size: geo.size)
                         .transition(.opacity)
+                } else if isUnavailable {
+                    Image(systemName: "photo")
+                        .font(.system(size: 34, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.35))
                 } else {
                     ProgressView()
                         .tint(.white)
@@ -100,9 +111,17 @@ struct SwipeCardView<Media: View>: View {
                 caption.opacity(1 - Double(progress))
             }
             .overlay {
-                Color.clear.overlay { glare(size: geo.size) }
+                // Blend modes force an offscreen pass, so the glare only exists while tilting.
+                if abs(tilt) > 0.01 {
+                    Color.clear.overlay { glare(size: geo.size) }
+                }
             }
             .overlay { tint }
+            .overlay {
+                if dimming > 0.001 {
+                    Color.black.opacity(Double(dimming)).allowsHitTesting(false)
+                }
+            }
             .overlay { stamp }
         }
         .clipShape(shape)
@@ -113,26 +132,19 @@ struct SwipeCardView<Media: View>: View {
 
     // MARK: Photo
 
+    /// Baked artwork is a single bitmap: no live blur, saturation or mask on the GPU.
+    @ViewBuilder
     private func photo(_ content: SwipeCardContent, size: CGSize) -> some View {
-        let fitted = CardFit.fittedSize(content.image.size, in: size)
-
-        return ZStack {
-            if let backdrop = content.backdrop {
-                Image(uiImage: backdrop)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: size.width, height: size.height)
-                    .blur(radius: 34)
-                    .saturation(1.3)
-                    .overlay(Color.black.opacity(0.18))
-            }
-
+        if content.renderedSize != nil {
             Image(uiImage: content.image)
                 .resizable()
-                .frame(width: fitted.width, height: fitted.height)
-                .mask { CardFit.featherMask(fitted: fitted, in: size) }
+                .frame(width: size.width, height: size.height)
+        } else {
+            Image(uiImage: content.image)
+                .resizable()
+                .scaledToFit()
+                .frame(width: size.width, height: size.height)
         }
-        .frame(width: size.width, height: size.height)
     }
 
     // MARK: Caption
@@ -262,9 +274,11 @@ struct SwipeCardView<Media: View>: View {
                     .blur(radius: 26)
                     .opacity(0.75 * Double(progress))
             }
-            shape
-                .fill(.black)
-                .shadow(color: .black.opacity(0.28), radius: 26, x: 0, y: 16)
+            if showsShadow {
+                shape
+                    .fill(.black)
+                    .shadow(color: .black.opacity(0.28), radius: 26, x: 0, y: 16)
+            }
         }
     }
 }
@@ -277,11 +291,15 @@ extension SwipeCardView where Media == EmptyView {
         decisionDetail: String? = nil,
         progress: CGFloat = 0,
         isArmed: Bool = false,
-        tilt: CGFloat = 0
+        tilt: CGFloat = 0,
+        dimming: CGFloat = 0,
+        showsShadow: Bool = true,
+        isUnavailable: Bool = false
     ) {
         self.init(
             content: content, style: style, decision: decision, decisionDetail: decisionDetail,
-            progress: progress, isArmed: isArmed, tilt: tilt
+            progress: progress, isArmed: isArmed, tilt: tilt, dimming: dimming,
+            showsShadow: showsShadow, isUnavailable: isUnavailable
         ) { EmptyView() }
     }
 }
@@ -290,7 +308,7 @@ extension SwipeCardView where Media == EmptyView {
 
 /// How a photo (or video) sits on the card: aspect-fit with feathered edges over a blurred bleed.
 enum CardFit {
-    static func fittedSize(_ image: CGSize, in container: CGSize) -> CGSize {
+    nonisolated static func fittedSize(_ image: CGSize, in container: CGSize) -> CGSize {
         guard image.width > 0, image.height > 0 else { return container }
         let scale = min(container.width / image.width, container.height / image.height)
         return CGSize(width: image.width * scale, height: image.height * scale)
