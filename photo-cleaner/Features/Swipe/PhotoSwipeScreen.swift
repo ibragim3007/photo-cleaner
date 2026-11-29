@@ -304,10 +304,6 @@ private struct AssetItem: Identifiable {
     var id: String { asset.localIdentifier }
 }
 
-private extension PhotoAuthorizationState {
-    var isGranted: Bool { self == .authorized || self == .limited }
-}
-
 // MARK: - Preview deck (no PhotoKit)
 
 private struct PreviewDeckHost: View {

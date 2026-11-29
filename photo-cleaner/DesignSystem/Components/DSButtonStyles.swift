@@ -20,6 +20,8 @@ struct DSPressableButtonStyle: ButtonStyle {
 /// Use `.dsPrimary` (brand) or `.dsDestructive` (red) for irreversible actions.
 struct DSPrimaryButtonStyle: ButtonStyle {
     var swatch: DS.Swatch = .ocean
+    /// A light sweep runs across the button now and then — for hero calls to action.
+    var shines = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -31,8 +33,14 @@ struct DSPrimaryButtonStyle: ButtonStyle {
             .background {
                 Capsule()
                     .fill(swatch.gradient)
+                    .overlay {
+                        if shines && isEnabled {
+                            DSShine().clipShape(Capsule())
+                        }
+                    }
                     .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1))
                     .shadow(color: swatch.glow.opacity(0.35), radius: 14, y: 8)
+                    .animation(DS.Motion.standard, value: swatch)
             }
             .opacity(isEnabled ? 1 : 0.35)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)

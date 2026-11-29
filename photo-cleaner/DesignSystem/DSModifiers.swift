@@ -155,3 +155,44 @@ struct DSAuroraBackground: View {
         .ignoresSafeArea()
     }
 }
+
+// MARK: - Shine
+
+/// A soft diagonal light band that sweeps across its frame, then rests.
+/// Place it in an overlay and clip to the host shape. Still under Reduce Motion.
+struct DSShine: View {
+    /// Sweep time, then rest time, in seconds.
+    var sweep: Double = 1.1
+    var rest: Double = 2.2
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        if reduceMotion {
+            Color.clear
+        } else {
+            TimelineView(.animation) { context in
+                let period = sweep + rest
+                let t = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period)
+                let progress = min(1, t / sweep)
+                // Ease in-out so the band glides rather than ticks.
+                let eased = progress * progress * (3 - 2 * progress)
+                GeometryReader { geo in
+                    let band = geo.size.width * 0.38
+                    LinearGradient(
+                        colors: [.white.opacity(0), .white.opacity(0.38), .white.opacity(0)],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                    .frame(width: band)
+                    .rotationEffect(.degrees(18))
+                    .offset(x: -band * 1.4 + (geo.size.width + band * 2.8) * eased)
+                    .frame(maxHeight: .infinity)
+                }
+            }
+            .blendMode(.plusLighter)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+}

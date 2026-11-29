@@ -1,0 +1,184 @@
+import SwiftUI
+import UserNotifications
+
+/// Step 4: notification permission, with a ringing bell and sample banners.
+struct OnboardingNotificationsPage: View {
+    let onContinue: () -> Void
+
+    @State private var status: UNAuthorizationStatus?
+    @State private var isRequesting = false
+
+    private var canAsk: Bool { status == .notDetermined }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            OnboardingHero(designSize: CGSize(width: 350, height: 330)) { hero }
+                .padding(.horizontal, DS.Spacing.screen)
+                .padding(.top, DS.Spacing.s)
+                .frame(maxHeight: .infinity)
+
+            OnboardingTitle(title: "Предупредим, пока память не кончилась")
+                .padding(.horizontal, DS.Spacing.screen + DS.Spacing.xxs)
+                .padding(.bottom, DS.Spacing.xl)
+                .dsAppear(index: 2)
+
+            OnboardingFooter(
+                title: canAsk || status == nil ? "Включить уведомления" : "Продолжить",
+                swatch: .grape,
+                isBusy: isRequesting,
+                action: enable
+            ) {
+                if canAsk {
+                    Button("Не сейчас", action: onContinue)
+                        .dsFont(DS.Typography.button)
+                        .foregroundStyle(DS.Palette.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .buttonStyle(DSPressableButtonStyle())
+                        .transition(.opacity)
+                }
+            }
+            .dsAppear(index: 3)
+        }
+        .animation(DS.Motion.standard, value: status)
+        .task {
+            status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        }
+    }
+
+    // MARK: Hero
+
+    private var hero: some View {
+        VStack(spacing: DS.Spacing.l) {
+            RingingBell()
+                .onboardingPop(delay: 0.05, from: 0.5)
+
+            VStack(spacing: DS.Spacing.xs) {
+                banner(title: "Photo Cleaner", time: "сейчас", text: "Память почти заполнена. Освободим место?")
+                    .onboardingDrop(delay: 0.45)
+                banner(title: "Сводка недели", time: "вс", text: "Новые скриншоты и серии ждут разбора")
+                    .padding(.horizontal, DS.Spacing.s)
+                    .opacity(0.85)
+                    .onboardingDrop(delay: 0.8)
+            }
+        }
+    }
+
+    private func banner(title: String, time: String, text: String) -> some View {
+        HStack(alignment: .top, spacing: DS.Spacing.s) {
+            Image("BrandMark")
+                .resizable()
+                .scaledToFill()
+                .frame(width: 38, height: 38)
+                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 2) {
+                HStack {
+                    Text(title).fontWeight(.semibold)
+                    Spacer()
+                    Text(time).foregroundStyle(DS.Palette.textSecondary)
+                }
+                .font(.system(.footnote))
+                Text(text)
+                    .font(.system(.subheadline))
+                    .lineLimit(2)
+            }
+            .foregroundStyle(DS.Palette.textPrimary)
+        }
+        .padding(.horizontal, DS.Spacing.s + 2)
+        .padding(.vertical, DS.Spacing.s)
+        .glassEffect(.regular, in: .rect(cornerRadius: DS.Radius.l))
+        .shadow(color: DS.Palette.shadow, radius: 16, y: 8)
+    }
+
+    // MARK: Actions
+
+    private func enable() {
+        guard !isRequesting else { return }
+        guard canAsk else {
+            onContinue()
+            return
+        }
+        Task {
+            isRequesting = true
+            let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound])) ?? false
+            isRequesting = false
+            if granted { DSHaptics.shared.play(.save) }
+            onContinue()
+        }
+    }
+}
+
+/// Glossy bell that rings every few seconds, with pulse rings and a badge.
+private struct RingingBell: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pulses = false
+
+    private let side: CGFloat = 112
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<2, id: \.self) { index in
+                Circle()
+                    .fill(DS.Swatch.grape.glow.opacity(0.3))
+                    .scaleEffect(pulses ? 1.65 : 0.85)
+                    .opacity(pulses ? 0 : 0.7)
+                    .animation(
+                        reduceMotion ? nil : .easeOut(duration: 2.4).repeatForever(autoreverses: false).delay(Double(index) * 1.2),
+                        value: pulses
+                    )
+            }
+
+            Circle()
+                .fill(DS.Swatch.grape.gradient)
+                .overlay(Circle().fill(LinearGradient(colors: [.white.opacity(0.3), .clear], startPoint: .top, endPoint: .center)))
+                .overlay(Circle().strokeBorder(.white.opacity(0.5), lineWidth: 1))
+                .shadow(color: DS.Swatch.grape.glow.opacity(0.45), radius: 20, y: 12)
+
+            Image(systemName: "bell.fill")
+                .font(.system(size: 48, weight: .semibold))
+                .foregroundStyle(.white)
+                .symbolEffect(.wiggle.byLayer, options: reduceMotion ? .nonRepeating : .repeat(.periodic(delay: 1.6)))
+                .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
+
+            Text("2")
+                .font(.system(size: 15, weight: .heavy, design: .rounded))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(DS.Swatch.delete.gradient))
+                .overlay(Circle().strokeBorder(.white, lineWidth: 3))
+                .offset(x: side * 0.36, y: -side * 0.36)
+                .onboardingPop(delay: 0.6)
+        }
+        .frame(width: side, height: side)
+        .onAppear { pulses = true }
+    }
+}
+
+// MARK: - Drop-in
+
+private struct OnboardingDropModifier: ViewModifier {
+    let delay: Double
+    @State private var isVisible = false
+
+    func body(content: Content) -> some View {
+        content
+            .offset(y: isVisible ? 0 : -28)
+            .scaleEffect(isVisible ? 1 : 0.94)
+            .opacity(isVisible ? 1 : 0)
+            .onAppear {
+                withAnimation(.spring(response: 0.6, dampingFraction: 0.75).delay(delay)) { isVisible = true }
+            }
+    }
+}
+
+private extension View {
+    /// Slides down from above like a fresh notification banner.
+    func onboardingDrop(delay: Double) -> some View {
+        modifier(OnboardingDropModifier(delay: delay))
+    }
+}
+
+#Preview {
+    OnboardingNotificationsPage {}
+        .background(OnboardingBackground(swatch: .grape))
+}

@@ -19,6 +19,9 @@ enum PhotoAuthorizationState: Equatable {
         @unknown default: return .denied
         }
     }
+
+    /// Full or limited access — enough to work with the library.
+    var isGranted: Bool { self == .authorized || self == .limited }
 }
 
 final class PhotoManager {
