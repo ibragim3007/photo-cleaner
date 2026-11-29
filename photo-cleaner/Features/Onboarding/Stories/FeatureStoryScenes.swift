@@ -37,8 +37,8 @@ private enum Curve {
 }
 
 private enum Layout {
-    /// Room for the story segments at the top of the stage.
-    static let top: CGFloat = 30
+    /// The segments live outside the scene now; no room to reserve.
+    static let top: CGFloat = 0
 
     /// Main photo card: 3:4, as large as the stage allows.
     static func card(in size: CGSize) -> CGSize {
@@ -51,7 +51,7 @@ private enum Layout {
     }
 
     /// Chip row just under the segments.
-    static func chipY(in size: CGSize) -> CGFloat { top + 22 }
+    static func chipY(in size: CGSize) -> CGFloat { top + 18 }
 }
 
 /// «2,4 ГБ» with a Russian decimal comma.

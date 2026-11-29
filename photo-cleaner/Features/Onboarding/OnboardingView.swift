@@ -43,7 +43,7 @@ struct OnboardingView: View {
         case .welcome:
             OnboardingWelcomePage { go(to: .features) }
         case .features:
-            OnboardingFeaturesPage { go(to: .photos) }
+            OnboardingFeaturesPage(onBack: { go(to: .welcome) }, onContinue: { go(to: .photos) })
         case .photos:
             OnboardingPhotosPage { go(to: .notifications) }
         case .notifications:
@@ -87,7 +87,8 @@ enum OnboardingStep: Int, CaseIterable {
     case welcome, features, photos, notifications, choose
 
     /// Steps after the welcome screen show a back button and progress.
-    var showsProgress: Bool { self != .welcome }
+    /// The stories step draws its own (story segments in the same spot).
+    var showsProgress: Bool { self != .welcome && self != .features }
 
     static let progressCount = allCases.count - 1
     var progressIndex: Int { rawValue - 1 }
