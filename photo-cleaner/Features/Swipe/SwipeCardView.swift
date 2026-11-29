@@ -6,17 +6,29 @@ enum SwipeDirection: Equatable {
     case left
     /// Keep.
     case right
-    /// Bonus action — its meaning comes from `SwipeDeckStyle` (album, compress…).
+    /// Bonus actions — their meaning comes from `SwipeDeckStyle` (album, compress…).
     case up
+    case down
 
-    /// Horizontal sign (0 for up).
+    /// Horizontal sign (0 for vertical swipes).
     var sign: CGFloat {
         switch self {
         case .left: -1
         case .right: 1
-        case .up: 0
+        case .up, .down: 0
         }
     }
+
+    /// Vertical sign (0 for horizontal swipes).
+    var verticalSign: CGFloat {
+        switch self {
+        case .up: -1
+        case .down: 1
+        case .left, .right: 0
+        }
+    }
+
+    var isVertical: Bool { verticalSign != 0 }
 
     /// Edge of the card the color wash grows from.
     var leadingEdge: UnitPoint {
@@ -24,6 +36,7 @@ enum SwipeDirection: Equatable {
         case .left: .leading
         case .right: .trailing
         case .up: .top
+        case .down: .bottom
         }
     }
 
@@ -32,6 +45,7 @@ enum SwipeDirection: Equatable {
         case .left: .trailing
         case .right: .leading
         case .up: .bottom
+        case .down: .top
         }
     }
 }

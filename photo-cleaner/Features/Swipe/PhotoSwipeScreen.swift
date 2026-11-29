@@ -3,11 +3,14 @@ import Photos
 import UIKit
 
 /// "Свайп фото": swipe left to queue for deletion, right to keep,
-/// up to keep and add to «Лучшие моменты». Cards can also be shared or put in any album.
+/// up to keep and add to «Лучшие моменты», down to queue for compression.
+/// Cards can also be shared or put in any album.
 struct PhotoSwipeScreen: View {
     @StateObject private var viewModel = PhotoViewModel()
     @State private var newAlbumAsset: PHAsset?
     @State private var newAlbumTitle = ""
+    @State private var compressModel: PhotoCompressViewModel?
+    @State private var showsCompress = false
     @Environment(\.displayScale) private var displayScale
 
     private var isRunningInPreviews: Bool {
@@ -30,8 +33,21 @@ struct PhotoSwipeScreen: View {
         .toolbar {
             if !isRunningInPreviews, viewModel.authorization.isGranted, !viewModel.assets.isEmpty {
                 ToolbarItem(placement: .principal) { progressHeader }
+                if !viewModel.compressQueue.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) { compressButton }
+                }
                 ToolbarItem(placement: .topBarTrailing) { trashButton }
             }
+        }
+        .navigationDestination(isPresented: $showsCompress) {
+            if let compressModel {
+                PhotoCompressFlowScreen(viewModel: compressModel)
+            }
+        }
+        .onChange(of: showsCompress) { _, isShown in
+            guard !isShown, let model = compressModel else { return }
+            viewModel.absorb(model)
+            compressModel = nil
         }
         .dsToast($viewModel.toast)
         .alert("Новый альбом", isPresented: isCreatingAlbum) {
@@ -106,6 +122,7 @@ struct PhotoSwipeScreen: View {
                         case .left: viewModel.swipeLeftDelete(item.asset)
                         case .right: viewModel.swipeRightKeep(item.asset)
                         case .up: viewModel.swipeUpSave(item.asset)
+                        case .down: viewModel.swipeDownCompress(item.asset)
                         }
                     },
                     canUndo: viewModel.canUndo,
@@ -154,6 +171,30 @@ struct PhotoSwipeScreen: View {
         .accessibilityLabel("Фото \(position) из \(total)")
     }
 
+    private func openCompress() {
+        guard !viewModel.compressQueue.isEmpty else { return }
+        compressModel = viewModel.makeCompressModel()
+        showsCompress = true
+    }
+
+    /// Photos queued for compression; opens the compress flow with them.
+    private var compressButton: some View {
+        let count = viewModel.compressQueue.count
+        return Button(action: openCompress) {
+            HStack(spacing: 6) {
+                DSGlyphView(glyph: .squeeze, size: 17, weight: 0.11, style: AnyShapeStyle(DS.Swatch.grape.gradient))
+                Text("\(count)")
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(count)))
+                    .foregroundStyle(DS.Palette.Tint.grape)
+            }
+            .font(.system(size: 15, weight: .bold, design: .rounded))
+            .padding(.horizontal, 4)
+            .animation(.snappy, value: count)
+        }
+        .accessibilityLabel("К сжатию: \(count) фото. Сжать")
+    }
+
     private var trashButton: some View {
         NavigationLink {
             DeletionQueueView(viewModel: viewModel)
@@ -180,7 +221,8 @@ struct PhotoSwipeScreen: View {
 
     private var doneView: some View {
         let count = viewModel.deletionQueue.count
-        let hasQueue = count > 0
+        let compressCount = viewModel.compressQueue.count
+        let hasQueue = count > 0 || compressCount > 0
 
         return VStack(spacing: DS.Spacing.xl) {
             Spacer()
@@ -193,7 +235,7 @@ struct PhotoSwipeScreen: View {
                 Text(hasQueue ? "Готово" : "Всё чисто")
                     .dsFont(DS.Typography.display)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text(hasQueue ? "\(count) фото · \(viewModel.spaceToBeFreedFormatted)" : "Вы просмотрели все фото")
+                Text(hasQueue ? doneSummary : "Вы просмотрели все фото")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
             }
@@ -202,18 +244,32 @@ struct PhotoSwipeScreen: View {
 
             if hasQueue {
                 VStack(spacing: DS.Spacing.s) {
-                    Button {
-                        Task { await viewModel.cleanTrash() }
-                    } label: {
-                        Text("Удалить \(count) фото")
+                    if compressCount > 0 {
+                        Button(action: openCompress) {
+                            HStack(spacing: DS.Spacing.xs) {
+                                DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: .white)
+                                Text("Сжать \(compressCount) фото")
+                                    .contentTransition(.numericText())
+                            }
+                        }
+                        .buttonStyle(DSPrimaryButtonStyle(swatch: .grape))
+                        .disabled(viewModel.isCleaning)
                     }
-                    .buttonStyle(.dsDestructive)
-                    .disabled(viewModel.isCleaning)
 
-                    NavigationLink("Проверить") {
-                        DeletionQueueView(viewModel: viewModel)
+                    if count > 0 {
+                        Button {
+                            Task { await viewModel.cleanTrash() }
+                        } label: {
+                            Text("Удалить \(count) фото")
+                        }
+                        .buttonStyle(.dsDestructive)
+                        .disabled(viewModel.isCleaning)
+
+                        NavigationLink("Проверить") {
+                            DeletionQueueView(viewModel: viewModel)
+                        }
+                        .buttonStyle(.dsSecondary)
                     }
-                    .buttonStyle(.dsSecondary)
                 }
             }
 
@@ -225,6 +281,19 @@ struct PhotoSwipeScreen: View {
         }
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.bottom, DS.Spacing.l)
+    }
+}
+
+private extension PhotoSwipeScreen {
+    var doneSummary: String {
+        var parts: [String] = []
+        if !viewModel.deletionQueue.isEmpty {
+            parts.append("удалить \(viewModel.deletionQueue.count) · \(viewModel.spaceToBeFreedFormatted)")
+        }
+        if !viewModel.compressQueue.isEmpty {
+            parts.append("сжать \(viewModel.compressQueue.count)")
+        }
+        return "Фото: " + parts.joined(separator: " · ")
     }
 }
 

@@ -60,6 +60,12 @@ nonisolated enum PhotoLibraryScan {
         return photos.sorted { $0.bytes > $1.bytes }
     }
 
+    /// One photo, or nil when it can't be replaced (shared, synced, GIF, already tiny).
+    static func photo(for asset: PHAsset) -> LibraryPhoto? {
+        guard asset.mediaType == .image else { return nil }
+        return makePhoto(asset)
+    }
+
     private static func makePhoto(_ asset: PHAsset) -> LibraryPhoto? {
         // Synced-from-computer and shared photos can't be deleted, so they can't be replaced either.
         guard asset.canPerform(.delete), asset.canPerform(.content) else { return nil }

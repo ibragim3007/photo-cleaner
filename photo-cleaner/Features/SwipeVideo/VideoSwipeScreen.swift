@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// «Свайп видео»: the heaviest videos first, playing right on the card.
-/// Left — delete, right — keep, up — compress. Each button shows how much it frees;
+/// Left — delete, right — keep, up — «Лучшие моменты», down — compress. Each button shows how much it frees;
 /// the toolbar keeps the running total, and the summary confirms everything at once.
 struct VideoSwipeScreen: View {
     @State private var viewModel = VideoSwipeViewModel()
@@ -263,7 +263,7 @@ struct VideoQueueReviewScreen: View {
                     systemName: "checkmark",
                     tint: DS.Palette.Tint.keep,
                     title: "Пока пусто",
-                    message: "Свайпните видео влево, чтобы удалить, или вверх, чтобы сжать"
+                    message: "Свайпните видео влево, чтобы удалить, или вниз, чтобы сжать"
                 )
                 .transition(.opacity.combined(with: .scale(scale: 0.95)))
             }

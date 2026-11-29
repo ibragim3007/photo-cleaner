@@ -281,6 +281,8 @@ final class PhotoCompressViewModel {
 
     private var runTask: Task<Void, Never>?
     private var workDirectory: URL?
+    /// False when the photos were handed over by another screen (see `prepare(with:)`).
+    private var ownsLibrary = true
 
     var overallProgress: Double {
         guard !jobs.isEmpty else { return 0 }
@@ -349,6 +351,17 @@ final class PhotoCompressViewModel {
         UIApplication.shared.open(url)
     }
 
+    /// Opens the flow for photos picked on another screen (e.g. «Свайп фото»).
+    func prepare(with photos: [LibraryPhoto]) {
+        guard phase != .running, phase != .replacing else { return }
+        ownsLibrary = false
+        self.photos = photos
+        selection = Set(photos.map(\.id))
+        filter = .all
+        libraryState = photos.isEmpty ? .empty : .ready
+        prepareSetup()
+    }
+
     /// Fresh setup step for a new selection.
     func prepareSetup() {
         guard phase != .running, phase != .replacing else { return }
@@ -404,6 +417,7 @@ final class PhotoCompressViewModel {
         resetPreview()
         calibration = [:]
         cleanUpFiles()
+        guard ownsLibrary else { return }
         Task { await reload() }
     }
 

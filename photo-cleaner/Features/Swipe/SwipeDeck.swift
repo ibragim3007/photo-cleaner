@@ -4,7 +4,7 @@ import UIKit
 /// Interactive photo pile + action bar + living background.
 ///
 /// - Cards behind lie in a loose, slightly rotated pile and straighten up as they rise.
-/// - Drag left / right / up: 3D tilt, glare, full-card tint, stamp; the background
+/// - Drag left / right / up / down: 3D tilt, glare, full-card tint, stamp; the background
 ///   blends toward the next photo's colors in step with your finger, so it never jumps.
 /// - Release past the threshold (or flick) to throw; buttons throw programmatically;
 ///   undo brings the last card back from the side it left.
@@ -85,9 +85,11 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         CGSize(width: deckSize.width, height: max(0, deckSize.height - peek * 2))
     }
 
-    /// Up wins only when the drag is clearly vertical.
+    /// Up / down win only when the drag is clearly vertical.
     private func direction(for translation: CGSize) -> SwipeDirection? {
-        if translation.height < -8, -translation.height > abs(translation.width) * 1.2 { return .up }
+        if abs(translation.height) > 8, abs(translation.height) > abs(translation.width) * 1.2 {
+            return translation.height < 0 ? .up : .down
+        }
         if translation.width < -2 { return .left }
         if translation.width > 2 { return .right }
         return nil
@@ -95,7 +97,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
 
     private func progress(for translation: CGSize) -> CGFloat {
         switch direction(for: translation) {
-        case .up: min(1, -translation.height / verticalThreshold)
+        case .up, .down: min(1, abs(translation.height) / verticalThreshold)
         case .left, .right: min(1, abs(translation.width) / horizontalThreshold)
         case nil: 0
         }
@@ -133,13 +135,15 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
                         SwipeBurstView(burst: burst)
                             .offset(
                                 x: burst.direction.sign * geo.size.width * 0.34,
-                                y: burst.direction == .up ? -geo.size.height * 0.32 : 0
+                                y: burst.direction.verticalSign * geo.size.height * 0.32
                             )
                     }
                 }
                 .onAppear { deckSize = geo.size }
                 .onChange(of: geo.size) { _, size in deckSize = size }
             }
+            // A card dragged down slides over the action bar, not under it.
+            .zIndex(1)
 
             actionBar
         }
@@ -191,6 +195,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         .accessibilityAction(named: style.left.accessibilityLabel) { throwTop(.left) }
         .accessibilityAction(named: style.right.accessibilityLabel) { throwTop(.right) }
         .accessibilityAction(named: style.up.accessibilityLabel) { throwTop(.up) }
+        .accessibilityAction(named: style.down.accessibilityLabel) { throwTop(.down) }
         .overlay(alignment: .topTrailing) {
             if isTop {
                 accessory(item, contents[item.id])
@@ -261,8 +266,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
                 if target == nil, let current {
                     // Flicks count even if the finger didn't travel far.
                     switch current {
-                    case .up:
-                        if -predicted.height > deckSize.height * 0.8 { target = .up }
+                    case .up, .down:
+                        if predicted.height * current.verticalSign > deckSize.height * 0.8 { target = current }
                     case .left, .right:
                         if abs(predicted.width) > deckSize.width * 0.9, (predicted.width < 0) == (translation.width < 0) {
                             target = current
@@ -290,8 +295,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         switch direction {
         case .left, .right:
             return CGSize(width: direction.sign * width * scale, height: drag.height)
-        case .up:
-            return CGSize(width: drag.width, height: -height * scale)
+        case .up, .down:
+            return CGSize(width: drag.width, height: direction.verticalSign * height * scale)
         }
     }
 
@@ -302,7 +307,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         switch direction {
         case .left: haptics.play(.delete)
         case .right: haptics.play(.keep)
-        case .up: haptics.play(.save)
+        case .up, .down: haptics.play(.save)
         }
         if !reduceMotion {
             spawnBurst(direction)
@@ -311,7 +316,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         var target = offscreen(direction, scale: 1.5)
         switch direction {
         case .left, .right: target.height += velocity.height * 0.3
-        case .up: target.width += velocity.width * 0.2
+        case .up, .down: target.width += velocity.width * 0.2
         }
 
         withAnimation(.spring(response: 0.42, dampingFraction: 0.9)) {
@@ -342,7 +347,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         withTransaction(transaction) {
             drag = .zero
             var start = offscreen(direction, scale: 1.3)
-            if direction != .up { start.height = -40 }
+            if !direction.isVertical { start.height = -40 }
             drag = start
         }
         DispatchQueue.main.async {
@@ -449,8 +454,12 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
 
     // MARK: Action bar
 
+    /// Delete / keep are the big buttons; album and compress sit between them.
+    private let mainButtonSize: CGFloat = 64
+    private let bonusButtonSize: CGFloat = 54
+
     private var actionBar: some View {
-        HStack(alignment: .top, spacing: DS.Spacing.l) {
+        HStack(alignment: .top, spacing: DS.Spacing.s) {
             labeled(nil) {
                 Button(action: undo) {
                     Image(systemName: "arrow.uturn.backward")
@@ -465,20 +474,14 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
                 .accessibilityLabel("Отменить")
             }
             // Keeps the small undo button centered on the big ones.
-            .padding(.top, 16)
+            .padding(.top, (mainButtonSize - 40) / 2)
 
-            switch style.upPlacement {
-            case .trailing:
-                decisionButton(.left, size: 72)
-                decisionButton(.right, size: 72)
-                decisionButton(.up, size: 52)
-                    .padding(.top, 10)
-            case .center:
-                decisionButton(.left, size: 72)
-                decisionButton(.up, size: 60)
-                    .padding(.top, 6)
-                decisionButton(.right, size: 72)
-            }
+            decisionButton(.left, size: mainButtonSize)
+            decisionButton(.up, size: bonusButtonSize)
+                .padding(.top, (mainButtonSize - bonusButtonSize) / 2)
+            decisionButton(.down, size: bonusButtonSize)
+                .padding(.top, (mainButtonSize - bonusButtonSize) / 2)
+            decisionButton(.right, size: mainButtonSize)
         }
         .animation(DS.Motion.standard, value: canUndo)
     }

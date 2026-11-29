@@ -14,6 +14,9 @@ final class PhotoViewModel: ObservableObject {
     @Published private(set) var deletionQueue: [PHAsset] = []
     @Published private(set) var deletionQueueBytes: Int64 = 0
 
+    /// Photos swiped down: compressed in place once the user confirms.
+    @Published private(set) var compressQueue: [LibraryPhoto] = []
+
     @Published var isCleaning: Bool = false
     @Published private(set) var isLoading: Bool = false
 
@@ -31,7 +34,8 @@ final class PhotoViewModel: ObservableObject {
         let asset: PHAsset
         let direction: SwipeDirection
         /// Whether the swipe changed anything that undo must revert
-        /// (queued for deletion on left, added to «Лучшие моменты» on up).
+        /// (queued for deletion on left, added to «Лучшие моменты» on up,
+        /// queued for compression on down).
         let didChange: Bool
     }
 
@@ -171,6 +175,25 @@ final class PhotoViewModel: ObservableObject {
         }
     }
 
+    /// Swipe down: queue the photo for compression. Photos that can't be replaced
+    /// (shared, synced from a computer, already tiny) simply stay.
+    func swipeDownCompress(_ asset: PHAsset) {
+        let id = asset.localIdentifier
+        let alreadyQueued = compressQueue.contains { $0.id == id }
+        var didChange = false
+        if !alreadyQueued {
+            if let photo = PhotoLibraryScan.photo(for: asset) {
+                compressQueue.append(photo)
+                didChange = true
+            } else {
+                kept.insert(id)
+                showToast(symbol: "checkmark", text: "Это фото уже лёгкое — оставили как есть", swatch: .grape)
+            }
+        }
+        history.append(SwipeRecord(asset: asset, direction: .down, didChange: didChange))
+        advance()
+    }
+
     /// Reverts the last swipe. Returns its direction so the card can fly back from that side.
     func undo() -> SwipeDirection? {
         guard let last = history.popLast() else { return nil }
@@ -185,6 +208,8 @@ final class PhotoViewModel: ObservableObject {
                 if let album = momentsAlbum {
                     Task { await remove(last.asset, from: album, quietly: true) }
                 }
+            case .down:
+                compressQueue.removeAll { $0.id == last.asset.localIdentifier }
             case .right:
                 break
             }
@@ -316,6 +341,42 @@ final class PhotoViewModel: ObservableObject {
             // MVP: keep it silent-ish; you can surface an alert later.
             // print("Delete failed:", error)
         }
+    }
+
+    // MARK: Compressing
+
+    var compressQueueBytes: Int64 { compressQueue.reduce(0) { $0 + $1.bytes } }
+
+    /// A compress flow preloaded with the queue.
+    func makeCompressModel() -> PhotoCompressViewModel {
+        let model = PhotoCompressViewModel()
+        model.prepare(with: compressQueue)
+        return model
+    }
+
+    /// Takes the compress flow's outcome back: replaced or skipped photos leave the queue,
+    /// failed, cancelled or declined ones stay for another try. Replaced originals are gone
+    /// from the library; all of them were already swiped, so the deck doesn't move.
+    func absorb(_ model: PhotoCompressViewModel) {
+        guard !model.jobs.isEmpty else { return }
+        let handled = Set(model.jobs.filter { job in
+            switch job.state {
+            case .replaced, .skipped: true
+            default: false
+            }
+        }.map(\.id))
+        guard !handled.isEmpty else { return }
+        let replaced = Set(model.replacedJobs.map(\.id))
+        withAnimation(DS.Motion.standard) {
+            compressQueue.removeAll { handled.contains($0.id) }
+            if !replaced.isEmpty {
+                let before = assets[..<min(currentIndex, assets.count)].filter { replaced.contains($0.localIdentifier) }.count
+                assets.removeAll { replaced.contains($0.localIdentifier) }
+                currentIndex = max(0, currentIndex - before)
+            }
+        }
+        // Undoing a swipe whose photo was already compressed would be misleading.
+        history.removeAll()
     }
 
     func openSettings() {

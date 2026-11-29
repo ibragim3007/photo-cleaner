@@ -9,19 +9,12 @@ struct SwipeActionStyle {
     let accessibilityLabel: String
 }
 
-/// What the three swipe directions mean on a given screen.
+/// What the four swipe directions mean on a given screen.
 struct SwipeDeckStyle {
-    enum UpPlacement {
-        /// Up button is the last, smaller one (a bonus action).
-        case trailing
-        /// Up button sits between delete and keep (a main action).
-        case center
-    }
-
     var left: SwipeActionStyle
     var right: SwipeActionStyle
     var up: SwipeActionStyle
-    var upPlacement: UpPlacement = .trailing
+    var down: SwipeActionStyle
     /// VoiceOver hint for the top card.
     var cardHint: String
 
@@ -30,6 +23,7 @@ struct SwipeDeckStyle {
         case .left: left
         case .right: right
         case .up: up
+        case .down: down
         }
     }
 
@@ -39,26 +33,31 @@ struct SwipeDeckStyle {
     private static let keep = SwipeActionStyle(
         swatch: .keep, icon: .symbol("heart.fill"), label: "Оставить", accessibilityLabel: "Оставить"
     )
+    private static let moments = SwipeActionStyle(
+        swatch: .gold,
+        icon: .symbol("star.fill"),
+        label: "В альбом",
+        accessibilityLabel: "В альбом «\(PhotoManager.momentsAlbumTitle)»"
+    )
+    private static let compress = SwipeActionStyle(
+        swatch: .grape, icon: .glyph(.squeeze), label: "Сжать", accessibilityLabel: "Сжать"
+    )
 
-    /// «Свайп фото»: up keeps the photo and adds it to «Лучшие моменты».
+    /// «Свайп фото»: up keeps the photo and adds it to «Лучшие моменты», down queues it for compression.
     static let photos = SwipeDeckStyle(
         left: delete,
         right: keep,
-        up: SwipeActionStyle(
-            swatch: .gold,
-            icon: .symbol("star.fill"),
-            label: "В альбом",
-            accessibilityLabel: "В альбом «\(PhotoManager.momentsAlbumTitle)»"
-        ),
-        cardHint: "Свайп влево — удалить, вправо — оставить, вверх — в альбом"
+        up: moments,
+        down: compress,
+        cardHint: "Свайп влево — удалить, вправо — оставить, вверх — в альбом, вниз — сжать"
     )
 
-    /// «Свайп видео»: up queues the video for compression.
+    /// «Свайп видео»: the same four actions, for videos.
     static let videos = SwipeDeckStyle(
         left: delete,
         right: keep,
-        up: SwipeActionStyle(swatch: .grape, icon: .glyph(.squeeze), label: "Сжать", accessibilityLabel: "Сжать"),
-        upPlacement: .center,
-        cardHint: "Свайп влево — удалить, вправо — оставить, вверх — сжать"
+        up: moments,
+        down: compress,
+        cardHint: "Свайп влево — удалить, вправо — оставить, вверх — в альбом, вниз — сжать"
     )
 }

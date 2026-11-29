@@ -25,6 +25,7 @@ struct SwipeBurst: Identifiable {
         case .left: .pi
         case .right: 0
         case .up: -.pi / 2
+        case .down: .pi / 2
         }
         particles = (0..<14).map { index in
             let angle = base + Double.random(in: -1.25...1.25)

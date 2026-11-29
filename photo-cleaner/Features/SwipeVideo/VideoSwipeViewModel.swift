@@ -4,7 +4,8 @@ import SwiftUI
 import UIKit
 
 /// «Свайп видео»: heaviest videos first. Left queues a video for deletion,
-/// right keeps it, up queues it for compression. Every action shows how much it frees.
+/// right keeps it, up keeps it and adds it to «Лучшие моменты», down queues it for compression.
+/// Every action shows how much it frees.
 @MainActor
 @Observable
 final class VideoSwipeViewModel {
@@ -13,7 +14,8 @@ final class VideoSwipeViewModel {
     struct SwipeRecord {
         let video: LibraryVideo
         let direction: SwipeDirection
-        /// Whether the swipe put the video in a queue that undo must take it out of.
+        /// Whether the swipe changed something undo must revert
+        /// (a queue on left / down, «Лучшие моменты» on up).
         let didChange: Bool
     }
 
@@ -120,11 +122,13 @@ final class VideoSwipeViewModel {
     }
 
     /// Line under each action button and the drag stamp.
-    func caption(for video: LibraryVideo, _ direction: SwipeDirection) -> String {
+    func caption(for video: LibraryVideo, _ direction: SwipeDirection) -> String? {
         switch direction {
         case .left:
             return "−\(DS.Format.bytes(video.bytes))"
         case .up:
+            return nil
+        case .down:
             let saved = estimatedSavings(for: video)
             return saved > 0 ? "≈ −\(DS.Format.bytes(saved))" : "Уже лёгкое"
         case .right:
@@ -152,10 +156,14 @@ final class VideoSwipeViewModel {
         switch direction {
         case .left:
             didChange = enqueue(video, in: \.deleteQueue)
-        case .up:
+        case .down:
             didChange = enqueue(video, in: \.compressQueue)
         case .right:
             kept.insert(video.id)
+        case .up:
+            // Up keeps the video too — it won't come back either.
+            kept.insert(video.id)
+            didChange = addToMoments(video)
         }
         history.append(SwipeRecord(video: video, direction: direction, didChange: didChange))
         currentIndex = min(currentIndex + 1, videos.count)
@@ -164,11 +172,16 @@ final class VideoSwipeViewModel {
     /// Reverts the last swipe. Returns its direction so the card flies back from that side.
     func undo() -> SwipeDirection? {
         guard let last = history.popLast() else { return nil }
-        if last.direction == .right {
+        if last.direction == .right || last.direction == .up {
             kept.remove(last.video.id)
         }
         if last.didChange {
-            remove(last.video, from: last.direction == .left ? \.deleteQueue : \.compressQueue)
+            switch last.direction {
+            case .left: remove(last.video, from: \.deleteQueue)
+            case .down: remove(last.video, from: \.compressQueue)
+            case .up: removeFromMoments(last.video)
+            case .right: break
+            }
         }
         currentIndex = max(0, currentIndex - 1)
         return last.direction
@@ -194,6 +207,41 @@ final class VideoSwipeViewModel {
 
     private func remove(_ video: LibraryVideo, from queue: ReferenceWritableKeyPath<VideoSwipeViewModel, [LibraryVideo]>) {
         self[keyPath: queue].removeAll { $0.id == video.id }
+    }
+
+    // MARK: «Лучшие моменты»
+
+    private var momentsAlbumID: String? {
+        PhotoManager.shared.fetchUserAlbums().first { $0.title == PhotoManager.momentsAlbumTitle }?.id
+    }
+
+    /// Adds the video to «Лучшие моменты» (creating the album on first use).
+    /// Returns false when it's already there — then there's nothing for undo to revert.
+    private func addToMoments(_ video: LibraryVideo) -> Bool {
+        let title = PhotoManager.momentsAlbumTitle
+        let albumID = momentsAlbumID
+        if let albumID, PhotoManager.shared.albumIDs(containing: video.asset).contains(albumID) {
+            toast = DSToastMessage(symbol: "star.fill", text: "Уже в «\(title)»", swatch: .gold)
+            return false
+        }
+        Task {
+            do {
+                if let albumID {
+                    try await PhotoManager.shared.add(video.asset, toAlbumWithID: albumID)
+                } else {
+                    try await PhotoManager.shared.createAlbum(titled: title, adding: video.asset)
+                }
+                toast = DSToastMessage(symbol: "star.fill", text: "Добавлено в «\(title)»", swatch: .gold)
+            } catch {
+                toast = DSToastMessage(symbol: "exclamationmark", text: "Не удалось изменить альбом", swatch: .delete)
+            }
+        }
+        return true
+    }
+
+    private func removeFromMoments(_ video: LibraryVideo) {
+        guard let albumID = momentsAlbumID else { return }
+        Task { try? await PhotoManager.shared.remove(video.asset, fromAlbumWithID: albumID) }
     }
 
     // MARK: Deleting
