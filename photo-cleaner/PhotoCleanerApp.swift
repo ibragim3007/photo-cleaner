@@ -1,8 +1,10 @@
+import FirebaseCore
 import SwiftUI
 
 @main
 struct PhotoCleanerApp: App {
     init() {
+        FirebaseApp.configure()
         NotificationRouter.shared.install()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-resetOnboarding") {
