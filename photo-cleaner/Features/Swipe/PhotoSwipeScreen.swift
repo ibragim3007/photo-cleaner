@@ -61,7 +61,7 @@ struct PhotoSwipeScreen: View {
         // The free portion just ran out: let the celebration land, then offer Premium.
         .onChange(of: viewModel.quota.isExhausted) { wasExhausted, isExhausted in
             guard !wasExhausted, isExhausted else { return }
-            PaywallAnalytics.limitReached(limit: viewModel.quota.limit, isWelcomeDay: viewModel.quota.isWelcomeDay)
+            PaywallAnalytics.limitReached(viewModel.quota)
             Task {
                 try? await Task.sleep(for: .seconds(1.2))
                 guard viewModel.quota.isExhausted, paywall == nil, !isPickerOpen else { return }

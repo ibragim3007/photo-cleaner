@@ -9,7 +9,8 @@ import FirebaseRemoteConfig
 /// - `swipe_limit_free` — free users' daily portion, a hard limit;
 /// - `swipe_limit_first_day` — the portion on the install day, so the first session
 ///   gets far enough to show what the app does before the limit hits;
-/// - `swipe_goal_premium` — Premium's daily goal; reaching it celebrates, then swiping goes on.
+/// - `swipe_goal_premium` — Premium's daily goal; reaching it celebrates, then swiping goes on;
+/// - `swipe_limit_free_video` — free users' daily videos in «Свайп видео» (Premium has no limit there).
 ///
 /// The defaults below apply until the first fetch and whenever Firebase is unreachable.
 @MainActor
@@ -20,17 +21,20 @@ final class SwipeLimits {
     private(set) var freeDaily = Defaults.freeDaily
     private(set) var firstDay = Defaults.firstDay
     private(set) var premiumGoal = Defaults.premiumGoal
+    private(set) var freeVideoDaily = Defaults.freeVideoDaily
 
     enum Defaults {
         static let freeDaily = 50
         static let firstDay = 150
         static let premiumGoal = 100
+        static let freeVideoDaily = 10
     }
 
     private enum Key {
         static let freeDaily = "swipe_limit_free"
         static let firstDay = "swipe_limit_first_day"
         static let premiumGoal = "swipe_goal_premium"
+        static let freeVideoDaily = "swipe_limit_free_video"
     }
 
     @ObservationIgnored private var didStart = false
@@ -53,6 +57,7 @@ final class SwipeLimits {
             Key.freeDaily: NSNumber(value: Defaults.freeDaily),
             Key.firstDay: NSNumber(value: Defaults.firstDay),
             Key.premiumGoal: NSNumber(value: Defaults.premiumGoal),
+            Key.freeVideoDaily: NSNumber(value: Defaults.freeVideoDaily),
         ])
         apply(config)
 
@@ -69,7 +74,9 @@ final class SwipeLimits {
         let goal = clamp(config.configValue(forKey: Key.premiumGoal).numberValue.intValue, 10...10_000)
         if freeDaily != free { freeDaily = free }
         if firstDay != first { firstDay = first }
+        let video = clamp(config.configValue(forKey: Key.freeVideoDaily).numberValue.intValue, 1...10_000)
         if premiumGoal != goal { premiumGoal = goal }
+        if freeVideoDaily != video { freeVideoDaily = video }
     }
 
     private func clamp(_ value: Int, _ range: ClosedRange<Int>) -> Int {

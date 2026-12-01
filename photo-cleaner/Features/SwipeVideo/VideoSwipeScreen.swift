@@ -7,6 +7,8 @@ struct VideoSwipeScreen: View {
     @State private var viewModel = VideoSwipeViewModel()
     @Environment(\.displayScale) private var displayScale
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var paywall: PaywallSource?
 
     var body: some View {
         content
@@ -28,6 +30,29 @@ struct VideoSwipeScreen: View {
             .onAppear { VideoCardPlayback.configureAudio(muted: viewModel.isMuted) }
             .onDisappear { VideoCardPlayback.configureAudio(muted: true) }
             .task { await viewModel.load() }
+            .sheet(item: $paywall) { source in
+                PaywallView(source: source, unsortedCount: viewModel.remainingVideos.count)
+            }
+            // The free videos just ran out: let the limit screen land, then offer Premium.
+            .onChange(of: viewModel.quota.isExhausted) { wasExhausted, isExhausted in
+                guard !wasExhausted, isExhausted, viewModel.hasMoreInLibrary else { return }
+                PaywallAnalytics.limitReached(viewModel.quota)
+                Task {
+                    try? await Task.sleep(for: .seconds(1.2))
+                    guard viewModel.quota.isExhausted, paywall == nil else { return }
+                    paywall = .videoLimit
+                }
+            }
+            // A new day brings new videos — even with the screen left open overnight.
+            .task(id: viewModel.quota.renewsAt) {
+                let wait = viewModel.quota.renewsAt.timeIntervalSinceNow + 1
+                try? await Task.sleep(for: .seconds(max(1, wait)))
+                withAnimation(DS.Motion.standard) { viewModel.quota.rollOverIfNeeded() }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                withAnimation(DS.Motion.standard) { viewModel.quota.rollOverIfNeeded() }
+            }
     }
 
     // MARK: Content
@@ -61,6 +86,9 @@ struct VideoSwipeScreen: View {
             if viewModel.hasMoreCards {
                 deck
                     .transition(.opacity)
+            } else if viewModel.quota.isExhausted, viewModel.hasMoreInLibrary {
+                dailyLimitView
+                    .transition(.scale(scale: 0.94).combined(with: .opacity))
             } else {
                 doneView
                     .transition(.scale(scale: 0.94).combined(with: .opacity))
@@ -81,7 +109,7 @@ struct VideoSwipeScreen: View {
 
     private var deck: some View {
         SwipeDeck(
-            items: Array(viewModel.remainingVideos.prefix(4)),
+            items: Array(viewModel.dealtVideos),
             style: .videos,
             load: { video, size in
                 let pixels = CGSize(width: size.width * displayScale, height: size.height * displayScale)
@@ -125,10 +153,14 @@ struct VideoSwipeScreen: View {
 
     // MARK: Toolbar
 
+    /// Free: today's video out of the daily limit. Premium: place in the whole library.
     private var progressHeader: some View {
-        let total = viewModel.videos.count
-        let position = min(viewModel.currentIndex + 1, total)
-        let fraction = total > 0 ? CGFloat(viewModel.currentIndex) / CGFloat(total) : 0
+        let quota = viewModel.quota
+        let isDaily = !quota.isUnlimited
+        let total = isDaily ? quota.limit : viewModel.videos.count
+        let done = isDaily ? quota.used : viewModel.currentIndex
+        let position = min(done + 1, total)
+        let fraction = total > 0 ? CGFloat(done) / CGFloat(total) : 0
         let barWidth: CGFloat = 96
 
         return VStack(spacing: 6) {
@@ -147,9 +179,9 @@ struct VideoSwipeScreen: View {
                         .frame(width: max(4, barWidth * fraction), height: 4)
                 }
         }
-        .animation(.snappy, value: viewModel.currentIndex)
+        .animation(.snappy, value: done)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Видео \(position) из \(total)")
+        .accessibilityLabel(isDaily ? "Сегодня видео \(position) из \(total)" : "Видео \(position) из \(total)")
     }
 
     /// Running total of what the queued actions free; opens the summary.
@@ -181,6 +213,76 @@ struct VideoSwipeScreen: View {
         }
         .disabled(!hasQueue)
         .accessibilityLabel(hasQueue ? "Освободится \(DS.Format.bytes(viewModel.freedBytes)). Открыть итог" : "Пока ничего не выбрано")
+    }
+
+    // MARK: Daily limit
+
+    /// Today's free videos are swiped: count down to tomorrow, offer Premium,
+    /// and keep the queued videos one tap from being confirmed.
+    private var dailyLimitView: some View {
+        let quota = viewModel.quota
+
+        return ScrollView {
+            VStack(spacing: DS.Spacing.xl) {
+                DSProgressRing(progress: 1, swatch: .sunset, lineWidth: 16) {
+                    VStack(spacing: 0) {
+                        Text("\(quota.used)")
+                            .font(.system(size: 48, weight: .heavy, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(DS.Palette.textPrimary)
+                        Text("видео сегодня")
+                            .dsFont(DS.Typography.caption)
+                            .foregroundStyle(DS.Palette.textSecondary)
+                    }
+                }
+                .frame(width: 170, height: 170)
+                .padding(.top, DS.Spacing.xl)
+                .dsAppear(index: 0)
+
+                VStack(spacing: DS.Spacing.xs) {
+                    Text("На сегодня всё!")
+                        .dsFont(DS.Typography.display)
+                        .foregroundStyle(DS.Palette.textPrimary)
+                    TimelineView(.periodic(from: .now, by: 30)) { context in
+                        Text("Ещё \(quota.nextLimit) видео — \(DS.Format.countdown(to: quota.renewsAt, from: context.date))")
+                    }
+                    .dsFont(DS.Typography.callout)
+                    .foregroundStyle(DS.Palette.textSecondary)
+                    .multilineTextAlignment(.center)
+
+                    if quota.streak > 0 {
+                        SwipeStreakChip(days: quota.streak)
+                            .padding(.top, DS.Spacing.xs)
+                    }
+                }
+                .dsAppear(index: 1)
+
+                PremiumUpsellCard {
+                    DSHaptics.shared.play(.tap)
+                    paywall = .videoDone
+                }
+                .dsAppear(index: 2)
+
+                if viewModel.hasQueue {
+                    VideoSwipeSummary(viewModel: viewModel)
+                }
+
+                if viewModel.canUndo {
+                    Button {
+                        DSHaptics.shared.play(.undo)
+                        withAnimation(DS.Motion.standard) { _ = viewModel.undo() }
+                    } label: {
+                        Label("Вернуть последнее видео", systemImage: "arrow.uturn.backward")
+                            .dsFont(DS.Typography.caption)
+                            .foregroundStyle(DS.Palette.textSecondary)
+                    }
+                    .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
+                }
+            }
+            .padding(.horizontal, DS.Spacing.screen)
+            .padding(.bottom, DS.Spacing.xl)
+        }
+        .scrollIndicators(.hidden)
     }
 
     // MARK: Done

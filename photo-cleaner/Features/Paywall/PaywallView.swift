@@ -4,7 +4,7 @@ import SwiftUI
 /// The headline follows what brought the user here; `unsortedCount` makes it personal.
 struct PaywallView: View {
     let source: PaywallSource
-    /// Photos still waiting to be swiped, when known.
+    /// Photos (or videos, for the video sources) still waiting to be swiped, when known.
     var unsortedCount: Int?
     /// Called after Premium turns on, before the sheet closes.
     var onUnlock: () -> Void = {}
@@ -78,15 +78,21 @@ struct PaywallView: View {
 
     private var title: String {
         switch source {
-        case .dailyLimit, .dailyDone: "Снимите дневной лимит"
+        case .dailyLimit, .dailyDone, .videoLimit, .videoDone: "Снимите дневной лимит"
         case .period: "Разбирайте по периодам"
         }
+    }
+
+    private var isAboutVideos: Bool {
+        source == .videoLimit || source == .videoDone
     }
 
     private var subtitle: String {
         if let unsortedCount, unsortedCount > 0 {
             let count = unsortedCount.formatted(.number.locale(DS.Format.locale))
-            let noun = DS.Format.plural(unsortedCount, "неразобранное фото", "неразобранных фото", "неразобранных фото")
+            let noun = isAboutVideos
+                ? DS.Format.plural(unsortedCount, "неразобранное видео", "неразобранных видео", "неразобранных видео")
+                : DS.Format.plural(unsortedCount, "неразобранное фото", "неразобранных фото", "неразобранных фото")
             return "В галерее ещё \(count) \(noun). С Премиум — без ограничений"
         }
         return "Чистите галерею в своём темпе — без ограничений"
@@ -100,7 +106,7 @@ struct PaywallView: View {
                 symbol: "infinity",
                 swatch: .ocean,
                 title: "Без дневного лимита",
-                detail: "Свайпайте сколько хотите, а не \(limits.freeDaily) фото в день"
+                detail: "Фото и видео сколько хотите, а не \(limits.freeDaily) фото и \(limits.freeVideoDaily) видео в день"
             )
             divider
             BenefitRow(

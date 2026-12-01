@@ -3,10 +3,14 @@ import Observation
 
 /// A daily portion of swipes, renewed at local midnight.
 ///
+/// Photos:
 /// - Free: the portion is a hard limit — once it's swiped, cards stop until tomorrow.
+///   The install day gets a bigger one.
 /// - Premium: the portion is a goal — reaching it celebrates, then «Продолжить» lifts it for the day.
 ///
-/// The size comes from `SwipeLimits` (Remote Config); the install day gets a bigger one.
+/// Videos: a hard limit for free users; Premium has none.
+///
+/// Sizes come from `SwipeLimits` (Remote Config).
 /// Undo gives a swipe back. Finishing the whole portion on consecutive days grows a streak.
 ///
 /// Stored in UserDefaults under `key.*`; call `rollOverIfNeeded()` when the screen
@@ -14,7 +18,14 @@ import Observation
 @MainActor
 @Observable
 final class DailySwipeQuota {
-    static let photos = DailySwipeQuota(key: "swipeQuota.photos")
+    enum Kind {
+        case photos, videos
+    }
+
+    static let photos = DailySwipeQuota(key: "swipeQuota.photos", kind: .photos)
+    static let videos = DailySwipeQuota(key: "swipeQuota.videos", kind: .videos)
+
+    let kind: Kind
 
     /// Swipes made today.
     private(set) var used: Int
@@ -34,11 +45,13 @@ final class DailySwipeQuota {
 
     init(
         key: String,
+        kind: Kind,
         limits: SwipeLimits = .shared,
         premium: PremiumAccess = .shared,
         defaults: UserDefaults = .standard
     ) {
         self.key = key
+        self.kind = kind
         self.limits = limits
         self.premium = premium
         self.defaults = defaults
@@ -64,9 +77,11 @@ final class DailySwipeQuota {
         }
         rollOverIfNeeded()
         #if DEBUG
-        // `-swipeQuotaUsed 149` starts today one swipe short of the 150 welcome portion.
+        // `-swipeQuotaUsed 149` starts today one swipe short of the 150 welcome photo portion;
+        // `-videoQuotaUsed 9` — one video short of the free 10.
         let arguments = ProcessInfo.processInfo.arguments
-        if let index = arguments.firstIndex(of: "-swipeQuotaUsed"),
+        let flag = kind == .photos ? "-swipeQuotaUsed" : "-videoQuotaUsed"
+        if let index = arguments.firstIndex(of: flag),
            index + 1 < arguments.count, let value = Int(arguments[index + 1]) {
             used = max(0, value)
             save()
@@ -76,16 +91,30 @@ final class DailySwipeQuota {
 
     // MARK: Portion
 
-    /// Today's portion: a hard limit for free users, a goal for Premium.
+    /// Today's portion: a hard limit for free users, a goal for Premium (photos).
+    /// `Int.max` when there is none — Premium videos.
     var limit: Int {
-        let base = isPremium ? limits.premiumGoal : limits.freeDaily
-        return isWelcomeDay ? max(base, limits.firstDay) : base
+        switch kind {
+        case .photos:
+            let base = isPremium ? limits.premiumGoal : limits.freeDaily
+            return isWelcomeDay ? max(base, limits.firstDay) : base
+        case .videos:
+            return isPremium ? .max : limits.freeVideoDaily
+        }
     }
+
+    /// No portion at all today.
+    var isUnlimited: Bool { limit == .max }
 
     var isPremium: Bool { premium.isPremium }
 
     /// Tomorrow's portion — the welcome bonus is gone by then.
-    var nextLimit: Int { isPremium ? limits.premiumGoal : limits.freeDaily }
+    var nextLimit: Int {
+        switch kind {
+        case .photos: isPremium ? limits.premiumGoal : limits.freeDaily
+        case .videos: isPremium ? .max : limits.freeVideoDaily
+        }
+    }
 
     /// Card number to show for today: capped at the portion until Premium keeps going.
     func position(hasCardUp: Bool) -> Int {
@@ -112,9 +141,9 @@ final class DailySwipeQuota {
     var isExhausted: Bool { isGoalReached && !isPremium }
 
     /// How many cards may be dealt right now.
-    var allowance: Int { isOpenEnded ? .max : remaining }
+    var allowance: Int { isOpenEnded || isUnlimited ? .max : remaining }
 
-    var progress: Double { min(1, Double(used) / Double(max(1, limit))) }
+    var progress: Double { isUnlimited ? 0 : min(1, Double(used) / Double(max(1, limit))) }
 
     /// When the next portion arrives.
     var renewsAt: Date {

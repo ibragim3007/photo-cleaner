@@ -11,14 +11,22 @@ enum PaywallSource: String, Identifiable {
     case dailyDone = "daily_done"
     /// A locked period (week, month, a calendar month) in «Свайп фото».
     case period
+    /// The free daily videos in «Свайп видео» just ran out.
+    case videoLimit = "video_daily_limit"
+    /// «Снять лимит» on the «Свайп видео» limit screen.
+    case videoDone = "video_daily_done"
 
     var id: String { rawValue }
 }
 
 /// Firebase Analytics events for the swipe limit and the paywall.
 enum PaywallAnalytics {
-    static func limitReached(limit: Int, isWelcomeDay: Bool) {
-        log("swipe_limit_reached", ["limit": limit, "welcome_day": isWelcomeDay ? 1 : 0])
+    static func limitReached(_ quota: DailySwipeQuota) {
+        log("swipe_limit_reached", [
+            "mode": quota.kind == .photos ? "photos" : "videos",
+            "limit": quota.limit,
+            "welcome_day": quota.kind == .photos && quota.isWelcomeDay ? 1 : 0,
+        ])
     }
 
     static func shown(_ source: PaywallSource) {

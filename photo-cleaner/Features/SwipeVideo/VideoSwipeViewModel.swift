@@ -41,10 +41,17 @@ final class VideoSwipeViewModel {
     /// Videos kept in earlier swipes — they don't come back in later sessions.
     private let kept = KeptMediaStore.videos
 
+    /// Daily videos: a hard limit for free users, none with Premium.
+    let quota: DailySwipeQuota = .videos
+
     // MARK: Derived
 
-    var hasMoreCards: Bool { currentIndex < videos.count }
+    /// A card is on the table: videos are left and today's free portion isn't used up.
+    var hasMoreCards: Bool { hasMoreInLibrary && !quota.isPaused }
+    var hasMoreInLibrary: Bool { currentIndex < videos.count }
     var remainingVideos: ArraySlice<LibraryVideo> { videos[min(currentIndex, videos.count)...] }
+    /// The pile shows no more cards than today's portion has left.
+    var dealtVideos: ArraySlice<LibraryVideo> { remainingVideos.prefix(min(4, quota.allowance)) }
     var canUndo: Bool { !history.isEmpty }
 
     /// Videos kept in this and earlier sessions.
@@ -64,6 +71,7 @@ final class VideoSwipeViewModel {
     // MARK: Loading
 
     func load() async {
+        quota.rollOverIfNeeded()
         var status = PhotoAuthorizationState.from(PHPhotoLibrary.authorizationStatus(for: .readWrite))
         if status == .notDetermined {
             status = .from(await PHPhotoLibrary.requestAuthorization(for: .readWrite))
@@ -166,12 +174,14 @@ final class VideoSwipeViewModel {
             didChange = addToMoments(video)
         }
         history.append(SwipeRecord(video: video, direction: direction, didChange: didChange))
+        quota.consume()
         currentIndex = min(currentIndex + 1, videos.count)
     }
 
     /// Reverts the last swipe. Returns its direction so the card flies back from that side.
     func undo() -> SwipeDirection? {
         guard let last = history.popLast() else { return nil }
+        quota.refund()
         if last.direction == .right || last.direction == .up {
             kept.remove(last.video.id)
         }
