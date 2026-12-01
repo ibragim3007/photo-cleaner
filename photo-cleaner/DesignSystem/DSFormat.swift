@@ -27,6 +27,26 @@ extension DS {
             dateFormatter.string(from: date)
         }
 
+        /// Standalone month name, 1-based: monthName(11) → "Ноябрь".
+        static func monthName(_ month: Int) -> String {
+            let names = dateFormatter.standaloneMonthSymbols ?? []
+            guard names.indices.contains(month - 1) else { return "" }
+            let name = names[month - 1]
+            return name.prefix(1).uppercased() + name.dropFirst()
+        }
+
+        /// "через 5 ч 12 мин", "через 40 мин", "меньше чем через минуту".
+        static func countdown(to date: Date, from now: Date = .now) -> String {
+            let minutes = max(0, Int(date.timeIntervalSince(now) / 60))
+            let (h, m) = (minutes / 60, minutes % 60)
+            switch (h, m) {
+            case (0, 0): return "меньше чем через минуту"
+            case (0, _): return "через \(m) мин"
+            case (_, 0): return "через \(h) ч"
+            default: return "через \(h) ч \(m) мин"
+            }
+        }
+
         /// "0:42", "12:05", "1:02:03".
         static func duration(_ seconds: TimeInterval) -> String {
             let total = max(0, Int(seconds.rounded()))

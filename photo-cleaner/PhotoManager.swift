@@ -116,6 +116,29 @@ final class PhotoManager {
         return assets
     }
 
+    // MARK: Fetching (Period)
+
+    /// Images taken within `interval`, newest first, leaving out `excluded` local identifiers.
+    func fetchPhotos(in interval: DateInterval, limit: Int = 1000, excluding excluded: Set<String> = []) -> [PHAsset] {
+        var predicates = [
+            NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue),
+            NSPredicate(format: "creationDate >= %@ AND creationDate < %@", interval.start as NSDate, interval.end as NSDate),
+        ]
+        if !excluded.isEmpty {
+            predicates.append(NSPredicate(format: "NOT (localIdentifier IN %@)", Array(excluded)))
+        }
+        let options = PHFetchOptions()
+        options.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
+        options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+        options.fetchLimit = limit
+
+        let result = PHAsset.fetchAssets(with: options)
+        var assets: [PHAsset] = []
+        assets.reserveCapacity(result.count)
+        result.enumerateObjects { asset, _, _ in assets.append(asset) }
+        return assets
+    }
+
     // MARK: Thumbnails
 
     /// One image at `targetSize`. Waits for the final (non-degraded) result, and cancels the

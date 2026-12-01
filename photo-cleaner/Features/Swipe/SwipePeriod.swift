@@ -1,0 +1,179 @@
+import Foundation
+import Photos
+
+/// Which photos the swipe deck deals: the whole library shuffled, a recent stretch,
+/// or one calendar month (newest first).
+nonisolated enum SwipePeriod: Hashable, Codable {
+    case all
+    case lastWeek
+    case lastMonth
+    case month(year: Int, month: Int)
+
+    static let quick: [SwipePeriod] = [.all, .lastWeek, .lastMonth]
+
+    /// Dates the period covers; `nil` for the whole library.
+    func interval(now: Date = .now, calendar: Calendar = .current) -> DateInterval? {
+        switch self {
+        case .all:
+            return nil
+        case .lastWeek:
+            let start = calendar.date(byAdding: .day, value: -7, to: now) ?? now
+            return DateInterval(start: start, end: now)
+        case .lastMonth:
+            let start = calendar.date(byAdding: .day, value: -30, to: now) ?? now
+            return DateInterval(start: start, end: now)
+        case let .month(year, month):
+            guard
+                let start = calendar.date(from: DateComponents(year: year, month: month, day: 1)),
+                let end = calendar.date(byAdding: .month, value: 1, to: start)
+            else { return nil }
+            return DateInterval(start: start, end: end)
+        }
+    }
+
+    /// Whole library goes in random order; dated periods newest first.
+    var isShuffled: Bool { self == .all }
+}
+
+@MainActor
+extension SwipePeriod {
+    /// "Все фото", "Последние 7 дней", "Ноябрь 2026".
+    var title: String {
+        switch self {
+        case .all: "Все фото"
+        case .lastWeek: "Последние 7 дней"
+        case .lastMonth: "Последние 30 дней"
+        case let .month(year, month): "\(DS.Format.monthName(month)) \(year)"
+        }
+    }
+
+    /// Fits the toolbar pill: "Все фото", "Неделя", "Ноябрь", "Ноябрь ’24".
+    var shortTitle: String {
+        switch self {
+        case .all: "Все фото"
+        case .lastWeek: "Неделя"
+        case .lastMonth: "Месяц"
+        case let .month(year, month):
+            year == Calendar.current.component(.year, from: .now)
+                ? DS.Format.monthName(month)
+                : "\(DS.Format.monthName(month)) ’\(String(format: "%02d", year % 100))"
+        }
+    }
+
+    /// "В «Ноябрь 2026»" doesn't read well in Russian — a neutral phrase per period.
+    var finishedMessage: String {
+        switch self {
+        case .all: "Вы просмотрели все фото"
+        case .lastWeek: "Фото за последние 7 дней разобраны"
+        case .lastMonth: "Фото за последние 30 дней разобраны"
+        case .month: "\(title) — разобрано"
+        }
+    }
+}
+
+// MARK: - Catalog
+
+/// How much of a period is still waiting to be swiped.
+nonisolated struct SwipePeriodStats: @unchecked Sendable {
+    var total = 0
+    /// Not kept and not queued yet.
+    var remaining = 0
+    /// Newest photo still waiting (or just the newest one) — the period's cover.
+    var cover: PHAsset?
+
+    var reviewedShare: Double {
+        total == 0 ? 0 : Double(total - remaining) / Double(total)
+    }
+
+    var isDone: Bool { total > 0 && remaining == 0 }
+
+    fileprivate mutating func add(_ asset: PHAsset, handled: Bool) {
+        total += 1
+        if !handled {
+            if remaining == 0 { cover = asset }
+            remaining += 1
+        } else if cover == nil {
+            cover = asset
+        }
+    }
+}
+
+/// Photo counts for the quick periods and every month that has photos.
+nonisolated struct SwipePeriodCatalog: @unchecked Sendable {
+    struct Month: Identifiable {
+        let year: Int
+        let month: Int
+        let stats: SwipePeriodStats
+
+        var period: SwipePeriod { .month(year: year, month: month) }
+        var id: Int { year * 100 + month }
+    }
+
+    var all = SwipePeriodStats()
+    var lastWeek = SwipePeriodStats()
+    var lastMonth = SwipePeriodStats()
+    /// Newest month first.
+    var months: [Month] = []
+
+    func stats(for period: SwipePeriod) -> SwipePeriodStats? {
+        switch period {
+        case .all: all
+        case .lastWeek: lastWeek
+        case .lastMonth: lastMonth
+        case let .month(year, month): months.first { $0.year == year && $0.month == month }?.stats
+        }
+    }
+
+    /// Months grouped by year, newest year first.
+    var years: [(year: Int, months: [Month])] {
+        var result: [(year: Int, months: [Month])] = []
+        for month in months {
+            if result.last?.year == month.year {
+                result[result.count - 1].months.append(month)
+            } else {
+                result.append((month.year, [month]))
+            }
+        }
+        return result
+    }
+
+    /// One pass over the library, newest first. `handled` are photos already kept or queued.
+    /// Heavy for big libraries — call off the main thread.
+    static func build(handled: Set<String>, now: Date = .now) -> SwipePeriodCatalog {
+        let calendar = Calendar.current
+        let weekStart = SwipePeriod.lastWeek.interval(now: now, calendar: calendar)?.start ?? now
+        let monthStart = SwipePeriod.lastMonth.interval(now: now, calendar: calendar)?.start ?? now
+
+        let options = PHFetchOptions()
+        options.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
+        options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+        let result = PHAsset.fetchAssets(with: options)
+
+        var catalog = SwipePeriodCatalog()
+        var current: (year: Int, month: Int, start: Date, stats: SwipePeriodStats)?
+
+        result.enumerateObjects { asset, _, _ in
+            let isHandled = handled.contains(asset.localIdentifier)
+            catalog.all.add(asset, handled: isHandled)
+            guard let date = asset.creationDate else { return }
+
+            if date >= weekStart, date <= now { catalog.lastWeek.add(asset, handled: isHandled) }
+            if date >= monthStart, date <= now { catalog.lastMonth.add(asset, handled: isHandled) }
+
+            // Sorted newest first: a new month starts once a date drops below the current one.
+            if current == nil || date < current!.start {
+                if let done = current {
+                    catalog.months.append(Month(year: done.year, month: done.month, stats: done.stats))
+                }
+                let parts = calendar.dateComponents([.year, .month], from: date)
+                let start = calendar.date(from: parts) ?? date
+                current = (parts.year ?? 0, parts.month ?? 0, start, SwipePeriodStats())
+            }
+            current?.stats.add(asset, handled: isHandled)
+        }
+        if let done = current {
+            catalog.months.append(Month(year: done.year, month: done.month, stats: done.stats))
+        }
+        return catalog
+    }
+}

@@ -30,6 +30,15 @@ final class PhotoViewModel: ObservableObject {
     /// Short confirmation shown at the top of the screen.
     @Published var toast: DSToastMessage?
 
+    /// Which photos the deck deals. Remembered between launches.
+    @Published private(set) var period: SwipePeriod
+    /// Photo counts per period for the picker; built on demand, off the main thread.
+    @Published private(set) var catalog: SwipePeriodCatalog?
+    @Published private(set) var isBuildingCatalog = false
+
+    /// Daily portion of swipes.
+    let quota: DailySwipeQuota
+
     struct SwipeRecord {
         let asset: PHAsset
         let direction: SwipeDirection
@@ -42,12 +51,16 @@ final class PhotoViewModel: ObservableObject {
     private let manager: PhotoManager
     /// Photos kept in earlier swipes — they don't come back in later sessions.
     private let kept: KeptMediaStore
+    private static let periodKey = "swipe.photos.period"
     /// Asset ID → file size. Reading it is a PhotoKit database query, so each asset is asked once.
     private var fileSizes: [String: Int64] = [:]
 
-    init(manager: PhotoManager = .shared, kept: KeptMediaStore = .photos) {
+    init(manager: PhotoManager = .shared, kept: KeptMediaStore = .photos, quota: DailySwipeQuota = .photos) {
         self.manager = manager
         self.kept = kept
+        self.quota = quota
+        self.period = UserDefaults.standard.data(forKey: Self.periodKey)
+            .flatMap { try? JSONDecoder().decode(SwipePeriod.self, from: $0) } ?? .all
         self.authorization = manager.currentAuthorization()
     }
 
@@ -55,13 +68,23 @@ final class PhotoViewModel: ObservableObject {
         DS.Format.bytes(deletionQueueBytes)
     }
 
+    /// A card is on the table: the period has photos left and today's portion isn't used up.
     var hasMoreCards: Bool {
+        hasMoreInPeriod && !quota.isExhausted
+    }
+
+    var hasMoreInPeriod: Bool {
         currentIndex < assets.count
     }
 
     /// Assets that are still waiting to be swiped (top card first).
     var remainingAssets: ArraySlice<PHAsset> {
         assets[min(currentIndex, assets.count)...]
+    }
+
+    /// The pile shows no more cards than today's portion has left.
+    var dealtAssets: ArraySlice<PHAsset> {
+        remainingAssets.prefix(min(4, quota.remaining))
     }
 
     var canUndo: Bool { !history.isEmpty }
@@ -74,13 +97,14 @@ final class PhotoViewModel: ObservableObject {
     func restoreKept() {
         kept.removeAll()
         let swiped = Array(assets[..<min(currentIndex, assets.count)])
-        let fresh = manager.fetchRandomPhotos(limit: 300, excluding: Set(swiped.map(\.localIdentifier)))
+        let fresh = fetchAssets(excluding: Set(swiped.map(\.localIdentifier)).union(queuedIDs))
         withAnimation(DS.Motion.standard) {
             assets = swiped + fresh
         }
     }
 
     func onAppear() async {
+        quota.rollOverIfNeeded()
         authorization = manager.currentAuthorization()
         if authorization == .notDetermined {
             authorization = await manager.requestAuthorization()
@@ -95,11 +119,7 @@ final class PhotoViewModel: ObservableObject {
         isLoading = true
         defer { isLoading = false }
 
-        // was: screenshots only
-        // assets = manager.fetchScreenshots(limit: 300)
-
-        // now: random photos from the whole library
-        assets = manager.fetchRandomPhotos(limit: 300, excluding: kept.ids)
+        assets = fetchAssets(excluding: kept.ids.union(queuedIDs))
         currentIndex = 0
         history.removeAll()
         albums = manager.fetchUserAlbums()
@@ -152,12 +172,14 @@ final class PhotoViewModel: ObservableObject {
             deletionQueueBytes += fileSize(of: asset)
         }
         history.append(SwipeRecord(asset: asset, direction: .left, didChange: !alreadyQueued))
+        quota.consume()
         advance()
     }
 
     func swipeRightKeep(_ asset: PHAsset) {
         kept.insert(asset.localIdentifier)
         history.append(SwipeRecord(asset: asset, direction: .right, didChange: false))
+        quota.consume()
         advance()
     }
 
@@ -167,6 +189,7 @@ final class PhotoViewModel: ObservableObject {
         // Up keeps the photo too — it won't come back either.
         kept.insert(asset.localIdentifier)
         history.append(SwipeRecord(asset: asset, direction: .up, didChange: !alreadySaved))
+        quota.consume()
         advance()
         if alreadySaved {
             showToast(symbol: "star.fill", text: "Уже в «\(PhotoManager.momentsAlbumTitle)»", swatch: .gold)
@@ -191,12 +214,14 @@ final class PhotoViewModel: ObservableObject {
             }
         }
         history.append(SwipeRecord(asset: asset, direction: .down, didChange: didChange))
+        quota.consume()
         advance()
     }
 
     /// Reverts the last swipe. Returns its direction so the card can fly back from that side.
     func undo() -> SwipeDirection? {
         guard let last = history.popLast() else { return nil }
+        quota.refund()
         if last.direction != .left {
             kept.remove(last.asset.localIdentifier)
         }
@@ -216,6 +241,46 @@ final class PhotoViewModel: ObservableObject {
         }
         currentIndex = max(0, currentIndex - 1)
         return last.direction
+    }
+
+    // MARK: Period
+
+    /// Deals a fresh deck for `period`. Queues stay as they are; undo starts over.
+    func select(_ period: SwipePeriod) {
+        guard period != self.period || !hasMoreInPeriod else { return }
+        self.period = period
+        if let data = try? JSONEncoder().encode(period) {
+            UserDefaults.standard.set(data, forKey: Self.periodKey)
+        }
+        withAnimation(DS.Motion.standard) {
+            assets = fetchAssets(excluding: kept.ids.union(queuedIDs))
+            currentIndex = 0
+            history.removeAll()
+        }
+    }
+
+    /// Recounts every period in the background; the previous counts stay up meanwhile.
+    func refreshCatalog() async {
+        guard authorization.isGranted, !isBuildingCatalog else { return }
+        isBuildingCatalog = true
+        defer { isBuildingCatalog = false }
+        let handled = kept.ids.union(queuedIDs)
+        let built = await Task.detached(priority: .userInitiated) {
+            SwipePeriodCatalog.build(handled: handled)
+        }.value
+        catalog = built
+    }
+
+    /// Photos already waiting in the deletion or compression queue.
+    private var queuedIDs: Set<String> {
+        Set(deletionQueue.map(\.localIdentifier)).union(compressQueue.map(\.id))
+    }
+
+    private func fetchAssets(excluding excluded: Set<String>) -> [PHAsset] {
+        guard let interval = period.interval() else {
+            return manager.fetchRandomPhotos(limit: 300, excluding: excluded)
+        }
+        return manager.fetchPhotos(in: interval, excluding: excluded)
     }
 
     // MARK: Albums

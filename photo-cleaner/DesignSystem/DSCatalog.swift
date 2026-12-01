@@ -168,6 +168,11 @@ private struct CatalogControls: View {
                     .onTapGesture { isOn.toggle() }
                 DSToggle(isOn: $isOn, swatch: .sky)
             }
+            HStack(spacing: DS.Spacing.m) {
+                DSMiniRing(progress: value, swatch: .ocean).frame(width: 28, height: 28)
+                DSMiniRing(progress: value * 0.6, swatch: .sunset).frame(width: 28, height: 28)
+                DSMiniRing(progress: 1).frame(width: 28, height: 28)
+            }
         }
     }
 }

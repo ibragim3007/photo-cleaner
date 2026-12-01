@@ -11,7 +11,9 @@ struct PhotoSwipeScreen: View {
     @State private var newAlbumTitle = ""
     @State private var compressModel: PhotoCompressViewModel?
     @State private var showsCompress = false
+    @State private var isPickerOpen = false
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.scenePhase) private var scenePhase
 
     private var isRunningInPreviews: Bool {
         ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
@@ -26,13 +28,14 @@ struct PhotoSwipeScreen: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .top) { periodPicker }
         .background { background }
         .navigationBarTitleDisplayMode(.inline)
         // Card swipes must never pop the screen; the back button still works.
         .disablesSwipeBack()
         .toolbar {
-            if !isRunningInPreviews, viewModel.authorization.isGranted, !viewModel.assets.isEmpty {
-                ToolbarItem(placement: .principal) { progressHeader }
+            if !isRunningInPreviews, viewModel.authorization.isGranted {
+                ToolbarItem(placement: .principal) { periodButton }
                 if !viewModel.compressQueue.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) { compressButton }
                 }
@@ -61,6 +64,18 @@ struct PhotoSwipeScreen: View {
         .task {
             guard !isRunningInPreviews else { return }
             await viewModel.onAppear()
+            // Warm up the period counts: the picker opens with them ready.
+            await viewModel.refreshCatalog()
+        }
+        // A new day brings a new portion — even with the screen left open overnight.
+        .task(id: viewModel.quota.renewsAt) {
+            let wait = viewModel.quota.renewsAt.timeIntervalSinceNow + 1
+            try? await Task.sleep(for: .seconds(max(1, wait)))
+            withAnimation(DS.Motion.standard) { viewModel.quota.rollOverIfNeeded() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            withAnimation(DS.Motion.standard) { viewModel.quota.rollOverIfNeeded() }
         }
     }
 
@@ -113,7 +128,7 @@ struct PhotoSwipeScreen: View {
         case .authorized, .limited:
             if viewModel.hasMoreCards {
                 SwipeDeck(
-                    items: viewModel.remainingAssets.prefix(4).map(AssetItem.init),
+                    items: viewModel.dealtAssets.map(AssetItem.init),
                     load: { item, size in
                         let pixels = CGSize(width: size.width * displayScale, height: size.height * displayScale)
                         return await viewModel.cardContent(for: item.asset, targetSize: pixels)
@@ -133,9 +148,14 @@ struct PhotoSwipeScreen: View {
                         newAlbumAsset = item.asset
                     }
                 }
+                // A new period deals a fresh pile.
+                .id(viewModel.period)
                 .transition(.opacity)
             } else if viewModel.isLoading {
                 ProgressView()
+            } else if viewModel.quota.isExhausted {
+                dailyDoneView
+                    .transition(.scale(scale: 0.92).combined(with: .opacity))
             } else {
                 doneView
                     .transition(.scale(scale: 0.92).combined(with: .opacity))
@@ -145,31 +165,75 @@ struct PhotoSwipeScreen: View {
 
     // MARK: Toolbar
 
-    private var progressHeader: some View {
-        let total = viewModel.assets.count
-        let position = min(viewModel.currentIndex + 1, total)
-        let fraction = total > 0 ? CGFloat(viewModel.currentIndex) / CGFloat(total) : 0
-        let barWidth: CGFloat = 96
+    /// Today's number of the card on top; the last one swiped once none is up.
+    private var dailyPosition: Int {
+        let quota = viewModel.quota
+        return min(quota.limit, quota.used + (viewModel.hasMoreCards ? 1 : 0))
+    }
 
-        return VStack(spacing: 6) {
-            Text("\(position) из \(total)")
-                .dsFont(DS.Typography.caption)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .foregroundStyle(DS.Palette.textPrimary)
-
-            Capsule()
-                .fill(DS.Palette.textTertiary.opacity(0.3))
-                .frame(width: barWidth, height: 4)
-                .overlay(alignment: .leading) {
-                    Capsule()
-                        .fill(DS.Swatch.ocean.gradient)
-                        .frame(width: max(4, barWidth * fraction), height: 4)
-                }
+    private var periodButton: some View {
+        SwipePeriodButton(
+            period: viewModel.period,
+            quota: viewModel.quota,
+            position: dailyPosition,
+            isOpen: isPickerOpen
+        ) {
+            setPicker(open: !isPickerOpen)
         }
-        .animation(.snappy, value: viewModel.currentIndex)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Фото \(position) из \(total)")
+    }
+
+    private func setPicker(open: Bool) {
+        DSHaptics.shared.play(.tap)
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { isPickerOpen = open }
+        if open {
+            Task { await viewModel.refreshCatalog() }
+        }
+    }
+
+    private func choose(_ period: SwipePeriod) {
+        DSHaptics.shared.play(.deal)
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { isPickerOpen = false }
+        // Let the panel fold away before the new pile is dealt.
+        Task {
+            try? await Task.sleep(for: .milliseconds(160))
+            viewModel.select(period)
+        }
+    }
+
+    private var periodPicker: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .top) {
+                if isPickerOpen {
+                    Rectangle()
+                        .fill(.black.opacity(0.32))
+                        .ignoresSafeArea(edges: .bottom)
+                        .onTapGesture { setPicker(open: false) }
+                        .transition(.opacity)
+                        .accessibilityLabel("Закрыть")
+                        .accessibilityAddTraits(.isButton)
+
+                    SwipePeriodPanel(
+                        selection: viewModel.period,
+                        catalog: viewModel.catalog,
+                        quota: viewModel.quota,
+                        maxHeight: geo.size.height * 0.78,
+                        thumbnail: { asset, size in
+                            await viewModel.thumbnail(for: asset, targetSize: size, contentMode: .aspectFill)
+                        },
+                        onSelect: choose
+                    )
+                    .padding(.horizontal, DS.Spacing.s)
+                    .padding(.top, DS.Spacing.xs)
+                    .transition(
+                        .asymmetric(
+                            insertion: .scale(scale: 0.86, anchor: .top).combined(with: .opacity).combined(with: .offset(y: -16)),
+                            removal: .scale(scale: 0.92, anchor: .top).combined(with: .opacity)
+                        )
+                    )
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
     }
 
     private func openCompress() {
@@ -220,10 +284,11 @@ struct PhotoSwipeScreen: View {
 
     // MARK: Done
 
+    /// The period has no photos left (today's portion still has room).
     private var doneView: some View {
-        let count = viewModel.deletionQueue.count
-        let compressCount = viewModel.compressQueue.count
-        let hasQueue = count > 0 || compressCount > 0
+        let hasQueue = !viewModel.deletionQueue.isEmpty || !viewModel.compressQueue.isEmpty
+        // Nothing to deal because there were never any photos — not because all were sorted.
+        let isEmpty = viewModel.assets.isEmpty && viewModel.catalog?.stats(for: viewModel.period)?.isDone != true
 
         return VStack(spacing: DS.Spacing.xl) {
             Spacer()
@@ -233,45 +298,25 @@ struct PhotoSwipeScreen: View {
                 .dsGlossy(.ocean, radius: 44)
 
             VStack(spacing: DS.Spacing.xs) {
-                Text(hasQueue ? "Готово" : "Всё чисто")
+                Text(hasQueue ? "Готово" : isEmpty ? "Здесь пусто" : "Всё чисто")
                     .dsFont(DS.Typography.display)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text(hasQueue ? doneSummary : "Вы просмотрели все фото")
+                Text(hasQueue ? doneSummary : isEmpty ? "За этот период нет фото для разбора" : viewModel.period.finishedMessage)
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
+                    .multilineTextAlignment(.center)
             }
 
             Spacer()
 
+            queueActions
+
             if hasQueue {
-                VStack(spacing: DS.Spacing.s) {
-                    if compressCount > 0 {
-                        Button(action: openCompress) {
-                            HStack(spacing: DS.Spacing.xs) {
-                                DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: .white)
-                                Text("Сжать \(compressCount) фото")
-                                    .contentTransition(.numericText())
-                            }
-                        }
-                        .buttonStyle(DSPrimaryButtonStyle(swatch: .grape))
-                        .disabled(viewModel.isCleaning)
-                    }
-
-                    if count > 0 {
-                        Button {
-                            Task { await viewModel.cleanTrash() }
-                        } label: {
-                            Text("Удалить \(count) фото")
-                        }
-                        .buttonStyle(.dsDestructive)
-                        .disabled(viewModel.isCleaning)
-
-                        NavigationLink("Проверить") {
-                            DeletionQueueView(viewModel: viewModel)
-                        }
-                        .buttonStyle(.dsSecondary)
-                    }
-                }
+                Button(action: { setPicker(open: true) }) { pickAnotherLabel }
+                    .buttonStyle(.dsSecondary)
+            } else {
+                Button(action: { setPicker(open: true) }) { pickAnotherLabel }
+                    .buttonStyle(.dsPrimary)
             }
 
             if viewModel.keptCount > 0 {
@@ -282,6 +327,103 @@ struct PhotoSwipeScreen: View {
         }
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.bottom, DS.Spacing.l)
+    }
+
+    private var pickAnotherLabel: some View {
+        Label("Выбрать другой период", systemImage: "calendar")
+    }
+
+    /// Today's portion is swiped: celebrate, count down to the next one, offer the queues.
+    private var dailyDoneView: some View {
+        let quota = viewModel.quota
+
+        return VStack(spacing: DS.Spacing.xl) {
+            Spacer()
+
+            DSProgressRing(progress: 1, swatch: .keep, lineWidth: 16) {
+                VStack(spacing: 0) {
+                    Text("\(quota.limit)")
+                        .font(.system(size: 48, weight: .heavy, design: .rounded))
+                        .foregroundStyle(DS.Palette.textPrimary)
+                    Text("фото сегодня")
+                        .dsFont(DS.Typography.caption)
+                        .foregroundStyle(DS.Palette.textSecondary)
+                }
+            }
+            .frame(width: 190, height: 190)
+
+            VStack(spacing: DS.Spacing.xs) {
+                Text("На сегодня всё!")
+                    .dsFont(DS.Typography.display)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    Text("Новая порция из \(quota.limit) фото — \(DS.Format.countdown(to: quota.renewsAt, from: context.date))")
+                }
+                .dsFont(DS.Typography.callout)
+                .foregroundStyle(DS.Palette.textSecondary)
+                .multilineTextAlignment(.center)
+
+                if quota.streak > 0 {
+                    SwipeStreakChip(days: quota.streak)
+                        .padding(.top, DS.Spacing.xs)
+                }
+            }
+
+            Spacer()
+
+            queueActions
+
+            if viewModel.canUndo {
+                Button {
+                    DSHaptics.shared.play(.undo)
+                    withAnimation(DS.Motion.standard) { _ = viewModel.undo() }
+                } label: {
+                    Label("Вернуть последнее фото", systemImage: "arrow.uturn.backward")
+                        .dsFont(DS.Typography.caption)
+                        .foregroundStyle(DS.Palette.textSecondary)
+                }
+                .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
+            }
+        }
+        .padding(.horizontal, DS.Spacing.screen)
+        .padding(.bottom, DS.Spacing.l)
+    }
+
+    /// Compress / delete / review buttons for whatever the swipes queued.
+    @ViewBuilder
+    private var queueActions: some View {
+        let count = viewModel.deletionQueue.count
+        let compressCount = viewModel.compressQueue.count
+        if count > 0 || compressCount > 0 {
+            VStack(spacing: DS.Spacing.s) {
+                if compressCount > 0 {
+                    Button(action: openCompress) {
+                        HStack(spacing: DS.Spacing.xs) {
+                            DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: .white)
+                            Text("Сжать \(compressCount) фото")
+                                .contentTransition(.numericText())
+                        }
+                    }
+                    .buttonStyle(DSPrimaryButtonStyle(swatch: .grape))
+                    .disabled(viewModel.isCleaning)
+                }
+
+                if count > 0 {
+                    Button {
+                        Task { await viewModel.cleanTrash() }
+                    } label: {
+                        Text("Удалить \(count) фото")
+                    }
+                    .buttonStyle(.dsDestructive)
+                    .disabled(viewModel.isCleaning)
+
+                    NavigationLink("Проверить") {
+                        DeletionQueueView(viewModel: viewModel)
+                    }
+                    .buttonStyle(.dsSecondary)
+                }
+            }
+        }
     }
 }
 
