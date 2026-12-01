@@ -59,8 +59,10 @@ final class PhotoViewModel: ObservableObject {
         self.manager = manager
         self.kept = kept
         self.quota = quota
-        self.period = UserDefaults.standard.data(forKey: Self.periodKey)
+        let saved = UserDefaults.standard.data(forKey: Self.periodKey)
             .flatMap { try? JSONDecoder().decode(SwipePeriod.self, from: $0) } ?? .all
+        // A period picked while Premium was on falls back to the whole library without it.
+        self.period = saved.isAvailable ? saved : .all
         self.authorization = manager.currentAuthorization()
     }
 
@@ -68,9 +70,10 @@ final class PhotoViewModel: ObservableObject {
         DS.Format.bytes(deletionQueueBytes)
     }
 
-    /// A card is on the table: the period has photos left and today's portion isn't used up.
+    /// A card is on the table: the period has photos left and today's portion isn't used up
+    /// (or Premium chose to keep going).
     var hasMoreCards: Bool {
-        hasMoreInPeriod && !quota.isExhausted
+        hasMoreInPeriod && !quota.isPaused
     }
 
     var hasMoreInPeriod: Bool {
@@ -84,7 +87,7 @@ final class PhotoViewModel: ObservableObject {
 
     /// The pile shows no more cards than today's portion has left.
     var dealtAssets: ArraySlice<PHAsset> {
-        remainingAssets.prefix(min(4, quota.remaining))
+        remainingAssets.prefix(min(4, quota.allowance))
     }
 
     var canUndo: Bool { !history.isEmpty }
@@ -247,6 +250,7 @@ final class PhotoViewModel: ObservableObject {
 
     /// Deals a fresh deck for `period`. Queues stay as they are; undo starts over.
     func select(_ period: SwipePeriod) {
+        guard period.isAvailable else { return }
         guard period != self.period || !hasMoreInPeriod else { return }
         self.period = period
         if let data = try? JSONEncoder().encode(period) {

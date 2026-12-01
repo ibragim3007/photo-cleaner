@@ -14,6 +14,11 @@ struct SwipePeriodButton: View {
     let isOpen: Bool
     let action: () -> Void
 
+    /// "12 из 50"; past Premium's goal just "62 фото".
+    private var countText: String {
+        position > quota.limit ? "\(position) фото" : "\(position) из \(quota.limit)"
+    }
+
     var body: some View {
         Button(action: action) {
             HStack(spacing: DS.Spacing.xs) {
@@ -31,7 +36,7 @@ struct SwipePeriodButton: View {
                             .foregroundStyle(DS.Palette.textSecondary)
                             .rotationEffect(.degrees(isOpen ? -180 : 0))
                     }
-                    Text("\(position) из \(quota.limit)")
+                    Text(countText)
                         .font(.system(size: 11, weight: .semibold, design: .rounded))
                         .monospacedDigit()
                         .contentTransition(.numericText(value: Double(position)))
@@ -45,7 +50,7 @@ struct SwipePeriodButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))
-        .accessibilityLabel("\(period.title). Сегодня \(position) из \(quota.limit)")
+        .accessibilityLabel("\(period.title). Сегодня \(countText)")
         .accessibilityHint("Выбрать период")
     }
 }
@@ -58,6 +63,8 @@ struct SwipePeriodPanel: View {
     let selection: SwipePeriod
     let catalog: SwipePeriodCatalog?
     let quota: DailySwipeQuota
+    /// Without Premium, dated periods show a lock and open the paywall.
+    let isPremium: Bool
     let maxHeight: CGFloat
     let thumbnail: (PHAsset, CGSize) async -> UIImage?
     let onSelect: (SwipePeriod) -> Void
@@ -112,11 +119,16 @@ struct SwipePeriodPanel: View {
                 QuickPeriodTile(
                     period: period,
                     stats: catalog?.stats(for: period),
-                    isSelected: selection == period
+                    isSelected: selection == period,
+                    isLocked: isLocked(period)
                 ) { onSelect(period) }
                 .dsAppear(index: index)
             }
         }
+    }
+
+    private func isLocked(_ period: SwipePeriod) -> Bool {
+        period.requiresPremium && !isPremium
     }
 
     // MARK: Months
@@ -141,6 +153,7 @@ struct SwipePeriodPanel: View {
                 MonthRow(
                     month: month,
                     isSelected: selection == month.period,
+                    isLocked: isLocked(month.period),
                     thumbnail: thumbnail
                 ) { onSelect(month.period) }
             }
@@ -173,13 +186,20 @@ struct SwipePeriodPanel: View {
 
     // MARK: Today
 
+    private var footerTitle: String {
+        if quota.isPremium {
+            return quota.isGoalReached ? "Сегодня: \(quota.used) фото" : "Цель: \(quota.used) из \(quota.limit)"
+        }
+        return "Сегодня: \(quota.used) из \(quota.limit)"
+    }
+
     private var footer: some View {
         HStack(spacing: DS.Spacing.s) {
             DSMiniRing(progress: quota.progress, swatch: .ocean, lineWidth: 4)
                 .frame(width: 32, height: 32)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text("Сегодня: \(quota.used) из \(quota.limit)")
+                Text(footerTitle)
                     .font(.system(size: 15, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(DS.Palette.textPrimary)
@@ -188,6 +208,10 @@ struct SwipePeriodPanel: View {
                         TimelineView(.periodic(from: .now, by: 30)) { context in
                             Text("Новая порция \(DS.Format.countdown(to: quota.renewsAt, from: context.date))")
                         }
+                    } else if quota.isPremium {
+                        Text(quota.isGoalReached ? "Цель на сегодня выполнена" : "Ещё \(quota.remaining) до цели")
+                    } else if quota.isWelcomeDay {
+                        Text("Ещё \(quota.remaining) фото · первый день — больше")
                     } else {
                         Text("Ещё \(quota.remaining) фото на сегодня")
                     }
@@ -218,6 +242,7 @@ private struct QuickPeriodTile: View {
     let period: SwipePeriod
     let stats: SwipePeriodStats?
     let isSelected: Bool
+    let isLocked: Bool
     let action: () -> Void
 
     private var swatch: DS.Swatch {
@@ -260,7 +285,9 @@ private struct QuickPeriodTile: View {
                         .symbolRenderingMode(.hierarchical)
                         .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(swatch.gradient))
                     Spacer(minLength: 0)
-                    if isSelected {
+                    if isLocked {
+                        PremiumLockBadge(size: 22)
+                    } else if isSelected {
                         Image(systemName: "checkmark")
                             .font(.system(size: 11, weight: .heavy))
                             .foregroundStyle(.white)
@@ -294,7 +321,7 @@ private struct QuickPeriodTile: View {
             .modifier(SelectedGloss(swatch: swatch, isOn: isSelected))
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
-        .accessibilityLabel("\(period.title), \(detail)")
+        .accessibilityLabel("\(period.title), \(detail)\(isLocked ? ", Премиум" : "")")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -317,6 +344,7 @@ private struct SelectedGloss: ViewModifier {
 private struct MonthRow: View {
     let month: SwipePeriodCatalog.Month
     let isSelected: Bool
+    let isLocked: Bool
     let thumbnail: (PHAsset, CGSize) async -> UIImage?
     let action: () -> Void
 
@@ -364,7 +392,9 @@ private struct MonthRow: View {
 
                 Spacer(minLength: 0)
 
-                if isSelected {
+                if isLocked {
+                    PremiumLockBadge()
+                } else if isSelected {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 24, weight: .semibold))
                         .symbolRenderingMode(.palette)
@@ -389,7 +419,7 @@ private struct MonthRow: View {
             .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
-        .accessibilityLabel("\(DS.Format.monthName(month.month)) \(month.year), \(detail)")
+        .accessibilityLabel("\(DS.Format.monthName(month.month)) \(month.year), \(detail)\(isLocked ? ", Премиум" : "")")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

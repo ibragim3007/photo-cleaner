@@ -12,6 +12,8 @@ struct PhotoSwipeScreen: View {
     @State private var compressModel: PhotoCompressViewModel?
     @State private var showsCompress = false
     @State private var isPickerOpen = false
+    @State private var paywall: PaywallSource?
+    @State private var premium = PremiumAccess.shared
     @Environment(\.displayScale) private var displayScale
     @Environment(\.scenePhase) private var scenePhase
 
@@ -53,6 +55,19 @@ struct PhotoSwipeScreen: View {
             compressModel = nil
         }
         .dsToast($viewModel.toast)
+        .sheet(item: $paywall) { source in
+            PaywallView(source: source, unsortedCount: viewModel.catalog?.all.remaining)
+        }
+        // The free portion just ran out: let the celebration land, then offer Premium.
+        .onChange(of: viewModel.quota.isExhausted) { wasExhausted, isExhausted in
+            guard !wasExhausted, isExhausted else { return }
+            PaywallAnalytics.limitReached(limit: viewModel.quota.limit, isWelcomeDay: viewModel.quota.isWelcomeDay)
+            Task {
+                try? await Task.sleep(for: .seconds(1.2))
+                guard viewModel.quota.isExhausted, paywall == nil, !isPickerOpen else { return }
+                paywall = .dailyLimit
+            }
+        }
         .swipeGuide(.photos, isEligible: !isRunningInPreviews && viewModel.authorization.isGranted && viewModel.hasMoreCards)
         .alert("Новый альбом", isPresented: isCreatingAlbum) {
             TextField("Название", text: $newAlbumTitle)
@@ -153,7 +168,7 @@ struct PhotoSwipeScreen: View {
                 .transition(.opacity)
             } else if viewModel.isLoading {
                 ProgressView()
-            } else if viewModel.quota.isExhausted {
+            } else if viewModel.quota.isPaused {
                 dailyDoneView
                     .transition(.scale(scale: 0.92).combined(with: .opacity))
             } else {
@@ -167,8 +182,7 @@ struct PhotoSwipeScreen: View {
 
     /// Today's number of the card on top; the last one swiped once none is up.
     private var dailyPosition: Int {
-        let quota = viewModel.quota
-        return min(quota.limit, quota.used + (viewModel.hasMoreCards ? 1 : 0))
+        viewModel.quota.position(hasCardUp: viewModel.hasMoreCards)
     }
 
     private var periodButton: some View {
@@ -191,12 +205,30 @@ struct PhotoSwipeScreen: View {
     }
 
     private func choose(_ period: SwipePeriod) {
+        guard period.isAvailable else {
+            offerPremium(.period)
+            return
+        }
         DSHaptics.shared.play(.deal)
         withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { isPickerOpen = false }
         // Let the panel fold away before the new pile is dealt.
         Task {
             try? await Task.sleep(for: .milliseconds(160))
             viewModel.select(period)
+        }
+    }
+
+    /// Folds the period panel away (if open), then shows the paywall.
+    private func offerPremium(_ source: PaywallSource) {
+        DSHaptics.shared.play(.tap)
+        guard isPickerOpen else {
+            paywall = source
+            return
+        }
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { isPickerOpen = false }
+        Task {
+            try? await Task.sleep(for: .milliseconds(220))
+            paywall = source
         }
     }
 
@@ -216,6 +248,7 @@ struct PhotoSwipeScreen: View {
                         selection: viewModel.period,
                         catalog: viewModel.catalog,
                         quota: viewModel.quota,
+                        isPremium: premium.isPremium,
                         maxHeight: geo.size.height * 0.78,
                         thumbnail: { asset, size in
                             await viewModel.thumbnail(for: asset, targetSize: size, contentMode: .aspectFill)
@@ -333,17 +366,20 @@ struct PhotoSwipeScreen: View {
         Label("Выбрать другой период", systemImage: "calendar")
     }
 
-    /// Today's portion is swiped: celebrate, count down to the next one, offer the queues.
+    /// Today's portion is swiped: celebrate, then either count down to the next one and
+    /// offer Premium (free), or let Premium keep going.
     private var dailyDoneView: some View {
         let quota = viewModel.quota
+        let hasQueue = !viewModel.deletionQueue.isEmpty || !viewModel.compressQueue.isEmpty
 
         return VStack(spacing: DS.Spacing.xl) {
             Spacer()
 
             DSProgressRing(progress: 1, swatch: .keep, lineWidth: 16) {
                 VStack(spacing: 0) {
-                    Text("\(quota.limit)")
+                    Text("\(quota.used)")
                         .font(.system(size: 48, weight: .heavy, design: .rounded))
+                        .monospacedDigit()
                         .foregroundStyle(DS.Palette.textPrimary)
                     Text("фото сегодня")
                         .dsFont(DS.Typography.caption)
@@ -353,11 +389,17 @@ struct PhotoSwipeScreen: View {
             .frame(width: 190, height: 190)
 
             VStack(spacing: DS.Spacing.xs) {
-                Text("На сегодня всё!")
+                Text(quota.isPremium ? "Цель выполнена!" : "На сегодня всё!")
                     .dsFont(DS.Typography.display)
                     .foregroundStyle(DS.Palette.textPrimary)
-                TimelineView(.periodic(from: .now, by: 30)) { context in
-                    Text("Новая порция из \(quota.limit) фото — \(DS.Format.countdown(to: quota.renewsAt, from: context.date))")
+                Group {
+                    if quota.isPremium {
+                        Text("Можно продолжить или вернуться завтра")
+                    } else {
+                        TimelineView(.periodic(from: .now, by: 30)) { context in
+                            Text("Новая порция из \(quota.nextLimit) фото — \(DS.Format.countdown(to: quota.renewsAt, from: context.date))")
+                        }
+                    }
                 }
                 .dsFont(DS.Typography.callout)
                 .foregroundStyle(DS.Palette.textSecondary)
@@ -371,7 +413,21 @@ struct PhotoSwipeScreen: View {
 
             Spacer()
 
+            if !quota.isPremium {
+                PremiumUpsellCard { offerPremium(.dailyDone) }
+            }
+
             queueActions
+
+            if quota.isPremium {
+                if hasQueue {
+                    Button(action: continuePastGoal) { continueLabel }
+                        .buttonStyle(.dsSecondary)
+                } else {
+                    Button(action: continuePastGoal) { continueLabel }
+                        .buttonStyle(.dsPrimary)
+                }
+            }
 
             if viewModel.canUndo {
                 Button {
@@ -387,6 +443,18 @@ struct PhotoSwipeScreen: View {
         }
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.bottom, DS.Spacing.l)
+    }
+
+    private var continueLabel: some View {
+        HStack(spacing: DS.Spacing.xs) {
+            Text("Продолжить")
+            Image(systemName: "arrow.right")
+        }
+    }
+
+    private func continuePastGoal() {
+        DSHaptics.shared.play(.deal)
+        withAnimation(DS.Motion.standard) { viewModel.quota.continuePastGoal() }
     }
 
     /// Compress / delete / review buttons for whatever the swipes queued.

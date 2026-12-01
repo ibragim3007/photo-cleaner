@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		1FF1A0012F10000000F1A001 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 1FF1A0022F10000000F1A001 /* FirebaseAnalytics */; };
+		1FF1A0042F10000000F1A001 /* FirebaseRemoteConfig in Frameworks */ = {isa = PBXBuildFile; productRef = 1FF1A0052F10000000F1A001 /* FirebaseRemoteConfig */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -28,6 +29,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1FF1A0012F10000000F1A001 /* FirebaseAnalytics in Frameworks */,
+				1FF1A0042F10000000F1A001 /* FirebaseRemoteConfig in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -71,6 +73,7 @@
 			name = "photo-cleaner";
 			packageProductDependencies = (
 				1FF1A0022F10000000F1A001 /* FirebaseAnalytics */,
+				1FF1A0052F10000000F1A001 /* FirebaseRemoteConfig */,
 			);
 			productName = "photo-cleaner";
 			productReference = 1FCA56FB2F0E2512003A41F8 /* photo-cleaner.app */;
@@ -265,7 +268,6 @@
 				DEVELOPMENT_TEAM = DY5D9CQULX;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				OTHER_LDFLAGS = "-ObjC";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Доступ нужен, чтобы найти дубликаты, тяжёлые видео и лишние снимки. Фото анализируются только на iPhone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -278,6 +280,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = "-ObjC";
 				PRODUCT_BUNDLE_IDENTIFIER = "ibragim.photo-cleaner";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -303,7 +306,6 @@
 				DEVELOPMENT_TEAM = DY5D9CQULX;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				OTHER_LDFLAGS = "-ObjC";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Доступ нужен, чтобы найти дубликаты, тяжёлые видео и лишние снимки. Фото анализируются только на iPhone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -316,6 +318,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = "-ObjC";
 				PRODUCT_BUNDLE_IDENTIFIER = "ibragim.photo-cleaner";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -370,6 +373,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 1FF1A0032F10000000F1A001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseAnalytics;
+		};
+		1FF1A0052F10000000F1A001 /* FirebaseRemoteConfig */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1FF1A0032F10000000F1A001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseRemoteConfig;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -5,6 +5,7 @@ import SwiftUI
 struct PhotoCleanerApp: App {
     init() {
         FirebaseApp.configure()
+        SwipeLimits.shared.start()
         NotificationRouter.shared.install()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-resetOnboarding") {

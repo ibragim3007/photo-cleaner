@@ -60,6 +60,12 @@ extension SwipePeriod {
         }
     }
 
+    /// Dated periods are a Premium feature; the whole library is open to everyone.
+    var requiresPremium: Bool { self != .all }
+
+    /// Open to this user right now.
+    var isAvailable: Bool { !requiresPremium || PremiumAccess.shared.isPremium }
+
     /// "В «Ноябрь 2026»" doesn't read well in Russian — a neutral phrase per period.
     var finishedMessage: String {
         switch self {
