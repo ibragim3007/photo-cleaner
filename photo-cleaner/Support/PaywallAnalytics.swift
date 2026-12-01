@@ -15,6 +15,8 @@ enum PaywallSource: String, Identifiable {
     case videoLimit = "video_daily_limit"
     /// «Снять лимит» on the «Свайп видео» limit screen.
     case videoDone = "video_daily_done"
+    /// The locked groups block in «Похожие».
+    case similar
 
     var id: String { rawValue }
 }
@@ -22,8 +24,13 @@ enum PaywallSource: String, Identifiable {
 /// Firebase Analytics events for the swipe limit and the paywall.
 enum PaywallAnalytics {
     static func limitReached(_ quota: DailySwipeQuota) {
+        let mode = switch quota.kind {
+        case .photos: "photos"
+        case .videos: "videos"
+        case .similarGroups: "similar"
+        }
         log("swipe_limit_reached", [
-            "mode": quota.kind == .photos ? "photos" : "videos",
+            "mode": mode,
             "limit": quota.limit,
             "welcome_day": quota.kind == .photos && quota.isWelcomeDay ? 1 : 0,
         ])

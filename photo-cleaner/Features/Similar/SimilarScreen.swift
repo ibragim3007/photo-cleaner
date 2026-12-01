@@ -7,6 +7,8 @@ import SwiftUI
 /// once it's deleted from or kept, and the screen reopens where it was left.
 struct SimilarScreen: View {
     @State private var viewModel = SimilarViewModel()
+    @State private var paywall: PaywallSource?
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         content
@@ -15,7 +17,7 @@ struct SimilarScreen: View {
             .navigationTitle(AppMode.similarPhotos.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if viewModel.libraryState == .ready, !viewModel.visibleGroups.isEmpty {
+                if viewModel.libraryState == .ready, !viewModel.openVisibleGroups.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(viewModel.allSuggestedSelected ? "Снять все" : "Выбрать все") {
                             withAnimation(DS.Motion.standard) { viewModel.toggleAll() }
@@ -37,6 +39,18 @@ struct SimilarScreen: View {
             .dsToast($viewModel.toast)
             .task { await viewModel.load() }
             .onDisappear { viewModel.cancel() }
+            .sheet(item: $paywall) { source in
+                PaywallView(source: source, unsortedCount: viewModel.lockedSummary(for: viewModel.tab).photos)
+            }
+            // The day's last free group just got cleaned while more wait behind the lock.
+            .onChange(of: viewModel.quota.isExhausted) { wasExhausted, isExhausted in
+                guard !wasExhausted, isExhausted, !viewModel.isEmpty else { return }
+                PaywallAnalytics.limitReached(viewModel.quota)
+            }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                withAnimation(DS.Motion.standard) { viewModel.quota.rollOverIfNeeded() }
+            }
     }
 
     // MARK: Content
@@ -90,8 +104,9 @@ struct SimilarScreen: View {
                     }
                     .padding(.horizontal, DS.Spacing.screen)
 
-                    let groups = viewModel.visibleGroups
-                    if groups.isEmpty {
+                    let groups = viewModel.openVisibleGroups
+                    let locked = viewModel.lockedSummary(for: viewModel.tab)
+                    if groups.isEmpty && locked.isEmpty {
                         tabEmptyState
                             .padding(.top, DS.Spacing.xl)
                     } else {
@@ -101,6 +116,14 @@ struct SimilarScreen: View {
                                     insertion: .opacity,
                                     removal: .opacity.combined(with: .scale(scale: 0.9)).combined(with: .move(edge: .leading))
                                 ))
+                        }
+                        if !locked.isEmpty {
+                            SimilarLockedBlock(summary: locked, quota: viewModel.quota) {
+                                DSHaptics.shared.play(.tap)
+                                paywall = .similar
+                            }
+                            .padding(.horizontal, DS.Spacing.screen)
+                            .transition(.opacity.combined(with: .scale(scale: 0.96)))
                         }
                     }
                 }
@@ -130,7 +153,7 @@ struct SimilarScreen: View {
     // MARK: Header
 
     private var header: some View {
-        let groups = viewModel.visibleGroups
+        let groups = viewModel.openVisibleGroups
         let photos = viewModel.photoCount(for: viewModel.tab)
         let reviewed = viewModel.reviewedCount(for: viewModel.tab)
         let bytes = viewModel.selectedBytes

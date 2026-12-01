@@ -10,7 +10,8 @@ import FirebaseRemoteConfig
 /// - `swipe_limit_first_day` — the portion on the install day, so the first session
 ///   gets far enough to show what the app does before the limit hits;
 /// - `swipe_goal_premium` — Premium's daily goal; reaching it celebrates, then swiping goes on;
-/// - `swipe_limit_free_video` — free users' daily videos in «Свайп видео» (Premium has no limit there).
+/// - `swipe_limit_free_video` — free users' daily videos in «Свайп видео» (Premium has no limit there);
+/// - `similar_free_groups` — groups a free user can open and clean a day in «Похожие».
 ///
 /// The defaults below apply until the first fetch and whenever Firebase is unreachable.
 @MainActor
@@ -22,12 +23,14 @@ final class SwipeLimits {
     private(set) var firstDay = Defaults.firstDay
     private(set) var premiumGoal = Defaults.premiumGoal
     private(set) var freeVideoDaily = Defaults.freeVideoDaily
+    private(set) var freeSimilarGroups = Defaults.freeSimilarGroups
 
     enum Defaults {
         static let freeDaily = 50
         static let firstDay = 150
         static let premiumGoal = 100
         static let freeVideoDaily = 10
+        static let freeSimilarGroups = 5
     }
 
     private enum Key {
@@ -35,6 +38,7 @@ final class SwipeLimits {
         static let firstDay = "swipe_limit_first_day"
         static let premiumGoal = "swipe_goal_premium"
         static let freeVideoDaily = "swipe_limit_free_video"
+        static let freeSimilarGroups = "similar_free_groups"
     }
 
     @ObservationIgnored private var didStart = false
@@ -58,6 +62,7 @@ final class SwipeLimits {
             Key.firstDay: NSNumber(value: Defaults.firstDay),
             Key.premiumGoal: NSNumber(value: Defaults.premiumGoal),
             Key.freeVideoDaily: NSNumber(value: Defaults.freeVideoDaily),
+            Key.freeSimilarGroups: NSNumber(value: Defaults.freeSimilarGroups),
         ])
         apply(config)
 
@@ -77,6 +82,8 @@ final class SwipeLimits {
         let video = clamp(config.configValue(forKey: Key.freeVideoDaily).numberValue.intValue, 1...10_000)
         if premiumGoal != goal { premiumGoal = goal }
         if freeVideoDaily != video { freeVideoDaily = video }
+        let groups = clamp(config.configValue(forKey: Key.freeSimilarGroups).numberValue.intValue, 1...10_000)
+        if freeSimilarGroups != groups { freeSimilarGroups = groups }
     }
 
     private func clamp(_ value: Int, _ range: ClosedRange<Int>) -> Int {

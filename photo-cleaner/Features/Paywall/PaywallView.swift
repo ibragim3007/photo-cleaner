@@ -80,6 +80,7 @@ struct PaywallView: View {
         switch source {
         case .dailyLimit, .dailyDone, .videoLimit, .videoDone: "Снимите дневной лимит"
         case .period: "Разбирайте по периодам"
+        case .similar: "Откройте все похожие"
         }
     }
 
@@ -90,9 +91,13 @@ struct PaywallView: View {
     private var subtitle: String {
         if let unsortedCount, unsortedCount > 0 {
             let count = unsortedCount.formatted(.number.locale(DS.Format.locale))
-            let noun = isAboutVideos
-                ? DS.Format.plural(unsortedCount, "неразобранное видео", "неразобранных видео", "неразобранных видео")
-                : DS.Format.plural(unsortedCount, "неразобранное фото", "неразобранных фото", "неразобранных фото")
+            let noun = if isAboutVideos {
+                DS.Format.plural(unsortedCount, "неразобранное видео", "неразобранных видео", "неразобранных видео")
+            } else if source == .similar {
+                DS.Format.plural(unsortedCount, "похожее фото", "похожих фото", "похожих фото")
+            } else {
+                DS.Format.plural(unsortedCount, "неразобранное фото", "неразобранных фото", "неразобранных фото")
+            }
             return "В галерее ещё \(count) \(noun). С Премиум — без ограничений"
         }
         return "Чистите галерею в своём темпе — без ограничений"
@@ -114,6 +119,13 @@ struct PaywallView: View {
                 swatch: .grape,
                 title: "Неделя, месяц и любой месяц",
                 detail: "Разбирайте свежие фото или прошлые поездки по отдельности"
+            )
+            divider
+            BenefitRow(
+                symbol: "square.stack.3d.up.fill",
+                swatch: .lagoon,
+                title: "Все дубликаты и похожие",
+                detail: "Чистите все группы сразу, а не \(limits.freeSimilarGroups) в день"
             )
             divider
             BenefitRow(

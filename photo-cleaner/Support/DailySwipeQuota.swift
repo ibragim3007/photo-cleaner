@@ -8,7 +8,7 @@ import Observation
 ///   The install day gets a bigger one.
 /// - Premium: the portion is a goal — reaching it celebrates, then «Продолжить» lifts it for the day.
 ///
-/// Videos: a hard limit for free users; Premium has none.
+/// Videos and «Похожие» groups: a hard limit for free users; Premium has none.
 ///
 /// Sizes come from `SwipeLimits` (Remote Config).
 /// Undo gives a swipe back. Finishing the whole portion on consecutive days grows a streak.
@@ -20,10 +20,13 @@ import Observation
 final class DailySwipeQuota {
     enum Kind {
         case photos, videos
+        /// Groups cleaned (deleted from or kept) in «Похожие».
+        case similarGroups
     }
 
     static let photos = DailySwipeQuota(key: "swipeQuota.photos", kind: .photos)
     static let videos = DailySwipeQuota(key: "swipeQuota.videos", kind: .videos)
+    static let similarGroups = DailySwipeQuota(key: "quota.similarGroups", kind: .similarGroups)
 
     let kind: Kind
 
@@ -80,7 +83,12 @@ final class DailySwipeQuota {
         // `-swipeQuotaUsed 149` starts today one swipe short of the 150 welcome photo portion;
         // `-videoQuotaUsed 9` — one video short of the free 10.
         let arguments = ProcessInfo.processInfo.arguments
-        let flag = kind == .photos ? "-swipeQuotaUsed" : "-videoQuotaUsed"
+        // `-similarQuotaUsed 4` — one group short of the free 5 in «Похожие».
+        let flag = switch kind {
+        case .photos: "-swipeQuotaUsed"
+        case .videos: "-videoQuotaUsed"
+        case .similarGroups: "-similarQuotaUsed"
+        }
         if let index = arguments.firstIndex(of: flag),
            index + 1 < arguments.count, let value = Int(arguments[index + 1]) {
             used = max(0, value)
@@ -100,6 +108,8 @@ final class DailySwipeQuota {
             return isWelcomeDay ? max(base, limits.firstDay) : base
         case .videos:
             return isPremium ? .max : limits.freeVideoDaily
+        case .similarGroups:
+            return isPremium ? .max : limits.freeSimilarGroups
         }
     }
 
@@ -113,6 +123,7 @@ final class DailySwipeQuota {
         switch kind {
         case .photos: isPremium ? limits.premiumGoal : limits.freeDaily
         case .videos: isPremium ? .max : limits.freeVideoDaily
+        case .similarGroups: isPremium ? .max : limits.freeSimilarGroups
         }
     }
 
