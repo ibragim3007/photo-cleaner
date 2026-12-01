@@ -46,6 +46,18 @@ enum AppMode: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
+    /// Text / icon color of the mode's swatch, readable on neutral surfaces in both themes.
+    var tint: Color {
+        switch self {
+        case .swipePhotos: DS.Palette.accent
+        case .swipeVideos: DS.Palette.Tint.sunset
+        case .compressPhotos: DS.Palette.Tint.sky
+        case .compressVideos: DS.Palette.Tint.grape
+        case .similarPhotos: DS.Palette.Tint.lagoon
+        case .junkPhotos: DS.Palette.Tint.amber
+        }
+    }
+
     /// Whether the mode is already implemented.
     var isAvailable: Bool { true }
 }

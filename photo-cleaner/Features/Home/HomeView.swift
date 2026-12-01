@@ -5,6 +5,8 @@ struct HomeView: View {
     let onSelect: (AppMode) -> Void
 
     @State private var storage: DeviceStorage?
+    @Environment(\.scenePhase) private var scenePhase
+    private let advisor = HomeAdvisor.shared
 
     var body: some View {
         ScrollView {
@@ -12,7 +14,11 @@ struct HomeView: View {
                 header
                     .dsAppear(index: 0)
 
-                grid
+                VStack(spacing: DS.Spacing.l) {
+                    recommendation
+                    grid
+                }
+                .animation(DS.Motion.standard, value: advisor.recommendation)
             }
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.top, DS.Spacing.xs)
@@ -22,6 +28,26 @@ struct HomeView: View {
         .dsScreenBackground()
         .toolbar(.hidden, for: .navigationBar)
         .task { storage = DeviceStorage.current() }
+        .onAppear { advisor.refresh() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { advisor.refresh() }
+        }
+    }
+
+    // MARK: Recommendation
+
+    @ViewBuilder
+    private var recommendation: some View {
+        if let next = advisor.recommendation {
+            RecommendationCard(recommendation: next, lowStorage: advisor.lowStorage) {
+                onSelect(next.mode)
+            }
+            .id(next.id)
+            .transition(.asymmetric(
+                insertion: .opacity.combined(with: .scale(scale: 0.97, anchor: .top)),
+                removal: .opacity
+            ))
+        }
     }
 
     // MARK: Header
