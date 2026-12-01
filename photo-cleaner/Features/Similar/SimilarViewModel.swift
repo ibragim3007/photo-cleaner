@@ -79,9 +79,17 @@ final class SimilarViewModel {
     var deletablePhotos: [SimilarPhoto] { bulkGroups.flatMap(selectedPhotos(in:)) }
     var deletableBytes: Int64 { deletablePhotos.reduce(0) { $0 + $1.bytes } }
 
+    /// The best photo of every group in both tabs — never suggested for deletion anywhere.
+    private var protectedIDs: Set<String> {
+        Set((duplicates + similar).map(\.bestID))
+    }
+
     var allSuggestedSelected: Bool {
         let groups = visibleGroups
-        let suggested = groups.flatMap { group in group.photos.filter { decisions.suggestsDeleting($0, in: group) } }
+        let protected = protectedIDs
+        let suggested = groups.flatMap { group in
+            group.photos.filter { decisions.suggestsDeleting($0, in: group, protected: protected) }
+        }
         return !suggested.isEmpty && suggested.allSatisfy { selection.contains($0.id) }
     }
 
@@ -160,10 +168,17 @@ final class SimilarViewModel {
 
         duplicates = arrange(result.duplicates)
         similar = arrange(result.similar)
-        selection = Set((duplicates + similar).flatMap { group in
-            group.photos.filter { decisions.isSelected($0, in: group) }.map(\.id)
-        })
+        syncSelection()
         if !keepingOrder, duplicates.isEmpty, !similar.isEmpty { tab = .similar }
+    }
+
+    /// Rebuilds the check marks from the decisions for the groups as they are now —
+    /// after a rescan or a deletion the best of a group can change.
+    private func syncSelection() {
+        let protected = protectedIDs
+        selection = Set((duplicates + similar).flatMap { group in
+            group.photos.filter { decisions.isSelected($0, in: group, protected: protected) }.map(\.id)
+        })
     }
 
     /// Drops deleted photos and finished groups, applies the user's choice of best.
@@ -190,15 +205,16 @@ final class SimilarViewModel {
     // MARK: Selection
 
     func toggle(_ photo: SimilarPhoto, in group: SimilarGroup) {
-        setSelected(!selection.contains(photo.id), photo, in: group)
+        setSelected(!selection.contains(photo.id), photo, in: group, protected: protectedIDs)
         decisions.markReviewed(group)
         decisions.save()
     }
 
     /// Header «Выбрать»: checks what the app suggests deleting.
     func selectSuggested(in group: SimilarGroup) {
-        for photo in group.photos where decisions.suggestsDeleting(photo, in: group) {
-            setSelected(true, photo, in: group)
+        let protected = protectedIDs
+        for photo in group.photos where decisions.suggestsDeleting(photo, in: group, protected: protected) {
+            setSelected(true, photo, in: group, protected: protected)
         }
         decisions.markReviewed(group)
         decisions.save()
@@ -208,23 +224,26 @@ final class SimilarViewModel {
     /// as a look at every group), «Снять все» clears the tab.
     func toggleAll() {
         let selectAll = !allSuggestedSelected
+        let protected = protectedIDs
         for group in visibleGroups {
             for photo in group.photos {
-                let isOn = selectAll ? (selection.contains(photo.id) || decisions.suggestsDeleting(photo, in: group)) : false
-                setSelected(isOn, photo, in: group)
+                let isOn = selectAll
+                    ? (selection.contains(photo.id) || decisions.suggestsDeleting(photo, in: group, protected: protected))
+                    : false
+                setSelected(isOn, photo, in: group, protected: protected)
             }
             if selectAll { decisions.markReviewed(group) }
         }
         decisions.save()
     }
 
-    private func setSelected(_ isOn: Bool, _ photo: SimilarPhoto, in group: SimilarGroup) {
+    private func setSelected(_ isOn: Bool, _ photo: SimilarPhoto, in group: SimilarGroup, protected: Set<String>) {
         if isOn {
             selection.insert(photo.id)
         } else {
             selection.remove(photo.id)
         }
-        decisions.setSelected(isOn, photo, in: group)
+        decisions.setSelected(isOn, photo, in: group, protected: protected)
     }
 
     /// «Оставить все»: nothing from this group gets deleted, now or after a rescan.
@@ -246,8 +265,11 @@ final class SimilarViewModel {
         updated.reason = .chosenByUser
         updated.photos = [photo] + group.photos.filter { $0.id != photo.id }
         replace(updated)
+        // The rest get checked — except a photo that is the keeper of another group.
+        let protected = protectedIDs
         for other in updated.photos {
-            setSelected(other.id != photo.id, other, in: updated)
+            let isOn = other.id != photo.id && !protected.contains(other.id)
+            setSelected(isOn, other, in: updated, protected: protected)
         }
         decisions.markReviewed(updated)
         decisions.save()
@@ -279,6 +301,7 @@ final class SimilarViewModel {
     }
 
     private func delete(_ photos: [SimilarPhoto], from groups: [SimilarGroup], id: String) async {
+        let photos = Self.sparingOneCopy(of: photos, in: groups)
         guard !photos.isEmpty, deletingID == nil else { return }
         deletingID = id
         defer { deletingID = nil }
@@ -304,7 +327,7 @@ final class SimilarViewModel {
         withAnimation(DS.Motion.standard) {
             duplicates = duplicates.compactMap(prepare)
             similar = similar.compactMap(prepare)
-            selection.subtract(deleted)
+            syncSelection()
         }
 
         let freed = photos.reduce(0) { $0 + $1.bytes }
@@ -316,6 +339,16 @@ final class SimilarViewModel {
                 : "Группа разобрана · \(DS.Format.bytes(freed))",
             swatch: .delete
         )
+    }
+
+    /// Last line of defence: deleting from a duplicate group never takes every copy —
+    /// its best stays, whatever ended up checked.
+    private static func sparingOneCopy(of photos: [SimilarPhoto], in groups: [SimilarGroup]) -> [SimilarPhoto] {
+        var ids = Set(photos.map(\.id))
+        for group in groups where group.kind == .duplicate && group.photos.allSatisfy({ ids.contains($0.id) }) {
+            ids.remove(group.bestID)
+        }
+        return photos.filter { ids.contains($0.id) }
     }
 
     func cancel() {

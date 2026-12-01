@@ -29,23 +29,30 @@ nonisolated struct SimilarDecisions: Codable, Sendable {
     }
 
     /// The app suggests deleting everything but the best, minus what the user kept.
-    func suggestsDeleting(_ photo: SimilarPhoto, in group: SimilarGroup) -> Bool {
-        photo.id != group.bestID && !kept.contains(photo.id)
+    ///
+    /// `protected` is the best photo of every group on screen: a duplicate's keeper can
+    /// also sit in a «Похожие» group, and the app must never suggest deleting a photo
+    /// it suggests keeping elsewhere. A photo the user made the best is protected too.
+    func suggestsDeleting(_ photo: SimilarPhoto, in group: SimilarGroup, protected: Set<String>) -> Bool {
+        photo.id != group.bestID
+            && !kept.contains(photo.id)
+            && !best.contains(photo.id)
+            && !protected.contains(photo.id)
     }
 
-    func isSelected(_ photo: SimilarPhoto, in group: SimilarGroup) -> Bool {
+    func isSelected(_ photo: SimilarPhoto, in group: SimilarGroup, protected: Set<String>) -> Bool {
         if selected.contains(photo.id) { return true }
         if unselected.contains(photo.id) { return false }
-        return suggestsDeleting(photo, in: group)
+        return suggestsDeleting(photo, in: group, protected: protected)
     }
 
     // MARK: Changes
 
     /// Stores the check mark as an override only when it differs from the suggestion.
-    mutating func setSelected(_ isOn: Bool, _ photo: SimilarPhoto, in group: SimilarGroup) {
+    mutating func setSelected(_ isOn: Bool, _ photo: SimilarPhoto, in group: SimilarGroup, protected: Set<String>) {
         selected.remove(photo.id)
         unselected.remove(photo.id)
-        guard isOn != suggestsDeleting(photo, in: group) else { return }
+        guard isOn != suggestsDeleting(photo, in: group, protected: protected) else { return }
         if isOn {
             selected.insert(photo.id)
         } else {
