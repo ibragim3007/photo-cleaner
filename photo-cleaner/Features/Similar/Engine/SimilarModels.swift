@@ -94,8 +94,8 @@ nonisolated struct SimilarScanProgress: Sendable, Equatable {
         let share = total > 0 ? Double(done) / Double(total) : 0
         switch phase {
         case .reading: return share * 0.1
-        case .fingerprinting: return 0.1 + share * 0.65
-        case .comparing: return 0.75 + share * 0.05
+        case .fingerprinting: return 0.1 + share * 0.5
+        case .comparing: return 0.6 + share * 0.2
         case .ranking: return 0.8 + share * 0.2
         }
     }

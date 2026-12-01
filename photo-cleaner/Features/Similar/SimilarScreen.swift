@@ -325,8 +325,9 @@ struct SimilarScanningView: View {
     }
 
     private var detail: String {
-        guard progress.total > 0, progress.phase != .comparing else { return "Это может занять пару минут" }
         let locale = DS.Format.locale
+        // Before a phase knows its size, show the overall share — still a real number.
+        guard progress.total > 0 else { return progress.overall.formatted(.percent.precision(.fractionLength(0)).locale(locale)) }
         return "\(progress.done.formatted(.number.locale(locale))) из \(progress.total.formatted(.number.locale(locale)))"
     }
 

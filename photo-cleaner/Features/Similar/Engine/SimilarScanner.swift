@@ -109,7 +109,7 @@ nonisolated enum SimilarScanner {
 
         // MARK: Comparing — duplicates
 
-        report(SimilarScanProgress(phase: .comparing, done: 0, total: 2))
+        report(SimilarScanProgress(phase: .comparing))
         let aspects = assets.items.map { Double(max(1, $0.pixelWidth)) / Double(max(1, $0.pixelHeight)) }
         var candidates = Set<UInt64>()
 
@@ -161,7 +161,12 @@ nonisolated enum SimilarScanner {
         }
         let confirmed = OSAllocatedUnfairLock(initialState: [(Int, Int)]())
         let aspectList = aspects
-        forEachConcurrently(pairs.count, batch: 8, progress: { _ in }) { k in
+        // The pixel check is the slow part of comparing, so its pairs are what we count.
+        let pairTotal = max(pairs.count, 1)
+        report(SimilarScanProgress(phase: .comparing, done: 0, total: pairTotal))
+        forEachConcurrently(pairs.count, batch: 8, progress: {
+            report(SimilarScanProgress(phase: .comparing, done: $0, total: pairTotal))
+        }) { k in
             let (a, b) = pairs[k]
             let side = CGFloat(PhotoFingerprint.signatureSide)
             guard let ia = PhotoFingerprint.image(for: assets.items[a], side: side),
@@ -179,7 +184,6 @@ nonisolated enum SimilarScanner {
             duplicateSets.union(a, b)
         }
         let duplicateClusters = clusters(from: &duplicateSets, count: n)
-        report(SimilarScanProgress(phase: .comparing, done: 1, total: 2))
 
         // MARK: Comparing — similar (C + D)
 
@@ -208,7 +212,7 @@ nonisolated enum SimilarScanner {
             }
         }
         flush()
-        report(SimilarScanProgress(phase: .comparing, done: 2, total: 2))
+        report(SimilarScanProgress(phase: .comparing, done: pairTotal, total: pairTotal))
         if Task.isCancelled { return empty }
 
         // MARK: Ranking — quality of every photo in a similar group
