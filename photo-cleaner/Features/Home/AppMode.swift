@@ -7,6 +7,7 @@ enum AppMode: String, CaseIterable, Identifiable, Hashable {
     case compressPhotos
     case compressVideos
     case similarPhotos
+    case junkPhotos
 
     var id: String { rawValue }
 
@@ -18,6 +19,7 @@ enum AppMode: String, CaseIterable, Identifiable, Hashable {
         case .compressPhotos: "Сжать фото"
         case .compressVideos: "Сжать видео"
         case .similarPhotos: "Похожие"
+        case .junkPhotos: "Мусорные фото"
         }
     }
 
@@ -29,6 +31,7 @@ enum AppMode: String, CaseIterable, Identifiable, Hashable {
         case .compressPhotos: "Уменьшает размер фото, оставляя их на прежних местах в галерее"
         case .compressVideos: "Уменьшает размер видео"
         case .similarPhotos: "Находит дубликаты и похожие фото и предлагает оставить лучшее"
+        case .junkPhotos: "Находит размытые, тёмные и случайные снимки"
         }
     }
 
@@ -39,6 +42,7 @@ enum AppMode: String, CaseIterable, Identifiable, Hashable {
         case .compressPhotos: .sky
         case .compressVideos: .grape
         case .similarPhotos: .lagoon
+        case .junkPhotos: .amber
         }
     }
 

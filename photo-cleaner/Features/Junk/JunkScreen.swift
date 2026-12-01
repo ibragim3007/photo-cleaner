@@ -1,0 +1,320 @@
+import SwiftUI
+
+/// «Мусорные фото»: blurry, dark and empty shots, all pre-selected.
+/// The user unticks what to keep and deletes the rest of a tab in one go.
+struct JunkScreen: View {
+    @State private var viewModel = JunkViewModel()
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 3)
+
+    var body: some View {
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .dsScreenBackground()
+            .navigationTitle(AppMode.junkPhotos.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if viewModel.libraryState == .ready, !viewModel.visiblePhotos.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(viewModel.allSelected ? "Снять все" : "Выбрать все") {
+                            withAnimation(DS.Motion.standard) { viewModel.toggleAll() }
+                        }
+                        .fontWeight(.semibold)
+                        .foregroundStyle(DS.Palette.Tint.amber)
+                        .contentTransition(.interpolate)
+                    }
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                if viewModel.libraryState == .ready, !viewModel.selectedInTab.isEmpty {
+                    deleteBar
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(.spring(response: 0.42, dampingFraction: 0.8), value: viewModel.selectedInTab.isEmpty)
+            .sensoryFeedback(.selection, trigger: viewModel.selection)
+            .dsToast($viewModel.toast)
+            .task { await viewModel.load() }
+            .onDisappear { viewModel.cancel() }
+    }
+
+    // MARK: Content
+
+    @ViewBuilder
+    private var content: some View {
+        switch viewModel.libraryState {
+        case .loading:
+            JunkScanningView(progress: viewModel.progress)
+
+        case .denied:
+            DSEmptyState(
+                systemName: "photo.badge.exclamationmark",
+                tint: DS.Palette.Tint.amber,
+                title: "Нужен доступ к фото",
+                message: "Разрешите полный доступ к медиатеке в настройках, чтобы найти неудачные снимки"
+            ) {
+                Button("Открыть настройки", action: viewModel.openSettings)
+                    .buttonStyle(DSPrimaryButtonStyle(swatch: .amber))
+            }
+
+        case .ready where viewModel.isEmpty:
+            DSEmptyState(
+                systemName: "sparkles",
+                tint: DS.Palette.Tint.amber,
+                title: "Мусора нет",
+                message: "Размытых, тёмных и случайных снимков не нашлось — медиатека в порядке"
+            ) {
+                Button {
+                    Task { await viewModel.scan() }
+                } label: {
+                    HStack(spacing: DS.Spacing.xs) {
+                        if viewModel.isRefreshing { ProgressView() }
+                        Text(viewModel.isRefreshing ? "Проверяем…" : "Проверить снова")
+                    }
+                }
+                .buttonStyle(.dsSecondary)
+                .disabled(viewModel.isRefreshing)
+            }
+
+        case .ready:
+            ScrollView {
+                VStack(alignment: .leading, spacing: DS.Spacing.l) {
+                    VStack(alignment: .leading, spacing: DS.Spacing.m) {
+                        header.dsAppear(index: 0)
+                        tabs.dsAppear(index: 1)
+                        tabNote.dsAppear(index: 2)
+                    }
+
+                    let photos = viewModel.visiblePhotos
+                    if photos.isEmpty {
+                        DSEmptyState(
+                            systemName: "checkmark.seal",
+                            tint: DS.Palette.Tint.amber,
+                            title: "Здесь пусто",
+                            message: "В этой категории всё разобрано"
+                        )
+                        .padding(.top, DS.Spacing.xl)
+                    } else {
+                        LazyVGrid(columns: columns, spacing: DS.Spacing.xs) {
+                            ForEach(photos) { photo in
+                                card(photo)
+                                    .transition(.opacity.combined(with: .scale(scale: 0.85)))
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, DS.Spacing.screen)
+                .padding(.top, DS.Spacing.xs)
+                .padding(.bottom, DS.Spacing.xl)
+                .animation(DS.Motion.standard, value: viewModel.tab)
+            }
+            .scrollIndicators(.hidden)
+            .refreshable { await viewModel.scan() }
+        }
+    }
+
+    private func card(_ photo: JunkPhoto) -> some View {
+        let isSelected = viewModel.selection.contains(photo.id)
+        return Button { viewModel.toggle(photo) } label: {
+            SimilarPhotoCard(photo: photo.card, isSelected: isSelected, best: nil)
+        }
+        .buttonStyle(DSPressableButtonStyle(pressedScale: 0.96))
+        .accessibilityLabel("\(photo.category.photoLabel), \(DS.Format.bytes(photo.bytes))")
+        .accessibilityValue(isSelected ? "Будет удалено" : "Останется")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .contextMenu {
+            Button(isSelected ? "Не удалять" : "Удалить", systemImage: isSelected ? "arrow.uturn.backward" : "trash",
+                   role: isSelected ? nil : .destructive) { viewModel.toggle(photo) }
+            Button("Оставить навсегда", systemImage: "checkmark.circle") { viewModel.keep(photo) }
+        } preview: {
+            SimilarPhotoPreview(photo: photo.card)
+        }
+    }
+
+    // MARK: Header
+
+    private var header: some View {
+        let bytes = viewModel.totalSelectedBytes
+        let count = viewModel.photos.count
+        return HStack(alignment: .center, spacing: DS.Spacing.s) {
+            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                Text("Можно освободить")
+                    .dsFont(DS.Typography.overline)
+                    .foregroundStyle(.white.opacity(0.8))
+                Text(DS.Format.bytes(bytes))
+                    .dsFont(DS.Typography.display)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(bytes)))
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
+                HStack(spacing: DS.Spacing.xs) {
+                    Text("\(count) \(DS.Format.plural(count, "неудачный снимок", "неудачных снимка", "неудачных снимков"))")
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    if viewModel.isRefreshing {
+                        ProgressView()
+                            .controlSize(.mini)
+                            .tint(.white)
+                    }
+                }
+                .dsFont(DS.Typography.caption)
+                .foregroundStyle(.white.opacity(0.85))
+            }
+            .animation(.snappy, value: bytes)
+            Spacer(minLength: 0)
+            ModeIllustration(mode: .junkPhotos, size: 92, showsSparkles: true)
+        }
+        .padding(.leading, DS.Spacing.l)
+        .padding(.trailing, DS.Spacing.s)
+        .padding(.vertical, DS.Spacing.m)
+        .dsGlossy(.amber, radius: DS.Radius.xl)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Можно освободить \(DS.Format.bytes(bytes)), \(count) неудачных снимков")
+    }
+
+    private var tabs: some View {
+        DSSegmentedPicker(selection: $viewModel.tab, options: JunkCategory.allCases, swatch: .amber) { category, isSelected in
+            HStack(spacing: 5) {
+                Text(category.title)
+                    .dsFont(DS.Typography.button)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Text("\(viewModel.photos(in: category).count)")
+                    .font(.system(size: 12, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background {
+                        Capsule().fill(isSelected ? Color.white.opacity(0.25) : DS.Palette.textTertiary.opacity(0.18))
+                    }
+            }
+        }
+    }
+
+    private var tabNote: some View {
+        HStack(alignment: .top, spacing: DS.Spacing.s) {
+            DSGlyphBadge(glyph: glyph(for: viewModel.tab), swatch: .amber, size: 36)
+            Text(viewModel.tab.note)
+                .dsFont(DS.Typography.callout)
+                .foregroundStyle(DS.Palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .id(viewModel.tab)
+        .transition(.opacity)
+    }
+
+    private func glyph(for category: JunkCategory) -> DSGlyph {
+        switch category {
+        case .blurry: .frame
+        case .dark: .gridSpot
+        case .empty: .feather
+        }
+    }
+
+    // MARK: Delete bar
+
+    private var deleteBar: some View {
+        let count = viewModel.selectedInTab.count
+        let bytes = viewModel.selectedBytes
+        return HStack(spacing: DS.Spacing.s) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(count) фото")
+                    .dsFont(DS.Typography.headline)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(count)))
+                    .foregroundStyle(DS.Palette.textPrimary)
+                Text("\(DS.Format.bytes(bytes)) · \(viewModel.tab.title.lowercased())")
+                    .dsFont(DS.Typography.caption)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(bytes)))
+                    .foregroundStyle(DS.Palette.textSecondary)
+            }
+            .animation(.snappy, value: viewModel.selection)
+
+            Spacer(minLength: DS.Spacing.xs)
+
+            Button {
+                Task { await viewModel.deleteSelected() }
+            } label: {
+                HStack(spacing: DS.Spacing.xs) {
+                    if viewModel.isDeleting {
+                        ProgressView().tint(.white)
+                    } else {
+                        Image(systemName: "trash.fill")
+                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                    }
+                    Text("Удалить")
+                }
+            }
+            .buttonStyle(.dsDestructive)
+            .fixedSize()
+            .disabled(viewModel.isDeleting)
+        }
+        .padding(.leading, DS.Spacing.l)
+        .padding(.trailing, 6)
+        .padding(.vertical, 6)
+        .glassEffect(.regular, in: .capsule)
+        .padding(.horizontal, DS.Spacing.screen)
+        .padding(.bottom, DS.Spacing.xs)
+    }
+}
+
+// MARK: - Scanning
+
+struct JunkScanningView: View {
+    let progress: JunkScanProgress
+
+    private var title: String {
+        switch progress.phase {
+        case .reading: "Читаем медиатеку"
+        case .analyzing: "Ищем неудачные кадры"
+        case .checking: "Перепроверяем размытые"
+        }
+    }
+
+    private var detail: String {
+        let locale = DS.Format.locale
+        // Before a phase knows its size, show the overall share — still a real number.
+        guard progress.total > 0 else { return progress.overall.formatted(.percent.precision(.fractionLength(0)).locale(locale)) }
+        return "\(progress.done.formatted(.number.locale(locale))) из \(progress.total.formatted(.number.locale(locale)))"
+    }
+
+    var body: some View {
+        VStack(spacing: DS.Spacing.l) {
+            DSProgressRing(progress: progress.overall, swatch: .amber, lineWidth: 10) {
+                ModeIllustration(mode: .junkPhotos, size: 72)
+            }
+            .frame(width: 128, height: 128)
+
+            VStack(spacing: DS.Spacing.xxs) {
+                Text(title)
+                    .dsFont(DS.Typography.title)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                    .contentTransition(.opacity)
+                Text(detail)
+                    .dsFont(DS.Typography.callout)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .foregroundStyle(DS.Palette.textSecondary)
+            }
+            .animation(.smooth, value: progress)
+
+            HStack(spacing: 6) {
+                DSGlyphView(glyph: .shield, size: 16, weight: 0.1, color: DS.Palette.Tint.amber)
+                Text("Фото не покидают iPhone")
+                    .dsFont(DS.Typography.caption)
+                    .foregroundStyle(DS.Palette.textTertiary)
+            }
+            .padding(.horizontal, DS.Spacing.s)
+            .padding(.vertical, 6)
+            .background(Capsule().fill(DS.Palette.surfaceMuted.opacity(0.7)))
+            .padding(.top, DS.Spacing.xs)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+#Preview {
+    NavigationStack { JunkScreen() }
+}

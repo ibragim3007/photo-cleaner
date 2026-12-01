@@ -241,7 +241,7 @@ nonisolated enum PhotoFingerprint {
     // MARK: Simulator
 
     /// The simulator has no Neural Engine; Vision models fail there unless pinned to the CPU.
-    private static func runOnCPUInSimulator(_ request: VNRequest) {
+    static func runOnCPUInSimulator(_ request: VNRequest) {
         #if targetEnvironment(simulator)
         guard let devices = try? request.supportedComputeStageDevices else { return }
         for (stage, list) in devices {

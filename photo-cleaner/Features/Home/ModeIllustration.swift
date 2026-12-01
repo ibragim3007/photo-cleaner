@@ -14,6 +14,7 @@ struct ModeIllustration: View {
             case .compressPhotos: compress(kind: .photo)
             case .compressVideos: compress(kind: .video)
             case .similarPhotos: similar
+            case .junkPhotos: junk
             }
 
             if showsSparkles {
@@ -114,6 +115,26 @@ struct ModeIllustration: View {
                 .offset(x: size * 0.13, y: size * 0.08)
 
             DSGlossyBadge(systemName: "checkmark", swatch: .keep, size: size * 0.22)
+                .offset(x: size * 0.36, y: size * 0.27)
+        }
+    }
+
+    // MARK: Junk — a dark frame behind a smeared photo, trash badge
+
+    private var junk: some View {
+        ZStack {
+            DSMediaCard(kind: .photo, width: size * 0.54)
+                .brightness(-0.45)
+                .rotationEffect(.degrees(-12))
+                .offset(x: -size * 0.16, y: -size * 0.06)
+                .opacity(0.9)
+
+            DSMediaCard(kind: .photo, width: size * 0.58)
+                .blur(radius: size * 0.03)
+                .rotationEffect(.degrees(7))
+                .offset(x: size * 0.1, y: size * 0.06)
+
+            DSGlossyBadge(systemName: "trash.fill", swatch: .delete, size: size * 0.24)
                 .offset(x: size * 0.36, y: size * 0.27)
         }
     }

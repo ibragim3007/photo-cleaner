@@ -11,7 +11,7 @@ struct FeatureStoryScene: View {
         switch mode {
         case .swipePhotos: SwipePhotosScene(t: t, size: size)
         case .swipeVideos: SwipeVideosScene(t: t, size: size)
-        case .similarPhotos: SimilarScene(t: t, size: size)
+        case .similarPhotos, .junkPhotos: SimilarScene(t: t, size: size)
         case .compressPhotos, .compressVideos: CompressScene(t: t, size: size)
         }
     }

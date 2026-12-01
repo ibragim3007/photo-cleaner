@@ -52,6 +52,8 @@ extension DS {
             static let sky = Color(light: 0x1F7CF0, dark: 0x7CCBFF)
             /// Teal text/icon tint for the lagoon-themed screens.
             static let lagoon = Color(light: 0x0E8F80, dark: 0x5CE6C2)
+            /// «Мусорные фото».
+            static let amber = Color(light: 0xC25A0C, dark: 0xFFB257)
         }
     }
 
@@ -77,6 +79,8 @@ extension DS {
         static let sky = Swatch(colors: [Color(hex: 0x6EDBFF), Color(hex: 0x37A2FF), Color(hex: 0x2F6BFF)])
         /// Violet → magenta.
         static let grape = Swatch(colors: [Color(hex: 0xC07BFF), Color(hex: 0x8656FF), Color(hex: 0x5B45E8)])
+        /// Honey → orange — «Мусорные фото».
+        static let amber = Swatch(colors: [Color(hex: 0xFFC54D), Color(hex: 0xFF9533), Color(hex: 0xF2632A)])
         /// Badge red.
         static let delete = Swatch(colors: [Color(hex: 0xFF7A85), Color(hex: 0xFF3B57)])
         /// Badge green.

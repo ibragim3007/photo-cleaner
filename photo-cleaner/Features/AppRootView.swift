@@ -52,6 +52,8 @@ struct AppRootView: View {
             PhotoCompressScreen()
         case .similarPhotos:
             SimilarScreen()
+        case .junkPhotos:
+            JunkScreen()
         }
     }
 }
