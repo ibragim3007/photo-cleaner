@@ -6,6 +6,7 @@ struct AppRootView: View {
     @State private var path: [AppMode] = []
     @Environment(\.scenePhase) private var scenePhase
     private let router = NotificationRouter.shared
+    @State private var albums = AlbumRouter.shared
 
     var body: some View {
         ZStack {
@@ -23,6 +24,10 @@ struct AppRootView: View {
             }
         }
         .animation(.smooth(duration: 0.5), value: onboardingCompleted)
+        // «Открыть» in an "added to album" banner, from any screen.
+        .sheet(item: $albums.presented) { album in
+            AlbumScreen(album: album)
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { CleanupNotifier.rescheduleInBackground() }
         }

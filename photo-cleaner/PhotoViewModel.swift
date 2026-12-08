@@ -196,8 +196,8 @@ final class PhotoViewModel: ObservableObject {
         history.append(SwipeRecord(asset: asset, direction: .up, didChange: !alreadySaved))
         quota.consume()
         advance()
-        if alreadySaved {
-            showToast(symbol: "star.fill", text: "Уже в «\(PhotoManager.momentsAlbumTitle)»", swatch: .gold)
+        if alreadySaved, let album = momentsAlbum {
+            toast = .album(album, .alreadyThere)
         } else {
             Task { await addToMoments(asset) }
         }
@@ -350,7 +350,9 @@ final class PhotoViewModel: ObservableObject {
                 try await manager.createAlbum(titled: title, adding: asset)
             }
             refreshAlbums(for: asset)
-            showToast(symbol: "star.fill", text: "Добавлено в «\(title)»", swatch: .gold)
+            if let album = momentsAlbum {
+                toast = .album(album)
+            }
         } catch {
             showError()
         }
@@ -362,7 +364,10 @@ final class PhotoViewModel: ObservableObject {
         do {
             try await manager.createAlbum(titled: title, adding: asset)
             refreshAlbums(for: asset)
-            showToast(symbol: "rectangle.stack.badge.plus", text: "Создан альбом «\(title)»", swatch: .ocean)
+            // The newest album with this name is the one just made.
+            if let album = albums.last(where: { $0.title == title }) {
+                toast = .album(album, .created)
+            }
         } catch {
             showError()
         }
@@ -372,7 +377,7 @@ final class PhotoViewModel: ObservableObject {
         do {
             try await manager.add(asset, toAlbumWithID: album.id)
             refreshAlbums(for: asset)
-            showToast(symbol: "checkmark", text: "Добавлено в «\(album.title)»", swatch: .keep)
+            toast = .album(album)
         } catch {
             showError()
         }

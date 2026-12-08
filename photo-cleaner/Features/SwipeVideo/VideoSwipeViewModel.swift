@@ -221,27 +221,28 @@ final class VideoSwipeViewModel {
 
     // MARK: «Лучшие моменты»
 
-    private var momentsAlbumID: String? {
-        PhotoManager.shared.fetchUserAlbums().first { $0.title == PhotoManager.momentsAlbumTitle }?.id
+    private var momentsAlbum: PhotoAlbum? {
+        PhotoManager.shared.fetchUserAlbums().first(where: \.isMoments)
     }
 
     /// Adds the video to «Лучшие моменты» (creating the album on first use).
     /// Returns false when it's already there — then there's nothing for undo to revert.
     private func addToMoments(_ video: LibraryVideo) -> Bool {
-        let title = PhotoManager.momentsAlbumTitle
-        let albumID = momentsAlbumID
-        if let albumID, PhotoManager.shared.albumIDs(containing: video.asset).contains(albumID) {
-            toast = DSToastMessage(symbol: "star.fill", text: "Уже в «\(title)»", swatch: .gold)
+        let album = momentsAlbum
+        if let album, PhotoManager.shared.albumIDs(containing: video.asset).contains(album.id) {
+            toast = .album(album, .alreadyThere)
             return false
         }
         Task {
             do {
-                if let albumID {
-                    try await PhotoManager.shared.add(video.asset, toAlbumWithID: albumID)
+                if let album {
+                    try await PhotoManager.shared.add(video.asset, toAlbumWithID: album.id)
                 } else {
-                    try await PhotoManager.shared.createAlbum(titled: title, adding: video.asset)
+                    try await PhotoManager.shared.createAlbum(titled: PhotoManager.momentsAlbumTitle, adding: video.asset)
                 }
-                toast = DSToastMessage(symbol: "star.fill", text: "Добавлено в «\(title)»", swatch: .gold)
+                if let saved = album ?? momentsAlbum {
+                    toast = .album(saved)
+                }
             } catch {
                 toast = DSToastMessage(symbol: "exclamationmark", text: "Не удалось изменить альбом", swatch: .delete)
             }
@@ -250,8 +251,8 @@ final class VideoSwipeViewModel {
     }
 
     private func removeFromMoments(_ video: LibraryVideo) {
-        guard let albumID = momentsAlbumID else { return }
-        Task { try? await PhotoManager.shared.remove(video.asset, fromAlbumWithID: albumID) }
+        guard let album = momentsAlbum else { return }
+        Task { try? await PhotoManager.shared.remove(video.asset, fromAlbumWithID: album.id) }
     }
 
     // MARK: Deleting
