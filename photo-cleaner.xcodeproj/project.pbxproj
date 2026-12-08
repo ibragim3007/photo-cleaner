@@ -268,6 +268,7 @@
 				DEVELOPMENT_TEAM = DY5D9CQULX;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "photo-cleaner-Info.plist";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Доступ нужен, чтобы найти дубликаты, тяжёлые видео и лишние снимки. Фото анализируются только на iPhone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -306,6 +307,7 @@
 				DEVELOPMENT_TEAM = DY5D9CQULX;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "photo-cleaner-Info.plist";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Доступ нужен, чтобы найти дубликаты, тяжёлые видео и лишние снимки. Фото анализируются только на iPhone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
