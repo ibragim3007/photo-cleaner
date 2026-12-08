@@ -25,6 +25,9 @@ final class PremiumAccess {
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-premium") { stored = true }
         if arguments.contains("-free") { stored = false }
+        #elseif FORCE_PREMIUM
+        // Tester builds (archived with `FORCE_PREMIUM`) always run as Pro.
+        stored = true
         #else
         stored = false
         #endif
