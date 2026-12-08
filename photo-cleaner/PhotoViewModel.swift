@@ -35,6 +35,8 @@ final class PhotoViewModel: ObservableObject {
     /// Photo counts per period for the picker; built on demand, off the main thread.
     @Published private(set) var catalog: SwipePeriodCatalog?
     @Published private(set) var isBuildingCatalog = false
+    /// The period to offer once this one is sorted, with a peek at its photos.
+    @Published private(set) var nextPreview: SwipeNextPreview?
 
     /// Daily portion of swipes.
     let quota: DailySwipeQuota
@@ -273,6 +275,22 @@ final class PhotoViewModel: ObservableObject {
             SwipePeriodCatalog.build(handled: handled)
         }.value
         catalog = built
+    }
+
+    /// Fresh counts, then the period worth sorting next and a few of its likeliest junk shots.
+    func loadNextPreview() async {
+        // A build already running (the screen's own warm-up) would make this refresh a no-op.
+        while isBuildingCatalog { try? await Task.sleep(for: .milliseconds(100)) }
+        await refreshCatalog()
+        guard let catalog, let next = catalog.next(after: period), next.isAvailable else {
+            nextPreview = nil
+            return
+        }
+        let handled = kept.ids.union(queuedIDs)
+        let preview = await Task.detached(priority: .userInitiated) {
+            SwipeNextPreview.load(next, excluding: handled)
+        }.value
+        withAnimation(DS.Motion.standard) { nextPreview = preview }
     }
 
     /// Photos already waiting in the deletion or compression queue.

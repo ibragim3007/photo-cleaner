@@ -322,13 +322,14 @@ struct PhotoSwipeScreen: View {
         let hasQueue = !viewModel.deletionQueue.isEmpty || !viewModel.compressQueue.isEmpty
         // Nothing to deal because there were never any photos — not because all were sorted.
         let isEmpty = viewModel.assets.isEmpty && viewModel.catalog?.stats(for: viewModel.period)?.isDone != true
+        let next = viewModel.nextPreview.flatMap { $0.period == viewModel.period ? nil : $0 }
 
         return VStack(spacing: DS.Spacing.xl) {
             Spacer()
 
-            ModeIllustration(mode: .swipePhotos, size: 150, showsSparkles: true)
-                .padding(DS.Spacing.xl)
-                .dsGlossy(.ocean, radius: 44)
+            ModeIllustration(mode: .swipePhotos, size: next == nil ? 150 : 104, showsSparkles: true)
+                .padding(next == nil ? DS.Spacing.xl : DS.Spacing.l)
+                .dsGlossy(.ocean, radius: next == nil ? 44 : 34)
 
             VStack(spacing: DS.Spacing.xs) {
                 Text(hasQueue ? "Готово" : isEmpty ? "Здесь пусто" : "Всё чисто")
@@ -342,9 +343,20 @@ struct PhotoSwipeScreen: View {
 
             Spacer()
 
+            if let next {
+                SwipeNextPeriodCard(
+                    preview: next,
+                    thumbnail: { asset, size in
+                        await viewModel.thumbnail(for: asset, targetSize: size, contentMode: .aspectFill)
+                    },
+                    action: { choose(next.period) }
+                )
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+
             queueActions
 
-            if hasQueue {
+            if hasQueue || next != nil {
                 Button(action: { setPicker(open: true) }) { pickAnotherLabel }
                     .buttonStyle(.dsSecondary)
             } else {
@@ -360,6 +372,11 @@ struct PhotoSwipeScreen: View {
         }
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.bottom, DS.Spacing.l)
+        .animation(DS.Motion.standard, value: next)
+        // Counts change as queues are cleaned or kept photos come back.
+        .task(id: "\(viewModel.period.title)-\(viewModel.keptCount)-\(viewModel.deletionQueue.count)") {
+            await viewModel.loadNextPreview()
+        }
     }
 
     private var pickAnotherLabel: some View {

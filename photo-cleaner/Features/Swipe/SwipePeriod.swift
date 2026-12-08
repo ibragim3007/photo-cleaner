@@ -130,6 +130,28 @@ nonisolated struct SwipePeriodCatalog: @unchecked Sendable {
         }
     }
 
+    /// What to offer once `period` is sorted: the next month on the calendar that still
+    /// has photos waiting (an older one if every later month is done). After a recent
+    /// stretch — the latest 30 days, then the newest unfinished month. `nil` when the
+    /// whole library is done or there's nothing left to offer.
+    func next(after period: SwipePeriod) -> SwipePeriod? {
+        let open = months.filter { $0.stats.remaining > 0 && $0.period != period }
+        switch period {
+        case .all:
+            return nil
+        case .lastWeek:
+            if lastMonth.remaining > 0 { return .lastMonth }
+            return open.first?.period
+        case .lastMonth:
+            return open.first?.period
+        case let .month(year, month):
+            let id = year * 100 + month
+            // `months` is newest first: the closest later month is the last one above `id`.
+            if let later = open.last(where: { $0.id > id }) { return later.period }
+            return open.first { $0.id < id }?.period
+        }
+    }
+
     /// Months grouped by year, newest year first.
     var years: [(year: Int, months: [Month])] {
         var result: [(year: Int, months: [Month])] = []
