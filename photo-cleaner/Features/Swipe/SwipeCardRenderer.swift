@@ -15,10 +15,10 @@ nonisolated enum SwipeCardRenderer {
     }
 
     /// Darkening laid over the bleed; layers that recreate the bleed must apply it too.
-    static let bleedDarkening: CGFloat = 0.18
+    static let bleedDarkening: CGFloat = 0.45
 
-    /// Bleed blur in card points (matches the old live `.blur(radius: 34)`).
-    private static let bleedBlur: CGFloat = 34
+    /// Bleed blur in card points: soft enough to read as backdrop, light enough to keep its shapes.
+    private static let bleedBlur: CGFloat = 16
     private static let bleedSaturation: CGFloat = 1.3
     /// Width of the tiny copy used for the bleed and the ambient colors.
     private static let thumbWidth: CGFloat = 64

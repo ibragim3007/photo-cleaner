@@ -218,7 +218,8 @@ struct SwipeAmbientMesh: View, Animatable {
     private var meshColors: [Color] {
         let isDark = colorScheme == .dark
         let target: Double = isDark ? 0.03 : 0.98
-        let amount: Double = isDark ? 0.5 : 0.45
+        // Dark mode leans harder toward black so the toolbar and buttons read on any photo.
+        let amount: Double = isDark ? 0.68 : 0.45
         return (0..<(AmbientPalette.side * AmbientPalette.side)).map { index in
             let c = palette.color(at: index)
             func soften(_ v: Double) -> Double {
@@ -232,12 +233,13 @@ struct SwipeAmbientMesh: View, Animatable {
     /// Edges fade into the base background so the toolbar and buttons stay legible.
     private var veil: some View {
         let base = DS.Palette.background
+        let isDark = colorScheme == .dark
         return LinearGradient(
             stops: [
-                .init(color: base.opacity(0.6), location: 0),
-                .init(color: base.opacity(0), location: 0.25),
-                .init(color: base.opacity(0), location: 0.75),
-                .init(color: base.opacity(0.5), location: 1),
+                .init(color: base.opacity(isDark ? 0.85 : 0.6), location: 0),
+                .init(color: base.opacity(isDark ? 0.15 : 0), location: isDark ? 0.3 : 0.25),
+                .init(color: base.opacity(isDark ? 0.15 : 0), location: isDark ? 0.7 : 0.75),
+                .init(color: base.opacity(isDark ? 0.8 : 0.5), location: 1),
             ],
             startPoint: .top,
             endPoint: .bottom
