@@ -243,17 +243,12 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         DragGesture(minimumDistance: 4)
             .onChanged { value in
                 guard !isThrowing else { return }
-                if !isDragging {
-                    isDragging = true
-                    haptics.play(.grab)
-                }
+                // Silent while dragging: the one tap comes when the card is thrown.
+                if !isDragging { isDragging = true }
                 drag = value.translation
 
                 let newArmed = progress(for: value.translation) >= 1 ? direction(for: value.translation) : nil
-                if newArmed != armed {
-                    haptics.play(newArmed == nil ? .disarm : .arm)
-                    armed = newArmed
-                }
+                if newArmed != armed { armed = newArmed }
             }
             .onEnded { value in
                 isDragging = false
@@ -305,9 +300,9 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         isThrowing = true
         armed = nil
         switch direction {
-        case .left: haptics.play(.delete)
-        case .right: haptics.play(.keep)
-        case .up, .down: haptics.play(.save)
+        case .left: haptics.play(.swipeDelete)
+        case .right: haptics.play(.swipeKeep)
+        case .up, .down: haptics.play(.swipeSave)
         }
         if !reduceMotion {
             spawnBurst(direction)
@@ -334,7 +329,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
 
     private func undo() {
         guard !isThrowing, let direction = onUndo() else { return }
-        haptics.play(.undo)
+        haptics.play(.swipeUndo)
         pendingReturn = direction
     }
 

@@ -6,12 +6,13 @@ import UIKit
 @MainActor
 final class DSHaptics {
     enum Pattern {
-        /// Finger picks up a card.
-        case grab
-        /// Drag crossed the commit threshold.
-        case arm
-        /// Drag went back below the threshold.
-        case disarm
+        /// Swipe deck: one short tap as the card is thrown — nothing while dragging.
+        /// Weight and crispness tell trash, keep and save apart.
+        case swipeDelete
+        case swipeKeep
+        case swipeSave
+        /// Swipe deck: the card comes back.
+        case swipeUndo
         /// Card thrown to trash: firm thud with a short decaying rumble.
         case delete
         /// Card kept: soft "heartbeat" double tap.
@@ -58,12 +59,14 @@ final class DSHaptics {
 
     private func events(for pattern: Pattern) -> [CHHapticEvent] {
         switch pattern {
-        case .grab:
-            [tap(at: 0, intensity: 0.35, sharpness: 0.9)]
-        case .arm:
-            [tap(at: 0, intensity: 0.75, sharpness: 0.8)]
-        case .disarm:
-            [tap(at: 0, intensity: 0.3, sharpness: 0.4)]
+        case .swipeDelete:
+            [tap(at: 0, intensity: 0.8, sharpness: 0.5)]
+        case .swipeKeep:
+            [tap(at: 0, intensity: 0.55, sharpness: 0.3)]
+        case .swipeSave:
+            [tap(at: 0, intensity: 0.65, sharpness: 0.85)]
+        case .swipeUndo:
+            [tap(at: 0, intensity: 0.4, sharpness: 0.7)]
         case .delete:
             [
                 tap(at: 0, intensity: 1, sharpness: 0.85),
