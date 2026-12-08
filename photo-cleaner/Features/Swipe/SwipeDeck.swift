@@ -57,7 +57,9 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     @State private var meshPhase: Double = 0
     @State private var drag: CGSize = .zero
     @State private var deckSize: CGSize = .zero
-    @State private var isThrowing = false
+    /// Thrown cards still on their way off screen. They're already out of `items`, so the next
+    /// card is live — and swipeable — the instant one is thrown.
+    @State private var flying: [FlyingCard] = []
     @State private var isDragging = false
     @State private var pendingReturn: SwipeDirection?
     @State private var armed: SwipeDirection?
@@ -127,6 +129,14 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
                             .task(id: LoadKey(id: item.id, size: cardSize)) {
                                 await loadContent(for: item)
                             }
+                            // A thrown card leaves through `flying`, so its pile copy just goes.
+                            .transition(.identity)
+                    }
+
+                    ForEach(flying) { card in
+                        flyingCard(card)
+                            .frame(height: max(0, geo.size.height - peek * 2))
+                            .transition(.identity)
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
@@ -243,7 +253,6 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     private func dragGesture(for item: Item) -> some Gesture {
         DragGesture(minimumDistance: 4)
             .onChanged { value in
-                guard !isThrowing else { return }
                 // Silent while dragging: the one tap comes when the card is thrown.
                 if !isDragging { isDragging = true }
                 drag = value.translation
@@ -253,7 +262,6 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             }
             .onEnded { value in
                 isDragging = false
-                guard !isThrowing else { return }
                 let translation = value.translation
                 let predicted = value.predictedEndTranslation
                 let current = direction(for: translation)
@@ -297,8 +305,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     }
 
     private func throwTop(_ direction: SwipeDirection, velocity: CGSize = .zero) {
-        guard !isThrowing, let item = visible.first else { return }
-        isThrowing = true
+        guard let item = visible.first else { return }
         armed = nil
         switch direction {
         case .left: haptics.play(.swipeDelete)
@@ -315,21 +322,85 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         case .up, .down: target.width += velocity.width * 0.2
         }
 
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.9)) {
-            drag = target
-        } completion: {
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) {
-                onSwipe(item, direction)
-                drag = .zero
-            }
-            isThrowing = false
+        // The card hands over to a flying copy right where the finger left it…
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            flying.append(FlyingCard(
+                item: item,
+                content: contents[item.id],
+                direction: direction,
+                detail: caption?(item, direction),
+                start: drag,
+                target: target
+            ))
+        }
+        // …and the swipe is committed at once: the pile steps forward and the next card is
+        // live while the thrown one is still in the air.
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) {
+            onSwipe(item, direction)
+            drag = .zero
         }
     }
 
+    /// Starts a thrown card's flight; it's dropped once it's off screen.
+    private func launch(_ card: FlyingCard) {
+        guard let index = flying.firstIndex(where: { $0.id == card.id }), !flying[index].launched else { return }
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.9)) {
+            flying[index].launched = true
+        } completion: {
+            flying.removeAll { $0.id == card.id }
+        }
+    }
+
+    // MARK: Flying cards
+
+    private struct FlyingCard: Identifiable {
+        let id = UUID()
+        let item: Item
+        let content: SwipeCardContent?
+        let direction: SwipeDirection
+        let detail: String?
+        let start: CGSize
+        let target: CGSize
+        var launched = false
+
+        var offset: CGSize { launched ? target : start }
+    }
+
+    /// Same look and motion as the top card being dragged, frozen on its decision.
+    private func flyingCard(_ card: FlyingCard) -> some View {
+        let offset = card.offset
+        let tilt = max(-1, min(1, offset.width / horizontalThreshold))
+        return SwipeCardView(
+            content: card.content,
+            style: style,
+            decision: card.direction,
+            decisionDetail: card.detail,
+            progress: progress(for: offset),
+            isArmed: false,
+            tilt: reduceMotion ? 0 : tilt,
+            isUnavailable: card.content == nil
+        ) {
+            media(card.item, card.content, false)
+        }
+        .offset(offset)
+        .rotationEffect(.degrees(Double(offset.width / 16)), anchor: .bottom)
+        .rotation3DEffect(
+            .degrees(reduceMotion ? 0 : Double(offset.width / 28)),
+            axis: (x: 0, y: 1, z: 0),
+            perspective: 0.45
+        )
+        .zIndex(Double(depthCount + 1))
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onAppear { launch(card) }
+    }
+
     private func undo() {
-        guard !isThrowing, let direction = onUndo() else { return }
+        guard let direction = onUndo() else { return }
+        // The card coming back replaces its copy still flying away.
+        flying.removeAll()
         haptics.play(.swipeUndo)
         pendingReturn = direction
     }
@@ -470,7 +541,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             }
             .buttonStyle(.glass)
             .buttonBorderShape(.circle)
-            .disabled(!canUndo || isThrowing)
+            .disabled(!canUndo)
             .opacity(canUndo ? 1 : 0.4)
             .accessibilityLabel("Отменить")
             // Level with the centers of the big buttons.
