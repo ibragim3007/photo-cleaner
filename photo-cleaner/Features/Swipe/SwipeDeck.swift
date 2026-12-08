@@ -197,11 +197,12 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         .accessibilityAction(named: style.up.accessibilityLabel) { throwTop(.up) }
         .accessibilityAction(named: style.down.accessibilityLabel) { throwTop(.down) }
         .overlay(alignment: .topTrailing) {
-            if isTop {
+            // Glass samples the photo under it every frame, and inside the card's 3D tilt that's
+            // an offscreen pass per frame — so it leaves the moment the card moves, not halfway.
+            if isTop && drag == .zero {
                 accessory(item, contents[item.id])
                     .padding(DS.Spacing.s)
-                    .opacity(Double(max(0, 1 - progress * 2)))
-                    .allowsHitTesting(drag == .zero)
+                    .transition(.opacity.animation(.easeOut(duration: 0.12)))
             }
         }
         .scaleEffect(1 - 0.05 * level, anchor: .top)

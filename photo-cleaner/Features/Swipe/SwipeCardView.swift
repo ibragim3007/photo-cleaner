@@ -195,7 +195,7 @@ struct SwipeCardView<Media: View>: View {
             .padding(.top, DS.Spacing.xxxl)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
+                DSGradientImage(colors: [.clear, .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
             }
         }
     }
@@ -204,7 +204,7 @@ struct SwipeCardView<Media: View>: View {
 
     /// Soft diagonal light that slides across the card as it tilts.
     private func glare(size: CGSize) -> some View {
-        LinearGradient(
+        DSGradientImage(
             stops: [
                 .init(color: .white.opacity(0), location: 0.35),
                 .init(color: .white.opacity(0.28), location: 0.5),
@@ -228,7 +228,7 @@ struct SwipeCardView<Media: View>: View {
         if let decision {
             ZStack {
                 style[decision].swatch.glow.opacity(0.3)
-                LinearGradient(
+                DSGradientImage(
                     colors: [style[decision].swatch.glow.opacity(0.35), style[decision].swatch.glow.opacity(0)],
                     startPoint: decision.leadingEdge,
                     endPoint: decision.trailingEdge
@@ -266,15 +266,15 @@ struct SwipeCardView<Media: View>: View {
     }
 
     /// Hairline glass rim; turns into a colored border while deciding.
+    /// Baked gradients cut out by a plain stroke: a gradient-*stroked* shape is repainted on the
+    /// CPU whenever the card's scale changes, which is every frame of a drag.
     private var rim: some View {
         ZStack {
-            shape.strokeBorder(
-                LinearGradient(colors: [.white.opacity(0.5), .white.opacity(0.06)], startPoint: .top, endPoint: .bottom),
-                lineWidth: 1
-            )
+            DSGradientImage(colors: [.white.opacity(0.5), .white.opacity(0.06)], startPoint: .top, endPoint: .bottom)
+                .mask { shape.strokeBorder(lineWidth: 1) }
             if let decision {
-                shape
-                    .strokeBorder(style[decision].swatch.gradient, lineWidth: 3)
+                style[decision].swatch.bakedGradient
+                    .mask { shape.strokeBorder(lineWidth: 3) }
                     .opacity(Double(progress))
             }
         }
@@ -285,8 +285,8 @@ struct SwipeCardView<Media: View>: View {
     private var halo: some View {
         ZStack {
             if let decision {
-                shape
-                    .fill(style[decision].swatch.gradient)
+                style[decision].swatch.bakedGradient
+                    .clipShape(shape)
                     .blur(radius: 26)
                     .opacity(0.75 * Double(progress))
             }

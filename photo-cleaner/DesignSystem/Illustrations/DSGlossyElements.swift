@@ -164,7 +164,13 @@ struct DSGlossyBadge: View {
         iconView
             .frame(width: size, height: size)
             .background {
-                Circle().fill(style == .filled ? AnyShapeStyle(swatch.gradient) : AnyShapeStyle(.white))
+                // Baked: badges grow and shrink with the swipe, and a gradient-filled shape
+                // would be repainted on the CPU at every new scale.
+                if style == .filled {
+                    swatch.bakedGradient.clipShape(Circle())
+                } else {
+                    Circle().fill(.white)
+                }
             }
             .overlay {
                 Circle().strokeBorder(.white, lineWidth: size * 0.08)
