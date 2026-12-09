@@ -79,6 +79,25 @@ struct SwipeCardContent {
 /// A single photo card: blurred bleed, feathered full photo, caption,
 /// a glare that follows the drag, and the delete / keep treatment.
 /// `media` is layered right above the photo (e.g. a playing video) and under everything else.
+/// Media layered on a card can ask it to tuck the caption away, e.g. while a video is scrubbed.
+struct SwipeCardCaptionHiddenKey: PreferenceKey {
+    static let defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
+}
+
+/// Controls the media puts on the card above its caption and shade, e.g. a video timeline,
+/// so they stay crisp. Still a child of the card: its gestures win over the swipe.
+struct SwipeCardChromeKey: PreferenceKey {
+    static let defaultValue: AnyView? = nil
+
+    static func reduce(value: inout AnyView?, nextValue: () -> AnyView?) {
+        value = nextValue() ?? value
+    }
+}
+
 struct SwipeCardView<Media: View>: View {
     let content: SwipeCardContent?
     var style: SwipeDeckStyle = .photos
@@ -99,6 +118,9 @@ struct SwipeCardView<Media: View>: View {
     /// Loading failed: show a still placeholder instead of a spinner that never stops.
     var isUnavailable: Bool = false
     @ViewBuilder var media: () -> Media
+
+    /// Media asked to keep the bottom clear (e.g. a video is being scrubbed).
+    @State private var isCaptionHidden = false
 
     private let shape = RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
 
@@ -122,9 +144,18 @@ struct SwipeCardView<Media: View>: View {
                 media()
             }
             .frame(width: geo.size.width, height: geo.size.height)
-            // Overlays never affect layout.
+            .onPreferenceChange(SwipeCardCaptionHiddenKey.self) { hidden in
+                withAnimation(.easeOut(duration: 0.2)) { isCaptionHidden = hidden }
+            }
+            // Overlays never affect layout. The caption is only a picture: touches pass
+            // through it to the media underneath (e.g. a video timeline).
             .overlay(alignment: .bottom) {
-                caption.opacity(1 - Double(progress))
+                caption
+                    .opacity(isCaptionHidden ? 0 : 1 - Double(progress))
+                    .allowsHitTesting(false)
+            }
+            .overlayPreferenceValue(SwipeCardChromeKey.self, alignment: .bottom) { chrome in
+                chrome.opacity(1 - Double(progress))
             }
             .overlay {
                 // Blend modes force an offscreen pass, so the glare only exists while tilting.
@@ -192,6 +223,7 @@ struct SwipeCardView<Media: View>: View {
             }
             .shadow(color: .black.opacity(0.3), radius: 6, y: 1)
             .padding(DS.Spacing.l)
+            .padding(.bottom, style.captionLift)
             .padding(.top, DS.Spacing.xxxl)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {

@@ -5,6 +5,7 @@ import SwiftUI
 import UIKit
 
 /// Loops the top card's video. Starts muted; fades in over the poster once frames arrive.
+/// The timeline can be scrubbed: playback holds while the finger is down and frames follow it.
 ///
 /// Built to stay cool: plays in standard dynamic range (no HDR brightness boost),
 /// asks Photos for a medium-quality stream, and reports the position only every
@@ -25,9 +26,19 @@ final class VideoCardPlayback {
     private(set) var duration: Double = 0.1
     /// Paused while the app is in the background; resumes on return.
     private var isSuspended = false
+    /// Finger is on the timeline.
+    private(set) var isScrubbing = false
+    /// A seek is in flight; the next one waits for it (chase-seek), so frames never queue up.
+    private var isSeeking = false
+    /// Latest position asked for while a seek was still running, in seconds.
+    @ObservationIgnored private var pendingSeek: Double?
 
     /// Video is actually moving — the playback line runs only then.
-    var isPlaying: Bool { player != nil && isReady && !isPaused && !isSuspended }
+    var isPlaying: Bool { player != nil && isReady && !isPaused && !isSuspended && !isScrubbing && !isSeeking }
+    /// Frames are on screen, so the timeline can be dragged.
+    var canScrub: Bool { player != nil && isReady }
+    /// Current position in seconds.
+    var elapsed: Double { progress * duration }
 
     var isMuted = true {
         didSet { player?.isMuted = isMuted }
@@ -63,7 +74,8 @@ final class VideoCardPlayback {
             queue: .main
         ) { [weak self] time in
             MainActor.assumeIsolated {
-                guard let self else { return }
+                // The finger (or a seek on its way) owns the position.
+                guard let self, !self.isScrubbing, !self.isSeeking else { return }
                 let seconds = time.seconds
                 guard seconds.isFinite else { return }
                 self.progress = min(1, max(0, seconds / duration))
@@ -81,21 +93,85 @@ final class VideoCardPlayback {
     }
 
     func togglePause() {
-        guard let player else { return }
+        guard player != nil else { return }
         isPaused.toggle()
-        isPaused ? player.pause() : player.play()
+        isPaused ? player?.pause() : playIfIdle()
     }
 
     /// App left the foreground: pause without forgetting the video or the user's own pause.
     func suspend() {
         isSuspended = true
         player?.pause()
+        endScrub()
     }
 
     /// Back in the foreground: continue unless the user paused it.
     func resume() {
         isSuspended = false
-        if !isPaused { player?.play() }
+        playIfIdle()
+    }
+
+    // MARK: Scrubbing
+
+    /// Finger down on the timeline: hold playback, keep the user's own pause as it was.
+    func beginScrub() {
+        guard canScrub, !isScrubbing else { return }
+        isScrubbing = true
+        player?.pause()
+    }
+
+    /// Moves to `fraction` (0…1) of the video; the frame follows as fast as the decoder allows.
+    func scrub(to fraction: Double) {
+        guard isScrubbing else { return }
+        progress = min(1, max(0, fraction))
+        seek(to: elapsed)
+    }
+
+    /// Finger up: play on from here, unless the video was paused before.
+    func endScrub() {
+        guard isScrubbing else { return }
+        isScrubbing = false
+        playIfIdle()
+    }
+
+    /// Jumps by `seconds` (VoiceOver actions).
+    func skip(by seconds: Double) {
+        guard canScrub else { return }
+        progress = min(1, max(0, (elapsed + seconds) / duration))
+        player?.pause()
+        seek(to: elapsed)
+    }
+
+    /// Chase-seek: one exact seek at a time, always to the newest position asked for.
+    private func seek(to seconds: Double) {
+        // Never land on the very last frame: the looper would jump straight back to 0.
+        pendingSeek = min(max(0, seconds), max(0, duration - 0.05))
+        guard !isSeeking else { return }
+        seekToPending()
+    }
+
+    private func seekToPending() {
+        guard let player, let seconds = pendingSeek else {
+            isSeeking = false
+            playIfIdle()
+            return
+        }
+        pendingSeek = nil
+        isSeeking = true
+        let time = CMTime(seconds: seconds, preferredTimescale: 600)
+        let id = loadedID
+        player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
+            Task { @MainActor in
+                // A newer video took over meanwhile — its player has its own state.
+                guard let self, self.loadedID == id else { return }
+                self.seekToPending()
+            }
+        }
+    }
+
+    private func playIfIdle() {
+        guard !isScrubbing, !isSeeking, !isPaused, !isSuspended else { return }
+        player?.play()
     }
 
     func stop() {
@@ -109,6 +185,9 @@ final class VideoCardPlayback {
         loadedID = nil
         isReady = false
         isPaused = false
+        isScrubbing = false
+        isSeeking = false
+        pendingSeek = nil
         progress = 0
     }
 

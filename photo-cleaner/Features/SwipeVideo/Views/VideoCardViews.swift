@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 // MARK: - Media layer
 
 /// Everything a video card adds over its poster: the playing video, a size chip
-/// that makes heavy videos obvious, the resolution tag, a playback line and tap-to-pause.
+/// that makes heavy videos obvious, the resolution tag, a timeline to scrub and tap-to-pause.
 struct VideoCardMedia: View {
     let video: LibraryVideo
     /// The card's baked content — its bleed gives the video soft edges.
@@ -36,7 +36,7 @@ struct VideoCardMedia: View {
                     }
                 }
 
-                if isTop, playback.isPaused {
+                if isTop, playback.isPaused, !playback.isScrubbing {
                     DSGlossyBadge(systemName: "play.fill", swatch: .sunset, size: 76)
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
@@ -49,18 +49,18 @@ struct VideoCardMedia: View {
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.65)) { playback.togglePause() }
             }
             .accessibilityAction(named: playback.isPaused ? "Воспроизвести" : "Пауза") { playback.togglePause() }
+            .accessibilityAction(named: "Вперёд на 10 секунд") { playback.skip(by: 10) }
+            .accessibilityAction(named: "Назад на 10 секунд") { playback.skip(by: -10) }
         }
         .overlay(alignment: .topLeading) {
             chips
                 .padding(.leading, DS.Spacing.s)
                 .padding(.top, DS.Spacing.m)
         }
-        .overlay(alignment: .top) {
-            if isTop {
-                VideoPlaybackLine(playback: playback)
-                    .transition(.opacity)
-            }
-        }
+        // Above the card's caption and its shade, so the line stays white.
+        .preference(key: SwipeCardChromeKey.self, value: isTop ? AnyView(VideoScrubber(playback: playback)) : nil)
+        // The date and length step aside while the timeline is in the finger.
+        .preference(key: SwipeCardCaptionHiddenKey.self, value: isTop && playback.isScrubbing)
         .task(id: isTop) {
             guard isTop else {
                 playback.stop()
@@ -172,22 +172,161 @@ struct VideoFeatherVeil: View {
     }
 }
 
-// MARK: - Playback line
+// MARK: - Timeline
 
-/// Stories-style line across the top edge. Its own view, so the once-a-second position
-/// update refreshes only this line, not the whole card.
-private struct VideoPlaybackLine: View {
+/// Timeline along the card's bottom edge. While the video plays it's a thin line run by
+/// Core Animation (nothing on the main thread between ticks). Touch it anywhere along the
+/// strip and it swells into a scrubber: a knob under the finger, the time above it, and
+/// the video frame following live. Let go and the video plays on from there.
+///
+/// Its own view, so scrubbing redraws only the timeline, not the card. The strip is a
+/// child of the card, so its drag wins over the card's swipe — the card stays put.
+private struct VideoScrubber: View {
     let playback: VideoCardPlayback
 
+    @GestureState private var isTouching = false
+    /// Which end the finger last bumped into (0 or 1), for the edge tick.
+    @State private var edge: Double?
+    @State private var pillWidth: CGFloat = 96
+
+    /// The whole strip takes touches, not just the thin line.
+    private let touchHeight: CGFloat = 46
+    /// Line's center, from the strip's top.
+    private var lineY: CGFloat { touchHeight - 17 }
+    private let inset = DS.Spacing.l
+
     var body: some View {
-        PlaybackLineView(progress: playback.progress, isPlaying: playback.isPlaying, duration: playback.duration)
-            .frame(height: 3)
-            .padding(.horizontal, DS.Spacing.l)
-            .padding(.top, 7)
-            .opacity(playback.isReady ? 1 : 0)
-            .animation(.easeOut(duration: 0.3), value: playback.isReady)
+        let scrubbing = playback.isScrubbing
+        let thickness: CGFloat = scrubbing ? 8 : 3
+
+        GeometryReader { geo in
+            let track = max(1, geo.size.width - inset * 2)
+            let headX = inset + track * playback.progress
+            let half = pillWidth / 2
+            let pillX = min(max(headX, inset + half), geo.size.width - inset - half)
+
+            ZStack(alignment: .topLeading) {
+                Color.clear
+
+                // Idle: the cheap Core Animation line.
+                PlaybackLineView(progress: playback.progress, isPlaying: playback.isPlaying, duration: playback.duration)
+                    .frame(width: track, height: 3)
+                    .position(x: geo.size.width / 2, y: lineY)
+                    .opacity(scrubbing ? 0 : 1)
+
+                // In the finger: a thicker bar that tracks every touch sample.
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.3))
+                    Capsule().fill(.white)
+                        .frame(width: max(thickness, track * playback.progress))
+                }
+                .frame(width: track, height: thickness)
+                .position(x: geo.size.width / 2, y: lineY)
+                .opacity(scrubbing ? 1 : 0)
+
+                knob
+                    .scaleEffect(scrubbing ? 1 : 0.2)
+                    .opacity(scrubbing ? 1 : 0)
+                    .position(x: headX, y: lineY)
+
+                timePill
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pillWidth = $0 }
+                    .scaleEffect(scrubbing ? 1 : 0.6, anchor: .bottom)
+                    .opacity(scrubbing ? 1 : 0)
+                    .position(x: pillX, y: lineY - 36)
+            }
+            .contentShape(Rectangle())
+            .gesture(scrubGesture(track: track))
+        }
+        .frame(height: touchHeight)
+        .background(alignment: .bottom) { shade(visible: scrubbing) }
+        .animation(.spring(response: 0.32, dampingFraction: 0.78), value: scrubbing)
+        .onChange(of: isTouching) { _, touching in
+            // Also catches a cancelled touch, which never reaches `onEnded`.
+            if !touching { finish() }
+        }
+        .opacity(playback.isReady ? 1 : 0)
+        .animation(.easeOut(duration: 0.3), value: playback.isReady)
+        .allowsHitTesting(playback.canScrub)
+        .accessibilityHidden(true)
+    }
+
+    // MARK: Parts
+
+    private var knob: some View {
+        Circle()
+            .fill(.white)
+            .frame(width: 18, height: 18)
+            .shadow(color: .black.opacity(0.35), radius: 4, y: 1)
+            // A gradient, not a blur: no filter pass while the knob moves.
+            .background {
+                Circle()
+                    .fill(RadialGradient(
+                        colors: [DS.Swatch.sunset.glow.opacity(0.6), DS.Swatch.sunset.glow.opacity(0)],
+                        center: .center,
+                        startRadius: 7,
+                        endRadius: 19
+                    ))
+                    .frame(width: 38, height: 38)
+            }
+    }
+
+    /// "0:12 / 0:45" — elapsed counts whole seconds down, like every player does.
+    private var timePill: some View {
+        HStack(spacing: 4) {
+            Text(DS.Format.duration(playback.elapsed.rounded(.down)))
+                .foregroundStyle(.white)
+            Text("/ \(DS.Format.duration(playback.duration))")
+                .foregroundStyle(.white.opacity(0.6))
+        }
+        .font(.system(size: 15, weight: .heavy, design: .rounded))
+        .monospacedDigit()
+        .padding(.horizontal, DS.Spacing.s)
+        .frame(height: 30)
+        // Solid dark glass: a live blur over a moving video would be redone every frame.
+        .background(Capsule().fill(Color.black.opacity(0.55)))
+        .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1))
+        .fixedSize()
+    }
+
+    /// Keeps the white bar readable on bright frames once the caption's shade has gone.
+    private func shade(visible: Bool) -> some View {
+        DSGradientImage(colors: [.clear, .black.opacity(0.5)], startPoint: .top, endPoint: .bottom)
+            .frame(height: 130)
+            .opacity(visible ? 1 : 0)
             .allowsHitTesting(false)
-            .accessibilityHidden(true)
+    }
+
+    // MARK: Gesture
+
+    /// Starts on touch-down, so a tap jumps right there; the frame follows the finger.
+    private func scrubGesture(track: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .updating($isTouching) { _, touching, _ in touching = true }
+            .onChanged { value in
+                if !playback.isScrubbing {
+                    playback.beginScrub()
+                    guard playback.isScrubbing else { return }
+                    DSHaptics.shared.play(.scrub)
+                    edge = nil
+                }
+                let fraction = (value.location.x - inset) / track
+                playback.scrub(to: fraction)
+
+                // A faint tick when the finger runs into either end.
+                let bumped: Double? = fraction <= 0 ? 0 : fraction >= 1 ? 1 : nil
+                if bumped != edge {
+                    if bumped != nil { DSHaptics.shared.play(.scrub) }
+                    edge = bumped
+                }
+            }
+            .onEnded { _ in finish() }
+    }
+
+    private func finish() {
+        guard playback.isScrubbing else { return }
+        playback.endScrub()
+        edge = nil
     }
 }
 

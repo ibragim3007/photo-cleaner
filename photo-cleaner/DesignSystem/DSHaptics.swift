@@ -25,6 +25,8 @@ final class DSHaptics {
         case deal
         /// Generic light confirmation.
         case tap
+        /// Video timeline picked up or let go: a faint, crisp tick.
+        case scrub
     }
 
     static let shared = DSHaptics()
@@ -98,6 +100,8 @@ final class DSHaptics {
             ]
         case .tap:
             [tap(at: 0, intensity: 0.5, sharpness: 0.6)]
+        case .scrub:
+            [tap(at: 0, intensity: 0.32, sharpness: 0.95)]
         }
     }
 

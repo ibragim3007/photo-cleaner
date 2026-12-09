@@ -17,6 +17,8 @@ struct SwipeDeckStyle {
     var down: SwipeActionStyle
     /// VoiceOver hint for the top card.
     var cardHint: String
+    /// Extra room under the card's caption, for media controls along the bottom edge.
+    var captionLift: CGFloat = 0
 
     subscript(direction: SwipeDirection) -> SwipeActionStyle {
         switch direction {
@@ -58,6 +60,8 @@ struct SwipeDeckStyle {
         right: keep,
         up: moments,
         down: compress,
-        cardHint: "Свайп влево — удалить, вправо — оставить, вверх — в альбом, вниз — сжать"
+        cardHint: "Свайп влево — удалить, вправо — оставить, вверх — в альбом, вниз — сжать",
+        // The timeline runs along the bottom edge, under the date.
+        captionLift: 18
     )
 }
