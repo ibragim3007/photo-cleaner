@@ -172,6 +172,7 @@ private struct CatalogControls: View {
                 DSMiniRing(progress: value, swatch: .ocean).frame(width: 28, height: 28)
                 DSMiniRing(progress: value * 0.6, swatch: .sunset).frame(width: 28, height: 28)
                 DSMiniRing(progress: 1).frame(width: 28, height: 28)
+                DSPageDots(count: 4, index: Int(value * 3.99), tint: DS.Palette.Tint.lagoon)
             }
         }
     }

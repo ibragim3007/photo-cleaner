@@ -18,7 +18,7 @@ struct HomeView: View {
                     recommendation
                     grid
                 }
-                .animation(DS.Motion.standard, value: advisor.recommendation)
+                .animation(DS.Motion.standard, value: advisor.isVisible)
             }
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.top, DS.Spacing.xs)
@@ -29,6 +29,8 @@ struct HomeView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task { storage = DeviceStorage.current() }
         .onAppear { advisor.refresh() }
+        // Leaving for a mode ends a pending «Вернуть»: it shouldn't greet you on the way back.
+        .onDisappear { advisor.settleSkip() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { advisor.refresh() }
         }
@@ -38,16 +40,19 @@ struct HomeView: View {
 
     @ViewBuilder
     private var recommendation: some View {
-        if let next = advisor.recommendation {
-            RecommendationCard(recommendation: next, lowStorage: advisor.lowStorage) {
-                onSelect(next.mode)
-            }
-            .id(next.id)
-            .transition(.asymmetric(
-                insertion: .opacity.combined(with: .scale(scale: 0.97, anchor: .top)),
-                removal: .opacity
-            ))
+        if advisor.isVisible {
+            RecommendationDeck(advisor: advisor, onOpen: open)
+                .transition(.asymmetric(
+                    insertion: .opacity.combined(with: .scale(scale: 0.97, anchor: .top)),
+                    removal: .opacity.combined(with: .scale(scale: 0.97, anchor: .top))
+                ))
         }
+    }
+
+    /// Opening a mode — from the card or a tile — tells the advisor it was used.
+    private func open(_ mode: AppMode) {
+        advisor.didOpen(mode)
+        onSelect(mode)
     }
 
     // MARK: Header
@@ -124,7 +129,7 @@ struct HomeView: View {
     }
 
     private func tileView(_ mode: AppMode, style: ModeTile.Style = .regular, index: Int) -> some View {
-        ModeTile(mode: mode, style: style) { onSelect(mode) }
+        ModeTile(mode: mode, style: style) { open(mode) }
             .dsAppear(index: index)
     }
 }
