@@ -211,6 +211,8 @@ struct VideoCardActions: View {
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
                     .frame(width: 40, height: 40)
                     .glassEffect(.regular.interactive(), in: .circle)
+                    // The whole circle takes the tap, not just the icon's strokes.
+                    .contentShape(.circle)
                     .animation(.spring(response: 0.3, dampingFraction: 0.7), value: viewModel.isMuted)
             }
             .buttonStyle(DSPressableButtonStyle(pressedScale: 0.88))
@@ -225,6 +227,8 @@ struct VideoCardActions: View {
                     .foregroundStyle(.white)
                     .frame(width: 40, height: 40)
                     .glassEffect(.regular.interactive(), in: .circle)
+                    // The whole circle takes the tap, not just the icon's strokes.
+                    .contentShape(.circle)
             }
             .accessibilityLabel("Поделиться")
         }

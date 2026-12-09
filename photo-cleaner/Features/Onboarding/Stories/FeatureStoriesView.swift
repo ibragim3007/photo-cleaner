@@ -78,6 +78,8 @@ struct FeatureStoriesView: View {
                     .foregroundStyle(DS.Palette.textPrimary)
                     .frame(width: 44, height: 44)
                     .glassEffect(.regular.interactive(), in: .circle)
+                    // The whole circle takes the tap, not just the icon's strokes.
+                    .contentShape(.circle)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Назад")

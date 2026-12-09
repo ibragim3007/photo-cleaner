@@ -142,6 +142,8 @@ private struct AlbumViewerPage: View {
             }
             .frame(width: 72, height: 72)
             .glassEffect(.regular.interactive(), in: .circle)
+            // The whole circle takes the tap, not just the icon's strokes.
+            .contentShape(.circle)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.92))
         .disabled(isLoadingVideo)

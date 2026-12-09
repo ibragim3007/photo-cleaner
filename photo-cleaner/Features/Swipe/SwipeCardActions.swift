@@ -79,5 +79,7 @@ struct SwipeCardActions: View {
             .foregroundStyle(.white)
             .frame(width: 40, height: 40)
             .glassEffect(.regular.interactive(), in: .circle)
+            // The whole circle takes the tap, not just the icon's strokes.
+            .contentShape(.circle)
     }
 }
