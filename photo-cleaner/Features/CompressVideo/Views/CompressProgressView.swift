@@ -4,12 +4,27 @@ import SwiftUI
 struct CompressProgressView: View {
     let viewModel: VideoCompressViewModel
 
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var leftApp = false
+    @State private var returns = 0
+
     var body: some View {
         let progress = viewModel.overallProgress
         let current = viewModel.currentJob
 
         VStack(spacing: DS.Spacing.xl) {
-            Spacer(minLength: DS.Spacing.l)
+            DSKeepOpenNotice(
+                message: "Сжатие идёт, только пока приложение открыто. Экран не погаснет сам",
+                swatch: .grape,
+                isActive: !viewModel.isCancelling,
+                nudge: returns
+            )
+            .padding(.horizontal, DS.Spacing.screen)
+            .padding(.top, DS.Spacing.xs)
+            .opacity(viewModel.isCancelling ? 0 : 1)
+            .animation(DS.Motion.standard, value: viewModel.isCancelling)
+
+            Spacer(minLength: 0)
 
             DSProgressRing(progress: progress, swatch: .grape, lineWidth: 16, isActive: !viewModel.isCancelling) {
                 ZStack {
@@ -49,6 +64,7 @@ struct CompressProgressView: View {
                     .foregroundStyle(DS.Palette.textSecondary)
                     .multilineTextAlignment(.center)
                     .contentTransition(.opacity)
+                    .padding(.horizontal, DS.Spacing.xl)
             }
             .animation(.easeInOut(duration: 0.2), value: statusLine(for: current))
 
@@ -80,6 +96,16 @@ struct CompressProgressView: View {
                 .padding(.bottom, DS.Spacing.xs)
         }
         .animation(DS.Motion.standard, value: viewModel.savedBytes > 0)
+        .onChange(of: scenePhase) { _, phase in
+            // Back from the background mid-run: point at the notice once.
+            if phase == .background {
+                leftApp = true
+            } else if phase == .active, leftApp {
+                leftApp = false
+                ForegroundWork.clearReminder()
+                returns += 1
+            }
+        }
     }
 
     private func statusLine(for job: CompressJob?) -> String {
@@ -87,7 +113,7 @@ struct CompressProgressView: View {
         case .downloading(let p) where p > 0: "Загружаем из iCloud · \(Int(p * 100))%"
         case .downloading: "Готовим видео…"
         case .saving: "Сохраняем в медиатеку…"
-        default: "Не закрывайте приложение — это займёт немного времени"
+        default: "Копии сохраняются рядом с оригиналами"
         }
     }
 

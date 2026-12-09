@@ -134,6 +134,8 @@ final class VideoCompressViewModel {
     var toast: DSToastMessage?
 
     private var runTask: Task<Void, Never>?
+    /// Screen on, background time, and a "come back" reminder while the run lasts.
+    @ObservationIgnored private let keepAlive = ForegroundWork(name: "Compress videos")
     /// False when the videos were handed over by another screen (see `prepare(with:reduction:)`).
     private var ownsLibrary = true
 
@@ -218,7 +220,7 @@ final class VideoCompressViewModel {
         phase = .running
         DSHaptics.shared.play(.deal)
 
-        UIApplication.shared.isIdleTimerDisabled = true
+        keepAlive.begin(reminderTitle: "Сжатие видео на паузе")
         let mode = mode
         runTask = Task { [weak self] in
             await self?.run(mode: mode)
@@ -283,7 +285,6 @@ final class VideoCompressViewModel {
 
     private func run(mode: CompressionMode) async {
         let transcoder = VideoTranscoder()
-        let background = UIApplication.shared.beginBackgroundTask(withName: "Compress videos")
 
         for index in jobs.indices {
             if Task.isCancelled {
@@ -297,8 +298,7 @@ final class VideoCompressViewModel {
             }
         }
 
-        UIApplication.shared.endBackgroundTask(background)
-        UIApplication.shared.isIdleTimerDisabled = false
+        keepAlive.end()
         runTask = nil
         DSHaptics.shared.play(savedBytes > 0 ? .save : .tap)
         withAnimation(DS.Motion.entrance) { phase = .finished }

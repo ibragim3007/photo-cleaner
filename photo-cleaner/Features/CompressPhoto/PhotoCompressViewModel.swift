@@ -280,6 +280,8 @@ final class PhotoCompressViewModel {
     var toast: DSToastMessage?
 
     private var runTask: Task<Void, Never>?
+    /// Screen on, background time, and a "come back" reminder while the run lasts.
+    @ObservationIgnored private let keepAlive = ForegroundWork(name: "Compress photos")
     private var workDirectory: URL?
     /// False when the photos were handed over by another screen (see `prepare(with:)`).
     private var ownsLibrary = true
@@ -393,7 +395,7 @@ final class PhotoCompressViewModel {
         phase = .running
         DSHaptics.shared.play(.deal)
 
-        UIApplication.shared.isIdleTimerDisabled = true
+        keepAlive.begin(reminderTitle: runRemovesLive ? "Фото без Live — на паузе" : "Сжатие фото на паузе")
         runTask = Task { [weak self] in
             await self?.run(settings: settings, in: directory)
         }
@@ -424,11 +426,7 @@ final class PhotoCompressViewModel {
     // MARK: - Pipeline
 
     private func run(settings: PhotoCompressionSettings, in directory: URL) async {
-        let background = UIApplication.shared.beginBackgroundTask(withName: "Compress photos")
-        defer {
-            UIApplication.shared.endBackgroundTask(background)
-            UIApplication.shared.isIdleTimerDisabled = false
-        }
+        defer { keepAlive.end() }
 
         for index in jobs.indices {
             if Task.isCancelled { break }

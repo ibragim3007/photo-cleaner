@@ -28,6 +28,8 @@ enum DSGlyph: CaseIterable {
     case gridSpot
     /// Two stacked frames — exact copies of one photo.
     case copies
+    /// Phone with an island and a home bar — keep the app open.
+    case phone
 }
 
 /// A `DSGlyph` stroked with any style.
@@ -188,6 +190,15 @@ struct DSGlyphShape: Shape {
             path.addQuadCurve(to: p(0.24, 0.12), control: p(0.12, 0.12))
             path.addLine(to: p(0.62, 0.12))
             path.addPath(polyline([p(0.47, 0.60), p(0.57, 0.70), p(0.74, 0.51)]))
+
+        case .phone:
+            path.addRoundedRect(
+                in: CGRect(origin: p(0.24, 0.08), size: CGSize(width: rect.width * 0.52, height: rect.height * 0.84)),
+                cornerSize: CGSize(width: rect.width * 0.13, height: rect.width * 0.13),
+                style: .continuous
+            )
+            path.addPath(polyline([p(0.44, 0.18), p(0.56, 0.18)]))
+            path.addPath(polyline([p(0.42, 0.82), p(0.58, 0.82)]))
 
         case .gridSpot:
             let cell = rect.width * 0.22

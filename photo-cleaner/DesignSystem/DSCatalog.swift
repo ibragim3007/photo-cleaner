@@ -129,6 +129,8 @@ struct DSCatalog: View {
                 }
             }
 
+            DSKeepOpenNotice(message: "Сжатие идёт, только пока приложение открыто. Экран не погаснет сам", swatch: .grape)
+
             CatalogControls()
 
             Button("Primary") {}.buttonStyle(.dsPrimary)

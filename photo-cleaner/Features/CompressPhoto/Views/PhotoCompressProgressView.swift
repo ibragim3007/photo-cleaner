@@ -5,13 +5,32 @@ import SwiftUI
 struct PhotoCompressProgressView: View {
     let viewModel: PhotoCompressViewModel
 
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var leftApp = false
+    @State private var returns = 0
+
     var body: some View {
         let isReplacing = viewModel.phase == .replacing
         let progress = viewModel.overallProgress
         let current = viewModel.currentJob
 
+        // The swap waits on the system prompt — nothing runs in the background then.
+        let showsNotice = !isReplacing && !viewModel.isCancelling
+
         VStack(spacing: DS.Spacing.xl) {
-            Spacer(minLength: DS.Spacing.l)
+            DSKeepOpenNotice(
+                message: "\(viewModel.runRemovesLive ? "Обработка" : "Сжатие") идёт, только пока приложение открыто. Экран не погаснет сам",
+                swatch: .sky,
+                isActive: showsNotice,
+                nudge: returns
+            )
+            .padding(.horizontal, DS.Spacing.screen)
+            .padding(.top, DS.Spacing.xs)
+            .opacity(showsNotice ? 1 : 0)
+            .scaleEffect(showsNotice ? 1 : 0.96)
+            .animation(DS.Motion.standard, value: showsNotice)
+
+            Spacer(minLength: 0)
 
             DSProgressRing(progress: progress, swatch: .sky, lineWidth: 16, isActive: !viewModel.isCancelling) {
                 ZStack {
@@ -92,6 +111,16 @@ struct PhotoCompressProgressView: View {
                 .padding(.bottom, DS.Spacing.xs)
         }
         .animation(DS.Motion.standard, value: viewModel.savedBytes > 0)
+        .onChange(of: scenePhase) { _, phase in
+            // Back from the background mid-run: point at the notice once.
+            if phase == .background {
+                leftApp = true
+            } else if phase == .active, leftApp {
+                leftApp = false
+                ForegroundWork.clearReminder()
+                if viewModel.phase == .running { returns += 1 }
+            }
+        }
     }
 
     private func title(isReplacing: Bool) -> String {
