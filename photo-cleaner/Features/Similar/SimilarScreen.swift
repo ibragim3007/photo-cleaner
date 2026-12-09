@@ -5,10 +5,19 @@ import SwiftUI
 ///
 /// Work can stop at any group: decisions are saved per photo, a group is gone
 /// once it's deleted from or kept, and the screen reopens where it was left.
+///
+/// Opened from onboarding with a `tour`, «Продолжить» stays at the bottom and leads home:
+/// a quiet link while something is checked for deletion, the main button once nothing is.
 struct SimilarScreen: View {
     @State private var viewModel = SimilarViewModel()
     @State private var paywall: PaywallSource?
+    /// Kept from the first init, so the try-out doesn't vanish mid-way.
+    @State private var tour: OnboardingTour?
     @Environment(\.scenePhase) private var scenePhase
+
+    init(tour: OnboardingTour? = nil) {
+        _tour = State(initialValue: tour)
+    }
 
     var body: some View {
         content
@@ -29,9 +38,15 @@ struct SimilarScreen: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if viewModel.libraryState == .ready, !viewModel.deletablePhotos.isEmpty {
-                    deleteBar
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                VStack(spacing: DS.Spacing.xxs) {
+                    if viewModel.libraryState == .ready, !viewModel.deletablePhotos.isEmpty {
+                        deleteBar
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                    if let tour, showsTourContinue {
+                        tourContinue(tour)
+                            .transition(.opacity)
+                    }
                 }
             }
             .animation(.spring(response: 0.42, dampingFraction: 0.8), value: viewModel.deletablePhotos.isEmpty)
@@ -68,8 +83,13 @@ struct SimilarScreen: View {
                 title: "Нужен доступ к фото",
                 message: "Разрешите полный доступ к медиатеке в настройках, чтобы искать дубликаты"
             ) {
-                Button("Открыть настройки", action: viewModel.openSettings)
-                    .buttonStyle(DSPrimaryButtonStyle(swatch: .lagoon))
+                VStack(spacing: DS.Spacing.xs) {
+                    Button("Открыть настройки", action: viewModel.openSettings)
+                        .buttonStyle(DSPrimaryButtonStyle(swatch: .lagoon))
+                    if let tour {
+                        TourContinueButton(isQuiet: true, action: tour.onFinish)
+                    }
+                }
             }
 
         case .ready where viewModel.isEmpty:
@@ -79,16 +99,21 @@ struct SimilarScreen: View {
                 title: "Всё чисто",
                 message: "Дубликатов и похожих снимков не осталось — медиатека в порядке"
             ) {
-                Button {
-                    Task { await viewModel.scan() }
-                } label: {
-                    HStack(spacing: DS.Spacing.xs) {
-                        if viewModel.isRefreshing { ProgressView() }
-                        Text(viewModel.isRefreshing ? "Проверяем…" : "Проверить снова")
+                VStack(spacing: DS.Spacing.s) {
+                    if let tour {
+                        TourContinueButton(swatch: .lagoon, action: tour.onFinish)
                     }
+                    Button {
+                        Task { await viewModel.scan() }
+                    } label: {
+                        HStack(spacing: DS.Spacing.xs) {
+                            if viewModel.isRefreshing { ProgressView() }
+                            Text(viewModel.isRefreshing ? "Проверяем…" : "Проверить снова")
+                        }
+                    }
+                    .buttonStyle(.dsSecondary)
+                    .disabled(viewModel.isRefreshing)
                 }
-                .buttonStyle(.dsSecondary)
-                .disabled(viewModel.isRefreshing)
             }
 
         case .ready:
@@ -235,6 +260,27 @@ struct SimilarScreen: View {
             title: isDuplicates ? "Дубликатов нет" : "Похожих нет",
             message: "Здесь всё разобрано"
         )
+    }
+
+    // MARK: Try-out
+
+    /// While scanning and over the groups; the empty and no-access states carry their own.
+    private var showsTourContinue: Bool {
+        switch viewModel.libraryState {
+        case .loading: true
+        case .ready: !viewModel.isEmpty
+        case .denied: false
+        }
+    }
+
+    /// Quiet while scanning or while anything is checked for deletion (in the bar or a group's
+    /// own «Удалить»); the main button once nothing is.
+    private func tourContinue(_ tour: OnboardingTour) -> some View {
+        let isQuiet = viewModel.libraryState == .loading || viewModel.selectedBytes > 0 || !viewModel.deletablePhotos.isEmpty
+        return TourContinueButton(swatch: .lagoon, isQuiet: isQuiet, action: tour.onFinish)
+            .padding(.horizontal, DS.Spacing.screen)
+            .padding(.bottom, isQuiet ? 0 : DS.Spacing.xs)
+            .animation(DS.Motion.standard, value: isQuiet)
     }
 
     // MARK: Delete bar

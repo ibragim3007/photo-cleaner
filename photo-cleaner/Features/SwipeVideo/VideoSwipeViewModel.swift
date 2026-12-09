@@ -29,7 +29,15 @@ final class VideoSwipeViewModel {
     private(set) var compressQueue: [LibraryVideo] = []
     private(set) var history: [SwipeRecord] = []
     private(set) var isDeleting = false
+    /// Space freed by deleting on this screen.
+    private(set) var freedSoFar: Int64 = 0
+    /// The onboarding try-out: the deck stops after this many cards. `nil` outside it.
+    private(set) var tour: SwipeTourCount?
     var toast: DSToastMessage?
+
+    init(tourLimit: Int? = nil) {
+        tour = tourLimit.map(SwipeTourCount.init(limit:))
+    }
 
     /// Card videos play muted unless the user turns the sound on; remembered between launches.
     var isMuted: Bool = UserDefaults.standard.object(forKey: VideoSwipeViewModel.mutedKey) as? Bool ?? true {
@@ -46,12 +54,13 @@ final class VideoSwipeViewModel {
 
     // MARK: Derived
 
-    /// A card is on the table: videos are left and today's free portion isn't used up.
-    var hasMoreCards: Bool { hasMoreInLibrary && !quota.isPaused }
+    /// A card is on the table: videos are left, today's free portion isn't used up
+    /// and the onboarding try-out isn't over.
+    var hasMoreCards: Bool { hasMoreInLibrary && !quota.isPaused && tour?.isOver != true }
     var hasMoreInLibrary: Bool { currentIndex < videos.count }
     var remainingVideos: ArraySlice<LibraryVideo> { videos[min(currentIndex, videos.count)...] }
     /// The pile shows no more cards than today's portion has left.
-    var dealtVideos: ArraySlice<LibraryVideo> { remainingVideos.prefix(min(4, quota.allowance)) }
+    var dealtVideos: ArraySlice<LibraryVideo> { remainingVideos.prefix(min(4, quota.allowance, tour?.remaining ?? .max)) }
     var canUndo: Bool { !history.isEmpty }
 
     /// Videos kept in this and earlier sessions.
@@ -175,6 +184,7 @@ final class VideoSwipeViewModel {
         }
         history.append(SwipeRecord(video: video, direction: direction, didChange: didChange))
         quota.consume()
+        tour?.consume()
         currentIndex = min(currentIndex + 1, videos.count)
     }
 
@@ -182,6 +192,7 @@ final class VideoSwipeViewModel {
     func undo() -> SwipeDirection? {
         guard let last = history.popLast() else { return nil }
         quota.refund()
+        tour?.refund()
         if last.direction == .right || last.direction == .up {
             kept.remove(last.video.id)
         }
@@ -270,6 +281,7 @@ final class VideoSwipeViewModel {
             withAnimation(DS.Motion.standard) {
                 deleteQueue.removeAll()
                 dropFromLibrary(Set(queued.map(\.id)))
+                freedSoFar += freed
             }
             toast = DSToastMessage(symbol: "trash.fill", text: "Освобождено \(DS.Format.bytes(freed))", swatch: .delete)
         } catch {

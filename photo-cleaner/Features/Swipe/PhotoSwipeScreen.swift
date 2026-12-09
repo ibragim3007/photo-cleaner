@@ -5,8 +5,15 @@ import UIKit
 /// "Свайп фото": swipe left to queue for deletion, right to keep,
 /// up to keep and add to «Лучшие моменты», down to queue for compression.
 /// Cards can also be shared or put in any album.
+///
+/// Opened from onboarding with a `tour`, it deals only `OnboardingTour.cardCount` cards,
+/// then offers the usual cleanup and «Продолжить» to the home screen.
 struct PhotoSwipeScreen: View {
-    @StateObject private var viewModel = PhotoViewModel()
+    @StateObject private var viewModel: PhotoViewModel
+    /// Kept from the first init, so the try-out doesn't vanish mid-way.
+    @State private var tour: OnboardingTour?
+    /// Space freed by «Удалить» on this screen.
+    @State private var freedBytes: Int64 = 0
     @State private var newAlbumAsset: PHAsset?
     @State private var newAlbumTitle = ""
     @State private var compressModel: PhotoCompressViewModel?
@@ -16,6 +23,11 @@ struct PhotoSwipeScreen: View {
     @State private var premium = PremiumAccess.shared
     @Environment(\.displayScale) private var displayScale
     @Environment(\.scenePhase) private var scenePhase
+
+    init(tour: OnboardingTour? = nil) {
+        _viewModel = StateObject(wrappedValue: PhotoViewModel(tourLimit: tour == nil ? nil : OnboardingTour.cardCount))
+        _tour = State(initialValue: tour)
+    }
 
     private var isRunningInPreviews: Bool {
         ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
@@ -37,7 +49,16 @@ struct PhotoSwipeScreen: View {
         .disablesSwipeBack()
         .toolbar {
             if !isRunningInPreviews, viewModel.authorization.isGranted {
-                ToolbarItem(placement: .principal) { periodButton }
+                if let count = viewModel.tour {
+                    // The try-out has no periods: just how far along it is.
+                    if viewModel.hasMoreCards {
+                        ToolbarItem(placement: .principal) {
+                            SwipeCountHeader(position: count.position, total: count.limit, done: count.used, swatch: .ocean, accessibilityPrefix: "Фото ")
+                        }
+                    }
+                } else {
+                    ToolbarItem(placement: .principal) { periodButton }
+                }
                 if !viewModel.compressQueue.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) { compressButton }
                 }
@@ -60,7 +81,8 @@ struct PhotoSwipeScreen: View {
         }
         // The free portion just ran out: let the celebration land, then offer Premium.
         .onChange(of: viewModel.quota.isExhausted) { wasExhausted, isExhausted in
-            guard !wasExhausted, isExhausted else { return }
+            // The try-out ends on its own summary — no paywall on the way.
+            guard !wasExhausted, isExhausted, tour == nil else { return }
             PaywallAnalytics.limitReached(viewModel.quota)
             Task {
                 try? await Task.sleep(for: .seconds(1.2))
@@ -136,8 +158,13 @@ struct PhotoSwipeScreen: View {
                 title: "Нужен доступ к фото",
                 message: "Разрешите доступ в настройках, чтобы начать чистку"
             ) {
-                Button("Открыть настройки", action: viewModel.openSettings)
-                    .buttonStyle(.dsPrimary)
+                VStack(spacing: DS.Spacing.xs) {
+                    Button("Открыть настройки", action: viewModel.openSettings)
+                        .buttonStyle(.dsPrimary)
+                    if let tour {
+                        TourContinueButton(isQuiet: true, action: tour.onFinish)
+                    }
+                }
             }
 
         case .authorized, .limited:
@@ -166,8 +193,11 @@ struct PhotoSwipeScreen: View {
                 // A new period deals a fresh pile.
                 .id(viewModel.period)
                 .transition(.opacity)
-            } else if viewModel.isLoading {
+            } else if viewModel.isLoading || (tour != nil && !viewModel.hasLoaded) {
                 ProgressView()
+            } else if let tour {
+                tourFinish(tour)
+                    .transition(.scale(scale: 0.94).combined(with: .opacity))
             } else if viewModel.quota.isPaused {
                 dailyDoneView
                     .transition(.scale(scale: 0.92).combined(with: .opacity))
@@ -313,6 +343,33 @@ struct PhotoSwipeScreen: View {
         }
         .disabled(viewModel.deletionQueue.isEmpty)
         .accessibilityLabel("К удалению: \(viewModel.deletionQueue.count), \(viewModel.spaceToBeFreedFormatted)")
+    }
+
+    // MARK: Try-out
+
+    /// The try-out's cards are swiped (or the library ran out first).
+    private func tourFinish(_ tour: OnboardingTour) -> some View {
+        SwipeTourFinish(
+            mode: .swipePhotos,
+            swiped: viewModel.tour?.used ?? 0,
+            noun: "фото",
+            hasQueue: !viewModel.deletionQueue.isEmpty || !viewModel.compressQueue.isEmpty,
+            pending: viewModel.deletionQueueBytes,
+            freed: freedBytes,
+            onUndo: viewModel.canUndo ? { _ = viewModel.undo() } : nil,
+            onContinue: tour.onFinish
+        ) {
+            queueActions
+        }
+    }
+
+    /// Deletes the queue (one system prompt) and remembers how much it freed.
+    private func clean() async {
+        let bytes = viewModel.deletionQueueBytes
+        await viewModel.cleanTrash()
+        guard viewModel.deletionQueue.isEmpty, bytes > 0 else { return }
+        DSHaptics.shared.play(.delete)
+        withAnimation(DS.Motion.standard) { freedBytes += bytes }
     }
 
     // MARK: Done
@@ -495,7 +552,7 @@ struct PhotoSwipeScreen: View {
 
                 if count > 0 {
                     Button {
-                        Task { await viewModel.cleanTrash() }
+                        Task { await clean() }
                     } label: {
                         Text("Удалить \(count) фото")
                     }

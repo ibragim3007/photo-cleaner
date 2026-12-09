@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// First-launch flow: welcome → features → photo access → notifications → first mode.
+/// First-launch flow: welcome → features → photo access → notifications → first mode,
+/// which then opens as a short try-out (`OnboardingTour`) before the home screen.
 /// Calls `onFinish` with the mode the user picked on the last step.
 struct OnboardingView: View {
     /// `UserDefaults` flag: the flow was finished once. Launch with `-resetOnboarding` (Debug) to see it again.

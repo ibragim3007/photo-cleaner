@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Step 5: pick the first mode to try. The rest stays on the home screen.
+/// Step 5: pick the first mode to try. It opens as a short try-out
+/// (`OnboardingTour`); the rest waits on the home screen.
 struct OnboardingChoosePage: View {
     @Binding var picked: AppMode
     let onStart: () -> Void
@@ -9,20 +10,26 @@ struct OnboardingChoosePage: View {
         let mode: AppMode
         let title: String
         let line: String
+        /// The button: says exactly what happens next.
+        let start: String
         var id: AppMode { mode }
     }
 
     private let options: [Option] = [
-        Option(mode: .swipePhotos, title: "Свайп фото", line: "Быстро разобрать галерею"),
-        Option(mode: .swipeVideos, title: "Большие видео", line: "Сначала самые тяжёлые"),
-        Option(mode: .similarPhotos, title: "Дубликаты", line: "Оставим лучший кадр"),
+        Option(mode: .swipePhotos, title: "Свайп фото", line: "Быстро разобрать галерею", start: "Разобрать \(OnboardingTour.cardCount) фото"),
+        Option(mode: .swipeVideos, title: "Большие видео", line: "Сначала самые тяжёлые", start: "Разобрать \(OnboardingTour.cardCount) видео"),
+        Option(mode: .similarPhotos, title: "Дубликаты", line: "Оставим лучший кадр", start: "Найти дубликаты"),
     ]
+
+    private var startTitle: String {
+        options.first { $0.mode == picked }?.start ?? "Начать"
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Spacing.xl) {
-                    OnboardingTitle(title: "Что почистим первым?")
+                    OnboardingTitle(title: "Что почистим первым?", subtitle: "Попробуем на минутку, потом — главный экран")
                         .dsAppear(index: 0)
 
                     VStack(spacing: DS.Spacing.m) {
@@ -39,7 +46,7 @@ struct OnboardingChoosePage: View {
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
 
-            OnboardingFooter(title: "Начать", swatch: picked.swatch, action: onStart)
+            OnboardingFooter(title: startTitle, swatch: picked.swatch, action: onStart)
                 .dsAppear(index: options.count + 1)
         }
         .sensoryFeedback(.selection, trigger: picked)

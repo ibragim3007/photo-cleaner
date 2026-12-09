@@ -41,6 +41,11 @@ final class PhotoViewModel: ObservableObject {
     /// Daily portion of swipes.
     let quota: DailySwipeQuota
 
+    /// The onboarding try-out: the deck stops after this many cards. `nil` outside it.
+    @Published private(set) var tour: SwipeTourCount?
+    /// The first fetch finished — "nothing to deal" now really means it.
+    @Published private(set) var hasLoaded = false
+
     struct SwipeRecord {
         let asset: PHAsset
         let direction: SwipeDirection
@@ -57,7 +62,13 @@ final class PhotoViewModel: ObservableObject {
     /// Asset ID → file size. Reading it is a PhotoKit database query, so each asset is asked once.
     private var fileSizes: [String: Int64] = [:]
 
-    init(manager: PhotoManager = .shared, kept: KeptMediaStore = .photos, quota: DailySwipeQuota = .photos) {
+    init(
+        manager: PhotoManager = .shared,
+        kept: KeptMediaStore = .photos,
+        quota: DailySwipeQuota = .photos,
+        tourLimit: Int? = nil
+    ) {
+        self.tour = tourLimit.map(SwipeTourCount.init(limit:))
         self.manager = manager
         self.kept = kept
         self.quota = quota
@@ -72,10 +83,10 @@ final class PhotoViewModel: ObservableObject {
         DS.Format.bytes(deletionQueueBytes)
     }
 
-    /// A card is on the table: the period has photos left and today's portion isn't used up
-    /// (or Premium chose to keep going).
+    /// A card is on the table: the period has photos left, today's portion isn't used up
+    /// (or Premium chose to keep going) and the onboarding try-out isn't over.
     var hasMoreCards: Bool {
-        hasMoreInPeriod && !quota.isPaused
+        hasMoreInPeriod && !quota.isPaused && tour?.isOver != true
     }
 
     var hasMoreInPeriod: Bool {
@@ -89,7 +100,7 @@ final class PhotoViewModel: ObservableObject {
 
     /// The pile shows no more cards than today's portion has left.
     var dealtAssets: ArraySlice<PHAsset> {
-        remainingAssets.prefix(min(4, quota.allowance))
+        remainingAssets.prefix(min(4, quota.allowance, tour?.remaining ?? .max))
     }
 
     var canUndo: Bool { !history.isEmpty }
@@ -128,6 +139,7 @@ final class PhotoViewModel: ObservableObject {
         currentIndex = 0
         history.removeAll()
         albums = manager.fetchUserAlbums()
+        hasLoaded = true
     }
 
     func thumbnail(for asset: PHAsset, targetSize: CGSize) async -> UIImage? {
@@ -227,6 +239,7 @@ final class PhotoViewModel: ObservableObject {
     func undo() -> SwipeDirection? {
         guard let last = history.popLast() else { return nil }
         quota.refund()
+        tour?.refund()
         if last.direction != .left {
             kept.remove(last.asset.localIdentifier)
         }
@@ -408,7 +421,9 @@ final class PhotoViewModel: ObservableObject {
         showToast(symbol: "exclamationmark", text: "Не удалось изменить альбом", swatch: .delete)
     }
 
+    /// Next card; every swipe goes through here.
     private func advance() {
+        tour?.consume()
         currentIndex = min(currentIndex + 1, assets.count)
     }
 

@@ -3,12 +3,22 @@ import SwiftUI
 /// «Свайп видео»: the heaviest videos first, playing right on the card.
 /// Left — delete, right — keep, up — «Лучшие моменты», down — compress. Each button shows how much it frees;
 /// the toolbar keeps the running total, and the summary confirms everything at once.
+///
+/// Opened from onboarding with a `tour`, it deals only `OnboardingTour.cardCount` cards,
+/// then shows the usual summary and «Продолжить» to the home screen.
 struct VideoSwipeScreen: View {
-    @State private var viewModel = VideoSwipeViewModel()
+    @State private var viewModel: VideoSwipeViewModel
+    /// Kept from the first init, so the try-out doesn't vanish mid-way.
+    @State private var tour: OnboardingTour?
     @Environment(\.displayScale) private var displayScale
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var paywall: PaywallSource?
+
+    init(tour: OnboardingTour? = nil) {
+        _viewModel = State(initialValue: VideoSwipeViewModel(tourLimit: tour == nil ? nil : OnboardingTour.cardCount))
+        _tour = State(initialValue: tour)
+    }
 
     var body: some View {
         content
@@ -35,7 +45,8 @@ struct VideoSwipeScreen: View {
             }
             // The free videos just ran out: let the limit screen land, then offer Premium.
             .onChange(of: viewModel.quota.isExhausted) { wasExhausted, isExhausted in
-                guard !wasExhausted, isExhausted, viewModel.hasMoreInLibrary else { return }
+                // The try-out ends on its own summary — no paywall on the way.
+                guard !wasExhausted, isExhausted, viewModel.hasMoreInLibrary, tour == nil else { return }
                 PaywallAnalytics.limitReached(viewModel.quota)
                 Task {
                     try? await Task.sleep(for: .seconds(1.2))
@@ -70,8 +81,13 @@ struct VideoSwipeScreen: View {
                 title: "Нужен доступ к видео",
                 message: "Разрешите доступ к медиатеке в настройках, чтобы разобрать видео"
             ) {
-                Button("Открыть настройки", action: viewModel.openSettings)
-                    .buttonStyle(DSPrimaryButtonStyle(swatch: .sunset))
+                VStack(spacing: DS.Spacing.xs) {
+                    Button("Открыть настройки", action: viewModel.openSettings)
+                        .buttonStyle(DSPrimaryButtonStyle(swatch: .sunset))
+                    if let tour {
+                        TourContinueButton(isQuiet: true, action: tour.onFinish)
+                    }
+                }
             }
 
         case .empty:
@@ -80,12 +96,19 @@ struct VideoSwipeScreen: View {
                 tint: DS.Palette.Tint.sunset,
                 title: "Видео нет",
                 message: "Когда в медиатеке появятся видео, их можно будет разобрать здесь"
-            )
+            ) {
+                if let tour {
+                    TourContinueButton(swatch: .sunset, action: tour.onFinish)
+                }
+            }
 
         case .ready:
             if viewModel.hasMoreCards {
                 deck
                     .transition(.opacity)
+            } else if let tour {
+                tourFinish(tour)
+                    .transition(.scale(scale: 0.94).combined(with: .opacity))
             } else if viewModel.quota.isExhausted, viewModel.hasMoreInLibrary {
                 dailyLimitView
                     .transition(.scale(scale: 0.94).combined(with: .opacity))
@@ -153,35 +176,25 @@ struct VideoSwipeScreen: View {
 
     // MARK: Toolbar
 
-    /// Free: today's video out of the daily limit. Premium: place in the whole library.
+    /// Try-out: card out of its few. Free: today's video out of the daily limit.
+    /// Premium: place in the whole library.
+    @ViewBuilder
     private var progressHeader: some View {
-        let quota = viewModel.quota
-        let isDaily = !quota.isUnlimited
-        let total = isDaily ? quota.limit : viewModel.videos.count
-        let done = isDaily ? quota.used : viewModel.currentIndex
-        let position = min(done + 1, total)
-        let fraction = total > 0 ? CGFloat(done) / CGFloat(total) : 0
-        let barWidth: CGFloat = 96
-
-        return VStack(spacing: 6) {
-            Text("\(position) из \(total)")
-                .dsFont(DS.Typography.caption)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .foregroundStyle(DS.Palette.textPrimary)
-
-            Capsule()
-                .fill(DS.Palette.textTertiary.opacity(0.3))
-                .frame(width: barWidth, height: 4)
-                .overlay(alignment: .leading) {
-                    Capsule()
-                        .fill(DS.Swatch.sunset.gradient)
-                        .frame(width: max(4, barWidth * fraction), height: 4)
-                }
+        if let count = viewModel.tour {
+            SwipeCountHeader(position: count.position, total: count.limit, done: count.used, swatch: .sunset, accessibilityPrefix: "Видео ")
+        } else {
+            let quota = viewModel.quota
+            let isDaily = !quota.isUnlimited
+            let total = isDaily ? quota.limit : viewModel.videos.count
+            let done = isDaily ? quota.used : viewModel.currentIndex
+            SwipeCountHeader(
+                position: min(done + 1, total),
+                total: total,
+                done: done,
+                swatch: .sunset,
+                accessibilityPrefix: isDaily ? "Сегодня видео " : "Видео "
+            )
         }
-        .animation(.snappy, value: done)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(isDaily ? "Сегодня видео \(position) из \(total)" : "Видео \(position) из \(total)")
     }
 
     /// Running total of what the queued actions free; opens the summary.
@@ -213,6 +226,25 @@ struct VideoSwipeScreen: View {
         }
         .disabled(!hasQueue)
         .accessibilityLabel(hasQueue ? "Освободится \(DS.Format.bytes(viewModel.freedBytes)). Открыть итог" : "Пока ничего не выбрано")
+    }
+
+    // MARK: Try-out
+
+    /// The try-out's videos are swiped (or the library ran out first): the usual summary, then home.
+    private func tourFinish(_ tour: OnboardingTour) -> some View {
+        SwipeTourFinish(
+            mode: .swipeVideos,
+            swiped: viewModel.tour?.used ?? 0,
+            noun: "видео",
+            hasQueue: viewModel.hasQueue,
+            freed: viewModel.freedSoFar,
+            onUndo: viewModel.canUndo ? { _ = viewModel.undo() } : nil,
+            onContinue: tour.onFinish
+        ) {
+            if viewModel.hasQueue {
+                VideoSwipeSummary(viewModel: viewModel)
+            }
+        }
     }
 
     // MARK: Daily limit
