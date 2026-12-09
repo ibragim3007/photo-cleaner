@@ -37,6 +37,12 @@ enum SwipeGuideKind: String {
     }
 }
 
+extension EnvironmentValues {
+    /// While the first-run guide is pending or on screen, the deck holds its deal-in so the
+    /// cards fly in only once the guide is gone.
+    @Entry var swipeDealHeld = false
+}
+
 extension View {
     /// Shows the swipe guide once, as soon as the deck is on screen (`isEligible`).
     func swipeGuide(_ kind: SwipeGuideKind, isEligible: Bool) -> some View {
@@ -50,6 +56,8 @@ private struct SwipeGuideModifier: ViewModifier {
 
     @AppStorage private var seen: Bool
     @State private var isPresented = false
+    /// The guide has started fading out: the cards can start flying in under it.
+    @State private var isLeaving = false
 
     init(kind: SwipeGuideKind, isEligible: Bool) {
         self.kind = kind
@@ -60,8 +68,9 @@ private struct SwipeGuideModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             // Above the navigation bar too, so nothing else is tappable until it's dismissed.
+            .environment(\.swipeDealHeld, isEligible && !seen && !isLeaving)
             .fullScreenCover(isPresented: $isPresented) {
-                SwipeGuideView(kind: kind) {
+                SwipeGuideView(kind: kind, onLeave: { isLeaving = true }) {
                     seen = true
                     var transaction = Transaction()
                     transaction.disablesAnimations = true
@@ -71,8 +80,8 @@ private struct SwipeGuideModifier: ViewModifier {
             }
             .task(id: isEligible) {
                 guard isEligible, !seen else { return }
-                // Let the first card land before covering it.
-                try? await Task.sleep(for: .seconds(0.6))
+                // Let the push transition settle; the deck holds its cards until we're done.
+                try? await Task.sleep(for: .seconds(0.35))
                 guard !Task.isCancelled else { return }
                 var transaction = Transaction()
                 transaction.disablesAnimations = true
@@ -85,6 +94,7 @@ private struct SwipeGuideModifier: ViewModifier {
 
 private struct SwipeGuideView: View {
     let kind: SwipeGuideKind
+    var onLeave: () -> Void = {}
     let onDone: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -143,6 +153,7 @@ private struct SwipeGuideView: View {
 
     private func dismiss() {
         DSHaptics.shared.play(.tap)
+        onLeave()
         withAnimation(.easeIn(duration: 0.22)) { isVisible = false }
         Task {
             try? await Task.sleep(for: .seconds(0.22))

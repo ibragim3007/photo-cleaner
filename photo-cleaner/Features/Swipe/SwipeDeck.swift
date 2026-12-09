@@ -68,6 +68,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.displayScale) private var displayScale
+    /// The first-run guide is up: cards wait off screen until it's dismissed.
+    @Environment(\.swipeDealHeld) private var dealHeld
 
     private let depthCount = 4
     /// How many thrown cards stay baked in memory for undo.
@@ -151,6 +153,12 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
                 }
                 .onAppear { deckSize = geo.size }
                 .onChange(of: geo.size) { _, size in deckSize = size }
+                // The guide just went away: deal now if the top card is ready, else on load.
+                .onChange(of: dealHeld) { _, held in
+                    guard !held, let top = visible.first,
+                          contents[top.id] != nil || failed.contains(top.id) else { return }
+                    deal()
+                }
             }
             // A card dragged down slides over the action bar, not under it.
             .zIndex(1)
@@ -434,7 +442,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     }
 
     private func deal() {
-        guard !dealt else { return }
+        guard !dealt, !dealHeld else { return }
         if reduceMotion {
             var transaction = Transaction()
             transaction.disablesAnimations = true
