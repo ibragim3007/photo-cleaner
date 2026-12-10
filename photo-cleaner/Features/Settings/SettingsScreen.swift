@@ -1,0 +1,245 @@
+import StoreKit
+import SwiftUI
+
+/// Settings: what takes space on the iPhone, the heaviest media, legal links,
+/// rating and account deletion. Quiet and list-like — nothing competes with the storage card.
+struct SettingsScreen: View {
+    @State private var stats = LibraryStats.shared
+    @State private var storage = DeviceStorage.current()
+    @State private var toast: DSToastMessage?
+    @State private var confirmsDeletion = false
+
+    @Environment(\.requestReview) private var requestReview
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.Spacing.xl) {
+                StorageBreakdownCard(storage: storage, state: stats.state, onRequestAccess: stats.requestAccess)
+                    .padding(.horizontal, DS.Spacing.screen)
+                    .dsAppear(index: 0)
+                    .animation(DS.Motion.standard, value: stats.state)
+
+                heaviest
+
+                group {
+                    row(.star, swatch: .gold, title: "Оценить приложение", action: rate)
+                    divider
+                    row(.shield, swatch: .lagoon, title: "Конфиденциальность", trailing: .external) {
+                        open(AppLinks.privacy)
+                    }
+                    divider
+                    row(.document, swatch: .sky, title: "Условия использования", trailing: .external) {
+                        open(AppLinks.terms)
+                    }
+                }
+                .dsAppear(index: 2)
+
+                group {
+                    row(.trash, swatch: .delete, title: "Удалить аккаунт", isDestructive: true, trailing: .none) {
+                        confirmsDeletion = true
+                    }
+                }
+                .dsAppear(index: 3)
+
+                footer
+                    .dsAppear(index: 4)
+            }
+            .padding(.top, DS.Spacing.xs)
+            .padding(.bottom, DS.Spacing.xxl)
+        }
+        .scrollIndicators(.hidden)
+        .dsScreenBackground()
+        .navigationTitle("Настройки")
+        .navigationBarTitleDisplayMode(.inline)
+        .dsToast($toast)
+        .sheet(isPresented: $confirmsDeletion) {
+            DeleteAccountSheet {
+                confirmsDeletion = false
+                DSHaptics.shared.play(.delete)
+                Task {
+                    try? await Task.sleep(for: .milliseconds(350))
+                    AppAccount.deleteAll()
+                }
+            }
+        }
+        .onAppear { stats.refresh() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            storage = DeviceStorage.current()
+            stats.refresh()
+        }
+    }
+
+    // MARK: Heaviest
+
+    @ViewBuilder
+    private var heaviest: some View {
+        if let items = stats.breakdown?.heaviest, !items.isEmpty {
+            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                DSSectionHeader(title: "Больше всего места", subtitle: "Самые тяжёлые фото и видео в медиатеке")
+                    .padding(.horizontal, DS.Spacing.screen)
+                HeaviestMediaStrip(items: items)
+            }
+            .transition(.opacity)
+        }
+    }
+
+    // MARK: Rows
+
+    private enum Trailing { case chevron, external, none }
+
+    private func group<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(spacing: 0, content: content)
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous))
+            .dsSurface(radius: DS.Radius.l)
+            .padding(.horizontal, DS.Spacing.screen)
+    }
+
+    private var divider: some View {
+        Rectangle()
+            .fill(DS.Palette.hairline)
+            .frame(height: 1)
+            .padding(.leading, DS.Spacing.m + 36 + DS.Spacing.s)
+    }
+
+    private func row(
+        _ glyph: DSGlyph,
+        swatch: DS.Swatch,
+        title: String,
+        isDestructive: Bool = false,
+        trailing: Trailing = .chevron,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button {
+            DSHaptics.shared.play(.tap)
+            action()
+        } label: {
+            HStack(spacing: DS.Spacing.s) {
+                DSGlyphBadge(glyph: glyph, swatch: swatch, size: 36)
+
+                Text(title)
+                    .dsFont(DS.Typography.body)
+                    .foregroundStyle(isDestructive ? DS.Palette.Tint.delete : DS.Palette.textPrimary)
+
+                Spacer(minLength: DS.Spacing.xs)
+
+                switch trailing {
+                case .chevron:
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(DS.Palette.textTertiary)
+                case .external:
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(DS.Palette.textTertiary)
+                case .none:
+                    EmptyView()
+                }
+            }
+            .padding(.horizontal, DS.Spacing.m)
+            .frame(minHeight: 60)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(SettingsRowButtonStyle())
+    }
+
+    // MARK: Footer
+
+    private var footer: some View {
+        VStack(spacing: DS.Spacing.xs) {
+            Image("BrandMark")
+                .resizable()
+                .scaledToFill()
+                .frame(width: 28, height: 28)
+                .clipShape(RoundedRectangle(cornerRadius: 28 * 0.26, style: .continuous))
+                .opacity(0.9)
+                .accessibilityHidden(true)
+            Text("Photo Cleaner · \(AppLinks.version)")
+                .dsFont(DS.Typography.caption)
+                .foregroundStyle(DS.Palette.textTertiary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, DS.Spacing.xs)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Actions
+
+    private func rate() {
+        if let url = AppLinks.writeReview {
+            openURL(url)
+        } else {
+            requestReview()
+        }
+    }
+
+    private func open(_ url: URL?) {
+        if let url {
+            openURL(url)
+        } else {
+            toast = DSToastMessage(symbol: "clock.fill", text: "Документ скоро появится")
+        }
+    }
+}
+
+/// Full-width row press: a soft muted wash instead of a scale.
+private struct SettingsRowButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(DS.Palette.surfaceMuted.opacity(configuration.isPressed ? 0.7 : 0))
+            .animation(.easeOut(duration: configuration.isPressed ? 0.05 : 0.25), value: configuration.isPressed)
+    }
+}
+
+// MARK: - Delete confirmation
+
+/// Bottom sheet that spells out what deleting the account does before it happens.
+private struct DeleteAccountSheet: View {
+    let onConfirm: () -> Void
+
+    @State private var height: CGFloat = 420
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: DS.Spacing.l) {
+            DSGlyphBadge(glyph: .trash, swatch: .delete, size: 64)
+                .padding(.top, DS.Spacing.xs)
+
+            VStack(spacing: DS.Spacing.xs) {
+                Text("Удалить аккаунт?")
+                    .dsFont(DS.Typography.title)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                Text("Сотрём прогресс, историю очистки и настройки на этом iPhone. Фото и видео в галерее останутся на месте.")
+                    .dsFont(DS.Typography.callout)
+                    .foregroundStyle(DS.Palette.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            VStack(spacing: DS.Spacing.s) {
+                Button("Удалить", action: onConfirm)
+                    .buttonStyle(.dsDestructive)
+                Button("Отмена") { dismiss() }
+                    .buttonStyle(.dsSecondary)
+            }
+            .padding(.top, DS.Spacing.xs)
+        }
+        .padding(.horizontal, DS.Spacing.xl)
+        .padding(.top, DS.Spacing.xl)
+        .padding(.bottom, DS.Spacing.m)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        .presentationDetents([.height(height)])
+        .presentationDragIndicator(.visible)
+    }
+}
+
+#Preview("Settings — Light") {
+    NavigationStack { SettingsScreen() }
+}
+
+#Preview("Settings — Dark") {
+    NavigationStack { SettingsScreen() }
+        .preferredColorScheme(.dark)
+}

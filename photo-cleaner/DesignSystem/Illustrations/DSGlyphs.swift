@@ -30,6 +30,14 @@ enum DSGlyph: CaseIterable {
     case copies
     /// Phone with an island and a home bar — keep the app open.
     case phone
+    /// Eight-tooth gear with a hub — settings.
+    case gear
+    /// Page with a folded corner and text lines — legal documents.
+    case document
+    /// Soft five-point star — rate the app.
+    case star
+    /// Bin with a lid and two ribs — delete.
+    case trash
 }
 
 /// A `DSGlyph` stroked with any style.
@@ -199,6 +207,61 @@ struct DSGlyphShape: Shape {
             )
             path.addPath(polyline([p(0.44, 0.18), p(0.56, 0.18)]))
             path.addPath(polyline([p(0.42, 0.82), p(0.58, 0.82)]))
+
+        case .gear:
+            let center = p(0.5, 0.5)
+            func polar(_ radius: CGFloat, _ degrees: Double) -> CGPoint {
+                let angle = degrees * .pi / 180
+                return CGPoint(x: center.x + rect.width * radius * cos(angle), y: center.y + rect.height * radius * sin(angle))
+            }
+            var points: [CGPoint] = []
+            for tooth in 0..<8 {
+                let mid = Double(tooth) * 45 - 90
+                points += [polar(0.33, mid - 15), polar(0.44, mid - 8), polar(0.44, mid + 8), polar(0.33, mid + 15)]
+            }
+            path.addPath(polyline(points, closed: true))
+            path.addEllipse(in: CGRect(origin: p(0.37, 0.37), size: CGSize(width: rect.width * 0.26, height: rect.height * 0.26)))
+
+        case .document:
+            path.move(to: p(0.58, 0.08))
+            path.addLine(to: p(0.30, 0.08))
+            path.addQuadCurve(to: p(0.18, 0.20), control: p(0.18, 0.08))
+            path.addLine(to: p(0.18, 0.80))
+            path.addQuadCurve(to: p(0.30, 0.92), control: p(0.18, 0.92))
+            path.addLine(to: p(0.70, 0.92))
+            path.addQuadCurve(to: p(0.82, 0.80), control: p(0.82, 0.92))
+            path.addLine(to: p(0.82, 0.32))
+            path.closeSubpath()
+            path.addPath(polyline([p(0.58, 0.08), p(0.58, 0.32), p(0.82, 0.32)]))
+            path.addPath(polyline([p(0.34, 0.54), p(0.66, 0.54)]))
+            path.addPath(polyline([p(0.34, 0.72), p(0.56, 0.72)]))
+
+        case .star:
+            let center = p(0.5, 0.54)
+            var points: [CGPoint] = []
+            for i in 0..<10 {
+                let radius = i.isMultiple(of: 2) ? 0.42 : 0.19
+                let angle = (Double(i) * 36 - 90) * .pi / 180
+                points.append(CGPoint(x: center.x + rect.width * radius * cos(angle), y: center.y + rect.height * radius * sin(angle)))
+            }
+            path.addPath(polyline(points, closed: true))
+
+        case .trash:
+            path.addPath(polyline([p(0.12, 0.24), p(0.88, 0.24)]))
+            path.move(to: p(0.38, 0.24))
+            path.addLine(to: p(0.38, 0.16))
+            path.addQuadCurve(to: p(0.44, 0.10), control: p(0.38, 0.10))
+            path.addLine(to: p(0.56, 0.10))
+            path.addQuadCurve(to: p(0.62, 0.16), control: p(0.62, 0.10))
+            path.addLine(to: p(0.62, 0.24))
+            path.move(to: p(0.20, 0.24))
+            path.addLine(to: p(0.25, 0.80))
+            path.addQuadCurve(to: p(0.36, 0.91), control: p(0.26, 0.91))
+            path.addLine(to: p(0.64, 0.91))
+            path.addQuadCurve(to: p(0.75, 0.80), control: p(0.74, 0.91))
+            path.addLine(to: p(0.80, 0.24))
+            path.addPath(polyline([p(0.42, 0.42), p(0.42, 0.74)]))
+            path.addPath(polyline([p(0.58, 0.42), p(0.58, 0.74)]))
 
         case .gridSpot:
             let cell = rect.width * 0.22

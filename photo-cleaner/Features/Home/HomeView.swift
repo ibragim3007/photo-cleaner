@@ -5,6 +5,7 @@ struct HomeView: View {
     let onSelect: (AppMode) -> Void
 
     @State private var storage: DeviceStorage?
+    @State private var showsSettings = false
     @Environment(\.scenePhase) private var scenePhase
     private let advisor = HomeAdvisor.shared
 
@@ -27,12 +28,17 @@ struct HomeView: View {
         .scrollIndicators(.hidden)
         .dsScreenBackground()
         .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(isPresented: $showsSettings) { SettingsScreen() }
         .task { storage = DeviceStorage.current() }
         .onAppear { advisor.refresh() }
         // Leaving for a mode ends a pending «Вернуть»: it shouldn't greet you on the way back.
         .onDisappear { advisor.settleSkip() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { advisor.refresh() }
+        }
+        // Back from settings (maybe after a cleanup elsewhere) — fresh numbers in the chip.
+        .onChange(of: showsSettings) { _, shows in
+            if !shows { storage = DeviceStorage.current() }
         }
     }
 
@@ -71,13 +77,13 @@ struct HomeView: View {
                 Text("Photo Cleaner")
                     .dsFont(DS.Typography.headline)
                     .foregroundStyle(DS.Palette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .layoutPriority(-1)
 
                 Spacer(minLength: DS.Spacing.xs)
 
-                if let storage {
-                    StorageChip(storage: storage)
-                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
-                }
+                headerControls
             }
             .animation(DS.Motion.standard, value: storage)
 
@@ -86,6 +92,40 @@ struct HomeView: View {
                 .foregroundStyle(DS.Palette.textPrimary)
                 .accessibilityAddTraits(.isHeader)
         }
+    }
+
+    /// Storage chip and the settings button, side by side in one glass group.
+    /// Both lead to settings: that's where the space breakdown lives.
+    private var headerControls: some View {
+        GlassEffectContainer(spacing: DS.Spacing.xs) {
+            HStack(spacing: 6) {
+                if let storage {
+                    Button(action: openSettings) {
+                        StorageChip(storage: storage)
+                            // Stays on one line; the title gives way first.
+                            .fixedSize()
+                    }
+                    .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
+                    .accessibilityHint("Открывает подробности о памяти")
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                }
+
+                Button(action: openSettings) {
+                    DSGlyphView(glyph: .gear, size: 19, weight: 0.09, color: DS.Palette.textPrimary)
+                        .frame(width: 34, height: 34)
+                        .glassEffect(.regular.interactive(), in: .circle)
+                        // The whole circle takes the tap, not just the icon's strokes.
+                        .contentShape(.circle)
+                }
+                .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
+                .accessibilityLabel("Настройки")
+            }
+        }
+    }
+
+    private func openSettings() {
+        DSHaptics.shared.play(.tap)
+        showsSettings = true
     }
 
     // MARK: Bento grid
