@@ -35,6 +35,11 @@ nonisolated struct SimilarSnapshot: Codable, Sendable {
             .appending(path: "similar-snapshot.json")
     }
 
+    /// A scan has finished at least once on this device.
+    static var exists: Bool {
+        FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
+    }
+
     func save() {
         guard let data = try? JSONEncoder().encode(self) else { return }
         try? data.write(to: Self.url, options: .atomic)

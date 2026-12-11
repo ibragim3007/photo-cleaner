@@ -11,6 +11,7 @@ import SwiftUI
 struct SimilarScreen: View {
     @State private var viewModel = SimilarViewModel()
     @State private var paywall: PaywallSource?
+    @State private var isChoosingScope = false
     /// Kept from the first init, so the try-out doesn't vanish mid-way.
     @State private var tour: OnboardingTour?
     @Environment(\.scenePhase) private var scenePhase
@@ -26,6 +27,14 @@ struct SimilarScreen: View {
             .navigationTitle(AppMode.similarPhotos.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if viewModel.showsScope, viewModel.libraryState != .choosingScope, viewModel.libraryState != .denied {
+                    ToolbarItem(placement: .principal) {
+                        SimilarScopeTitle(title: AppMode.similarPhotos.title, scope: viewModel.scope) {
+                            DSHaptics.shared.play(.tap)
+                            isChoosingScope = true
+                        }
+                    }
+                }
                 if viewModel.libraryState == .ready, !viewModel.openVisibleGroups.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(viewModel.allSuggestedSelected ? "Снять все" : "Выбрать все") {
@@ -54,6 +63,21 @@ struct SimilarScreen: View {
             .dsToast($viewModel.toast)
             .task { await viewModel.load() }
             .onDisappear { viewModel.cancel() }
+            .sheet(isPresented: $isChoosingScope) {
+                SimilarScopeChooser(
+                    style: .change,
+                    options: viewModel.scopeOptions,
+                    libraryCount: viewModel.libraryCount,
+                    current: viewModel.scope,
+                    recommended: viewModel.recommendedScope
+                ) { scope in
+                    isChoosingScope = false
+                    Task { await viewModel.choose(scope) }
+                }
+                .dsScreenBackground()
+                .presentationDetents([.fraction(0.8), .large])
+                .presentationDragIndicator(.visible)
+            }
             .sheet(item: $paywall) { source in
                 PaywallView(source: source, unsortedCount: viewModel.lockedSummary(for: viewModel.tab).photos)
             }
@@ -76,6 +100,17 @@ struct SimilarScreen: View {
         case .loading:
             SimilarScanningView(progress: viewModel.progress)
 
+        case .choosingScope:
+            SimilarScopeChooser(
+                style: .firstScan,
+                options: viewModel.scopeOptions,
+                libraryCount: viewModel.libraryCount,
+                current: viewModel.scope,
+                recommended: viewModel.recommendedScope
+            ) { scope in
+                Task { await viewModel.choose(scope) }
+            }
+
         case .denied:
             DSEmptyState(
                 systemName: "photo.badge.exclamationmark",
@@ -97,11 +132,16 @@ struct SimilarScreen: View {
                 systemName: "sparkles",
                 tint: DS.Palette.Tint.lagoon,
                 title: "Всё чисто",
-                message: "Дубликатов и похожих снимков не осталось — медиатека в порядке"
+                message: viewModel.scope == .all
+                    ? "Дубликатов и похожих снимков не осталось — медиатека в порядке"
+                    : "Дубликатов и похожих снимков \(viewModel.scope.phrase) не осталось"
             ) {
                 VStack(spacing: DS.Spacing.s) {
                     if let tour {
                         TourContinueButton(swatch: .lagoon, action: tour.onFinish)
+                    }
+                    if let next = viewModel.nextScope {
+                        moreCard(next)
                     }
                     Button {
                         Task { await viewModel.scan() }
@@ -134,6 +174,10 @@ struct SimilarScreen: View {
                     if groups.isEmpty && locked.isEmpty {
                         tabEmptyState
                             .padding(.top, DS.Spacing.xl)
+                        if let next = viewModel.nextScope {
+                            moreCard(next)
+                                .padding(.horizontal, DS.Spacing.screen)
+                        }
                     } else {
                         ForEach(groups) { group in
                             section(group)
@@ -150,6 +194,11 @@ struct SimilarScreen: View {
                             .padding(.horizontal, DS.Spacing.screen)
                             .transition(.opacity.combined(with: .scale(scale: 0.96)))
                         }
+                        if let next = viewModel.nextScope {
+                            moreCard(next)
+                                .padding(.horizontal, DS.Spacing.screen)
+                                .transition(.opacity)
+                        }
                     }
                 }
                 .padding(.top, DS.Spacing.xs)
@@ -158,6 +207,14 @@ struct SimilarScreen: View {
             }
             .scrollIndicators(.hidden)
             .refreshable { await viewModel.scan() }
+        }
+    }
+
+    /// «Проверить ещё»: widens the scope by the next stretch back in time.
+    private func moreCard(_ option: SimilarScopeOption) -> some View {
+        SimilarMoreCard(option: option) {
+            DSHaptics.shared.play(.tap)
+            Task { await viewModel.choose(option.scope) }
         }
     }
 
@@ -269,7 +326,7 @@ struct SimilarScreen: View {
         switch viewModel.libraryState {
         case .loading: true
         case .ready: !viewModel.isEmpty
-        case .denied: false
+        case .denied, .choosingScope: false
         }
     }
 

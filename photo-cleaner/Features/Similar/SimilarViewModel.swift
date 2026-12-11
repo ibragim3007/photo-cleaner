@@ -6,7 +6,11 @@ import UIKit
 @MainActor
 @Observable
 final class SimilarViewModel {
-    enum LibraryState: Equatable { case loading, denied, ready }
+    enum LibraryState: Equatable {
+        case loading, denied, ready
+        /// A big library before its first scan: the user picks where to start.
+        case choosingScope
+    }
 
     enum Tab: Hashable, CaseIterable {
         case duplicates, similar
@@ -41,6 +45,23 @@ final class SimilarViewModel {
     /// Deleted this session — a scan that started earlier may still list them.
     @ObservationIgnored private var deletedIDs: Set<String> = []
     @ObservationIgnored private var scanTask: Task<SimilarScanResult, Never>?
+    /// Bumped by every scan, so an older one that was replaced can't apply its result.
+    @ObservationIgnored private var scanGeneration = 0
+
+    // MARK: Scope
+
+    /// Which photos the scan looks at closely.
+    private(set) var scope: SimilarScope = .all
+    /// What the picker offers, with photo counts and time estimates.
+    private(set) var scopeOptions: [SimilarScopeOption] = []
+    /// «Проверить ещё»: the next stretch back in time, `nil` once the scope holds every photo.
+    private(set) var nextScope: SimilarScopeOption?
+    private(set) var libraryCount = 0
+
+    /// Small libraries scan whole and never see the scope at all.
+    var showsScope: Bool {
+        libraryCount > SimilarScope.promptThreshold || scope != .all
+    }
 
     // MARK: Derived
 
@@ -150,6 +171,17 @@ final class SimilarViewModel {
             return
         }
 
+        SimilarScopeStore.migrateIfNeeded()
+        let saved = SimilarScopeStore.scope
+        scope = saved ?? .all
+        await refreshScopeOptions()
+
+        // Before the first scan of a big library, ask where to start.
+        if saved == nil, SimilarScopeStore.covered == nil, libraryCount > SimilarScope.promptThreshold {
+            libraryState = .choosingScope
+            return
+        }
+
         // Show where the user left off right away; the scan below only refreshes it.
         if isEmpty, let restored = await Task.detached(priority: .userInitiated, operation: { SimilarSnapshot.restore() }).value {
             apply(restored, keepingOrder: false)
@@ -160,13 +192,19 @@ final class SimilarViewModel {
 
     /// Full scan with the progress screen the first time, quietly in the background after.
     func scan() async {
+        guard libraryState != .choosingScope, libraryState != .denied else { return }
         let inBackground = libraryState == .ready
-        if inBackground { isRefreshing = true } else { libraryState = .loading }
-        defer { isRefreshing = false }
+        isRefreshing = inBackground
+        if !inBackground { libraryState = .loading }
+
+        scanGeneration += 1
+        let generation = scanGeneration
+        defer { if generation == scanGeneration { isRefreshing = false } }
 
         scanTask?.cancel()
+        let start = scope.start()
         let task = Task.detached(priority: inBackground ? .utility : .userInitiated) { [weak self] in
-            SimilarScanner.scan { progress in
+            SimilarScanner.scan(since: start) { progress in
                 Task { @MainActor in self?.progress = progress }
             }
         }
@@ -176,13 +214,54 @@ final class SimilarViewModel {
         } onCancel: {
             task.cancel()
         }
-        guard !Task.isCancelled else { return }
+        // Left the screen, or a newer scan (another scope) took over.
+        guard !Task.isCancelled, !task.isCancelled, generation == scanGeneration else { return }
 
+        SimilarScopeStore.markScanned(from: start)
         Task.detached(priority: .utility) { SimilarSnapshot(result).save() }
         withAnimation(DS.Motion.standard) {
             apply(result, keepingOrder: inBackground)
         }
         libraryState = .ready
+        await refreshScopeOptions()
+    }
+
+    /// Picked in the picker, the toolbar sheet or «Проверить ещё»: scans the new scope
+    /// with the progress screen — a wider scope can take minutes.
+    func choose(_ newScope: SimilarScope) async {
+        SimilarScopeStore.scope = newScope
+        let isSame = newScope == scope && libraryState == .ready
+        scope = newScope
+        guard !isSame else { return }
+        progress = SimilarScanProgress()
+        libraryState = .loading
+        await scan()
+    }
+
+    /// Photo counts for the picker and the next stretch back — cheap PhotoKit counts, off the main thread.
+    private func refreshScopeOptions() async {
+        let current = scope
+        let (total, options, next) = await Task.detached(priority: .utility) {
+            let covered = SimilarScopeStore.covered
+            var choices = SimilarScope.choices
+            if !choices.contains(current) { choices.insert(current, at: choices.count - 1) }
+            return (
+                SimilarLibrary.count(),
+                choices.map { SimilarLibrary.option(for: $0, covered: covered) },
+                SimilarLibrary.next(after: current, covered: covered)
+            )
+        }.value
+        libraryCount = total
+        scopeOptions = options
+        nextScope = next
+    }
+
+    /// The scope a big library should start with: the widest one with about a few minutes of work.
+    var recommendedScope: SimilarScope {
+        let budget = SimilarScope.promptThreshold
+        return scopeOptions.last { $0.newPhotos <= budget }?.scope
+            ?? scopeOptions.first?.scope
+            ?? .recent(months: 3)
     }
 
     /// Replaces the groups, applying the user's decisions.

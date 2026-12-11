@@ -37,32 +37,48 @@ nonisolated enum SimilarScanner {
 
     // MARK: Scan
 
-    static func scan(progress report: @escaping @Sendable (SimilarScanProgress) -> Void) -> SimilarScanResult {
+    /// Looks closely at photos taken since `start` (`nil` — the whole library) and matches them
+    /// against everything an earlier scan already fingerprinted. Groups without a single photo
+    /// from the period are left out.
+    static func scan(since start: Date?, progress report: @escaping @Sendable (SimilarScanProgress) -> Void) -> SimilarScanResult {
         let empty = SimilarScanResult(duplicates: [], similar: [])
+        let began = Date.now
         report(SimilarScanProgress(phase: .reading))
 
-        let assets = AssetList(fetchAssets())
-        let n = assets.items.count
-        guard n > 1 else { return empty }
+        let library = fetchAssets()
+        let cache = SimilarCache.load()
 
         // MARK: Reading — sizes, reusing the cache for untouched photos
 
-        let cache = SimilarCache.load()
+        // Working set: every photo in the period, plus older ones the cache already knows
+        // (comparing against those costs nothing). Kept in date order.
+        var items: [PHAsset] = []
         var entries: [SimilarCache.Entry] = []
-        entries.reserveCapacity(n)
-        for (i, asset) in assets.items.enumerated() {
+        var inScope: [Bool] = []
+        var fresh = 0
+        for (i, asset) in library.enumerated() {
             let modified = asset.modificationDate?.timeIntervalSinceReferenceDate ?? 0
+            let isInScope = start.map { start in asset.creationDate.map { $0 >= start } ?? false } ?? true
             if let cached = cache.entries[asset.localIdentifier], cached.modified == modified {
                 entries.append(cached)
-            } else {
+            } else if isInScope {
                 let (bytes, still) = sizes(of: asset)
                 entries.append(SimilarCache.Entry(modified: modified, bytes: bytes, stillBytes: still))
+                fresh += 1
+            } else {
+                continue
             }
+            items.append(asset)
+            inScope.append(isInScope)
             if i % 250 == 249 {
-                report(SimilarScanProgress(phase: .reading, done: i + 1, total: n))
+                report(SimilarScanProgress(phase: .reading, done: i + 1, total: library.count))
                 if Task.isCancelled { return empty }
             }
         }
+
+        let assets = AssetList(items)
+        let n = items.count
+        guard n > 1, inScope.contains(true) else { return empty }
 
         let dates = assets.items.map { $0.creationDate?.timeIntervalSinceReferenceDate }
         // Feature prints are only worth computing for photos with a neighbour in time.
@@ -78,7 +94,8 @@ nonisolated enum SimilarScanner {
 
         let shared = OSAllocatedUnfairLock(initialState: entries)
         let needs = needsPrint
-        let todo = (0..<n).filter { entries[$0].hash == nil || (needs[$0] && entries[$0].print == nil) }
+        // Only the period is fingerprinted; photos from outside it bring what the cache has.
+        let todo = (0..<n).filter { inScope[$0] && (entries[$0].hash == nil || (needs[$0] && entries[$0].print == nil)) }
         report(SimilarScanProgress(phase: .fingerprinting, done: 0, total: todo.count))
         forEachConcurrently(todo.count, progress: {
             report(SimilarScanProgress(phase: .fingerprinting, done: $0, total: todo.count))
@@ -155,6 +172,8 @@ nonisolated enum SimilarScanner {
 
         // Confirm every proposal on pixels, pair by pair (1024 px copies are too big to keep around).
         let pairs = candidates.map { (Int($0 >> 32), Int($0 & 0xFFFF_FFFF)) }.filter { a, b in
+            // Two old photos were already checked by the scan that covered them.
+            guard inScope[a] || inScope[b] else { return false }
             // Vision must not object either, when it has an opinion.
             guard let pa = prints[a], let pb = prints[b] else { return true }
             return PhotoFingerprint.distance(pa, pb) <= duplicateDistance * 1.5
@@ -212,6 +231,10 @@ nonisolated enum SimilarScanner {
             }
         }
         flush()
+        // Only groups that touch the period: the rest belong to a scope the user isn't looking at.
+        let touchesScope = { (members: [Int]) in members.contains { inScope[$0] } }
+        similarClusters = similarClusters.filter(touchesScope)
+        duplicateKeepers = duplicateKeepers.filter { touchesScope($0.members) }
         report(SimilarScanProgress(phase: .comparing, done: pairTotal, total: pairTotal))
         if Task.isCancelled { return empty }
 
@@ -234,11 +257,14 @@ nonisolated enum SimilarScanner {
 
         // MARK: Result
 
+        // Everything still in the library and up to date; out-of-date entries for photos
+        // outside the period are dropped and recomputed once a scan reaches them.
         var next = SimilarCache()
         for (i, asset) in assets.items.enumerated() {
             next.entries[asset.localIdentifier] = entries[i]
         }
         next.save()
+        SimilarScanPace.record(photos: fresh, seconds: Date.now.timeIntervalSince(began))
 
         func photo(_ i: Int) -> SimilarPhoto {
             SimilarPhoto(asset: assets.items[i], bytes: entries[i].bytes)
