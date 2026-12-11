@@ -6,8 +6,11 @@ struct HomeView: View {
 
     @State private var storage: DeviceStorage?
     @State private var showsSettings = false
+    @State private var paywall: PaywallSource?
+    @State private var premiumHook = PremiumHook.premium
     @Environment(\.scenePhase) private var scenePhase
     private let advisor = HomeAdvisor.shared
+    private let premium = PremiumAccess.shared
 
     var body: some View {
         ScrollView {
@@ -30,11 +33,18 @@ struct HomeView: View {
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(isPresented: $showsSettings) { SettingsScreen() }
         .task { storage = DeviceStorage.current() }
-        .onAppear { advisor.refresh() }
+        .sheet(item: $paywall) { source in PaywallView(source: source) }
+        .onAppear {
+            advisor.refresh()
+            refreshPremiumHook(newVisit: true)
+        }
         // Leaving for a mode ends a pending «Вернуть»: it shouldn't greet you on the way back.
         .onDisappear { advisor.settleSkip() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { advisor.refresh() }
+            guard phase == .active else { return }
+            advisor.refresh()
+            // A new day may have brought fresh limits — «Снять лимит» goes away.
+            refreshPremiumHook(newVisit: false)
         }
         // Back from settings (maybe after a cleanup elsewhere) — fresh numbers in the chip.
         .onChange(of: showsSettings) { _, shows in
@@ -65,27 +75,16 @@ struct HomeView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.l) {
-            HStack(spacing: DS.Spacing.s) {
-                Image("BrandMark")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: DS.Size.brandMark, height: DS.Size.brandMark)
-                    .clipShape(RoundedRectangle(cornerRadius: DS.Size.brandMark * 0.26, style: .continuous))
-                    .shadow(color: DS.Swatch.ocean.glow.opacity(0.35), radius: 8, y: 4)
-                    .accessibilityHidden(true)
-
-                Text("Photo Cleaner")
-                    .dsFont(DS.Typography.headline)
-                    .foregroundStyle(DS.Palette.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+            HStack(spacing: DS.Spacing.xs) {
+                premiumCorner
                     .layoutPriority(-1)
 
-                Spacer(minLength: DS.Spacing.xs)
+                Spacer(minLength: 0)
 
                 headerControls
             }
             .animation(DS.Motion.standard, value: storage)
+            .animation(DS.Motion.standard, value: premium.isPremium)
 
             Text("Что чистим?")
                 .dsFont(DS.Typography.display)
@@ -94,33 +93,71 @@ struct HomeView: View {
         }
     }
 
-    /// Storage chip and the settings button, side by side in one glass group.
-    /// Both lead to settings: that's where the space breakdown lives.
+    /// Free users: the gold pill to the paywall (just the gem if the row is tight).
+    /// Premium: a quiet badge in its place.
+    @ViewBuilder
+    private var premiumCorner: some View {
+        if premium.isPremium {
+            PremiumStatusBadge()
+                .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
+        } else {
+            ViewThatFits(in: .horizontal) {
+                PremiumHomeButton(hook: premiumHook, action: openPaywall)
+                PremiumHomeButton(hook: premiumHook, isCompact: true, action: openPaywall)
+            }
+            .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
+        }
+    }
+
+    private func openPaywall() {
+        DSHaptics.shared.play(.tap)
+        PaywallAnalytics.homeButtonTapped(premiumHook)
+        paywall = .home
+    }
+
+    /// Picks what the Premium pill says; a new visit moves the rotation on.
+    private func refreshPremiumHook(newVisit: Bool) {
+        DailySwipeQuota.photos.rollOverIfNeeded()
+        DailySwipeQuota.videos.rollOverIfNeeded()
+        DailySwipeQuota.similarGroups.rollOverIfNeeded()
+        let visit = newVisit ? HomeVisits.next() : max(0, HomeVisits.current - 1)
+        premiumHook = PremiumHook.current(visit: visit)
+    }
+
+    /// Free space and the settings gear in one glass pill — a single button,
+    /// since both lead to settings: that's where the space breakdown lives.
     private var headerControls: some View {
-        GlassEffectContainer(spacing: DS.Spacing.xs) {
-            HStack(spacing: 6) {
+        Button(action: openSettings) {
+            HStack(spacing: DS.Spacing.xs) {
                 if let storage {
-                    Button(action: openSettings) {
-                        StorageChip(storage: storage)
-                            // Stays on one line; the title gives way first.
-                            .fixedSize()
-                    }
-                    .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
-                    .accessibilityHint("Открывает подробности о памяти")
-                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                    StorageReadout(storage: storage)
+                        .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .trailing)))
+
+                    Capsule()
+                        .fill(DS.Palette.hairline)
+                        .frame(width: 1, height: 16)
+                        .transition(.opacity)
                 }
 
-                Button(action: openSettings) {
-                    DSGlyphView(glyph: .gear, size: 19, weight: 0.09, color: DS.Palette.textPrimary)
-                        .frame(width: 34, height: 34)
-                        .glassEffect(.regular.interactive(), in: .circle)
-                        // The whole circle takes the tap, not just the icon's strokes.
-                        .contentShape(.circle)
-                }
-                .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
-                .accessibilityLabel("Настройки")
+                DSGlyphView(glyph: .gear, size: 18, weight: 0.09, color: DS.Palette.textPrimary)
+                    .frame(width: 18, height: 18)
             }
+            .padding(.leading, storage == nil ? DS.Spacing.xs : DS.Spacing.s)
+            // The gear's teeth reach its frame edge, the ring has air: a bit less on this side looks even.
+            .padding(.trailing, storage == nil ? DS.Spacing.xs : 10)
+            .frame(minWidth: 34, minHeight: 34)
+            // Stays on one line; the title gives way first.
+            .fixedSize()
+            .glassEffect(.regular.interactive(), in: .capsule)
+            // The whole pill takes the tap, not just the glyphs.
+            .contentShape(.capsule)
         }
+        .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Настройки")
+        .accessibilityValue(storage.map { "Свободно \($0.freeFormatted)" } ?? "")
+        .accessibilityHint("Память и настройки приложения")
+        .accessibilityAddTraits(.isButton)
     }
 
     private func openSettings() {

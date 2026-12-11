@@ -48,6 +48,36 @@ struct StorageChip: View {
 
     private var isAlarm: Bool { mode == .alarm }
     private var isLow: Bool { isAlarm && storage.isLow }
+    private var alarmRed: Color { DS.Palette.Tint.delete }
+
+    var body: some View {
+        StorageReadout(storage: storage, mode: mode, pulses: pulses)
+            .padding(.horizontal, DS.Spacing.s)
+            .padding(.vertical, DS.Spacing.xs)
+            .glassEffect(isAlarm ? .regular.tint(alarmRed.opacity(isLow ? 0.28 : 0.14)) : .regular, in: .capsule)
+            .overlay {
+                if isAlarm {
+                    Capsule()
+                        .strokeBorder(alarmRed.opacity(pulses ? (isLow ? 0.75 : 0.45) : 0.18), lineWidth: 1)
+                }
+            }
+            .shadow(color: isAlarm ? alarmRed.opacity(pulses ? (isLow ? 0.55 : 0.35) : 0.08) : .clear, radius: pulses ? 14 : 6)
+            .onAppear {
+                guard isAlarm, !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: isLow ? 0.7 : 1.4).repeatForever(autoreverses: true)) { pulses = true }
+            }
+    }
+}
+
+/// The chip's content without its capsule: usage ring + text.
+/// Home puts it into its own glass pill next to the settings gear.
+struct StorageReadout: View {
+    let storage: DeviceStorage
+    var mode: StorageChip.Mode = .free
+    /// Alarm glow phase, driven by `StorageChip`.
+    var pulses = false
+
+    private var isAlarm: Bool { mode == .alarm }
     private var ringColors: [Color] { isAlarm ? DS.Swatch.delete.colors : DS.Swatch.ocean.colors }
     private var alarmRed: Color { DS.Palette.Tint.delete }
 
@@ -57,20 +87,6 @@ struct StorageChip: View {
             text
                 .dsFont(DS.Typography.caption)
                 .monospacedDigit()
-        }
-        .padding(.horizontal, DS.Spacing.s)
-        .padding(.vertical, DS.Spacing.xs)
-        .glassEffect(isAlarm ? .regular.tint(alarmRed.opacity(isLow ? 0.28 : 0.14)) : .regular, in: .capsule)
-        .overlay {
-            if isAlarm {
-                Capsule()
-                    .strokeBorder(alarmRed.opacity(pulses ? (isLow ? 0.75 : 0.45) : 0.18), lineWidth: 1)
-            }
-        }
-        .shadow(color: isAlarm ? alarmRed.opacity(pulses ? (isLow ? 0.55 : 0.35) : 0.08) : .clear, radius: pulses ? 14 : 6)
-        .onAppear {
-            guard isAlarm, !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: isLow ? 0.7 : 1.4).repeatForever(autoreverses: true)) { pulses = true }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
@@ -107,7 +123,7 @@ struct StorageChip: View {
         }
     }
 
-    private var accessibilityText: String {
+    var accessibilityText: String {
         switch mode {
         case .free: "Свободно \(storage.freeFormatted)"
         case .alarm where storage.isLow: "Осталось всего \(storage.freeFormatted)"

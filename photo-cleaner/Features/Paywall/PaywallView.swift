@@ -81,6 +81,7 @@ struct PaywallView: View {
         case .dailyLimit, .dailyDone, .videoLimit, .videoDone: "Снимите дневной лимит"
         case .period: "Разбирайте по периодам"
         case .similar: "Откройте все похожие"
+        case .home: "Чистите без лимитов"
         }
     }
 
@@ -99,6 +100,9 @@ struct PaywallView: View {
                 DS.Format.plural(unsortedCount, "неразобранное фото", "неразобранных фото", "неразобранных фото")
             }
             return "В галерее ещё \(count) \(noun). С Премиум — без ограничений"
+        }
+        if source == .home {
+            return "Свайпы, видео, похожие и любые месяцы — сколько хотите"
         }
         return "Чистите галерею в своём темпе — без ограничений"
     }

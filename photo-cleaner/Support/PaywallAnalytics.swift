@@ -17,6 +17,8 @@ enum PaywallSource: String, Identifiable {
     case videoDone = "video_daily_done"
     /// The locked groups block in «Похожие».
     case similar
+    /// The gold Premium pill on Home.
+    case home
 
     var id: String { rawValue }
 }
@@ -38,6 +40,11 @@ enum PaywallAnalytics {
 
     static func shown(_ source: PaywallSource) {
         log("paywall_shown", ["source": source.rawValue])
+    }
+
+    /// A tap on the Home pill, with what it said — so the hooks can be compared.
+    static func homeButtonTapped(_ hook: PremiumHook) {
+        log("premium_button_tap", ["hook": hook.rawValue])
     }
 
     static func purchased(_ source: PaywallSource) {
