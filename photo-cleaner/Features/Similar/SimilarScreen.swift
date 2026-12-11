@@ -478,15 +478,26 @@ struct SimilarScanningView: View {
             .animation(.smooth, value: progress)
 
             HStack(spacing: 6) {
-                DSGlyphView(glyph: .shield, size: 16, weight: 0.1, color: DS.Palette.Tint.lagoon)
-                Text("Фото не покидают iPhone")
-                    .dsFont(DS.Typography.caption)
-                    .foregroundStyle(DS.Palette.textTertiary)
+                if progress.isCooling {
+                    Image(systemName: "thermometer.medium")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(DS.Swatch.amber.gradient)
+                    Text("Телефон нагрелся — сканируем бережнее")
+                        .dsFont(DS.Typography.caption)
+                        .foregroundStyle(DS.Palette.textSecondary)
+                } else {
+                    DSGlyphView(glyph: .shield, size: 16, weight: 0.1, color: DS.Palette.Tint.lagoon)
+                    Text("Фото не покидают iPhone")
+                        .dsFont(DS.Typography.caption)
+                        .foregroundStyle(DS.Palette.textTertiary)
+                }
             }
             .padding(.horizontal, DS.Spacing.s)
             .padding(.vertical, 6)
             .background(Capsule().fill(DS.Palette.surfaceMuted.opacity(0.7)))
             .padding(.top, DS.Spacing.xs)
+            .contentTransition(.opacity)
+            .animation(DS.Motion.standard, value: progress.isCooling)
         }
         .accessibilityElement(children: .combine)
     }

@@ -3,6 +3,7 @@ import CoreML
 import Photos
 import UIKit
 import Vision
+import os
 
 /// Image math for the similar-photo scanner. Everything here is synchronous and
 /// meant to run on background threads.
@@ -260,11 +261,13 @@ nonisolated struct PixelSignature: Sendable {
     let pixels: [UInt8]
 }
 
-/// Runs `body` for every index on all cores, in batches, so callers can report
-/// progress and stop between batches.
+/// Runs `body` for every index in batches, so callers can report progress and stop between
+/// batches. `workers` caps how many threads a batch uses (all cores by default); it's asked
+/// again before every batch, so a caller can slow down when the phone heats up.
 nonisolated func forEachConcurrently(
     _ count: Int,
     batch: Int = 48,
+    workers: () -> Int = { ProcessInfo.processInfo.activeProcessorCount },
     shouldStop: () -> Bool = { Task.isCancelled },
     progress: (Int) -> Void,
     _ body: @Sendable (Int) -> Void
@@ -273,8 +276,23 @@ nonisolated func forEachConcurrently(
     while start < count, !shouldStop() {
         let base = start
         let end = min(base + batch, count)
-        DispatchQueue.concurrentPerform(iterations: end - base) { offset in
-            autoreleasepool { body(base + offset) }
+        let width = max(1, min(workers(), end - base))
+        if width >= end - base {
+            DispatchQueue.concurrentPerform(iterations: end - base) { offset in
+                autoreleasepool { body(base + offset) }
+            }
+        } else {
+            // `width` threads share the batch, each taking the next index as it frees up.
+            let next = OSAllocatedUnfairLock(initialState: base)
+            DispatchQueue.concurrentPerform(iterations: width) { _ in
+                while let index = next.withLock({ value -> Int? in
+                    guard value < end else { return nil }
+                    value += 1
+                    return value - 1
+                }) {
+                    autoreleasepool { body(index) }
+                }
+            }
         }
         start = end
         progress(start)

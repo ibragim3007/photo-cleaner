@@ -88,6 +88,8 @@ nonisolated struct SimilarScanProgress: Sendable, Equatable {
     var phase: Phase = .reading
     var done = 0
     var total = 0
+    /// The phone is hot and the scan has slowed down to let it cool.
+    var isCooling = false
 
     /// 0…1 across all phases, weighted by how long each usually takes.
     var overall: Double {

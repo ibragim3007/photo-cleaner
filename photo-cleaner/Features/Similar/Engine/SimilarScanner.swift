@@ -34,19 +34,37 @@ nonisolated enum SimilarScanner {
     static let maxGroupSize = 40
     /// Neighbours in time checked for each photo.
     static let neighbourLimit = 12
+    /// How often a long fingerprinting run writes its progress to the cache.
+    static let checkpointInterval: TimeInterval = 45
 
     // MARK: Scan
 
     /// Looks closely at photos taken since `start` (`nil` — the whole library) and matches them
     /// against everything an earlier scan already fingerprinted. Groups without a single photo
     /// from the period are left out.
-    static func scan(since start: Date?, progress report: @escaping @Sendable (SimilarScanProgress) -> Void) -> SimilarScanResult {
+    static func scan(since start: Date?, progress reportRaw: @escaping @Sendable (SimilarScanProgress) -> Void) -> SimilarScanResult {
+        // Every update says whether the phone is hot, so the screen can explain the slowdown.
+        let report: @Sendable (SimilarScanProgress) -> Void = { progress in
+            var progress = progress
+            progress.isCooling = SimilarThermal.isHot
+            reportRaw(progress)
+        }
         let empty = SimilarScanResult(duplicates: [], similar: [])
         let began = Date.now
         report(SimilarScanProgress(phase: .reading))
 
         let library = fetchAssets()
         let cache = SimilarCache.load()
+
+        /// Writes what's known so far over the old cache, so a scan that is cancelled
+        /// (the user left the screen) or killed by iOS doesn't start from zero next time.
+        func checkpoint(_ items: [PHAsset], _ entries: [SimilarCache.Entry]) {
+            var saved = cache
+            for (asset, entry) in zip(items, entries) {
+                saved.entries[asset.localIdentifier] = entry
+            }
+            saved.save()
+        }
 
         // MARK: Reading — sizes, reusing the cache for untouched photos
 
@@ -72,7 +90,10 @@ nonisolated enum SimilarScanner {
             inScope.append(isInScope)
             if i % 250 == 249 {
                 report(SimilarScanProgress(phase: .reading, done: i + 1, total: library.count))
-                if Task.isCancelled { return empty }
+                if Task.isCancelled {
+                    if fresh > 0 { checkpoint(items, entries) }
+                    return empty
+                }
             }
         }
 
@@ -97,8 +118,14 @@ nonisolated enum SimilarScanner {
         // Only the period is fingerprinted; photos from outside it bring what the cache has.
         let todo = (0..<n).filter { inScope[$0] && (entries[$0].hash == nil || (needs[$0] && entries[$0].print == nil)) }
         report(SimilarScanProgress(phase: .fingerprinting, done: 0, total: todo.count))
-        forEachConcurrently(todo.count, progress: {
+        var lastCheckpoint = Date.now
+        forEachConcurrently(todo.count, workers: SimilarThermal.workers, progress: {
             report(SimilarScanProgress(phase: .fingerprinting, done: $0, total: todo.count))
+            // Fingerprints are the expensive part — keep them safe every so often.
+            if Date.now.timeIntervalSince(lastCheckpoint) > checkpointInterval {
+                checkpoint(items, shared.withLock { $0 })
+                lastCheckpoint = .now
+            }
         }) { k in
             let i = todo[k]
             guard let image = PhotoFingerprint.image(for: assets.items[i], side: 256) else { return }
@@ -109,8 +136,14 @@ nonisolated enum SimilarScanner {
                 if let print { entries[i].print = print }
             }
         }
-        if Task.isCancelled { return empty }
         entries = shared.withLock { $0 }
+        let didWork = fresh > 0 || !todo.isEmpty
+        /// Cancelled past fingerprinting: keep what this run learned, return nothing.
+        func stop() -> SimilarScanResult {
+            if didWork { checkpoint(items, entries) }
+            return empty
+        }
+        if Task.isCancelled { return stop() }
 
         let hashes = entries.map(\.dHash)
         var prints: [[Float16]?] = (0..<n).map { i in
@@ -168,7 +201,7 @@ nonisolated enum SimilarScanner {
                   PhotoFingerprint.distance(pa, pb) <= duplicateDistance else { return }
             propose(a, b)
         }
-        if Task.isCancelled { return empty }
+        if Task.isCancelled { return stop() }
 
         // Confirm every proposal on pixels, pair by pair (1024 px copies are too big to keep around).
         let pairs = candidates.map { (Int($0 >> 32), Int($0 & 0xFFFF_FFFF)) }.filter { a, b in
@@ -178,30 +211,47 @@ nonisolated enum SimilarScanner {
             guard let pa = prints[a], let pb = prints[b] else { return true }
             return PhotoFingerprint.distance(pa, pb) <= duplicateDistance * 1.5
         }
-        let confirmed = OSAllocatedUnfairLock(initialState: [(Int, Int)]())
+        .sorted { ($0.0, $0.1) < ($1.0, $1.1) }
         let aspectList = aspects
         // The pixel check is the slow part of comparing, so its pairs are what we count.
         let pairTotal = max(pairs.count, 1)
         report(SimilarScanProgress(phase: .comparing, done: 0, total: pairTotal))
-        forEachConcurrently(pairs.count, batch: 8, progress: {
-            report(SimilarScanProgress(phase: .comparing, done: $0, total: pairTotal))
-        }) { k in
-            let (a, b) = pairs[k]
-            let side = CGFloat(PhotoFingerprint.signatureSide)
-            guard let ia = PhotoFingerprint.image(for: assets.items[a], side: side),
-                  let sa = PhotoFingerprint.signature(ia, aspect: aspectList[a]),
-                  let ib = PhotoFingerprint.image(for: assets.items[b], side: side),
-                  let sb = PhotoFingerprint.signature(ib, aspect: aspectList[a]),
-                  PhotoFingerprint.isSamePicture(sa, sb)
-            else { return }
-            confirmed.withLock { $0.append((a, b)) }
-        }
-        if Task.isCancelled { return empty }
 
+        // Pairs go in small batches, grouped by photo (they're sorted), and a pair whose photos
+        // are already in one group through other copies is skipped — confirming it couldn't
+        // change the groups. Ten copies of one picture take 9 checks instead of 45.
         var duplicateSets = UnionFind(count: n)
-        for (a, b) in confirmed.withLock({ $0 }) {
-            duplicateSets.union(a, b)
+        var nextPair = 0
+        var reported = 0
+        while nextPair < pairs.count, !Task.isCancelled {
+            let width = SimilarThermal.workers()
+            var batch: [(Int, Int)] = []
+            while nextPair < pairs.count, batch.count < width {
+                let (a, b) = pairs[nextPair]
+                nextPair += 1
+                if duplicateSets.find(a) != duplicateSets.find(b) { batch.append((a, b)) }
+            }
+            guard !batch.isEmpty else { continue }
+            let work = batch
+            let confirmed = OSAllocatedUnfairLock(initialState: [(Int, Int)]())
+            DispatchQueue.concurrentPerform(iterations: work.count) { j in
+                autoreleasepool {
+                    let (a, b) = work[j]
+                    if isSamePicture(assets.items[a], assets.items[b], aspect: aspectList[a]) {
+                        confirmed.withLock { $0.append((a, b)) }
+                    }
+                }
+            }
+            for (a, b) in confirmed.withLock({ $0 }) {
+                duplicateSets.union(a, b)
+            }
+            if nextPair - reported >= 24 || nextPair == pairs.count {
+                reported = nextPair
+                report(SimilarScanProgress(phase: .comparing, done: nextPair, total: pairTotal))
+            }
         }
+        if Task.isCancelled { return stop() }
+
         let duplicateClusters = clusters(from: &duplicateSets, count: n)
 
         // MARK: Comparing — similar (C + D)
@@ -236,7 +286,7 @@ nonisolated enum SimilarScanner {
         similarClusters = similarClusters.filter(touchesScope)
         duplicateKeepers = duplicateKeepers.filter { touchesScope($0.members) }
         report(SimilarScanProgress(phase: .comparing, done: pairTotal, total: pairTotal))
-        if Task.isCancelled { return empty }
+        if Task.isCancelled { return stop() }
 
         // MARK: Ranking — quality of every photo in a similar group
 
@@ -244,7 +294,7 @@ nonisolated enum SimilarScanner {
         let rankTodo = ranked.filter { entries[$0].quality == nil }
         shared.withLock { $0 = entries }
         report(SimilarScanProgress(phase: .ranking, done: 0, total: rankTodo.count))
-        forEachConcurrently(rankTodo.count, batch: 16, progress: {
+        forEachConcurrently(rankTodo.count, batch: 16, workers: SimilarThermal.workers, progress: {
             report(SimilarScanProgress(phase: .ranking, done: $0, total: rankTodo.count))
         }) { k in
             let i = rankTodo[k]
@@ -252,8 +302,8 @@ nonisolated enum SimilarScanner {
             let quality = PhotoFingerprint.quality(image)
             shared.withLock { $0[i].quality = quality }
         }
-        if Task.isCancelled { return empty }
         entries = shared.withLock { $0 }
+        if Task.isCancelled { return stop() }
 
         // MARK: Result
 
@@ -334,6 +384,17 @@ nonisolated enum SimilarScanner {
             }
         }
         return (total, still)
+    }
+
+    /// Pixel check of a duplicate candidate on 1024 px copies (A and B only propose).
+    private static func isSamePicture(_ a: PHAsset, _ b: PHAsset, aspect: Double) -> Bool {
+        let side = CGFloat(PhotoFingerprint.signatureSide)
+        guard let ia = PhotoFingerprint.image(for: a, side: side),
+              let sa = PhotoFingerprint.signature(ia, aspect: aspect),
+              let ib = PhotoFingerprint.image(for: b, side: side),
+              let sb = PhotoFingerprint.signature(ib, aspect: aspect)
+        else { return false }
+        return PhotoFingerprint.isSamePicture(sa, sb)
     }
 
     // MARK: - Pairs and clusters

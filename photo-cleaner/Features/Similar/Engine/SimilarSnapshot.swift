@@ -52,7 +52,8 @@ nonisolated struct SimilarSnapshot: Codable, Sendable {
         else { return nil }
 
         let ids = (snapshot.duplicates + snapshot.similar).flatMap(\.ids)
-        guard !ids.isEmpty else { return nil }
+        // A clean library is a result too — «Всё чисто» without a rescan.
+        guard !ids.isEmpty else { return SimilarScanResult(duplicates: [], similar: []) }
         var assets: [String: PHAsset] = [:]
         PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil).enumerateObjects { asset, _, _ in
             assets[asset.localIdentifier] = asset
@@ -75,5 +76,42 @@ nonisolated struct SimilarSnapshot: Codable, Sendable {
             duplicates: snapshot.duplicates.compactMap(decode),
             similar: snapshot.similar.compactMap(decode)
         )
+    }
+}
+
+// MARK: - Stamp
+
+/// Where the library stood when the last finished scan started, and which scope it covered —
+/// so opening the screen again doesn't rescan a library nobody has touched.
+nonisolated enum SimilarScanStamp {
+    private static let tokenKey = "similar.stamp.token"
+    private static let scopeKey = "similar.stamp.scope"
+
+    static func save(_ token: PHPersistentChangeToken, scope: SimilarScope) {
+        guard let tokenData = try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: true),
+              let scopeData = try? JSONEncoder().encode(scope)
+        else { return }
+        UserDefaults.standard.set(tokenData, forKey: tokenKey)
+        UserDefaults.standard.set(scopeData, forKey: scopeKey)
+    }
+
+    /// No photo was added or edited since the last scan of `scope`, so its groups still hold.
+    /// Deletions don't count: restoring the snapshot drops deleted photos by itself.
+    /// Any doubt (expired token, unreadable history) means «scan».
+    static func isCurrent(for scope: SimilarScope) -> Bool {
+        guard let tokenData = UserDefaults.standard.data(forKey: tokenKey),
+              let scopeData = UserDefaults.standard.data(forKey: scopeKey),
+              let saved = try? JSONDecoder().decode(SimilarScope.self, from: scopeData), saved == scope,
+              let token = try? NSKeyedUnarchiver.unarchivedObject(ofClass: PHPersistentChangeToken.self, from: tokenData),
+              let changes = try? PHPhotoLibrary.shared().fetchPersistentChanges(since: token)
+        else { return false }
+
+        for change in changes {
+            guard let details = try? change.changeDetails(for: .asset) else { return false }
+            if !details.insertedLocalIdentifiers.isEmpty || !details.updatedLocalIdentifiers.isEmpty {
+                return false
+            }
+        }
+        return true
     }
 }

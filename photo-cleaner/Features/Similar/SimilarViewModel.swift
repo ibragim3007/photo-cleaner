@@ -183,9 +183,19 @@ final class SimilarViewModel {
         }
 
         // Show where the user left off right away; the scan below only refreshes it.
+        var hasResult = libraryState == .ready
         if isEmpty, let restored = await Task.detached(priority: .userInitiated, operation: { SimilarSnapshot.restore() }).value {
             apply(restored, keepingOrder: false)
+            hasResult = true
             if !isEmpty { libraryState = .ready }
+        }
+
+        // Nothing added or edited since the last scan of this scope: its groups still hold.
+        // «Проверить снова» and pull-to-refresh still scan on demand.
+        let current = scope
+        if hasResult, await Task.detached(priority: .utility, operation: { SimilarScanStamp.isCurrent(for: current) }).value {
+            libraryState = .ready
+            return
         }
         await scan()
     }
@@ -202,7 +212,10 @@ final class SimilarViewModel {
         defer { if generation == scanGeneration { isRefreshing = false } }
 
         scanTask?.cancel()
-        let start = scope.start()
+        let scannedScope = scope
+        let start = scannedScope.start()
+        // Taken before the scan, so photos added while it runs are picked up next time.
+        let token = PHPhotoLibrary.shared().currentChangeToken
         let task = Task.detached(priority: inBackground ? .utility : .userInitiated) { [weak self] in
             SimilarScanner.scan(since: start) { progress in
                 Task { @MainActor in self?.progress = progress }
@@ -218,7 +231,12 @@ final class SimilarViewModel {
         guard !Task.isCancelled, !task.isCancelled, generation == scanGeneration else { return }
 
         SimilarScopeStore.markScanned(from: start)
-        Task.detached(priority: .utility) { SimilarSnapshot(result).save() }
+        // The stamp goes in after the snapshot: a stamp must never vouch for an older result.
+        let stampToken = token
+        Task.detached(priority: .utility) {
+            SimilarSnapshot(result).save()
+            SimilarScanStamp.save(stampToken, scope: scannedScope)
+        }
         withAnimation(DS.Motion.standard) {
             apply(result, keepingOrder: inBackground)
         }
