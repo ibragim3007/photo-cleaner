@@ -35,7 +35,6 @@ struct FeatureStory: Identifiable {
 /// fills as the user plays. A finished demo shows its result for a moment and hands over
 /// to the next one by itself; only the last one ends with «Продолжить».
 struct FeatureStoriesView: View {
-    let onBack: () -> Void
     let onContinue: () -> Void
 
     @State private var index = 0
@@ -54,9 +53,8 @@ struct FeatureStoriesView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            topBar
-                .padding(.horizontal, DS.Spacing.screen)
-                .padding(.top, DS.Spacing.xs)
+            segments
+                .onboardingTopBar()
 
             caption
                 .padding(.horizontal, DS.Spacing.screen + DS.Spacing.xxs)
@@ -87,25 +85,7 @@ struct FeatureStoriesView: View {
         .task(id: AdvanceKey(index: index, isDone: isDone)) { await advanceWhenDone() }
     }
 
-    // MARK: Top bar
-
-    private var topBar: some View {
-        HStack(spacing: DS.Spacing.s) {
-            Button(action: back) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(DS.Palette.textPrimary)
-                    .frame(width: 44, height: 44)
-                    .glassEffect(.regular.interactive(), in: .circle)
-                    // The whole circle takes the tap, not just the icon's strokes.
-                    .contentShape(.circle)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Назад")
-
-            segments
-        }
-    }
+    // MARK: Progress
 
     private var segments: some View {
         HStack(spacing: 6) {
@@ -182,34 +162,20 @@ struct FeatureStoriesView: View {
         let isDone: Bool
     }
 
-    /// After a demo is done, lets its result sink in, then moves on. Going back or
-    /// skipping in the meantime cancels it.
+    /// After a demo is done, lets its result sink in, then moves on to the next one.
     private func advanceWhenDone() async {
         guard isDone, !isLast else { return }
         try? await Task.sleep(for: resultPause)
         guard !Task.isCancelled else { return }
-        go(to: index + 1, haptic: false)
-    }
-
-    private func back() {
-        if index == 0 {
-            onBack()
-        } else {
-            go(to: index - 1)
-        }
-    }
-
-    private func go(to next: Int, haptic: Bool = true) {
-        if haptic { DSHaptics.shared.play(.tap) }
         withAnimation(.easeInOut(duration: 0.35)) {
-            index = next
+            index += 1
             progress = 0
         }
     }
 }
 
 #Preview {
-    FeatureStoriesView(onBack: {}, onContinue: {})
+    FeatureStoriesView(onContinue: {})
         .background(OnboardingBackground(swatch: .ocean))
         .preferredColorScheme(.dark)
 }

@@ -17,9 +17,8 @@ struct OnboardingView: View {
     var body: some View {
         VStack(spacing: 0) {
             if step.showsProgress {
-                topBar
-                    .padding(.horizontal, DS.Spacing.screen)
-                    .padding(.top, DS.Spacing.xs)
+                OnboardingProgressBar(current: step.progressIndex, count: OnboardingStep.progressCount)
+                    .onboardingTopBar()
                     .transition(.opacity.combined(with: .offset(y: -12)))
             }
 
@@ -44,35 +43,13 @@ struct OnboardingView: View {
         case .welcome:
             OnboardingWelcomePage { go(to: .features) }
         case .features:
-            OnboardingFeaturesPage(onBack: { go(to: .welcome) }, onContinue: { go(to: .photos) })
+            OnboardingFeaturesPage { go(to: .photos) }
         case .photos:
             OnboardingPhotosPage { go(to: .notifications) }
         case .notifications:
             OnboardingNotificationsPage { go(to: .choose) }
         case .choose:
             OnboardingChoosePage(picked: $pickedMode) { onFinish(pickedMode) }
-        }
-    }
-
-    // MARK: Top bar
-
-    private var topBar: some View {
-        HStack(spacing: DS.Spacing.s) {
-            Button {
-                if let previous = step.previous { go(to: previous) }
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(DS.Palette.textPrimary)
-                    .frame(width: 44, height: 44)
-                    .glassEffect(.regular.interactive(), in: .circle)
-                    // The whole circle takes the tap, not just the icon's strokes.
-                    .contentShape(.circle)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Назад")
-
-            OnboardingProgressBar(current: step.progressIndex, count: OnboardingStep.progressCount)
         }
     }
 
@@ -89,14 +66,12 @@ struct OnboardingView: View {
 enum OnboardingStep: Int, CaseIterable {
     case welcome, features, photos, notifications, choose
 
-    /// Steps after the welcome screen show a back button and progress.
+    /// Steps after the welcome screen show progress along the top.
     /// The stories step draws its own (story segments in the same spot).
     var showsProgress: Bool { self != .welcome && self != .features }
 
     static let progressCount = allCases.count - 1
     var progressIndex: Int { rawValue - 1 }
-
-    var previous: OnboardingStep? { OnboardingStep(rawValue: rawValue - 1) }
 
     /// Background glow per step.
     var swatch: DS.Swatch {
@@ -110,6 +85,16 @@ enum OnboardingStep: Int, CaseIterable {
 }
 
 // MARK: - Progress
+
+extension View {
+    /// Where the progress sits at the top of an onboarding page — the same spot on every step,
+    /// so it doesn't jump when the stories step hands over to the next one.
+    func onboardingTopBar() -> some View {
+        padding(.horizontal, DS.Spacing.screen)
+            .padding(.top, DS.Spacing.m)
+            .padding(.bottom, DS.Spacing.xs)
+    }
+}
 
 /// One progress segment: a faint track and a solid fill in the text color, so it reads
 /// clearly on any of the onboarding glows, in light and dark.

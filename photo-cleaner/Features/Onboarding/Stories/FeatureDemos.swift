@@ -121,38 +121,6 @@ private struct DemoActionButton: View {
     }
 }
 
-/// Glass capsule button with a glossy badge — the quiet secondary action, like «Ещё раз».
-private struct DemoPillButton: View {
-    let icon: DSGlossyBadge.Icon
-    let swatch: DS.Swatch
-    let title: String
-    let action: () -> Void
-
-    @Environment(\.isEnabled) private var isEnabled
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: DS.Spacing.xs) {
-                DSGlossyBadge(icon: icon, swatch: swatch, size: 32)
-                Text(title)
-                    .dsFont(DS.Typography.headline)
-                    .monospacedDigit()
-                    .foregroundStyle(DS.Palette.textPrimary)
-                    .contentTransition(.numericText())
-            }
-            .padding(.leading, DS.Spacing.xs - 2)
-            .padding(.trailing, DS.Spacing.m)
-            .padding(.vertical, DS.Spacing.xs - 2)
-            .glassEffect(.regular.interactive(), in: .capsule)
-            .contentShape(.capsule)
-            .fixedSize()
-        }
-        .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))
-        .opacity(isEnabled ? 1 : 0.45)
-        .animation(.snappy, value: title)
-    }
-}
-
 /// A fingertip that presses and drags — shows the gesture without words.
 private struct Fingertip: View {
     let pressed: CGFloat
@@ -847,13 +815,14 @@ private struct VideoCompressDemo: View {
             .accessibilityLabel("Видео \(length), \(DS.Format.bytes(before))")
     }
 
+    /// Goes once the video is compressed: the before / after card takes its room,
+    /// and «Продолжить» below leads on.
     @ViewBuilder
     private var actionButton: some View {
-        if phase == .done {
-            DemoPillButton(icon: .symbol("arrow.counterclockwise"), swatch: swatch, title: "Ещё раз", action: restart)
-        } else {
+        if phase != .done {
             DemoActionButton(icon: .glyph(.squeeze), swatch: swatch, title: "Сжать", action: compress)
                 .disabled(phase != .idle)
+                .transition(.opacity.combined(with: .scale(scale: 0.9)))
         }
     }
 
@@ -879,15 +848,6 @@ private struct VideoCompressDemo: View {
         withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) {
             phase = .done
             progress = 1
-        }
-    }
-
-    private func restart() {
-        DSHaptics.shared.play(.deal)
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) {
-            phase = .idle
-            bytes = Double(before)
-            progress = 0
         }
     }
 }
