@@ -1,0 +1,978 @@
+import SwiftUI
+
+/// A playable demo of one feature on sample pictures. Nothing here touches the library.
+/// Reports how far the user got (0…1) through `progress`; 1 means the demo is done.
+struct FeatureDemo: View {
+    let mode: AppMode
+    @Binding var progress: CGFloat
+
+    var body: some View {
+        switch mode {
+        case .swipePhotos, .swipeVideos: SwipeDemo(progress: $progress)
+        case .similarPhotos, .junkPhotos: SimilarDemo(progress: $progress)
+        case .compressPhotos, .compressVideos: VideoCompressDemo(progress: $progress)
+        }
+    }
+}
+
+// MARK: - Building blocks
+
+/// Photo filling a rounded card with the glass rim of the real swipe deck.
+private struct DemoPhoto: View {
+    let name: String
+    var radius: CGFloat = DS.Radius.xl
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        Color.black
+            .overlay {
+                Image(name)
+                    .resizable()
+                    .scaledToFill()
+            }
+            .clipShape(shape)
+            .overlay {
+                shape.strokeBorder(
+                    LinearGradient(colors: [.white.opacity(0.5), .white.opacity(0.06)], startPoint: .top, endPoint: .bottom),
+                    lineWidth: 1
+                )
+            }
+    }
+}
+
+/// Glass capsule with a glossy badge: counters and verdicts above the demo.
+private struct DemoChip: View {
+    let icon: DSGlossyBadge.Icon
+    let swatch: DS.Swatch
+    let text: String
+
+    var body: some View {
+        HStack(spacing: DS.Spacing.xs) {
+            DSGlossyBadge(icon: icon, swatch: swatch, size: 22)
+            Text(text)
+                .dsFont(DS.Typography.caption)
+                .fontWeight(.semibold)
+                .monospacedDigit()
+                .foregroundStyle(DS.Palette.textPrimary)
+                .contentTransition(.numericText())
+        }
+        .padding(.leading, DS.Spacing.xxs + 1)
+        .padding(.trailing, DS.Spacing.s)
+        .padding(.vertical, DS.Spacing.xxs + 1)
+        .glassEffect(.regular, in: .capsule)
+        .fixedSize()
+        .animation(.snappy, value: text)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
+    }
+}
+
+/// The demo's main action: a filled, glowing capsule in the action's colors with a light
+/// sweeping across it now and then — reads as «tap me», unlike the glass info chips.
+private struct DemoActionButton: View {
+    let icon: DSGlossyBadge.Icon
+    let swatch: DS.Swatch
+    let title: String
+    let action: () -> Void
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: DS.Spacing.xs) {
+                iconView
+                Text(title)
+                    .dsFont(DS.Typography.button)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, DS.Spacing.l)
+            .frame(minHeight: 52)
+            .background {
+                Capsule()
+                    .fill(swatch.gradient)
+                    .overlay {
+                        if isEnabled {
+                            DSShine().clipShape(Capsule())
+                        }
+                    }
+                    .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1))
+                    .shadow(color: swatch.glow.opacity(isEnabled ? 0.5 : 0), radius: 16, y: 8)
+            }
+            .contentShape(.capsule)
+            .fixedSize()
+        }
+        .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))
+        .opacity(isEnabled ? 1 : 0.45)
+        .animation(.snappy, value: title)
+        .animation(DS.Motion.standard, value: isEnabled)
+    }
+
+    @ViewBuilder
+    private var iconView: some View {
+        switch icon {
+        case .symbol(let name):
+            Image(systemName: name)
+                .font(.system(size: 17, weight: .bold, design: .rounded))
+        case .glyph(let glyph):
+            DSGlyphView(glyph: glyph, size: 20, weight: 0.12, color: .white)
+        }
+    }
+}
+
+/// Glass capsule button with a glossy badge — the quiet secondary action, like «Ещё раз».
+private struct DemoPillButton: View {
+    let icon: DSGlossyBadge.Icon
+    let swatch: DS.Swatch
+    let title: String
+    let action: () -> Void
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: DS.Spacing.xs) {
+                DSGlossyBadge(icon: icon, swatch: swatch, size: 32)
+                Text(title)
+                    .dsFont(DS.Typography.headline)
+                    .monospacedDigit()
+                    .foregroundStyle(DS.Palette.textPrimary)
+                    .contentTransition(.numericText())
+            }
+            .padding(.leading, DS.Spacing.xs - 2)
+            .padding(.trailing, DS.Spacing.m)
+            .padding(.vertical, DS.Spacing.xs - 2)
+            .glassEffect(.regular.interactive(), in: .capsule)
+            .contentShape(.capsule)
+            .fixedSize()
+        }
+        .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))
+        .opacity(isEnabled ? 1 : 0.45)
+        .animation(.snappy, value: title)
+    }
+}
+
+/// A fingertip that presses and drags — shows the gesture without words.
+private struct Fingertip: View {
+    let pressed: CGFloat
+
+    var body: some View {
+        Circle()
+            .fill(.white.opacity(0.92))
+            .frame(width: 34, height: 34)
+            .overlay {
+                Circle()
+                    .strokeBorder(.white, lineWidth: 2)
+                    .scaleEffect(1.5 - 0.3 * pressed)
+                    .opacity(0.5 * pressed)
+            }
+            .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
+            .scaleEffect(1.15 - 0.15 * pressed)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Largest 3:4 card that fits `container`, leaving `reserve` points of height free.
+private func demoCardSize(in container: CGSize, widthShare: CGFloat = 0.8, reserve: CGFloat = 0) -> CGSize {
+    let width = max(0, min(container.width * widthShare, (container.height - reserve) * 0.75))
+    return CGSize(width: width, height: width * 4 / 3)
+}
+
+// MARK: - Swipe photos
+
+private struct SwipeDemoCard: Identifiable, Equatable {
+    let id: Int
+    let image: String
+    let bytes: Int64
+
+    static let samples = [
+        SwipeDemoCard(id: 0, image: "story-alley", bytes: 4_200_000),
+        SwipeDemoCard(id: 1, image: "story-canoe", bytes: 3_600_000),
+        SwipeDemoCard(id: 2, image: "story-pug", bytes: 2_900_000),
+    ]
+}
+
+/// A small live deck: drag the top card left to delete, right to keep, or use the buttons.
+/// Until the first swipe a ghost finger nudges the card both ways to show the gesture.
+private struct SwipeDemo: View {
+    @Binding var progress: CGFloat
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var remaining = SwipeDemoCard.samples
+    @State private var flying: [FlyingDemoCard] = []
+    @State private var drag: CGSize = .zero
+    /// The ghost hint's push, as a share of the throw distance (−1…1).
+    @State private var nudge: CGFloat = 0
+    @State private var showsFinger = false
+    @State private var isTouching = false
+    /// Bumped when a touch ends, so the hint loop starts over.
+    @State private var touches = 0
+    @State private var freed: Int64 = 0
+    @State private var deleted = 0
+    @State private var kept = 0
+    @State private var cardSize = CGSize(width: 240, height: 320)
+
+    /// How far each card behind peeks out above the one in front.
+    private let peek: CGFloat = 12
+    private var total: Int { SwipeDemoCard.samples.count }
+    private var swiped: Int { deleted + kept }
+    private var isFinished: Bool { remaining.isEmpty && flying.isEmpty }
+    private var threshold: CGFloat { max(80, cardSize.width * 0.34) }
+    /// Where the top card is: the finger plus the hint.
+    private var offset: CGSize { CGSize(width: drag.width + nudge * threshold, height: drag.height) }
+    private var decision: SwipeDirection? { offset.width < -2 ? .left : offset.width > 2 ? .right : nil }
+    private var decisionProgress: CGFloat { min(1, abs(offset.width) / threshold) }
+    private var armed: SwipeDirection? { decisionProgress >= 1 && isTouching ? decision : nil }
+
+    var body: some View {
+        VStack(spacing: DS.Spacing.m) {
+            chip
+                .opacity(isFinished ? 0 : 1)
+
+            ZStack {
+                if isFinished {
+                    summary
+                        .transition(.scale(scale: 0.9).combined(with: .opacity))
+                } else {
+                    pile
+                        .transition(.opacity)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onGeometryChange(for: CGSize.self) { proxy in
+                demoCardSize(in: proxy.size, reserve: peek * 2)
+            } action: { size in
+                cardSize = size
+            }
+
+            buttons
+                .opacity(isFinished ? 0 : 1)
+                .allowsHitTesting(!isFinished)
+        }
+        .animation(.spring(response: 0.5, dampingFraction: 0.85), value: isFinished)
+        .task(id: HintKey(swiped: swiped, touches: touches)) { await playHint() }
+        .sensoryFeedback(.selection, trigger: armed) { _, new in new != nil }
+    }
+
+    // MARK: Chip
+
+    /// Freed space, from the first delete on. Until then its place stays empty,
+    /// so the pile doesn't shift when it shows up.
+    private var chip: some View {
+        DemoChip(icon: .symbol("arrow.down"), swatch: .keep, text: "Освобождено \(DS.Format.bytes(freed))")
+            .opacity(freed > 0 ? 1 : 0)
+            .scaleEffect(freed > 0 ? 1 : 0.8)
+            .animation(.spring(response: 0.4, dampingFraction: 0.7), value: freed > 0)
+            .accessibilityHidden(freed == 0)
+    }
+
+    // MARK: Pile
+
+    private var pile: some View {
+        ZStack {
+            ForEach(Array(remaining.prefix(3).enumerated()).reversed(), id: \.element.id) { depth, card in
+                pileCard(card, depth: depth)
+                    // A thrown card leaves through `flying`, so its pile copy just goes.
+                    .transition(.identity)
+            }
+
+            ForEach(flying) { card in
+                FlyingDemoCardView(card: card, size: cardSize, threshold: threshold) {
+                    flying.removeAll { $0.id == card.id }
+                }
+                .zIndex(10)
+            }
+
+            Fingertip(pressed: showsFinger ? 1 : 0)
+                .offset(x: offset.width, y: cardSize.height * 0.34)
+                .opacity(showsFinger ? 1 : 0)
+                .zIndex(11)
+        }
+        .frame(width: cardSize.width, height: cardSize.height)
+        .offset(y: peek)
+    }
+
+    private func pileCard(_ card: SwipeDemoCard, depth: Int) -> some View {
+        let isTop = depth == 0
+        // Cards behind move one step forward as the top card is dragged away.
+        let level = isTop ? 0 : max(0, CGFloat(depth) - decisionProgress)
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
+
+        return SwipeDemoFace(
+            card: card,
+            decision: isTop ? decision : nil,
+            progress: isTop ? decisionProgress : 0
+        )
+        .frame(width: cardSize.width, height: cardSize.height)
+        .overlay { Color.black.opacity(0.3 * Double(min(level, 1))).clipShape(shape) }
+        .shadow(color: .black.opacity(isTop ? 0.35 : 0.18), radius: isTop ? 20 : 10, y: isTop ? 12 : 6)
+        .scaleEffect(1 - 0.06 * level, anchor: .top)
+        .offset(y: -peek * level)
+        .rotationEffect(.degrees(isTop ? Double(offset.width / cardSize.width) * 16 : 0), anchor: .bottom)
+        .offset(isTop ? offset : .zero)
+        .zIndex(Double(3 - depth))
+        .gesture(dragGesture, including: isTop ? .all : .none)
+        .allowsHitTesting(isTop)
+        .accessibilityElement(children: .ignore)
+        .accessibilityHidden(!isTop)
+        .accessibilityLabel("Фото, \(DS.Format.bytes(card.bytes))")
+        .accessibilityHint("Смахните влево, чтобы удалить, вправо — чтобы оставить")
+        .accessibilityAction(named: "Удалить") { throwTop(.left) }
+        .accessibilityAction(named: "Оставить") { throwTop(.right) }
+    }
+
+    private var dragGesture: some Gesture {
+        DragGesture(minimumDistance: 4)
+            .onChanged { value in
+                if !isTouching {
+                    isTouching = true
+                    // The hint lets go; whatever push it had springs back.
+                    withAnimation(.snappy(duration: 0.25)) {
+                        nudge = 0
+                        showsFinger = false
+                    }
+                }
+                drag = CGSize(width: value.translation.width, height: value.translation.height * 0.3)
+            }
+            .onEnded { value in
+                isTouching = false
+                let width = value.translation.width
+                let predicted = value.predictedEndTranslation.width
+                let flick = abs(predicted) > cardSize.width * 0.9 && (predicted < 0) == (width < 0)
+                if abs(width) >= threshold || flick {
+                    throwTop(width < 0 ? .left : .right)
+                } else {
+                    withAnimation(.spring(response: 0.45, dampingFraction: 0.6)) { drag = .zero }
+                }
+                touches += 1
+            }
+    }
+
+    // MARK: Buttons
+
+    private var buttons: some View {
+        HStack(spacing: DS.Spacing.xxxl) {
+            decisionButton(.left)
+            decisionButton(.right)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func decisionButton(_ direction: SwipeDirection) -> some View {
+        let action = SwipeDeckStyle.photos[direction]
+        let boost = decision == direction ? decisionProgress : 0
+        return Button {
+            throwTop(direction)
+        } label: {
+            DSGlossyBadge(icon: action.icon, swatch: action.swatch, size: 60)
+        }
+        .buttonStyle(DSPressableButtonStyle(pressedScale: 0.86))
+        .scaleEffect(1 + 0.18 * boost)
+        .disabled(remaining.isEmpty)
+        .accessibilityLabel(action.accessibilityLabel)
+    }
+
+    // MARK: Summary
+
+    private var summary: some View {
+        VStack(spacing: DS.Spacing.l) {
+            DSGlossyBadge(icon: .symbol(freed > 0 ? "checkmark" : "heart.fill"), swatch: .keep, size: 76)
+                .shadow(color: DS.Swatch.keep.glow.opacity(0.45), radius: 22)
+
+            VStack(spacing: DS.Spacing.xxs) {
+                Text(freed > 0 ? "Освобождено \(DS.Format.bytes(freed))" : "Всё оставили")
+                    .dsFont(DS.Typography.title)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                Text("Удалено \(deleted) · оставлено \(kept)")
+                    .dsFont(DS.Typography.callout)
+                    .foregroundStyle(DS.Palette.textSecondary)
+            }
+            .multilineTextAlignment(.center)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    // MARK: Actions
+
+    private func throwTop(_ direction: SwipeDirection) {
+        guard let card = remaining.first else { return }
+        DSHaptics.shared.play(direction == .left ? .swipeDelete : .swipeKeep)
+
+        // The card hands over to a flying copy right where it is now…
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            flying.append(FlyingDemoCard(card: card, direction: direction, start: offset))
+            nudge = 0
+            showsFinger = false
+        }
+        // …and the pile steps forward at once.
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) {
+            remaining.removeFirst()
+            drag = .zero
+            if direction == .left {
+                deleted += 1
+                freed += card.bytes
+            } else {
+                kept += 1
+            }
+            progress = CGFloat(deleted + kept) / CGFloat(total)
+        }
+    }
+
+    // MARK: Hint
+
+    private struct HintKey: Equatable {
+        let swiped: Int
+        let touches: Int
+    }
+
+    /// Ghost finger nudging the top card left, then right — until the user swipes once.
+    private func playHint() async {
+        guard !reduceMotion, swiped == 0 else { return }
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(touches == 0 ? 0.9 : 2.5))
+            guard !Task.isCancelled, !isTouching, !remaining.isEmpty else { return }
+
+            withAnimation(.easeOut(duration: 0.25)) { showsFinger = true }
+            try? await Task.sleep(for: .seconds(0.3))
+            for target: CGFloat in [-0.62, 0, 0.62, 0] {
+                guard !Task.isCancelled, !isTouching else { return }
+                withAnimation(.easeInOut(duration: 0.55)) { nudge = target }
+                try? await Task.sleep(for: .seconds(target == 0 ? 0.5 : 0.85))
+            }
+            guard !Task.isCancelled, !isTouching else { return }
+            withAnimation(.easeOut(duration: 0.25)) { showsFinger = false }
+            try? await Task.sleep(for: .seconds(2.2))
+        }
+    }
+}
+
+private struct FlyingDemoCard: Identifiable {
+    let id = UUID()
+    let card: SwipeDemoCard
+    let direction: SwipeDirection
+    let start: CGSize
+}
+
+/// A thrown card, frozen on its decision, flying off the side it was thrown to.
+private struct FlyingDemoCardView: View {
+    let card: FlyingDemoCard
+    let size: CGSize
+    let threshold: CGFloat
+    let onGone: () -> Void
+
+    @State private var launched = false
+
+    var body: some View {
+        let offset = launched
+            ? CGSize(width: card.direction.sign * size.width * 1.8, height: card.start.height + 40)
+            : card.start
+        SwipeDemoFace(
+            card: card.card,
+            decision: card.direction,
+            progress: min(1, abs(offset.width) / threshold)
+        )
+        .frame(width: size.width, height: size.height)
+        .shadow(color: .black.opacity(0.35), radius: 20, y: 12)
+        .rotationEffect(.degrees(Double(offset.width / size.width) * 16), anchor: .bottom)
+        .offset(offset)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onAppear {
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.9)) {
+                launched = true
+            } completion: {
+                onGone()
+            }
+        }
+    }
+}
+
+/// One card's face: the photo with its size, plus the tint and stamp of the decision
+/// it's being dragged toward.
+private struct SwipeDemoFace: View {
+    let card: SwipeDemoCard
+    let decision: SwipeDirection?
+    let progress: CGFloat
+
+    private let shape = RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
+
+    var body: some View {
+        DemoPhoto(name: card.image)
+            // Card chrome steps aside for the stamp, like the caption on the real deck.
+            .overlay { chrome.opacity(Double(1 - progress)) }
+            .overlay {
+                if let decision {
+                    let swatch = SwipeDeckStyle.photos[decision].swatch
+                    ZStack {
+                        swatch.glow.opacity(0.3)
+                        shape.strokeBorder(swatch.gradient, lineWidth: 3)
+                    }
+                    .clipShape(shape)
+                    .opacity(Double(progress))
+
+                    stamp(decision)
+                }
+            }
+    }
+
+    private func stamp(_ decision: SwipeDirection) -> some View {
+        let style = SwipeDeckStyle.photos[decision]
+        return VStack(spacing: DS.Spacing.xs) {
+            DSGlossyBadge(icon: style.icon, swatch: style.swatch, size: 62)
+            Text(style.label)
+                .dsFont(DS.Typography.cardTitle)
+            if decision == .left {
+                Text("−\(DS.Format.bytes(card.bytes))")
+                    .dsFont(DS.Typography.headline)
+                    .monospacedDigit()
+                    .opacity(0.9)
+            }
+        }
+        .foregroundStyle(.white)
+        .shadow(color: .black.opacity(0.35), radius: 8, y: 2)
+        .scaleEffect(0.55 + 0.45 * progress)
+        .rotationEffect(.degrees(Double(decision.sign) * -14 * Double(1 - progress)))
+        .opacity(Double(progress))
+    }
+
+    /// Size in the corner, like the caption on the real deck.
+    private var chrome: some View {
+        Text(DS.Format.bytes(card.bytes))
+            .dsFont(DS.Typography.caption)
+            .fontWeight(.semibold)
+            .monospacedDigit()
+            .foregroundStyle(.white)
+            .padding(.horizontal, DS.Spacing.s)
+            .padding(.vertical, DS.Spacing.xxs + 1)
+            .background(Capsule().fill(.black.opacity(0.35)))
+            .padding(DS.Spacing.s)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+    }
+}
+
+// MARK: - Similar
+
+/// Three near-identical shots: a quick scan picks the best one, the user may pick another,
+/// then the copies go and the keeper takes the stage.
+private struct SimilarDemo: View {
+    @Binding var progress: CGFloat
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private struct Shot {
+        let image: String
+        let bytes: Int64
+        /// Why it is or isn't the best one.
+        let note: String
+    }
+
+    private let shots = [
+        Shot(image: "story-pug-blur", bytes: 3_100_000, note: "Смазано"),
+        Shot(image: "story-pug", bytes: 3_400_000, note: "Чётко"),
+        Shot(image: "story-pug-dark", bytes: 4_300_000, note: "Темно"),
+    ]
+
+    @State private var scan: CGFloat = 0
+    @State private var scanned = false
+    /// Starts on the sharp, well-lit one — the scan's pick.
+    @State private var keeper = 1
+    @State private var cleaned = false
+
+    private var copies: Int { shots.count - 1 }
+    private var freed: Int64 {
+        shots.indices.filter { $0 != keeper }.reduce(0) { $0 + shots[$1].bytes }
+    }
+
+    var body: some View {
+        VStack(spacing: DS.Spacing.m) {
+            DemoChip(icon: .glyph(.copies), swatch: .lagoon, text: chipText)
+
+            GeometryReader { geo in
+                stage(in: geo.size)
+            }
+
+            actionButton
+        }
+        .task { await runScan() }
+    }
+
+    private var chipText: String {
+        if !scanned { return "Ищем похожие…" }
+        if cleaned { return "−\(copies) копии · \(DS.Format.bytes(freed))" }
+        return "\(shots.count) похожих кадра"
+    }
+
+    /// Gone once the copies are deleted (the next demo comes up on its own);
+    /// its space stays so the keeper doesn't jump.
+    private var actionButton: some View {
+        DemoActionButton(
+            icon: .glyph(.trash),
+            swatch: .delete,
+            title: "Удалить \(copies) копии · \(DS.Format.bytes(freed))",
+            action: clean
+        )
+        .disabled(!scanned || cleaned)
+        .opacity(cleaned ? 0 : 1)
+        .accessibilityHidden(cleaned)
+    }
+
+    private func stage(in size: CGSize) -> some View {
+        let gap: CGFloat = 10
+        // Room at the edges for the badges hanging off the outer tiles.
+        let tileWidth = max(0, min((size.width - gap * 2 - 20) / 3, size.height * 0.75))
+        let tile = CGSize(width: tileWidth, height: tileWidth * 4 / 3)
+        let big = demoCardSize(in: size, widthShare: 0.72)
+        let center = CGPoint(x: size.width / 2, y: size.height / 2)
+
+        return ZStack {
+            ForEach(shots.indices, id: \.self) { index in
+                let isKeeper = index == keeper
+                let gone = cleaned && !isKeeper
+                let width = cleaned && isKeeper ? big.width : tile.width
+                let x = cleaned
+                    ? center.x + (isKeeper ? 0 : CGFloat(index - keeper) * tile.width * 0.35)
+                    : center.x + CGFloat(index - 1) * (tile.width + gap)
+
+                Button { pick(index) } label: {
+                    shotView(index, isKeeper: isKeeper)
+                        .frame(width: width, height: width * 4 / 3)
+                }
+                .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
+                .disabled(!scanned || cleaned)
+                .scaleEffect(gone ? 0.6 : 1)
+                .opacity(gone ? 0 : 1)
+                .position(x: x, y: center.y)
+                .zIndex(isKeeper ? 1 : 0)
+                .accessibilityLabel("Кадр \(index + 1), \(shots[index].note.lowercased())")
+                .accessibilityAddTraits(isKeeper && scanned ? .isSelected : [])
+                .accessibilityHint(scanned && !cleaned ? "Оставить этот кадр" : "")
+            }
+
+            ScanBar(progress: scan, width: tile.width * 3 + gap * 2, height: tile.height)
+                .position(center)
+                .opacity(scan > 0 && !scanned ? 1 : 0)
+        }
+        .frame(width: size.width, height: size.height)
+    }
+
+    private func shotView(_ index: Int, isKeeper: Bool) -> some View {
+        let judged = scanned && !cleaned
+        let radius = cleaned ? DS.Radius.xl : DS.Radius.l
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+
+        return DemoPhoto(name: shots[index].image, radius: radius)
+            .saturation(judged && !isKeeper ? 0.35 : 1)
+            .overlay {
+                Color.black.opacity(judged && !isKeeper ? 0.35 : 0).clipShape(shape)
+            }
+            .overlay {
+                shape.strokeBorder(DS.Swatch.keep.gradient, lineWidth: 3)
+                    .opacity(scanned && isKeeper ? 1 : 0)
+            }
+            .overlay(alignment: .topTrailing) {
+                DSGlossyBadge(
+                    systemName: isKeeper ? "checkmark" : "xmark",
+                    swatch: isKeeper ? .keep : .delete,
+                    size: isKeeper ? 30 : 26
+                )
+                .scaleEffect(judged ? 1 : 0.01)
+                .opacity(judged ? 1 : 0)
+                .offset(x: 8, y: -8)
+            }
+            .overlay(alignment: .bottom) {
+                Text(shots[index].note)
+                    .dsFont(DS.Typography.caption)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .padding(.horizontal, DS.Spacing.xs)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(.black.opacity(0.45)))
+                    .padding(.bottom, DS.Spacing.xs)
+                    .opacity(judged ? 1 : 0)
+            }
+            .shadow(color: scanned && isKeeper ? DS.Swatch.keep.glow.opacity(0.45) : .black.opacity(0.25), radius: 16, y: 6)
+    }
+
+    // MARK: Actions
+
+    private func runScan() async {
+        guard !scanned else { return }
+        if reduceMotion {
+            scanned = true
+            progress = max(progress, 0.4)
+            return
+        }
+        try? await Task.sleep(for: .seconds(0.35))
+        guard !Task.isCancelled else { return }
+        withAnimation(.easeInOut(duration: 1.1)) { scan = 1 }
+        try? await Task.sleep(for: .seconds(1.15))
+        guard !Task.isCancelled else { return }
+        DSHaptics.shared.play(.tap)
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.65)) {
+            scanned = true
+            progress = max(progress, 0.4)
+        }
+    }
+
+    private func pick(_ index: Int) {
+        guard index != keeper else { return }
+        DSHaptics.shared.play(.tap)
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { keeper = index }
+    }
+
+    private func clean() {
+        DSHaptics.shared.play(.delete)
+        withAnimation(.spring(response: 0.6, dampingFraction: 0.82)) {
+            cleaned = true
+            progress = 1
+        }
+    }
+}
+
+/// Bright line sweeping across the photos while they're compared.
+private struct ScanBar: View {
+    let progress: CGFloat
+    let width: CGFloat
+    let height: CGFloat
+
+    var body: some View {
+        LinearGradient(
+            colors: [DS.Swatch.lagoon.colors[0].opacity(0), DS.Swatch.lagoon.colors[0].opacity(0.45)],
+            startPoint: .leading,
+            endPoint: .trailing
+        )
+        .frame(width: 46, height: height + 16)
+        .overlay(alignment: .trailing) {
+            Capsule().fill(.white).frame(width: 2).shadow(color: DS.Swatch.lagoon.glow, radius: 6)
+        }
+        .offset(x: -width / 2 - 23 + (width + 46) * progress)
+        .frame(width: width, height: height + 16)
+        .clipped()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Compress video
+
+/// One heavy video: «Сжать» squeezes it and the size rolls down; then a before / after
+/// card on its frame lets the user drag the divider and see the picture stayed the same.
+private struct VideoCompressDemo: View {
+    @Binding var progress: CGFloat
+
+    private enum Phase { case idle, squeezing, done }
+
+    private let image = "story-waterfall"
+    private let length = "2:47"
+    private let before: Int64 = 1_600_000_000
+    private let after: Int64 = 380_000_000
+    private let swatch = AppMode.compressVideos.swatch
+
+    @State private var phase: Phase = .idle
+    @State private var bytes = 1_600_000_000.0
+    @State private var squeezed = false
+    @State private var frame: UIImage?
+
+    private var saving: Int { Int((Double(before - after) / Double(before) * 100).rounded()) }
+
+    var body: some View {
+        VStack(spacing: DS.Spacing.m) {
+            chip
+
+            GeometryReader { geo in
+                let card = demoCardSize(in: geo.size, reserve: 12)
+                ZStack {
+                    if phase == .done {
+                        PhotoCompareCard(
+                            original: frame,
+                            compressed: frame,
+                            originalBytes: before,
+                            compressedBytes: after,
+                            isRendering: false,
+                            swatch: swatch
+                        )
+                        .frame(width: card.width, height: card.height)
+                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    } else {
+                        video(card: card)
+                            .transition(.opacity)
+                    }
+
+                    CornerBrackets(length: 26)
+                        .stroke(.white, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+                        .frame(width: card.width + (squeezed ? -16 : 28), height: card.height + (squeezed ? -16 : 28))
+                        .shadow(color: swatch.glow, radius: 8)
+                        .opacity(squeezed ? 1 : 0)
+                        .allowsHitTesting(false)
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
+            }
+
+            actionButton
+        }
+        .task(id: phase) { await finishSqueeze() }
+        .onAppear { frame = UIImage(named: image) }
+    }
+
+    /// The saving, once compressed. Until then its place stays empty, so the card doesn't shift.
+    private var chip: some View {
+        DemoChip(icon: .symbol("arrow.down"), swatch: .keep, text: "Сэкономлено \(DS.Format.bytes(before - after)) · −\(saving)%")
+            .opacity(phase == .done ? 1 : 0)
+            .scaleEffect(phase == .done ? 1 : 0.8)
+            .accessibilityHidden(phase != .done)
+    }
+
+    private func video(card: CGSize) -> some View {
+        DemoPhoto(name: image)
+            .overlay { DemoVideoChrome(length: length) }
+            .overlay(alignment: .bottom) {
+                RollingBytes(value: bytes)
+                    .padding(.horizontal, DS.Spacing.m)
+                    .padding(.vertical, DS.Spacing.xs)
+                    .glassEffect(.regular.tint(.black.opacity(0.3)), in: .capsule)
+                    // Above the scrubber.
+                    .padding(.bottom, DS.Spacing.xl)
+            }
+            .frame(width: card.width, height: card.height)
+            .shadow(color: .black.opacity(0.35), radius: 20, y: 12)
+            .scaleEffect(squeezed ? 0.92 : 1)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Видео \(length), \(DS.Format.bytes(before))")
+    }
+
+    @ViewBuilder
+    private var actionButton: some View {
+        if phase == .done {
+            DemoPillButton(icon: .symbol("arrow.counterclockwise"), swatch: swatch, title: "Ещё раз", action: restart)
+        } else {
+            DemoActionButton(icon: .glyph(.squeeze), swatch: swatch, title: "Сжать", action: compress)
+                .disabled(phase != .idle)
+        }
+    }
+
+    // MARK: Actions
+
+    private func compress() {
+        guard phase == .idle else { return }
+        DSHaptics.shared.play(.tap)
+        phase = .squeezing
+        withAnimation(.easeInOut(duration: 0.45)) { squeezed = true }
+        withAnimation(.easeOut(duration: 1.3)) { bytes = Double(after) }
+    }
+
+    /// Lets go of the squeeze, then swaps in the before / after card.
+    private func finishSqueeze() async {
+        guard phase == .squeezing else { return }
+        try? await Task.sleep(for: .seconds(0.5))
+        guard !Task.isCancelled else { return }
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.6)) { squeezed = false }
+        try? await Task.sleep(for: .seconds(0.9))
+        guard !Task.isCancelled else { return }
+        DSHaptics.shared.play(.save)
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) {
+            phase = .done
+            progress = 1
+        }
+    }
+
+    private func restart() {
+        DSHaptics.shared.play(.deal)
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) {
+            phase = .idle
+            bytes = Double(before)
+            progress = 0
+        }
+    }
+}
+
+/// Length, play button and a scrubber — reads as «video» at a glance.
+private struct DemoVideoChrome: View {
+    let length: String
+
+    var body: some View {
+        ZStack {
+            VStack {
+                HStack {
+                    Spacer()
+                    Text(length)
+                        .dsFont(DS.Typography.caption)
+                        .fontWeight(.semibold)
+                        .monospacedDigit()
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, DS.Spacing.xs)
+                        .padding(.vertical, DS.Spacing.xxs)
+                        .background(Capsule().fill(.black.opacity(0.35)))
+                }
+                Spacer()
+                Capsule().fill(.white.opacity(0.3))
+                    .frame(height: 3)
+                    .overlay(alignment: .leading) {
+                        GeometryReader { geo in
+                            Capsule().fill(.white).frame(width: geo.size.width * 0.3)
+                        }
+                    }
+            }
+            .padding(DS.Spacing.s)
+
+            Image(systemName: "play.fill")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 52, height: 52)
+                .glassEffect(.regular, in: .circle)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// «1,6 ГБ» that rolls smoothly down to «380 МБ» when its value is animated.
+private struct RollingBytes: View, Animatable {
+    var value: Double
+
+    var animatableData: Double {
+        get { value }
+        set { value = newValue }
+    }
+
+    var body: some View {
+        Text(DS.Format.bytes(Int64(value)))
+            .dsFont(DS.Typography.cardTitle)
+            .monospacedDigit()
+            .foregroundStyle(.white)
+    }
+}
+
+/// Four corner marks of a viewfinder — the «squeeze» frame.
+private struct CornerBrackets: Shape {
+    let length: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let corners: [(CGPoint, CGFloat, CGFloat)] = [
+            (CGPoint(x: rect.minX, y: rect.minY), 1, 1),
+            (CGPoint(x: rect.maxX, y: rect.minY), -1, 1),
+            (CGPoint(x: rect.minX, y: rect.maxY), 1, -1),
+            (CGPoint(x: rect.maxX, y: rect.maxY), -1, -1),
+        ]
+        for (point, dx, dy) in corners {
+            path.move(to: CGPoint(x: point.x + dx * length, y: point.y))
+            path.addLine(to: point)
+            path.addLine(to: CGPoint(x: point.x, y: point.y + dy * length))
+        }
+        return path
+    }
+}
+
+#Preview("Swipe") {
+    @Previewable @State var progress: CGFloat = 0
+    FeatureDemo(mode: .swipePhotos, progress: $progress)
+        .padding()
+        .background(OnboardingBackground(swatch: .ocean))
+        .preferredColorScheme(.dark)
+}

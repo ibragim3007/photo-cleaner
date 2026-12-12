@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Step 2: the four tools as full-screen stories — swipe photos, swipe videos, similar, compression.
+/// Step 2: the tools as playable demos on sample pictures — swipe photos, similar, video compression.
 struct OnboardingFeaturesPage: View {
     let onBack: () -> Void
     let onContinue: () -> Void

@@ -1,58 +1,56 @@
 import SwiftUI
 
-/// One short story: a mode, its headline and a scripted scene.
+/// One feature to try: its mode, headline, what to do and what it shows once done.
 struct FeatureStory: Identifiable {
     let mode: AppMode
     let title: String
-    let line: String
-    /// Seconds before the next story starts.
-    let duration: Double
-    /// Scene moment shown as a still with Reduce Motion on.
-    let stillTime: Double
+    /// What to try, shown until the demo is done.
+    let task: String
+    /// Shown once the demo is done.
+    let done: String
 
     var id: AppMode { mode }
 
     static let all: [FeatureStory] = [
         FeatureStory(
             mode: .swipePhotos, title: "Свайп фото",
-            line: "Влево\u{00A0}— удалить, вправо\u{00A0}— оставить",
-            duration: 4.2, stillTime: 0.95
-        ),
-        FeatureStory(
-            mode: .swipeVideos, title: "Свайп видео",
-            line: "Сначала самые тяжёлые",
-            duration: 4.2, stillTime: 1.6
+            task: "Смахните влево\u{00A0}— удалить, вправо\u{00A0}— оставить",
+            done: "Так разбирается вся галерея"
         ),
         FeatureStory(
             mode: .similarPhotos, title: "Похожие",
-            line: "Оставим лучший кадр",
-            duration: 4.4, stillTime: 2.2
+            task: "Лучший кадр уже выбран\u{00A0}— можно взять другой",
+            done: "Копии ушли, остался один кадр"
         ),
         FeatureStory(
-            mode: .compressPhotos, title: "Сжатие",
-            line: "В\u{00A0}разы легче, та\u{00A0}же картинка",
-            duration: 4.4, stillTime: 3.6
+            mode: .compressVideos, title: "Сжатие видео",
+            task: "Нажмите «Сжать»",
+            done: "Потяните разделитель\u{00A0}— качество то\u{00A0}же"
         ),
     ]
 }
 
-/// Full-screen stories, one per feature. The segments sit where the onboarding progress
-/// usually is, next to the back button. Tap the right side for the next story, the left
-/// third for the previous one, press and hold to pause. Loops after the last story.
+/// The features as playable demos on sample pictures, one per segment. The segments sit
+/// where the onboarding progress usually is, next to the back button; the current one
+/// fills as the user plays. A finished demo shows its result for a moment and hands over
+/// to the next one by itself; only the last one ends with «Продолжить». «Пропустить» skips them all.
 struct FeatureStoriesView: View {
     let onBack: () -> Void
     let onContinue: () -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     @State private var index = 0
-    @State private var storyStart = Date.now
-    @State private var pausedAt: Date?
-    @State private var pressBegan: Date?
-    @State private var stageWidth: CGFloat = 1
+    /// How far the current demo got, 0…1.
+    @State private var progress: CGFloat = 0
 
     private let stories = FeatureStory.all
     private var story: FeatureStory { stories[index] }
+    private var isLast: Bool { index == stories.count - 1 }
+    private var isDone: Bool { progress >= 1 }
+    /// «Продолжить» shows up once the last demo is done; until then the demos lead the way.
+    private var showsFooter: Bool { isLast && isDone }
+
+    /// How long a finished demo's result stays up before the next demo comes in.
+    private let resultPause: Duration = .seconds(2)
 
     var body: some View {
         VStack(spacing: 0) {
@@ -60,19 +58,40 @@ struct FeatureStoriesView: View {
                 .padding(.horizontal, DS.Spacing.screen)
                 .padding(.top, DS.Spacing.xs)
 
-            stage
-                .frame(maxHeight: .infinity)
+            caption
+                .padding(.horizontal, DS.Spacing.screen + DS.Spacing.xxs)
+                .padding(.top, DS.Spacing.l)
 
+            ZStack {
+                FeatureDemo(mode: story.mode, progress: $progress)
+                    .id(index)
+                    .transition(.asymmetric(
+                        insertion: .opacity.combined(with: .scale(scale: 0.96)),
+                        removal: .opacity
+                    ))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, DS.Spacing.screen)
+            .padding(.top, DS.Spacing.l)
+            .padding(.bottom, DS.Spacing.l)
+
+            // Keeps its space while hidden, so the demo doesn't resize when it appears.
             OnboardingFooter(title: "Продолжить", action: onContinue)
+                .opacity(showsFooter ? 1 : 0)
+                .offset(y: showsFooter ? 0 : 12)
+                .allowsHitTesting(showsFooter)
+                .accessibilityHidden(!showsFooter)
+                .animation(.spring(response: 0.5, dampingFraction: 0.85), value: showsFooter)
         }
         .background { glow }
+        .task(id: AdvanceKey(index: index, isDone: isDone)) { await advanceWhenDone() }
     }
 
     // MARK: Top bar
 
     private var topBar: some View {
         HStack(spacing: DS.Spacing.s) {
-            Button(action: onBack) {
+            Button(action: back) {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(DS.Palette.textPrimary)
@@ -84,16 +103,26 @@ struct FeatureStoriesView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Назад")
 
-            TimelineView(.animation(paused: pausedAt != nil)) { context in
-                segments(elapsed: elapsed(at: context.date))
-            }
+            segments
+
+            Button("Пропустить", action: onContinue)
+                .dsFont(DS.Typography.callout)
+                .fontWeight(.semibold)
+                .foregroundStyle(DS.Palette.textSecondary)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                // Until «Продолжить» takes over, this is the way out of a demo left unplayed.
+                .opacity(showsFooter ? 0 : 1)
+                .disabled(showsFooter)
+                .animation(DS.Motion.standard, value: showsFooter)
         }
     }
 
-    private func segments(elapsed: Double) -> some View {
+    private var segments: some View {
         HStack(spacing: 6) {
             ForEach(stories.indices, id: \.self) { offset in
-                let fill: CGFloat = offset < index ? 1 : offset > index ? 0 : CGFloat(min(1, max(0, elapsed / story.duration)))
+                let fill: CGFloat = offset < index ? 1 : offset > index ? 0 : min(1, max(0, progress))
                 Capsule()
                     .fill(DS.Palette.textTertiary.opacity(0.28))
                     .overlay(alignment: .leading) {
@@ -104,73 +133,57 @@ struct FeatureStoriesView: View {
                     .frame(height: 5)
             }
         }
+        .animation(.spring(response: 0.5, dampingFraction: 0.85), value: progress)
+        .animation(.spring(response: 0.5, dampingFraction: 0.85), value: index)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("История \(index + 1) из \(stories.count)")
+        .accessibilityLabel("Возможность \(index + 1) из \(stories.count)")
     }
 
-    // MARK: Stage
+    // MARK: Caption
 
-    /// Scene on top, short caption under it. The whole area is the tap / hold target.
-    private var stage: some View {
-        VStack(spacing: DS.Spacing.m) {
-            TimelineView(.animation(paused: pausedAt != nil)) { context in
-                let time = elapsed(at: context.date)
-                GeometryReader { geo in
-                    FeatureStoryScene(mode: story.mode, t: reduceMotion ? story.stillTime : time, size: geo.size)
-                }
-                .id(index)
-                .transition(.opacity.combined(with: .scale(scale: 0.97)))
-                .onChange(of: context.date) { _, date in
-                    guard pausedAt == nil, elapsed(at: date) >= story.duration else { return }
-                    go(by: 1, manual: false)
-                }
-            }
-
-            caption
-                .padding(.horizontal, DS.Spacing.screen + DS.Spacing.xxs)
-        }
-        .padding(.top, DS.Spacing.m)
-        .padding(.bottom, DS.Spacing.l)
-        // Outside the timelines: pausing them rebuilds their content, which would drop a gesture in progress.
-        .contentShape(Rectangle())
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stageWidth = $0 }
-        .gesture(pressGesture)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(story.title). \(story.line)")
-        .accessibilityHint("Смахните вверх или вниз, чтобы листать возможности")
-        .accessibilityAdjustableAction { direction in
-            go(by: direction == .increment ? 1 : -1, manual: true)
-        }
-    }
-
-    /// All captions are stacked; the hidden ones keep the height steady between stories.
+    /// Every title / line pair is stacked; the hidden ones keep the height steady.
     private var caption: some View {
-        ZStack {
+        // Top-aligned: the title stays put while the line under it changes length.
+        return ZStack(alignment: .top) {
             ForEach(Array(stories.enumerated()), id: \.element.id) { offset, item in
                 let isCurrent = offset == index
                 VStack(spacing: DS.Spacing.xxs) {
                     Text(item.title)
                         .dsFont(DS.Typography.display)
                         .foregroundStyle(DS.Palette.textPrimary)
-                    Text(item.line)
-                        .dsFont(DS.Typography.body)
-                        .foregroundStyle(DS.Palette.textSecondary)
+                        .accessibilityAddTraits(.isHeader)
+                    ZStack {
+                        line(item.task, isShown: isCurrent && !isDone)
+                        line(item.done, isShown: isCurrent && isDone)
+                    }
                 }
                 .multilineTextAlignment(.center)
                 .opacity(isCurrent ? 1 : 0)
                 .offset(y: isCurrent ? 0 : 10)
                 .blur(radius: isCurrent ? 0 : 6)
+                .accessibilityHidden(!isCurrent)
             }
         }
         .frame(maxWidth: .infinity)
         .animation(.spring(response: 0.45, dampingFraction: 0.85), value: index)
+        .animation(.spring(response: 0.45, dampingFraction: 0.85), value: isDone)
     }
 
-    /// Soft glow in the current mode's color behind the scene.
+    private func line(_ text: String, isShown: Bool) -> some View {
+        Text(text)
+            .dsFont(DS.Typography.body)
+            .foregroundStyle(DS.Palette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .opacity(isShown ? 1 : 0)
+            .blur(radius: isShown ? 0 : 4)
+            .accessibilityHidden(!isShown)
+    }
+
+    /// Soft glow in the current mode's color behind the demo.
     private var glow: some View {
         RadialGradient(
             colors: [story.mode.swatch.glow.opacity(0.35), .clear],
-            center: UnitPoint(x: 0.5, y: 0.45),
+            center: UnitPoint(x: 0.5, y: 0.5),
             startRadius: 10,
             endRadius: 380
         )
@@ -179,41 +192,35 @@ struct FeatureStoriesView: View {
         .allowsHitTesting(false)
     }
 
-    // MARK: Control
+    // MARK: Navigation
 
-    private func elapsed(at date: Date) -> Double {
-        (pausedAt ?? date).timeIntervalSince(storyStart)
+    private struct AdvanceKey: Equatable {
+        let index: Int
+        let isDone: Bool
     }
 
-    /// Tap: left third goes back, the rest goes forward. Hold: pause while pressed.
-    private var pressGesture: some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { _ in
-                guard pressBegan == nil else { return }
-                pressBegan = .now
-                pausedAt = .now
-            }
-            .onEnded { value in
-                let held = Date.now.timeIntervalSince(pressBegan ?? .now)
-                pressBegan = nil
-                resume()
-                guard held < 0.25, abs(value.translation.width) < 20, abs(value.translation.height) < 20 else { return }
-                go(by: value.location.x < stageWidth / 3 ? -1 : 1, manual: true)
-            }
+    /// After a demo is done, lets its result sink in, then moves on. Going back or
+    /// skipping in the meantime cancels it.
+    private func advanceWhenDone() async {
+        guard isDone, !isLast else { return }
+        try? await Task.sleep(for: resultPause)
+        guard !Task.isCancelled else { return }
+        go(to: index + 1, haptic: false)
     }
 
-    private func resume() {
-        guard let pausedAt else { return }
-        storyStart += Date.now.timeIntervalSince(pausedAt)
-        self.pausedAt = nil
+    private func back() {
+        if index == 0 {
+            onBack()
+        } else {
+            go(to: index - 1)
+        }
     }
 
-    private func go(by delta: Int, manual: Bool) {
-        if manual { DSHaptics.shared.play(.tap) }
-        let next = (index + delta + stories.count) % stories.count
+    private func go(to next: Int, haptic: Bool = true) {
+        if haptic { DSHaptics.shared.play(.tap) }
         withAnimation(.easeInOut(duration: 0.35)) {
             index = next
-            storyStart = .now
+            progress = 0
         }
     }
 }
