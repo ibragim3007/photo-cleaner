@@ -10,6 +10,7 @@ struct OnboardingView: View {
     let onFinish: (AppMode) -> Void
 
     @State private var step: OnboardingStep = .welcome
+    @State private var demo = OnboardingDemo()
     @State private var isForward = true
     /// Mode picked on the last step — also tints the background there.
     @State private var pickedMode: AppMode = .swipePhotos
@@ -35,7 +36,11 @@ struct OnboardingView: View {
     }
 
     private var backgroundSwatch: DS.Swatch {
-        step == .choose ? pickedMode.swatch : step.swatch
+        switch step {
+        case .features: demo.mode.swatch
+        case .choose: pickedMode.swatch
+        default: step.swatch
+        }
     }
 
     @ViewBuilder
@@ -44,7 +49,7 @@ struct OnboardingView: View {
         case .welcome:
             OnboardingWelcomePage { go(to: .features) }
         case .features:
-            OnboardingFeaturesPage(onBack: { go(to: .welcome) }, onContinue: { go(to: .photos) })
+            OnboardingFeaturesPage(demo: $demo, onBack: { go(to: .welcome) }, onContinue: { go(to: .photos) })
         case .photos:
             OnboardingPhotosPage { go(to: .notifications) }
         case .notifications:
@@ -90,7 +95,7 @@ enum OnboardingStep: Int, CaseIterable {
     case welcome, features, photos, notifications, choose
 
     /// Steps after the welcome screen show a back button and progress.
-    /// The stories step draws its own (story segments in the same spot).
+    /// The interactive demo has its own navigation.
     var showsProgress: Bool { self != .welcome && self != .features }
 
     static let progressCount = allCases.count - 1

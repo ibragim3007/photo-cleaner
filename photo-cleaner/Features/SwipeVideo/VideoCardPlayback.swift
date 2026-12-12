@@ -4,6 +4,23 @@ import Photos
 import SwiftUI
 import UIKit
 
+/// A swipe card can play a local sample without fetching a Photos asset.
+@MainActor
+protocol VideoCardSource {
+    var id: String { get }
+    var bytes: Int64 { get }
+    var pixelSize: CGSize { get }
+    var resolutionTitle: String { get }
+    var duration: TimeInterval { get }
+    func playerItem() async -> AVPlayerItem?
+}
+
+extension LibraryVideo: VideoCardSource {
+    func playerItem() async -> AVPlayerItem? {
+        await VideoCardPlayback.playerItem(for: asset)
+    }
+}
+
 /// Loops the top card's video. Starts muted; fades in over the poster once frames arrive.
 /// The timeline can be scrubbed: playback holds while the finger is down and frames follow it.
 ///
@@ -48,7 +65,7 @@ final class VideoCardPlayback {
     private var timeObserver: Any?
     private var loadedID: String?
 
-    func load(_ video: LibraryVideo) async {
+    func load(_ video: any VideoCardSource) async {
         guard loadedID != video.id else {
             if !isPaused { player?.play() }
             return
@@ -56,7 +73,7 @@ final class VideoCardPlayback {
         stop()
         loadedID = video.id
 
-        guard let item = await Self.playerItem(for: video.asset), !Task.isCancelled, loadedID == video.id else { return }
+        guard let item = await video.playerItem(), !Task.isCancelled, loadedID == video.id else { return }
         // A card preview doesn't need per-frame HDR metadata processing.
         item.appliesPerFrameHDRDisplayMetadata = false
 
@@ -193,7 +210,7 @@ final class VideoCardPlayback {
 
     /// Streams from iCloud when needed. Medium quality is plenty for a card and far
     /// cheaper to download and decode than a 4K original. Cancelled with the task.
-    private static func playerItem(for asset: PHAsset) async -> AVPlayerItem? {
+    fileprivate static func playerItem(for asset: PHAsset) async -> AVPlayerItem? {
         let request = PlayerItemRequest()
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in

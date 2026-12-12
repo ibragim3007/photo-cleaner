@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 /// Everything a video card adds over its poster: the playing video, a size chip
 /// that makes heavy videos obvious, the resolution tag, a timeline to scrub and tap-to-pause.
 struct VideoCardMedia: View {
-    let video: LibraryVideo
+    let video: any VideoCardSource
     /// The card's baked content — its bleed gives the video soft edges.
     let content: SwipeCardContent?
     let isTop: Bool

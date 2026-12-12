@@ -16,6 +16,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     /// Remaining items, top card first. Only the first few are rendered.
     let items: [Item]
     var style: SwipeDeckStyle
+    /// In an embedded exercise the host supplies the background and entrance transition.
+    let isEmbedded: Bool
     let load: (Item, CGSize) async -> SwipeCardContent?
     let onSwipe: (Item, SwipeDirection) -> Void
     var canUndo: Bool
@@ -28,6 +30,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     init(
         items: [Item],
         style: SwipeDeckStyle = .photos,
+        isEmbedded: Bool = false,
         load: @escaping (Item, CGSize) async -> SwipeCardContent?,
         onSwipe: @escaping (Item, SwipeDirection) -> Void,
         canUndo: Bool = false,
@@ -38,6 +41,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     ) {
         self.items = items
         self.style = style
+        self.isEmbedded = isEmbedded
+        _dealt = State(initialValue: isEmbedded)
         self.load = load
         self.onSwipe = onSwipe
         self.canUndo = canUndo
@@ -167,10 +172,14 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         }
         .padding(.horizontal, DS.Spacing.l)
         .padding(.vertical, DS.Spacing.s)
-        .background { SwipeAmbientMesh(palette: ambientPalette, phase: meshPhase) }
+        .background {
+            if !isEmbedded {
+                SwipeAmbientMesh(palette: ambientPalette, phase: meshPhase)
+            }
+        }
         .onChange(of: visible.first?.id) { _, _ in
             flyBackIfNeeded()
-            if !reduceMotion {
+            if !isEmbedded && !reduceMotion {
                 withAnimation(.easeInOut(duration: 1.4)) { meshPhase += 1 }
             }
         }
@@ -496,7 +505,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         content.renderedSize = size
         failed.remove(item.id)
         // Animated so the background glides to the first photo's colors.
-        withAnimation(.easeInOut(duration: 0.9)) {
+        withAnimation(.easeInOut(duration: isEmbedded ? 0.15 : 0.9)) {
             contents[item.id] = content
         }
         cardResolved(item)
