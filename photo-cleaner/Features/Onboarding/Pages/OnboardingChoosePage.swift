@@ -40,7 +40,8 @@ struct OnboardingChoosePage: View {
                     }
                 }
                 .padding(.horizontal, DS.Spacing.screen)
-                .padding(.top, DS.Spacing.xl)
+                // The title starts where the demo titles do, right under the progress.
+                .padding(.top, DS.Spacing.l)
                 .padding(.bottom, DS.Spacing.l)
             }
             .scrollIndicators(.hidden)

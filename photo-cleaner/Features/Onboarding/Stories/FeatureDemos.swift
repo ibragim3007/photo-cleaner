@@ -143,9 +143,37 @@ private struct Fingertip: View {
 }
 
 /// Largest 3:4 card that fits `container`, leaving `reserve` points of height free.
-private func demoCardSize(in container: CGSize, widthShare: CGFloat = 0.8, reserve: CGFloat = 0) -> CGSize {
-    let width = max(0, min(container.width * widthShare, (container.height - reserve) * 0.75))
+/// The main picture's size in every demo, so the photo sits in the same frame on each screen.
+/// The reserve leaves room above for the peeking cards and around for the squeeze brackets.
+private func demoCardSize(in container: CGSize) -> CGSize {
+    let width = max(0, min(container.width * 0.8, (container.height - 28) * 0.75))
     return CGSize(width: width, height: width * 4 / 3)
+}
+
+/// One grid for every demo: the chip, the picture and the controls sit at the same heights
+/// on each screen. The controls row is as tall as the footer button, so it lines up with
+/// «Продолжить» when that takes over.
+private struct DemoLayout<Chip: View, Stage: View, Controls: View>: View {
+    @ViewBuilder var chip: Chip
+    @ViewBuilder var stage: Stage
+    @ViewBuilder var controls: Controls
+
+    static var chipHeight: CGFloat { 32 }
+
+    var body: some View {
+        VStack(spacing: DS.Spacing.l) {
+            chip
+                .frame(height: Self.chipHeight)
+
+            stage
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            // Holds its height even when the controls are gone, so the picture never moves.
+            Color.clear
+                .frame(height: DS.Size.buttonHeight)
+                .overlay { controls }
+        }
+    }
 }
 
 // MARK: - Swipe photos
@@ -196,10 +224,10 @@ private struct SwipeDemo: View {
     private var armed: SwipeDirection? { decisionProgress >= 1 && isTouching ? decision : nil }
 
     var body: some View {
-        VStack(spacing: DS.Spacing.m) {
+        DemoLayout {
             chip
                 .opacity(isFinished ? 0 : 1)
-
+        } stage: {
             ZStack {
                 if isFinished {
                     summary
@@ -211,11 +239,11 @@ private struct SwipeDemo: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .onGeometryChange(for: CGSize.self) { proxy in
-                demoCardSize(in: proxy.size, reserve: peek * 2)
+                demoCardSize(in: proxy.size)
             } action: { size in
                 cardSize = size
             }
-
+        } controls: {
             buttons
                 .opacity(isFinished ? 0 : 1)
                 .allowsHitTesting(!isFinished)
@@ -260,7 +288,6 @@ private struct SwipeDemo: View {
                 .zIndex(11)
         }
         .frame(width: cardSize.width, height: cardSize.height)
-        .offset(y: peek)
     }
 
     private func pileCard(_ card: SwipeDemoCard, depth: Int) -> some View {
@@ -557,13 +584,13 @@ private struct SimilarDemo: View {
     }
 
     var body: some View {
-        VStack(spacing: DS.Spacing.m) {
+        DemoLayout {
             DemoChip(icon: .glyph(.copies), swatch: .lagoon, text: chipText)
-
+        } stage: {
             GeometryReader { geo in
                 stage(in: geo.size)
             }
-
+        } controls: {
             actionButton
         }
         .task { await runScan() }
@@ -594,7 +621,7 @@ private struct SimilarDemo: View {
         // Room at the edges for the badges hanging off the outer tiles.
         let tileWidth = max(0, min((size.width - gap * 2 - 20) / 3, size.height * 0.75))
         let tile = CGSize(width: tileWidth, height: tileWidth * 4 / 3)
-        let big = demoCardSize(in: size, widthShare: 0.72)
+        let big = demoCardSize(in: size)
         let center = CGPoint(x: size.width / 2, y: size.height / 2)
 
         return ZStack {
@@ -751,11 +778,11 @@ private struct VideoCompressDemo: View {
     private var saving: Int { Int((Double(before - after) / Double(before) * 100).rounded()) }
 
     var body: some View {
-        VStack(spacing: DS.Spacing.m) {
+        DemoLayout {
             chip
-
+        } stage: {
             GeometryReader { geo in
-                let card = demoCardSize(in: geo.size, reserve: 12)
+                let card = demoCardSize(in: geo.size)
                 ZStack {
                     if phase == .done {
                         PhotoCompareCard(
@@ -782,7 +809,7 @@ private struct VideoCompressDemo: View {
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
             }
-
+        } controls: {
             actionButton
         }
         .task(id: phase) { await finishSqueeze() }

@@ -28,15 +28,14 @@ struct OnboardingNotificationsPage: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            OnboardingTitle(title: "Предупредим, пока память не кончилась")
+                .onboardingHeading()
+                .dsAppear(index: 1)
+
             OnboardingHero(designSize: CGSize(width: 350, height: 330)) { hero }
                 .padding(.horizontal, DS.Spacing.screen)
-                .padding(.top, DS.Spacing.s)
+                .padding(.vertical, DS.Spacing.l)
                 .frame(maxHeight: .infinity)
-
-            OnboardingTitle(title: "Предупредим, пока память не кончилась")
-                .padding(.horizontal, DS.Spacing.screen + DS.Spacing.xxs)
-                .padding(.bottom, DS.Spacing.xl)
-                .dsAppear(index: 2)
 
             OnboardingFooter(
                 title: canAsk || status == nil ? "Включить уведомления" : "Продолжить",

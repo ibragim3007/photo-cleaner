@@ -57,8 +57,7 @@ struct FeatureStoriesView: View {
                 .onboardingTopBar()
 
             caption
-                .padding(.horizontal, DS.Spacing.screen + DS.Spacing.xxs)
-                .padding(.top, DS.Spacing.l)
+                .onboardingHeading()
 
             ZStack {
                 FeatureDemo(mode: story.mode, progress: $progress)
@@ -71,9 +70,11 @@ struct FeatureStoriesView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.top, DS.Spacing.l)
-            .padding(.bottom, DS.Spacing.l)
-
-            // Keeps its space while hidden, so the demo doesn't resize when it appears.
+            // Same bottom inset as the footer: each demo's controls row is the footer's slot,
+            // so ✕ / ♥, «Удалить» and «Сжать» sit where «Продолжить» does on every step.
+            .padding(.bottom, DS.Spacing.xs)
+        }
+        .overlay(alignment: .bottom) {
             OnboardingFooter(title: "Продолжить", action: onContinue)
                 .opacity(showsFooter ? 1 : 0)
                 .offset(y: showsFooter ? 0 : 12)

@@ -125,11 +125,12 @@ struct OnboardingHero<Content: View>: View {
 
 // MARK: - Text
 
-/// Screen title with an optional one-line subtitle.
+/// Screen title with an optional subtitle. Centered at the top of the step by default —
+/// the same spot and style as the feature demos' captions, so every step reads alike.
 struct OnboardingTitle: View {
     let title: String
     var subtitle: String? = nil
-    var alignment: HorizontalAlignment = .leading
+    var alignment: HorizontalAlignment = .center
 
     var body: some View {
         VStack(alignment: alignment, spacing: DS.Spacing.xs) {
@@ -140,7 +141,9 @@ struct OnboardingTitle: View {
             if let subtitle {
                 Text(subtitle)
                     .dsFont(DS.Typography.body)
-                    .foregroundStyle(DS.Palette.textSecondary)
+                    .fontWeight(.medium)
+                    // Same as the demo captions: the text color dimmed, crisp on the tinted glow.
+                    .foregroundStyle(DS.Palette.textPrimary.opacity(0.72))
             }
         }
         .multilineTextAlignment(alignment == .center ? .center : .leading)
@@ -187,6 +190,14 @@ struct OnboardingPoint: View {
                 }
                 .accessibilityHidden(true)
         }
+    }
+}
+
+extension View {
+    /// Where a step's title sits: right under the progress, inset like the demo captions.
+    func onboardingHeading() -> some View {
+        padding(.horizontal, DS.Spacing.screen + DS.Spacing.xxs)
+            .padding(.top, DS.Spacing.l)
     }
 }
 

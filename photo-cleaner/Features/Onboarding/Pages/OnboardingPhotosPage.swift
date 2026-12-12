@@ -16,18 +16,19 @@ struct OnboardingPhotosPage: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            OnboardingTitle(
+                title: "Доступ к фото",
+                subtitle: isBlocked ? "Сейчас доступ закрыт. Включите его в\u{00A0}Настройках — это три касания" : nil
+            )
+            .onboardingHeading()
+            .dsAppear(index: 1)
+
             OnboardingHero(designSize: CGSize(width: 340, height: 330)) { hero }
                 .padding(.horizontal, DS.Spacing.screen)
-                .padding(.top, DS.Spacing.s)
+                .padding(.vertical, DS.Spacing.l)
                 .frame(maxHeight: .infinity)
 
-            VStack(alignment: .leading, spacing: DS.Spacing.l) {
-                OnboardingTitle(
-                    title: "Доступ к фото",
-                    subtitle: isBlocked ? "Сейчас доступ закрыт. Включите его в\u{00A0}Настройках — это три касания" : nil
-                )
-                .dsAppear(index: 1)
-
+            Group {
                 if isBlocked {
                     SettingsGuide()
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
