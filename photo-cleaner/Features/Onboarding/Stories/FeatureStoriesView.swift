@@ -19,7 +19,7 @@ struct FeatureStory: Identifiable {
         ),
         FeatureStory(
             mode: .similarPhotos, title: "Похожие",
-            task: "Лучший кадр уже выбран\u{00A0}— можно взять другой",
+            task: "Лучший кадр уже отмечен\u{00A0}— можно выбрать другой",
             done: "Копии ушли, остался один кадр"
         ),
         FeatureStory(
@@ -33,7 +33,7 @@ struct FeatureStory: Identifiable {
 /// The features as playable demos on sample pictures, one per segment. The segments sit
 /// where the onboarding progress usually is, next to the back button; the current one
 /// fills as the user plays. A finished demo shows its result for a moment and hands over
-/// to the next one by itself; only the last one ends with «Продолжить». «Пропустить» skips them all.
+/// to the next one by itself; only the last one ends with «Продолжить».
 struct FeatureStoriesView: View {
     let onBack: () -> Void
     let onContinue: () -> Void
@@ -104,18 +104,6 @@ struct FeatureStoriesView: View {
             .accessibilityLabel("Назад")
 
             segments
-
-            Button("Пропустить", action: onContinue)
-                .dsFont(DS.Typography.callout)
-                .fontWeight(.semibold)
-                .foregroundStyle(DS.Palette.textSecondary)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-                .buttonStyle(.plain)
-                // Until «Продолжить» takes over, this is the way out of a demo left unplayed.
-                .opacity(showsFooter ? 0 : 1)
-                .disabled(showsFooter)
-                .animation(DS.Motion.standard, value: showsFooter)
         }
     }
 
@@ -123,14 +111,7 @@ struct FeatureStoriesView: View {
         HStack(spacing: 6) {
             ForEach(stories.indices, id: \.self) { offset in
                 let fill: CGFloat = offset < index ? 1 : offset > index ? 0 : min(1, max(0, progress))
-                Capsule()
-                    .fill(DS.Palette.textTertiary.opacity(0.28))
-                    .overlay(alignment: .leading) {
-                        GeometryReader { geo in
-                            Capsule().fill(DS.Palette.accent).frame(width: geo.size.width * fill)
-                        }
-                    }
-                    .frame(height: 5)
+                OnboardingSegment(fill: fill)
             }
         }
         .animation(.spring(response: 0.5, dampingFraction: 0.85), value: progress)
@@ -147,7 +128,7 @@ struct FeatureStoriesView: View {
         return ZStack(alignment: .top) {
             ForEach(Array(stories.enumerated()), id: \.element.id) { offset, item in
                 let isCurrent = offset == index
-                VStack(spacing: DS.Spacing.xxs) {
+                VStack(spacing: DS.Spacing.xs) {
                     Text(item.title)
                         .dsFont(DS.Typography.display)
                         .foregroundStyle(DS.Palette.textPrimary)
@@ -172,7 +153,9 @@ struct FeatureStoriesView: View {
     private func line(_ text: String, isShown: Bool) -> some View {
         Text(text)
             .dsFont(DS.Typography.body)
-            .foregroundStyle(DS.Palette.textSecondary)
+            .fontWeight(.medium)
+            // The text color itself, dimmed: stays crisp on the tinted glow, unlike a flat gray.
+            .foregroundStyle(DS.Palette.textPrimary.opacity(0.72))
             .fixedSize(horizontal: false, vertical: true)
             .opacity(isShown ? 1 : 0)
             .blur(radius: isShown ? 0 : 4)

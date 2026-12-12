@@ -111,6 +111,26 @@ enum OnboardingStep: Int, CaseIterable {
 
 // MARK: - Progress
 
+/// One progress segment: a faint track and a solid fill in the text color, so it reads
+/// clearly on any of the onboarding glows, in light and dark.
+struct OnboardingSegment: View {
+    /// 0…1.
+    let fill: CGFloat
+
+    var body: some View {
+        Capsule()
+            .fill(DS.Palette.textPrimary.opacity(0.16))
+            .overlay(alignment: .leading) {
+                GeometryReader { geo in
+                    Capsule()
+                        .fill(DS.Palette.textPrimary)
+                        .frame(width: geo.size.width * min(1, max(0, fill)))
+                }
+            }
+            .frame(height: 4)
+    }
+}
+
 /// Segmented capsule progress. The current segment fills in with a spring.
 struct OnboardingProgressBar: View {
     let current: Int
@@ -121,16 +141,7 @@ struct OnboardingProgressBar: View {
     var body: some View {
         HStack(spacing: 6) {
             ForEach(0..<count, id: \.self) { index in
-                GeometryReader { geo in
-                    let fraction: CGFloat = index < current ? 1 : (index == current && fillsCurrent ? 1 : 0)
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(DS.Palette.textTertiary.opacity(0.28))
-                        Capsule()
-                            .fill(DS.Palette.accent)
-                            .frame(width: geo.size.width * fraction)
-                    }
-                }
-                .frame(height: 5)
+                OnboardingSegment(fill: index < current ? 1 : (index == current && fillsCurrent ? 1 : 0))
             }
         }
         .onAppear { animateCurrent() }
