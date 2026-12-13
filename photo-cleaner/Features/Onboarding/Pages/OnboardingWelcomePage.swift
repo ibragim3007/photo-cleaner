@@ -64,27 +64,39 @@ struct OnboardingWelcomePage: View {
         }
     }
 
-    // MARK: Hero — the three main modes as fanned glossy tiles
+    // MARK: Hero — a messy pile of real-looking photos: some to keep, some for the bin
 
     private var hero: some View {
         ZStack {
-            modeTile(.swipeVideos, side: 150, illustration: 112)
-                .rotationEffect(.degrees(-12))
-                .onboardingFloat(amplitude: 9, tilt: -1.5, period: 6, delay: 0.4)
-                .offset(x: -92, y: 6)
+            photoCard("welcome-lake", width: 124)
+                .rotationEffect(.degrees(-14))
+                .onboardingFloat(amplitude: 7, tilt: -1.5, period: 6, delay: 0.4)
+                .offset(x: -110, y: 22)
                 .onboardingPop(delay: 0.15, from: 0.5)
 
-            modeTile(.similarPhotos, side: 132, illustration: 98)
-                .rotationEffect(.degrees(-4))
-                .onboardingFloat(amplitude: 7, tilt: 1.5, period: 5.4, delay: 1.1)
-                .offset(x: -6, y: 118)
-                .onboardingPop(delay: 0.35, from: 0.5)
-
-            modeTile(.swipePhotos, side: 196, illustration: 156, sparkles: true)
-                .rotationEffect(.degrees(8))
-                .onboardingFloat(amplitude: 11, tilt: 1, period: 5)
-                .offset(x: 66, y: -48)
+            photoCard("welcome-sunrise", width: 124)
+                .rotationEffect(.degrees(13))
+                .onboardingFloat(amplitude: 8, tilt: 1.5, period: 5.6, delay: 0.9)
+                .offset(x: 110, y: 30)
                 .onboardingPop(delay: 0.25, from: 0.5)
+
+            photoCard("welcome-volcano", width: 100)
+                .rotationEffect(.degrees(8))
+                .onboardingFloat(amplitude: 6, tilt: 1, period: 5.2, delay: 1.3)
+                .offset(x: 84, y: -112)
+                .onboardingPop(delay: 0.3, from: 0.5)
+
+            photoCard("welcome-kitten", width: 168, badge: .keep)
+                .rotationEffect(.degrees(-3))
+                .onboardingFloat(amplitude: 10, tilt: 1, period: 5)
+                .offset(x: 0, y: -10)
+                .onboardingPop(delay: 0.4, from: 0.5)
+
+            photoCard("welcome-beagle", width: 108, badge: .delete)
+                .rotationEffect(.degrees(-9))
+                .onboardingFloat(amplitude: 6, tilt: -1, period: 4.8, delay: 0.6)
+                .offset(x: -74, y: 112)
+                .onboardingPop(delay: 0.55, from: 0.5)
 
             if let storage {
                 StorageChip(storage: storage, mode: .alarm)
@@ -95,19 +107,52 @@ struct OnboardingWelcomePage: View {
 
             DSSparkles(size: 22)
                 .onboardingFloat(amplitude: 6, period: 3.2)
-                .offset(x: -40, y: -120)
+                .offset(x: -6, y: -150)
                 .onboardingPop(delay: 0.9)
             DSSparkles(size: 16)
                 .onboardingFloat(amplitude: 5, period: 3.8, delay: 0.6)
-                .offset(x: 150, y: 96)
+                .offset(x: 150, y: 120)
                 .onboardingPop(delay: 1.05)
         }
     }
 
-    private func modeTile(_ mode: AppMode, side: CGFloat, illustration: CGFloat, sparkles: Bool = false) -> some View {
-        ModeIllustration(mode: mode, size: illustration, showsSparkles: sparkles)
-            .frame(width: side, height: side)
-            .dsGlossy(mode.swatch, radius: side * 0.24)
+    private enum PhotoBadge { case keep, delete }
+
+    /// A 3:4 photo print with the glossy light rim, a soft drop shadow and an optional verdict badge.
+    private func photoCard(_ image: String, width: CGFloat, badge: PhotoBadge? = nil) -> some View {
+        let shape = RoundedRectangle(cornerRadius: width * 0.13, style: .continuous)
+        return Image(image)
+            .resizable()
+            .scaledToFill()
+            .frame(width: width, height: width * 4 / 3)
+            .clipShape(shape)
+            .overlay {
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [.white.opacity(0.7), .white.opacity(0.12)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 1.5
+                )
+            }
+            .shadow(color: .black.opacity(0.22), radius: 16, y: 10)
+            .overlay(alignment: .topTrailing) {
+                if let badge {
+                    verdictBadge(badge, size: width * 0.24)
+                        .offset(x: width * 0.08, y: -width * 0.08)
+                }
+            }
+    }
+
+    @ViewBuilder
+    private func verdictBadge(_ badge: PhotoBadge, size: CGFloat) -> some View {
+        switch badge {
+        case .keep:
+            DSGlossyBadge(systemName: "heart.fill", swatch: .keep, size: size)
+        case .delete:
+            DSGlossyBadge(glyph: .trash, swatch: .delete, size: size)
+        }
     }
 }
 
