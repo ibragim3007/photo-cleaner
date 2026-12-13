@@ -209,6 +209,8 @@ struct OnboardingPhotosPage: View {
     }
 
     private func loadThumbnails() async {
+        // Access is on: measure the library now, so the next step's banners are ready on arrival.
+        OnboardingNotificationsPage.prefetchBanners()
         let options = PHFetchOptions()
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
         options.fetchLimit = Self.gridCount

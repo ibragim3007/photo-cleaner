@@ -8,7 +8,22 @@ struct OnboardingNotificationsPage: View {
     @State private var status: UNAuthorizationStatus?
     @State private var isRequesting = false
     /// Sample banners — the user's real numbers when the library can be measured in time.
-    @State private var banners: [Banner]?
+    /// Starts from what the photos step already measured, so the stack is on screen right away.
+    @State private var banners: [Banner] = Self.prefetched ?? Self.fallback
+
+    /// Measuring started early, on the photos step, the moment access is granted.
+    @MainActor private static var prefetch: Task<[Banner], Never>?
+    @MainActor private static var prefetched: [Banner]?
+
+    /// Starts measuring the library for the sample banners ahead of this step.
+    @MainActor static func prefetchBanners() {
+        guard prefetch == nil else { return }
+        prefetch = Task {
+            let banners = await loadBanners()
+            prefetched = banners
+            return banners
+        }
+    }
 
     private struct Banner: Identifiable {
         let id: String
@@ -58,11 +73,16 @@ struct OnboardingNotificationsPage: View {
         .task {
             status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         }
-        .task { banners = await loadBanners() }
+        .task {
+            guard Self.prefetched == nil else { return }
+            // Not measured yet: the samples are already up, the real numbers swap in when ready.
+            let real = await (Self.prefetch ?? Task { await Self.loadBanners() }).value
+            withAnimation(DS.Motion.standard) { banners = real }
+        }
     }
 
     /// Real tips from the library, or the samples if measuring takes too long.
-    private func loadBanners() async -> [Banner] {
+    private static func loadBanners() async -> [Banner] {
         let tips = await withTaskGroup(of: [CleanupTip]?.self) { group in
             group.addTask { await CleanupNotifier.currentTips() }
             group.addTask {
@@ -90,13 +110,12 @@ struct OnboardingNotificationsPage: View {
                 .onboardingPop(delay: 0.05, from: 0.5)
 
             VStack(spacing: DS.Spacing.xs) {
-                if let banners {
-                    ForEach(Array(banners.enumerated()), id: \.element.id) { index, item in
-                        banner(title: item.title, time: item.time, text: item.text)
-                            .padding(.horizontal, index == 0 ? 0 : DS.Spacing.s)
-                            .opacity(index == 0 ? 1 : 0.85)
-                            .onboardingDrop(delay: index == 0 ? 0.1 : 0.45)
-                    }
+                // By position, so late real numbers swap the text in place instead of re-dropping.
+                ForEach(Array(banners.enumerated()), id: \.offset) { index, item in
+                    banner(title: item.title, time: item.time, text: item.text)
+                        .padding(.horizontal, index == 0 ? 0 : DS.Spacing.s)
+                        .opacity(index == 0 ? 1 : 0.85)
+                        .onboardingDrop(delay: index == 0 ? 0 : 0.12)
                 }
             }
             // Room for two banners, so the bell doesn't jump when they land.
@@ -115,12 +134,14 @@ struct OnboardingNotificationsPage: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
                     Text(title).fontWeight(.semibold)
+                        .contentTransition(.opacity)
                     Spacer()
                     Text(time).foregroundStyle(DS.Palette.textSecondary)
                 }
                 .font(.system(.footnote))
                 Text(text)
                     .font(.system(.subheadline))
+                    .contentTransition(.opacity)
                     .lineLimit(2)
             }
             .foregroundStyle(DS.Palette.textPrimary)
