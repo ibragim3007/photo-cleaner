@@ -6,9 +6,17 @@ struct CompressResultView: View {
     let viewModel: VideoCompressViewModel
     let onDone: () -> Void
 
+    /// Video the before/after comparison opens on.
+    @State private var comparing: CompareStart?
+
+    private struct CompareStart: Identifiable {
+        let id: String
+    }
+
     var body: some View {
         let saved = viewModel.savedBytes
         let doneCount = viewModel.doneJobs.count
+        let comparable = viewModel.comparableJobs
 
         ScrollView {
             VStack(spacing: DS.Spacing.xl) {
@@ -31,15 +39,35 @@ struct CompressResultView: View {
                 }
                 .dsAppear(index: 1)
 
+                if let first = comparable.first {
+                    Button {
+                        open(first)
+                    } label: {
+                        VideoCompareTeaser(job: first, count: comparable.count)
+                    }
+                    .buttonStyle(.dsPressable)
+                    .transition(.scale(scale: 0.96).combined(with: .opacity))
+                    .dsAppear(index: 2)
+                }
+
                 if !viewModel.jobs.isEmpty {
                     VStack(spacing: DS.Spacing.s) {
                         ForEach(viewModel.jobs) { job in
-                            CompressJobRow(job: job)
+                            if !viewModel.originalsDeleted, job.canCompare {
+                                Button {
+                                    open(job)
+                                } label: {
+                                    CompressJobRow(job: job, opensComparison: true)
+                                }
+                                .buttonStyle(.dsPressable)
+                            } else {
+                                CompressJobRow(job: job)
+                            }
                         }
                     }
                     .padding(DS.Spacing.m)
                     .dsSurface()
-                    .dsAppear(index: 2)
+                    .dsAppear(index: 3)
                 }
 
                 if doneCount > 0 {
@@ -55,7 +83,7 @@ struct CompressResultView: View {
                     }
                     .padding(.horizontal, DS.Spacing.xs)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .dsAppear(index: 3)
+                    .dsAppear(index: 4)
                 }
             }
             .padding(.horizontal, DS.Spacing.screen)
@@ -87,6 +115,18 @@ struct CompressResultView: View {
             .padding(.bottom, DS.Spacing.xs)
             .animation(DS.Motion.standard, value: viewModel.originalsDeleted)
         }
+        .animation(DS.Motion.standard, value: viewModel.originalsDeleted)
+        .fullScreenCover(item: $comparing) { start in
+            VideoCompareScreen(
+                pairs: viewModel.comparableJobs.compactMap(VideoComparePair.init(job:)),
+                startID: start.id
+            )
+        }
+    }
+
+    private func open(_ job: CompressJob) {
+        DSHaptics.shared.play(.tap)
+        comparing = CompareStart(id: job.id)
     }
 
     private func title(saved: Int64) -> String {

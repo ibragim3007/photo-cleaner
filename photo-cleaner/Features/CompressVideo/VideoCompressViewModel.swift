@@ -21,7 +21,12 @@ struct CompressJob: Identifiable, Equatable {
     var state: State = .waiting
     /// Short side of the output frame, once the plan is known.
     var outputShortSide: Double?
+    /// The compressed copy in the library, once it's saved.
+    var compressedAssetID: String?
     var id: String { video.id }
+
+    /// Compressed and saved — the before/after comparison can open.
+    var canCompare: Bool { savedBytes > 0 && compressedAssetID != nil }
 
     /// 0…1 share of this job's work.
     var progress: Double {
@@ -150,6 +155,8 @@ final class VideoCompressViewModel {
     var finishedCount: Int { jobs.filter { $0.progress >= 1 }.count }
     var savedBytes: Int64 { jobs.reduce(0) { $0 + $1.savedBytes } }
     var doneJobs: [CompressJob] { jobs.filter { $0.savedBytes > 0 } }
+    /// Videos whose before/after can be shown: both files are still in the library.
+    var comparableJobs: [CompressJob] { originalsDeleted ? [] : jobs.filter(\.canCompare) }
     var skippedCount: Int { jobs.filter { $0.state == .skipped }.count }
     var failedCount: Int { jobs.filter { if case .failed = $0.state { true } else { false } }.count }
 
@@ -342,8 +349,11 @@ final class VideoCompressViewModel {
             }
 
             jobs[index].state = .saving
-            try await VideoLibrary.saveCompressedVideo(at: url, replacing: video.asset)
-            withAnimation(DS.Motion.standard) { jobs[index].state = .done(newBytes: newBytes) }
+            let compressedID = try await VideoLibrary.saveCompressedVideo(at: url, replacing: video.asset)
+            withAnimation(DS.Motion.standard) {
+                jobs[index].compressedAssetID = compressedID
+                jobs[index].state = .done(newBytes: newBytes)
+            }
             DSHaptics.shared.play(.tap)
         } catch {
             if Task.isCancelled || error is CancellationError {

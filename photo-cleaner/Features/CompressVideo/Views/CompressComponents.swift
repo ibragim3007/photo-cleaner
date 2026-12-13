@@ -223,6 +223,8 @@ struct CompressFeatureRow: View {
 /// One video in the result list: thumbnail, details and before → after.
 struct CompressJobRow: View {
     let job: CompressJob
+    /// The row opens the before/after comparison.
+    var opensComparison = false
 
     var body: some View {
         HStack(spacing: DS.Spacing.s) {
@@ -244,8 +246,15 @@ struct CompressJobRow: View {
 
             Spacer(minLength: DS.Spacing.xs)
             trailing
+            if opensComparison {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(DS.Palette.textTertiary)
+            }
         }
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        .accessibilityHint(opensComparison ? "Сравнить до и после" : "")
     }
 
     private var resolution: String {
@@ -287,5 +296,88 @@ struct CompressJobRow: View {
         default:
             EmptyView()
         }
+    }
+}
+
+// MARK: - Compare teaser
+
+/// Invitation to check the quality: the video split down the middle with the
+/// divider handle, as the comparison will show it.
+struct VideoCompareTeaser: View {
+    let job: CompressJob
+    var count: Int = 1
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                VideoThumbnail(asset: job.video.asset, pixelSide: 600)
+                    .overlay(alignment: .trailing) {
+                        // The copy's half gets a faint tint, so the split reads at a glance.
+                        GeometryReader { geo in
+                            DS.Swatch.grape.gradient.opacity(0.18)
+                                .frame(width: geo.size.width / 2)
+                                .frame(maxWidth: .infinity, alignment: .trailing)
+                        }
+                    }
+
+                Rectangle()
+                    .fill(.white)
+                    .frame(width: 2.5)
+                    .shadow(color: .black.opacity(0.35), radius: 3)
+
+                DSGlyphView(glyph: .compare, size: 20, weight: 0.1, color: .white)
+                    .frame(width: 42, height: 42)
+                    .background(Circle().fill(DS.Swatch.grape.gradient))
+                    .overlay(Circle().strokeBorder(.white, lineWidth: 2.5))
+                    .shadow(color: DS.Swatch.grape.glow.opacity(0.5), radius: 10, y: 4)
+            }
+            .overlay(alignment: .topLeading) { tag("До", accent: false) }
+            .overlay(alignment: .topTrailing) { tag("После", accent: true) }
+            .frame(height: 150)
+            .clipShape(UnevenRoundedRectangle(topLeadingRadius: DS.Radius.l, topTrailingRadius: DS.Radius.l, style: .continuous))
+
+            HStack(spacing: DS.Spacing.s) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Сравните качество")
+                        .dsFont(DS.Typography.headline)
+                        .foregroundStyle(DS.Palette.textPrimary)
+                    Text(count > 1
+                         ? "Оригинал и сжатая копия рядом · \(count) видео"
+                         : "Оригинал и сжатая копия рядом, кадр в кадр")
+                        .dsFont(DS.Typography.caption)
+                        .foregroundStyle(DS.Palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: DS.Spacing.xs)
+                Image(systemName: "play.fill")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(DS.Swatch.grape.gradient))
+                    .shadow(color: DS.Swatch.grape.glow.opacity(0.4), radius: 6, y: 3)
+            }
+            .padding(DS.Spacing.m)
+        }
+        .dsSurface()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Сравнить качество до и после")
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private func tag(_ title: String, accent: Bool) -> some View {
+        Text(title)
+            .font(.system(size: 12, weight: .bold, design: .rounded))
+            .foregroundStyle(.white)
+            .padding(.horizontal, DS.Spacing.xs)
+            .padding(.vertical, 4)
+            .background {
+                if accent {
+                    Capsule().fill(DS.Swatch.grape.gradient.opacity(0.85))
+                } else {
+                    Capsule().fill(.black.opacity(0.35))
+                }
+            }
+            .background(.ultraThinMaterial, in: Capsule())
+            .padding(DS.Spacing.xs)
     }
 }

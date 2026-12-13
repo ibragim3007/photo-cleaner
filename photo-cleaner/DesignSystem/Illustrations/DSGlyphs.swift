@@ -38,6 +38,8 @@ enum DSGlyph: CaseIterable {
     case star
     /// Bin with a lid and two ribs — delete.
     case trash
+    /// Frame split by a divider with a round handle — before / after.
+    case compare
 }
 
 /// A `DSGlyph` stroked with any style.
@@ -262,6 +264,24 @@ struct DSGlyphShape: Shape {
             path.addLine(to: p(0.80, 0.24))
             path.addPath(polyline([p(0.42, 0.42), p(0.42, 0.74)]))
             path.addPath(polyline([p(0.58, 0.42), p(0.58, 0.74)]))
+
+        case .compare:
+            // Frame, open where the divider crosses it.
+            path.addPath(polyline([p(0.44, 0.18), p(0.24, 0.18)]))
+            path.addQuadCurve(to: p(0.10, 0.32), control: p(0.10, 0.18))
+            path.addLine(to: p(0.10, 0.68))
+            path.addQuadCurve(to: p(0.24, 0.82), control: p(0.10, 0.82))
+            path.addLine(to: p(0.44, 0.82))
+            path.move(to: p(0.56, 0.18))
+            path.addLine(to: p(0.76, 0.18))
+            path.addQuadCurve(to: p(0.90, 0.32), control: p(0.90, 0.18))
+            path.addLine(to: p(0.90, 0.68))
+            path.addQuadCurve(to: p(0.76, 0.82), control: p(0.90, 0.82))
+            path.addLine(to: p(0.56, 0.82))
+            // Divider with a handle in the middle.
+            path.addPath(polyline([p(0.5, 0.06), p(0.5, 0.38)]))
+            path.addPath(polyline([p(0.5, 0.62), p(0.5, 0.94)]))
+            path.addEllipse(in: CGRect(origin: p(0.38, 0.38), size: CGSize(width: rect.width * 0.24, height: rect.height * 0.24)))
 
         case .gridSpot:
             let cell = rect.width * 0.22

@@ -79,13 +79,16 @@ nonisolated enum VideoLibrary {
 
     /// Adds the compressed file to the library as a new video that keeps the original's
     /// date, place, favorite flag and albums. The file is moved, not copied.
-    static func saveCompressedVideo(at url: URL, replacing original: PHAsset) async throws {
+    /// Returns the new video's local identifier (for the before/after comparison).
+    @discardableResult
+    static func saveCompressedVideo(at url: URL, replacing original: PHAsset) async throws -> String? {
         var albums: [PHAssetCollection] = []
         PHAssetCollection.fetchAssetCollectionsContaining(original, with: .album, options: nil)
             .enumerateObjects { collection, _, _ in
                 if collection.canPerform(.addContent) { albums.append(collection) }
             }
         let targetAlbums = albums
+        let createdID = CreatedAssetID()
 
         try await PHPhotoLibrary.shared().performChanges {
             let request = PHAssetCreationRequest.forAsset()
@@ -97,11 +100,24 @@ nonisolated enum VideoLibrary {
             request.isFavorite = original.isFavorite
 
             if let placeholder = request.placeholderForCreatedAsset {
+                createdID.value = placeholder.localIdentifier
                 for album in targetAlbums {
                     PHAssetCollectionChangeRequest(for: album)?.addAssets([placeholder] as NSArray)
                 }
             }
         }
+        return createdID.value
+    }
+}
+
+/// Carries the placeholder's identifier out of the `performChanges` block.
+nonisolated private final class CreatedAssetID: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: String?
+
+    var value: String? {
+        get { lock.withLock { stored } }
+        set { lock.withLock { stored = newValue } }
     }
 }
 
