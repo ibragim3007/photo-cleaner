@@ -170,9 +170,9 @@ struct HomeView: View {
     //  ┌────────┬────────┐
     //  │        │ video  │
     //  │  hero  ├────────┤
-    //  │        │similar │
+    //  │        │  junk  │
     //  ├────────┴────────┤
-    //  │      junk       │
+    //  │     similar     │
     //  ├────────┬────────┤
     //  │ photo↓ │ video↓ │
     //  └────────┴────────┘
@@ -189,12 +189,12 @@ struct HomeView: View {
                 VStack(spacing: gap) {
                     tileView(.swipeVideos, index: 2)
                         .frame(height: tile)
-                    tileView(.similarPhotos, index: 3)
+                    tileView(.junkPhotos, index: 3)
                         .frame(height: tile)
                 }
             }
 
-            tileView(.junkPhotos, index: 4)
+            tileView(.similarPhotos, index: 4)
                 .frame(height: tile)
 
             HStack(spacing: gap) {
