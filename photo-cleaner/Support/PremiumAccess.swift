@@ -43,9 +43,9 @@ final class PremiumAccess {
         #endif
     }
 
-    /// Buys Premium. Returns whether it is active afterwards.
+    /// Buys Premium on `plan`. Returns whether it is active afterwards.
     @discardableResult
-    func purchase() async -> Bool {
+    func purchase(_ plan: PremiumPlan) async -> Bool {
         #if DEBUG
         try? await Task.sleep(for: .milliseconds(600))
         set(true)

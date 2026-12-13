@@ -47,8 +47,18 @@ enum PaywallAnalytics {
         log("premium_button_tap", ["hook": hook.rawValue])
     }
 
-    static func purchased(_ source: PaywallSource) {
-        log("premium_purchased", ["source": source.rawValue])
+    /// The main offer was closed and the discounted plans came up.
+    static func offerShown(_ source: PaywallSource) {
+        log("paywall_offer_shown", ["source": source.rawValue])
+    }
+
+    static func purchased(_ source: PaywallSource, plan: PremiumPlan) {
+        log("premium_purchased", ["source": source.rawValue, "plan": plan.rawValue])
+    }
+
+    /// Closed without buying; `offer` says whether it was on the discounted plans.
+    static func dismissed(_ source: PaywallSource, offer: Bool) {
+        log("paywall_dismissed", ["source": source.rawValue, "offer": offer ? 1 : 0])
     }
 
     private static func log(_ name: String, _ parameters: [String: Any]) {
