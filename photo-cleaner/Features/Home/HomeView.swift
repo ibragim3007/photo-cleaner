@@ -31,7 +31,7 @@ struct HomeView: View {
         .scrollIndicators(.hidden)
         .dsScreenBackground()
         .toolbar(.hidden, for: .navigationBar)
-        .navigationDestination(isPresented: $showsSettings) { SettingsScreen() }
+        .navigationDestination(isPresented: $showsSettings) { SettingsScreen().backgroundJobBar() }
         .task { storage = DeviceStorage.current() }
         .sheet(item: $paywall) { source in PaywallView(source: source) }
         .onAppear {

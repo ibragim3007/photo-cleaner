@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// "Сжать фото", steps 2–4 on one screen: setup → progress → result.
-/// Navigation back is locked while photos are being compressed or swapped.
+/// Back stays open mid-run: the run carries on behind the app-wide snackbar.
 struct PhotoCompressFlowScreen: View {
     @Bindable var viewModel: PhotoCompressViewModel
     @Environment(\.dismiss) private var dismiss
@@ -26,8 +26,13 @@ struct PhotoCompressFlowScreen: View {
         .dsScreenBackground()
         .navigationTitle(viewModel.phase == .setup ? "Настройка" : "")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(viewModel.phase != .setup)
-        .disablesSwipeBack(viewModel.phase != .setup)
+        // Leaving mid-run is fine — the run carries on behind the snackbar.
+        // The result waits for «Готово».
+        .navigationBarBackButtonHidden(viewModel.phase == .finished)
+        .disablesSwipeBack(viewModel.phase == .finished)
+        .showsBackgroundJob(viewModel)
+        // Other jobs still show; this one is on screen.
+        .backgroundJobBar()
         .dsToast($viewModel.toast)
     }
 

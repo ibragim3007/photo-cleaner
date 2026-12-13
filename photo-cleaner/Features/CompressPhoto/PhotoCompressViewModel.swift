@@ -284,7 +284,7 @@ final class PhotoCompressViewModel {
     @ObservationIgnored private let keepAlive = ForegroundWork(name: "Compress photos")
     private var workDirectory: URL?
     /// False when the photos were handed over by another screen (see `prepare(with:)`).
-    private var ownsLibrary = true
+    private(set) var ownsLibrary = true
 
     var overallProgress: Double {
         guard !jobs.isEmpty else { return 0 }
@@ -396,6 +396,8 @@ final class PhotoCompressViewModel {
         DSHaptics.shared.play(.deal)
 
         keepAlive.begin(reminderTitle: runRemovesLive ? "Фото без Live — на паузе" : "Сжатие фото на паузе")
+        // Leaving the screen doesn't stop the run: the snackbar follows it.
+        BackgroundJobs.shared.track(self)
         runTask = Task { [weak self] in
             await self?.run(settings: settings, in: directory)
         }
@@ -415,6 +417,7 @@ final class PhotoCompressViewModel {
 
     /// Leaving the result screen: drop temp files and refresh the library.
     func finish() {
+        BackgroundJobs.shared.release(self)
         selection = []
         resetPreview()
         calibration = [:]
@@ -589,4 +592,54 @@ final class PhotoCompressViewModel {
         try? FileManager.default.removeItem(at: workDirectory)
         self.workDirectory = nil
     }
+}
+
+// MARK: - Background job
+
+extension PhotoCompressViewModel: BackgroundJob {
+    /// The run is going: leaving the screen hands it to the snackbar.
+    var isBusy: Bool { phase == .running || phase == .replacing }
+
+    var jobMode: AppMode { .compressPhotos }
+    var keepsResult: Bool { true }
+
+    var jobStatus: BackgroundJobStatus? {
+        switch phase {
+        case .setup:
+            return nil
+        case .running:
+            let saved = savedBytes > 0 ? " · −\(DS.Format.bytes(savedBytes))" : ""
+            let title = runRemovesLive ? "Убираем Live" : "Сжимаем фото"
+            return BackgroundJobStatus(
+                title: isCancelling ? "Останавливаем…" : title,
+                detail: "\(min(finishedCount + 1, jobs.count)) из \(jobs.count)\(saved)",
+                progress: overallProgress,
+                canCancel: !isCancelling
+            )
+        case .replacing:
+            return BackgroundJobStatus(
+                title: "Подтвердите замену",
+                detail: "Оригиналы уйдут в «Недавно удалённые»",
+                progress: overallProgress,
+                canCancel: false
+            )
+        case .finished:
+            switch outcome {
+            case .cancelled:
+                return nil
+            case .declined:
+                return BackgroundJobStatus(title: "Замена не подтверждена", detail: "Откройте, чтобы повторить", progress: nil)
+            case .failed:
+                return BackgroundJobStatus(title: "Не удалось заменить", detail: "Посмотрите подробности", progress: nil)
+            case .none, .replaced:
+                return BackgroundJobStatus(
+                    title: savedBytes > 0 ? "Фото сжаты" : "Сжатие закончено",
+                    detail: savedBytes > 0 ? "Сэкономлено \(DS.Format.bytes(savedBytes))" : "Посмотрите результат",
+                    progress: nil
+                )
+            }
+        }
+    }
+
+    func cancelJob() { cancel() }
 }

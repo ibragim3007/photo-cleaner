@@ -71,7 +71,14 @@ struct PhotoSwipeScreen: View {
             }
         }
         .onChange(of: showsCompress) { _, isShown in
-            guard !isShown, let model = compressModel else { return }
+            // Left mid-run: it goes on behind the snackbar and comes back below once it ends.
+            guard !isShown, let model = compressModel, !model.isBusy else { return }
+            viewModel.absorb(model)
+            compressModel = nil
+        }
+        // A run that went on behind the snackbar is over: take its outcome.
+        .onChange(of: compressModel?.isBusy) { wasBusy, isBusy in
+            guard wasBusy == true, isBusy == false, !showsCompress, let model = compressModel else { return }
             viewModel.absorb(model)
             compressModel = nil
         }
@@ -300,6 +307,11 @@ struct PhotoSwipeScreen: View {
     }
 
     private func openCompress() {
+        // Back to the run that's still going.
+        if compressModel?.isBusy == true {
+            showsCompress = true
+            return
+        }
         guard !viewModel.compressQueue.isEmpty else { return }
         compressModel = viewModel.makeCompressModel()
         showsCompress = true

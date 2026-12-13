@@ -43,7 +43,14 @@ struct VideoSwipeSummary: View {
             }
         }
         .onChange(of: showsCompress) { _, isShown in
-            guard !isShown, let model = compressModel else { return }
+            // Left mid-run: it goes on behind the snackbar and comes back below once it ends.
+            guard !isShown, let model = compressModel, !model.isBusy else { return }
+            viewModel.absorb(model)
+            compressModel = nil
+        }
+        // A run that went on behind the snackbar is over: take its outcome.
+        .onChange(of: compressModel?.isBusy) { wasBusy, isBusy in
+            guard wasBusy == true, isBusy == false, !showsCompress, let model = compressModel else { return }
             viewModel.absorb(model)
             compressModel = nil
         }
@@ -141,8 +148,10 @@ struct VideoSwipeSummary: View {
             note: "Качество выберете на следующем шаге. Место освободится, когда после сжатия удалите оригиналы."
         ) {
             Button {
-                let model = viewModel.makeCompressModel()
-                compressModel = model
+                // Back to the run that's still going, or a new one.
+                if compressModel?.isBusy != true {
+                    compressModel = viewModel.makeCompressModel()
+                }
                 showsCompress = true
             } label: {
                 HStack(spacing: DS.Spacing.xs) {

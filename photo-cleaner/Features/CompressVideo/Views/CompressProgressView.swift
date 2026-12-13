@@ -12,7 +12,8 @@ struct CompressProgressView: View {
         let progress = viewModel.overallProgress
         let current = viewModel.currentJob
 
-        VStack(spacing: DS.Spacing.xl) {
+        // Tighter than before: the «посвайпайте» card needs the room.
+        VStack(spacing: DS.Spacing.l) {
             DSKeepOpenNotice(
                 message: "Сжатие идёт, только пока приложение открыто. Экран не погаснет сам",
                 swatch: .grape,
@@ -52,7 +53,7 @@ struct CompressProgressView: View {
                 .clipShape(Circle())
                 .animation(DS.Motion.standard, value: current?.id)
             }
-            .frame(width: 236, height: 236)
+            .frame(width: 204, height: 204)
 
             VStack(spacing: DS.Spacing.xs) {
                 Text(viewModel.isCancelling ? "Останавливаем…" : "Сжимаем видео")
@@ -85,7 +86,14 @@ struct CompressProgressView: View {
                 .opacity(viewModel.savedBytes > 0 ? 1 : 0)
                 .scaleEffect(viewModel.savedBytes > 0 ? 1 : 0.8)
 
-            Spacer(minLength: DS.Spacing.l)
+            Spacer(minLength: DS.Spacing.xs)
+
+            // Long runs: no need to watch the ring — go swipe photos meanwhile.
+            if !viewModel.isCancelling {
+                SwipeWhileWaitingCard(mode: .swipePhotos)
+                    .padding(.horizontal, DS.Spacing.screen)
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            }
 
             jobStrip
 
@@ -96,6 +104,7 @@ struct CompressProgressView: View {
                 .padding(.bottom, DS.Spacing.xs)
         }
         .animation(DS.Motion.standard, value: viewModel.savedBytes > 0)
+        .animation(DS.Motion.standard, value: viewModel.isCancelling)
         .onChange(of: scenePhase) { _, phase in
             // Back from the background mid-run: point at the notice once.
             if phase == .background {

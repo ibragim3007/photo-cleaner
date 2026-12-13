@@ -3,7 +3,7 @@ import SwiftUI
 /// «Мусорные фото»: blurry, dark and empty shots, all pre-selected.
 /// The user unticks what to keep and deletes the rest of a tab in one go.
 struct JunkScreen: View {
-    @State private var viewModel = JunkViewModel()
+    @State private var viewModel = JunkViewModel.shared
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 3)
 
@@ -35,7 +35,9 @@ struct JunkScreen: View {
             .sensoryFeedback(.selection, trigger: viewModel.selection)
             .dsToast($viewModel.toast)
             .task { await viewModel.load() }
-            .onDisappear { viewModel.cancel() }
+            // The scan keeps going without the screen — the snackbar takes over.
+            .showsBackgroundJob(viewModel)
+            .onDisappear { viewModel.toast = nil }
     }
 
     // MARK: Content

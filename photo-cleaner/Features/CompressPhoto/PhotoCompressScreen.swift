@@ -3,8 +3,15 @@ import SwiftUI
 
 /// "Сжать фото", step 1: pick photos — heaviest first — then go to setup.
 struct PhotoCompressScreen: View {
-    @State private var viewModel = PhotoCompressViewModel()
-    @State private var showsSetup = false
+    @State private var viewModel: PhotoCompressViewModel
+
+    /// A run started here that's still going (or unseen) opens straight on its progress.
+    init() {
+        let job = BackgroundJobs.shared.job(PhotoCompressViewModel.self) { $0.ownsLibrary }
+        _viewModel = State(initialValue: job ?? PhotoCompressViewModel())
+        _showsSetup = State(initialValue: job != nil)
+    }
+    @State private var showsSetup: Bool
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 3)
 

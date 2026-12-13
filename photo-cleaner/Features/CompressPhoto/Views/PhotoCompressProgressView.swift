@@ -17,7 +17,8 @@ struct PhotoCompressProgressView: View {
         // The swap waits on the system prompt — nothing runs in the background then.
         let showsNotice = !isReplacing && !viewModel.isCancelling
 
-        VStack(spacing: DS.Spacing.xl) {
+        // Tighter than before: the «посвайпайте» card needs the room.
+        VStack(spacing: DS.Spacing.l) {
             DSKeepOpenNotice(
                 message: "\(viewModel.runRemovesLive ? "Обработка" : "Сжатие") идёт, только пока приложение открыто. Экран не погаснет сам",
                 swatch: .sky,
@@ -66,7 +67,7 @@ struct PhotoCompressProgressView: View {
                 .animation(DS.Motion.standard, value: current?.id)
                 .animation(DS.Motion.entrance, value: isReplacing)
             }
-            .frame(width: 236, height: 236)
+            .frame(width: 204, height: 204)
 
             VStack(spacing: DS.Spacing.xs) {
                 Text(title(isReplacing: isReplacing))
@@ -100,7 +101,15 @@ struct PhotoCompressProgressView: View {
             .opacity(viewModel.savedBytes > 0 ? 1 : 0)
             .scaleEffect(viewModel.savedBytes > 0 ? 1 : 0.8)
 
-            Spacer(minLength: DS.Spacing.l)
+            Spacer(minLength: DS.Spacing.xs)
+
+            // Long runs: no need to watch the ring — go swipe videos meanwhile
+            // (not photos: the ones being compressed must stay put).
+            if showsNotice {
+                SwipeWhileWaitingCard(mode: .swipeVideos)
+                    .padding(.horizontal, DS.Spacing.screen)
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            }
 
             jobStrip
 

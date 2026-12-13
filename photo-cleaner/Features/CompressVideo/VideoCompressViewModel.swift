@@ -137,7 +137,7 @@ final class VideoCompressViewModel {
     /// Screen on, background time, and a "come back" reminder while the run lasts.
     @ObservationIgnored private let keepAlive = ForegroundWork(name: "Compress videos")
     /// False when the videos were handed over by another screen (see `prepare(with:reduction:)`).
-    private var ownsLibrary = true
+    private(set) var ownsLibrary = true
 
     var overallProgress: Double {
         let weights = jobs.map { max($0.video.duration, 1) }
@@ -221,6 +221,8 @@ final class VideoCompressViewModel {
         DSHaptics.shared.play(.deal)
 
         keepAlive.begin(reminderTitle: "Сжатие видео на паузе")
+        // Leaving the screen doesn't stop the run: the snackbar follows it.
+        BackgroundJobs.shared.track(self)
         let mode = mode
         runTask = Task { [weak self] in
             await self?.run(mode: mode)
@@ -236,6 +238,7 @@ final class VideoCompressViewModel {
     /// Leaving the result screen: clear the selection and refresh the library
     /// (the compressed copies are new videos). The result stays on screen while it pops.
     func finish() {
+        BackgroundJobs.shared.release(self)
         selection = []
         probes = [:]
         guard ownsLibrary else { return }
@@ -366,4 +369,37 @@ final class VideoCompressViewModel {
             jobs[i].state = .cancelled
         }
     }
+}
+
+// MARK: - Background job
+
+extension VideoCompressViewModel: BackgroundJob {
+    /// The run is going: leaving the screen hands it to the snackbar.
+    var isBusy: Bool { phase == .running }
+
+    var jobMode: AppMode { .compressVideos }
+    var keepsResult: Bool { true }
+
+    var jobStatus: BackgroundJobStatus? {
+        switch phase {
+        case .setup:
+            return nil
+        case .running:
+            let saved = savedBytes > 0 ? " · −\(DS.Format.bytes(savedBytes))" : ""
+            return BackgroundJobStatus(
+                title: isCancelling ? "Останавливаем…" : "Сжимаем видео",
+                detail: "\(min(finishedCount + 1, jobs.count)) из \(jobs.count)\(saved)",
+                progress: overallProgress,
+                canCancel: !isCancelling
+            )
+        case .finished:
+            return BackgroundJobStatus(
+                title: savedBytes > 0 ? "Видео сжаты" : "Сжатие закончено",
+                detail: savedBytes > 0 ? "Сэкономлено \(DS.Format.bytes(savedBytes))" : "Посмотрите результат",
+                progress: nil
+            )
+        }
+    }
+
+    func cancelJob() { cancel() }
 }

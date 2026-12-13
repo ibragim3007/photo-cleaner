@@ -6,6 +6,9 @@ import UIKit
 @MainActor
 @Observable
 final class SimilarViewModel {
+    /// One for the app: a scan keeps going after the screen is left and is there on return.
+    static let shared = SimilarViewModel()
+
     enum LibraryState: Equatable {
         case loading, denied, ready
         /// A big library before its first scan: the user picks where to start.
@@ -45,6 +48,8 @@ final class SimilarViewModel {
     /// Deleted this session — a scan that started earlier may still list them.
     @ObservationIgnored private var deletedIDs: Set<String> = []
     @ObservationIgnored private var scanTask: Task<SimilarScanResult, Never>?
+    /// The scan in flight. Owned here, not by the screen, so leaving doesn't stop it.
+    private var scanRun: Task<Void, Never>?
     /// Bumped by every scan, so an older one that was replaced can't apply its result.
     @ObservationIgnored private var scanGeneration = 0
 
@@ -162,6 +167,8 @@ final class SimilarViewModel {
 
     func load() async {
         quota.rollOverIfNeeded()
+        // Back to a scan that kept going without the screen: it's already on show.
+        guard scanRun == nil else { return }
         var status = PhotoAuthorizationState.from(PHPhotoLibrary.authorizationStatus(for: .readWrite))
         if status == .notDetermined {
             status = .from(await PHPhotoLibrary.requestAuthorization(for: .readWrite))
@@ -201,11 +208,27 @@ final class SimilarViewModel {
     }
 
     /// Full scan with the progress screen the first time, quietly in the background after.
+    /// A scan already in flight is joined, not restarted.
     func scan() async {
+        if let scanRun {
+            await scanRun.value
+            return
+        }
         guard libraryState != .choosingScope, libraryState != .denied else { return }
+        let run = Task { await performScan() }
+        scanRun = run
+        await run.value
+        if scanRun == run { scanRun = nil }
+    }
+
+    private func performScan() async {
         let inBackground = libraryState == .ready
         isRefreshing = inBackground
-        if !inBackground { libraryState = .loading }
+        if !inBackground {
+            libraryState = .loading
+            // The progress screen's scan carries on in the snackbar if the screen is left.
+            BackgroundJobs.shared.track(self)
+        }
 
         scanGeneration += 1
         let generation = scanGeneration
@@ -216,9 +239,9 @@ final class SimilarViewModel {
         let start = scannedScope.start()
         // Taken before the scan, so photos added while it runs are picked up next time.
         let token = PHPhotoLibrary.shared().currentChangeToken
-        let task = Task.detached(priority: inBackground ? .utility : .userInitiated) { [weak self] in
+        let task = Task.detached(priority: inBackground ? .utility : .userInitiated) { [self] in
             SimilarScanner.scan(since: start) { progress in
-                Task { @MainActor in self?.progress = progress }
+                Task { @MainActor in self.progress = progress }
             }
         }
         scanTask = task
@@ -241,6 +264,8 @@ final class SimilarViewModel {
             apply(result, keepingOrder: inBackground)
         }
         libraryState = .ready
+        if scanRun != nil { scanRun = nil }
+        BackgroundJobs.shared.finished(self)
         await refreshScopeOptions()
     }
 
@@ -253,6 +278,9 @@ final class SimilarViewModel {
         guard !isSame else { return }
         progress = SimilarScanProgress()
         libraryState = .loading
+        // A scan of the old scope gives way.
+        scanRun?.cancel()
+        scanRun = nil
         await scan()
     }
 
@@ -500,12 +528,56 @@ final class SimilarViewModel {
         return photos.filter { ids.contains($0.id) }
     }
 
+    /// Stops the scan; the next visit starts it over.
     func cancel() {
+        scanRun?.cancel()
+        scanRun = nil
         scanTask?.cancel()
+        BackgroundJobs.shared.release(self)
     }
 
     func openSettings() {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
         UIApplication.shared.open(url)
+    }
+}
+
+// MARK: - Background job
+
+extension SimilarViewModel: BackgroundJob {
+    var jobMode: AppMode { .similarPhotos }
+
+    var jobStatus: BackgroundJobStatus? {
+        switch libraryState {
+        case .loading where scanRun != nil:
+            return BackgroundJobStatus(title: "Ищем похожие", detail: progress.snackbarDetail, progress: progress.overall)
+        case .ready where scanRun == nil:
+            let groups = duplicates.count + similar.count
+            guard groups > 0 else {
+                return BackgroundJobStatus(title: "Похожих нет", detail: "Медиатека в порядке", progress: nil)
+            }
+            let bytes = (duplicates + similar).reduce(Int64(0)) { $0 + $1.reclaimableBytes }
+            return BackgroundJobStatus(
+                title: "Нашли \(groups) \(DS.Format.plural(groups, "группу", "группы", "групп"))",
+                detail: "Можно освободить \(DS.Format.bytes(bytes))",
+                progress: nil
+            )
+        default:
+            return nil
+        }
+    }
+
+    func cancelJob() { cancel() }
+}
+
+private extension SimilarScanProgress {
+    var snackbarDetail: String {
+        if isCooling { return "Телефон остывает — чуть медленнее" }
+        switch phase {
+        case .reading: return "Читаем медиатеку"
+        case .fingerprinting: return total > 0 ? "Изучаем фото · \(done) из \(total)" : "Изучаем фото"
+        case .comparing: return "Сравниваем снимки"
+        case .ranking: return "Выбираем лучшие"
+        }
     }
 }

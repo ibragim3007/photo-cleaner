@@ -9,13 +9,18 @@ struct AppRootView: View {
     @Environment(\.scenePhase) private var scenePhase
     private let router = NotificationRouter.shared
     @State private var albums = AlbumRouter.shared
+    @State private var jobs = BackgroundJobs.shared
 
     var body: some View {
         ZStack {
             if onboardingCompleted {
                 NavigationStack(path: $path) {
                     HomeView { mode in path.append(mode) }
-                        .navigationDestination(for: AppMode.self, destination: destination)
+                        .backgroundJobBar()
+                        .navigationDestination(for: AppMode.self) { mode in
+                            destination(for: mode)
+                                .backgroundJobBar()
+                        }
                 }
                 .tint(DS.Palette.accent)
                 .sensoryFeedback(.selection, trigger: path.count)
@@ -30,6 +35,28 @@ struct AppRootView: View {
         .sheet(item: $albums.presented) { album in
             AlbumScreen(album: album)
         }
+        // Snackbar tap on a compression run: its progress or result, over whatever is open.
+        .fullScreenCover(item: $jobs.reopened) { item in
+            ReopenedJobScreen(job: item.job)
+        }
+        // «Пока ждёте — разберите фото» from a compression screen: home → that mode,
+        // so «Назад» leads home rather than back into the progress.
+        .onChange(of: jobs.modeToSwitch) { _, mode in
+            guard let mode else { return }
+            jobs.modeToSwitch = nil
+            guard onboardingCompleted else { return }
+            path = [mode]
+        }
+        // Snackbar tap on a finished scan: its screen.
+        .onChange(of: jobs.modeToOpen) { _, mode in
+            guard let mode else { return }
+            jobs.modeToOpen = nil
+            guard onboardingCompleted, path.last != mode else { return }
+            path.append(mode)
+        }
+        #if DEBUG
+        .task { DemoBackgroundJob.startIfRequested() }
+        #endif
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { CleanupNotifier.rescheduleInBackground() }
         }

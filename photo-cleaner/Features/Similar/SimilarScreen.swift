@@ -9,7 +9,7 @@ import SwiftUI
 /// Opened from onboarding with a `tour`, «Продолжить» stays at the bottom and leads home:
 /// a quiet link while something is checked for deletion, the main button once nothing is.
 struct SimilarScreen: View {
-    @State private var viewModel = SimilarViewModel()
+    @State private var viewModel = SimilarViewModel.shared
     @State private var paywall: PaywallSource?
     @State private var isChoosingScope = false
     /// Kept from the first init, so the try-out doesn't vanish mid-way.
@@ -62,7 +62,9 @@ struct SimilarScreen: View {
             .sensoryFeedback(.selection, trigger: viewModel.selection)
             .dsToast($viewModel.toast)
             .task { await viewModel.load() }
-            .onDisappear { viewModel.cancel() }
+            // The scan keeps going without the screen — the snackbar takes over.
+            .showsBackgroundJob(viewModel)
+            .onDisappear { viewModel.toast = nil }
             .sheet(isPresented: $isChoosingScope) {
                 SimilarScopeChooser(
                     style: .change,

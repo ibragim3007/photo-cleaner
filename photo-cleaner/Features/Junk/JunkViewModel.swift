@@ -6,6 +6,9 @@ import UIKit
 @MainActor
 @Observable
 final class JunkViewModel {
+    /// One for the app: a scan keeps going after the screen is left and is there on return.
+    static let shared = JunkViewModel()
+
     enum LibraryState: Equatable { case loading, denied, ready }
 
     private(set) var libraryState: LibraryState = .loading
@@ -22,6 +25,8 @@ final class JunkViewModel {
     @ObservationIgnored private var unticked: Set<String> = []
     @ObservationIgnored private var deletedIDs: Set<String> = []
     @ObservationIgnored private var scanTask: Task<[JunkPhoto], Never>?
+    /// The scan in flight. Owned here, not by the screen, so leaving doesn't stop it.
+    private var scanRun: Task<Void, Never>?
 
     // MARK: Derived
 
@@ -48,6 +53,8 @@ final class JunkViewModel {
     // MARK: Loading
 
     func load() async {
+        // Back to a scan that kept going without the screen: it's already on show.
+        guard scanRun == nil else { return }
         var status = PhotoAuthorizationState.from(PHPhotoLibrary.authorizationStatus(for: .readWrite))
         if status == .notDetermined {
             status = .from(await PHPhotoLibrary.requestAuthorization(for: .readWrite))
@@ -59,16 +66,34 @@ final class JunkViewModel {
         await scan()
     }
 
+    /// A scan already in flight is joined, not restarted.
     func scan() async {
+        if let scanRun {
+            await scanRun.value
+            return
+        }
+        let run = Task { await performScan() }
+        scanRun = run
+        await run.value
+        if scanRun == run { scanRun = nil }
+    }
+
+    private func performScan() async {
         let inBackground = libraryState == .ready
-        if inBackground { isRefreshing = true } else { libraryState = .loading }
+        if inBackground {
+            isRefreshing = true
+        } else {
+            libraryState = .loading
+            // The progress screen's scan carries on in the snackbar if the screen is left.
+            BackgroundJobs.shared.track(self)
+        }
         defer { isRefreshing = false }
 
         scanTask?.cancel()
         let kept = JunkKept.load()
-        let task = Task.detached(priority: inBackground ? .utility : .userInitiated) { [weak self] in
+        let task = Task.detached(priority: inBackground ? .utility : .userInitiated) { [self] in
             JunkScanner.scan(kept: kept) { progress in
-                Task { @MainActor in self?.progress = progress }
+                Task { @MainActor in self.progress = progress }
             }
         }
         scanTask = task
@@ -88,6 +113,8 @@ final class JunkViewModel {
             }
         }
         libraryState = .ready
+        scanRun = nil
+        BackgroundJobs.shared.finished(self)
     }
 
     // MARK: Selection
@@ -164,12 +191,53 @@ final class JunkViewModel {
         )
     }
 
+    /// Stops the scan; the next visit starts it over.
     func cancel() {
+        scanRun?.cancel()
+        scanRun = nil
         scanTask?.cancel()
+        BackgroundJobs.shared.release(self)
     }
 
     func openSettings() {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
         UIApplication.shared.open(url)
+    }
+}
+
+// MARK: - Background job
+
+extension JunkViewModel: BackgroundJob {
+    var jobMode: AppMode { .junkPhotos }
+
+    var jobStatus: BackgroundJobStatus? {
+        switch libraryState {
+        case .loading where scanRun != nil:
+            return BackgroundJobStatus(title: "Ищем мусорные фото", detail: progress.snackbarDetail, progress: progress.overall)
+        case .ready where scanRun == nil:
+            guard !photos.isEmpty else {
+                return BackgroundJobStatus(title: "Мусора нет", detail: "Медиатека в порядке", progress: nil)
+            }
+            let bytes = photos.reduce(Int64(0)) { $0 + $1.bytes }
+            return BackgroundJobStatus(
+                title: "Нашли \(photos.count) \(DS.Format.plural(photos.count, "снимок", "снимка", "снимков"))",
+                detail: "Можно освободить \(DS.Format.bytes(bytes))",
+                progress: nil
+            )
+        default:
+            return nil
+        }
+    }
+
+    func cancelJob() { cancel() }
+}
+
+private extension JunkScanProgress {
+    var snackbarDetail: String {
+        switch phase {
+        case .reading: "Читаем медиатеку"
+        case .analyzing: total > 0 ? "Проверяем · \(done) из \(total)" : "Проверяем фото"
+        case .checking: "Перепроверяем находки"
+        }
     }
 }
