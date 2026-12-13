@@ -1,5 +1,4 @@
 import AVFoundation
-import Combine
 import Observation
 import Photos
 import SwiftUI
@@ -59,8 +58,10 @@ final class VideoCompareController {
     @ObservationIgnored let after = AVPlayer()
 
     private(set) var phase: Phase = .loading(download: nil)
-    /// Both layers have a frame — the poster can fade out.
-    private(set) var isOnScreen = false
+    /// Both layers have a frame (reported by the surface, in any order with `phase`).
+    private var layersReady = false
+    /// Loaded and both layers show a frame — the poster can fade out.
+    var isOnScreen: Bool { phase == .ready && layersReady }
     private(set) var isPaused = false
     private(set) var isScrubbing = false
     /// 0…1 position, refreshed every `tick`.
@@ -109,11 +110,8 @@ final class VideoCompareController {
         }
 
         do {
-            // The original may live in iCloud; the copy was just saved on the device.
-            async let afterAsset = VideoLibrary.avAsset(for: compressed)
-            async let beforeAsset = VideoLibrary.avAsset(for: pair.original) { progress in
-                Task { @MainActor [weak self] in self?.reportDownload(progress, for: id) }
-            }
+            async let afterAsset = Self.video(for: compressed, id: id, reportsDownload: false, controller: self)
+            async let beforeAsset = Self.video(for: pair.original, id: id, reportsDownload: true, controller: self)
             let (afterVideo, beforeVideo) = try await (afterAsset, beforeAsset)
             guard !Task.isCancelled, loadedID == id else { return }
 
@@ -151,10 +149,30 @@ final class VideoCompareController {
         }
     }
 
-    /// Called by the surface once both layers show a frame.
-    func markOnScreen() {
-        guard phase == .ready, !isOnScreen else { return }
-        withAnimation(.easeOut(duration: 0.3)) { isOnScreen = true }
+    /// Called by the surface whenever both layers gain or lose a frame.
+    func setLayersReady(_ ready: Bool) {
+        guard ready != layersReady else { return }
+        withAnimation(.easeOut(duration: 0.3)) { layersReady = ready }
+    }
+
+    /// The video from the device if it's there; only a video that isn't comes from iCloud,
+    /// with its progress on screen. Photos can report "progress" for local files too
+    /// (while it prepares them), so the progress handler alone can't tell the two apart.
+    private static func video(
+        for asset: PHAsset,
+        id: String,
+        reportsDownload: Bool,
+        controller: VideoCompareController
+    ) async throws -> AVAsset {
+        if let local = try? await VideoLibrary.avAsset(for: asset, allowsNetwork: false) {
+            return local
+        }
+        try Task.checkCancellation()
+        guard reportsDownload else { return try await VideoLibrary.avAsset(for: asset) }
+        controller.reportDownload(0, for: id)
+        return try await VideoLibrary.avAsset(for: asset) { [weak controller] progress in
+            Task { @MainActor in controller?.reportDownload(progress, for: id) }
+        }
     }
 
     private func reportDownload(_ progress: Double, for id: String) {
@@ -162,15 +180,17 @@ final class VideoCompareController {
         phase = .loading(download: progress)
     }
 
+    /// Waits for the item to become playable. Plain KVO with the current value first,
+    /// so a status change can never slip by unobserved.
     private static func waitUntilReady(_ item: AVPlayerItem) async -> Bool {
-        for await status in item.publisher(for: \.status, options: [.initial, .new]).values {
-            switch status {
-            case .readyToPlay: return true
-            case .failed: return false
-            default: continue
+        let waiter = ItemReadyWaiter()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                waiter.start(item, continuation)
             }
+        } onCancel: {
+            waiter.finish(false)
         }
-        return false
     }
 
     // MARK: Playback
@@ -340,9 +360,55 @@ final class VideoCompareController {
         isSeeking = false
         isScrubbing = false
         isPaused = false
-        isOnScreen = false
         progress = 0
         phase = .loading(download: nil)
+    }
+}
+
+/// One wait for one item's `readyToPlay`; resumes exactly once.
+nonisolated private final class ItemReadyWaiter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<Bool, Never>?
+    private var observation: NSKeyValueObservation?
+    private var result: Bool?
+
+    func start(_ item: AVPlayerItem, _ continuation: CheckedContinuation<Bool, Never>) {
+        lock.lock()
+        if let result {
+            // Cancelled before it began.
+            lock.unlock()
+            continuation.resume(returning: result)
+            return
+        }
+        self.continuation = continuation
+        lock.unlock()
+
+        let observation = item.observe(\.status, options: [.initial, .new]) { [weak self] item, _ in
+            switch item.status {
+            case .readyToPlay: self?.finish(true)
+            case .failed: self?.finish(false)
+            default: break
+            }
+        }
+        lock.lock()
+        if result == nil { self.observation = observation } else { observation.invalidate() }
+        lock.unlock()
+    }
+
+    func finish(_ value: Bool) {
+        lock.lock()
+        guard result == nil else {
+            lock.unlock()
+            return
+        }
+        result = value
+        let continuation = self.continuation
+        self.continuation = nil
+        let observation = self.observation
+        self.observation = nil
+        lock.unlock()
+        observation?.invalidate()
+        continuation?.resume(returning: value)
     }
 }
 
@@ -359,14 +425,15 @@ struct VideoCompareSurface: UIViewRepresentable {
     var zoom: CGFloat
     /// Unit point the zoom grows from.
     var zoomAnchor: UnitPoint
-    var onReady: () -> Void
+    /// Both layers have (true) or lost (false) a frame to show.
+    var onReadyChange: (Bool) -> Void
 
     final class SurfaceView: UIView {
         let afterLayer = AVPlayerLayer()
         let beforeLayer = AVPlayerLayer()
         private let beforeHost = CALayer()
         private let wipe = CALayer()
-        var onReady: () -> Void = {}
+        var onReadyChange: (Bool) -> Void = { _ in }
 
         private var split: CGFloat = 0.5
         private var zoom: CGFloat = 1
@@ -388,7 +455,7 @@ struct VideoCompareSurface: UIViewRepresentable {
             layer.addSublayer(beforeHost)
 
             observations = [afterLayer, beforeLayer].map { playerLayer in
-                playerLayer.observe(\.isReadyForDisplay, options: [.new]) { [weak self] _, _ in
+                playerLayer.observe(\.isReadyForDisplay, options: [.initial, .new]) { [weak self] _, _ in
                     DispatchQueue.main.async { self?.reportReadyIfNeeded() }
                 }
             }
@@ -429,7 +496,7 @@ struct VideoCompareSurface: UIViewRepresentable {
         }
 
         func reportReadyIfNeeded() {
-            if afterLayer.isReadyForDisplay, beforeLayer.isReadyForDisplay { onReady() }
+            onReadyChange(afterLayer.isReadyForDisplay && beforeLayer.isReadyForDisplay)
         }
 
         private func applyWipe() {
@@ -451,14 +518,13 @@ struct VideoCompareSurface: UIViewRepresentable {
         let view = SurfaceView()
         view.afterLayer.player = after
         view.beforeLayer.player = before
-        view.onReady = onReady
+        view.onReadyChange = onReadyChange
         view.update(split: split, zoom: zoom, anchor: zoomAnchor)
         return view
     }
 
     func updateUIView(_ view: SurfaceView, context: Context) {
-        view.onReady = onReady
+        view.onReadyChange = onReadyChange
         view.update(split: split, zoom: zoom, anchor: zoomAnchor)
-        view.reportReadyIfNeeded()
     }
 }

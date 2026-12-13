@@ -249,7 +249,7 @@ private struct VideoCompareCard: View {
                 split: split,
                 zoom: zoom,
                 zoomAnchor: zoomAnchor,
-                onReady: { controller.markOnScreen() }
+                onReadyChange: { controller.setLayersReady($0) }
             )
             .opacity(controller.isOnScreen ? 1 : 0)
 
