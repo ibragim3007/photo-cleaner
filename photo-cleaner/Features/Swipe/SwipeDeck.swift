@@ -529,33 +529,59 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
 
     // MARK: Action bar
 
-    /// Only delete and keep, mirrored around the center. Up / down stay swipe-only;
-    /// undo sits at the leading edge so it doesn't pull the pair off center.
-    private let mainButtonSize: CGFloat = 72
+    /// Delete and keep, mirrored around the center. Up / down stay swipe-only, unless the
+    /// style asks for a smaller middle button (video compress).
+    /// Undo sits at the leading edge so it doesn't pull the group off center.
+    /// With a middle button the trio is smaller, so it and undo fit a 375 pt screen.
+    private var mainButtonSize: CGFloat { style.middleButton == nil ? 72 : 60 }
+    private let middleButtonSize: CGFloat = 48
+    /// Fixed, so a caption changing from video to video doesn't nudge the trio.
+    private let middleSlotWidth: CGFloat = 68
     private let undoSize: CGFloat = 40
 
+    @ViewBuilder
     private var actionBar: some View {
-        HStack(alignment: .top, spacing: DS.Spacing.xxxl) {
-            decisionButton(.left, size: mainButtonSize)
-            decisionButton(.right, size: mainButtonSize)
-        }
-        .frame(maxWidth: .infinity)
-        .overlay(alignment: .topLeading) {
-            Button(action: undo) {
-                Image(systemName: "arrow.uturn.backward")
-                    .font(.system(size: 18, weight: .bold, design: .rounded))
-                    .foregroundStyle(DS.Palette.textPrimary)
-                    .frame(width: undoSize, height: undoSize)
+        if let middle = style.middleButton {
+            // Three buttons leave little room: undo takes its own slot in the row, mirrored
+            // by an empty one, so the trio stays centered and never runs into it.
+            HStack(alignment: .top, spacing: 0) {
+                undoButton
+                Spacer(minLength: DS.Spacing.xs)
+                HStack(alignment: .top, spacing: DS.Spacing.s) {
+                    decisionButton(.left, size: mainButtonSize)
+                    decisionButton(middle, size: middleButtonSize)
+                        .frame(width: middleSlotWidth)
+                    decisionButton(.right, size: mainButtonSize)
+                }
+                Spacer(minLength: DS.Spacing.xs)
+                undoButton.hidden().accessibilityHidden(true)
             }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
-            .disabled(!canUndo)
-            .opacity(canUndo ? 1 : 0.4)
-            .accessibilityLabel("Отменить")
-            // Level with the centers of the big buttons.
-            .padding(.top, (mainButtonSize - undoSize) / 2)
+            .animation(DS.Motion.standard, value: canUndo)
+        } else {
+            HStack(alignment: .top, spacing: DS.Spacing.xxxl) {
+                decisionButton(.left, size: mainButtonSize)
+                decisionButton(.right, size: mainButtonSize)
+            }
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .topLeading) { undoButton }
+            .animation(DS.Motion.standard, value: canUndo)
         }
-        .animation(DS.Motion.standard, value: canUndo)
+    }
+
+    private var undoButton: some View {
+        Button(action: undo) {
+            Image(systemName: "arrow.uturn.backward")
+                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .foregroundStyle(DS.Palette.textPrimary)
+                .frame(width: undoSize, height: undoSize)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .disabled(!canUndo)
+        .opacity(canUndo ? 1 : 0.4)
+        .accessibilityLabel("Отменить")
+        // Level with the centers of the big buttons.
+        .padding(.top, (mainButtonSize - undoSize) / 2)
     }
 
     private func decisionButton(_ direction: SwipeDirection, size: CGFloat) -> some View {
@@ -572,6 +598,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             .disabled(visible.isEmpty)
             .accessibilityLabel(action.accessibilityLabel)
             .accessibilityValue(captionText(for: direction) ?? "")
+            // A smaller button sits centered in a full-height slot, so captions stay level.
+            .frame(height: mainButtonSize)
         }
     }
 

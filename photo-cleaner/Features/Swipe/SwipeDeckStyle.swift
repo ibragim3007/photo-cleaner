@@ -19,6 +19,8 @@ struct SwipeDeckStyle {
     var cardHint: String
     /// Extra room under the card's caption, for media controls along the bottom edge.
     var captionLift: CGFloat = 0
+    /// A smaller button between delete and keep, for a vertical action worth a tap too.
+    var middleButton: SwipeDirection? = nil
 
     subscript(direction: SwipeDirection) -> SwipeActionStyle {
         switch direction {
@@ -62,6 +64,8 @@ struct SwipeDeckStyle {
         down: compress,
         cardHint: "Свайп влево — удалить, вправо — оставить, вверх — в альбом, вниз — сжать",
         // The timeline runs along the bottom edge, under the date.
-        captionLift: 18
+        captionLift: 18,
+        // Compressing is the point of most video swipes, so it gets a button as well.
+        middleButton: .down
     )
 }
