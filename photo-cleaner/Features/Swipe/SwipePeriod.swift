@@ -167,7 +167,8 @@ nonisolated struct SwipePeriodCatalog: @unchecked Sendable {
 
     /// One pass over the library, newest first. `handled` are photos already kept or queued.
     /// Heavy for big libraries — call off the main thread.
-    static func build(handled: Set<String>, now: Date = .now) -> SwipePeriodCatalog {
+    static func build(handled: Set<String>, now: Date = .now) -> SwipePeriodCatalog? {
+        guard !Task.isCancelled else { return nil }
         let calendar = Calendar.current
         let weekStart = SwipePeriod.lastWeek.interval(now: now, calendar: calendar)?.start ?? now
         let monthStart = SwipePeriod.lastMonth.interval(now: now, calendar: calendar)?.start ?? now
@@ -180,7 +181,11 @@ nonisolated struct SwipePeriodCatalog: @unchecked Sendable {
         var catalog = SwipePeriodCatalog()
         var current: (year: Int, month: Int, start: Date, stats: SwipePeriodStats)?
 
-        result.enumerateObjects { asset, _, _ in
+        result.enumerateObjects { asset, _, stop in
+            if Task.isCancelled {
+                stop.pointee = true
+                return
+            }
             let isHandled = handled.contains(asset.localIdentifier)
             catalog.all.add(asset, handled: isHandled)
             guard let date = asset.creationDate else { return }
@@ -199,6 +204,7 @@ nonisolated struct SwipePeriodCatalog: @unchecked Sendable {
             }
             current?.stats.add(asset, handled: isHandled)
         }
+        guard !Task.isCancelled else { return nil }
         if let done = current {
             catalog.months.append(Month(year: done.year, month: done.month, stats: done.stats))
         }

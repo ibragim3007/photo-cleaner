@@ -44,6 +44,11 @@ nonisolated enum PhotoLibraryScan {
     /// Every photo that can be replaced, heaviest first.
     /// `progress(done, total)` is called every few hundred photos — reading sizes takes a while on big libraries.
     static func fetchPhotos(progress: @escaping @Sendable (Int, Int) -> Void) -> [LibraryPhoto] {
+        if let photos = memo.current() {
+            progress(photos.count, photos.count)
+            return photos
+        }
+        let token = LibraryStamp.now
         let options = PHFetchOptions()
         options.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
         let result = PHAsset.fetchAssets(with: options)
@@ -57,57 +62,39 @@ nonisolated enum PhotoLibraryScan {
             if index % 250 == 249 { progress(index + 1, total) }
         }
         progress(total, total)
-        return photos.sorted { $0.bytes > $1.bytes }
+        AssetIndex.shared.save()
+        let sorted = photos.sorted { $0.bytes > $1.bytes }
+        memo.store(sorted, token: token)
+        return sorted
     }
+
+    /// The last list, while the library stays as it was.
+    static let memo = LibraryMemo<[LibraryPhoto]>()
 
     /// One photo, or nil when it can't be replaced (shared, synced, GIF, already tiny).
+    /// Reads the asset directly rather than through the index: it's called on the main actor.
     static func photo(for asset: PHAsset) -> LibraryPhoto? {
         guard asset.mediaType == .image else { return nil }
-        return makePhoto(asset)
+        return makePhoto(asset, sizes: AssetIndex.read)
     }
 
-    private static func makePhoto(_ asset: PHAsset) -> LibraryPhoto? {
+    private static func makePhoto(_ asset: PHAsset, sizes read: (PHAsset) -> AssetSizes = AssetIndex.shared.sizes(of:)) -> LibraryPhoto? {
         // Synced-from-computer and shared photos can't be deleted, so they can't be replaced either.
         guard asset.canPerform(.delete), asset.canPerform(.content) else { return nil }
 
-        let resources = PHAssetResource.assetResources(for: asset)
-        var total: Int64 = 0
-        var still: PHAssetResource?
-        var stillIsEdited = false
-        var video: PHAssetResource?
-        var videoIsEdited = false
-
-        for resource in resources {
-            total += size(of: resource)
-            switch resource.type {
-            case .fullSizePhoto:
-                still = resource
-                stillIsEdited = true
-            case .photo where !stillIsEdited:
-                still = resource
-            case .fullSizePairedVideo:
-                video = resource
-                videoIsEdited = true
-            case .pairedVideo where !videoIsEdited:
-                video = resource
-            default:
-                break
-            }
-        }
-
-        guard let still, total >= minimumBytes else { return nil }
-        let type = UTType(still.uniformTypeIdentifier)
+        let sizes = read(asset)
+        guard let stillType = sizes.stillType, sizes.bytes >= minimumBytes else { return nil }
+        let type = UTType(stillType)
         // Animated GIFs would lose their animation.
         if type?.conforms(to: .gif) == true { return nil }
 
-        let original = resources.first { $0.type == .photo }?.originalFilename
         return LibraryPhoto(
             asset: asset,
-            bytes: total,
-            imageBytes: size(of: still),
-            pairedVideoBytes: asset.mediaSubtypes.contains(.photoLive) ? (video.map(size(of:)) ?? 0) : 0,
+            bytes: sizes.bytes,
+            imageBytes: sizes.imageBytes,
+            pairedVideoBytes: asset.mediaSubtypes.contains(.photoLive) ? sizes.pairedVideoBytes : 0,
             format: format(of: type),
-            originalFilename: original
+            originalFilename: sizes.filename
         )
     }
 
@@ -121,9 +108,6 @@ nonisolated enum PhotoLibraryScan {
     }
 
     static func size(of resource: PHAssetResource) -> Int64 {
-        // Not public API, but the only cheap way to read sizes without streaming the files.
-        if let size = resource.value(forKey: "fileSize") as? CLong { return Int64(size) }
-        if let size = resource.value(forKey: "fileSize") as? Int64 { return size }
-        return 0
+        AssetIndex.size(of: resource)
     }
 }

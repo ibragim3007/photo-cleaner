@@ -45,8 +45,7 @@ struct SkippedRecommendation: Equatable, Identifiable {
 
 // MARK: - Measuring
 
-/// What's waiting in each mode, read from metadata and the last scans' caches —
-/// nothing here decodes a photo, so it's quick enough for every visit to the home screen.
+/// What's waiting in each mode, read from metadata and the last scans' caches.
 nonisolated struct HomeLibraryNumbers: @unchecked Sendable {
     var digest = LibraryDigest()
 
@@ -58,13 +57,10 @@ nonisolated struct HomeLibraryNumbers: @unchecked Sendable {
     var junkCount = 0
     var junkBytes: Int64 = 0
 
-    static func measure(keptVideos: Set<String>) -> HomeLibraryNumbers {
+    static func measureDetails() -> HomeLibraryNumbers {
         var numbers = HomeLibraryNumbers()
-        let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
-        guard status == .authorized || status == .limited else { return numbers }
-
-        numbers.digest = LibraryDigest.make(keptVideos: keptVideos)
         numbers.measureSimilar()
+        guard !Task.isCancelled else { return numbers }
         numbers.measureJunk()
         return numbers
     }
@@ -167,11 +163,8 @@ final class HomeAdvisor {
         let isNewVisit = lastRefresh.map { now.timeIntervalSince($0) > Self.visitGap } ?? true
         lastRefresh = now
 
-        let keptVideos = KeptMediaStore.videos.ids
         refreshing = Task {
-            let numbers = await Task.detached(priority: .userInitiated) {
-                HomeLibraryNumbers.measure(keptVideos: keptVideos)
-            }.value
+            let numbers = await LibraryMeasurements.shared.numbers()
             let storage = DeviceStorage.current()
             lowStorage = storage?.isLow == true ? storage : nil
             var options = Self.options(from: numbers)

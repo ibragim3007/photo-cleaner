@@ -20,19 +20,32 @@ nonisolated enum VideoLibrary {
     /// Every video in the library, heaviest first.
     /// `excluded` local identifiers are skipped before their sizes are read.
     static func fetchVideos(excluding excluded: Set<String> = []) -> [LibraryVideo] {
-        let options = PHFetchOptions()
-        options.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.video.rawValue)
-        let result = PHAsset.fetchAssets(with: options)
+        let all: [LibraryVideo]
+        if let videos = memo.current() {
+            all = videos
+        } else {
+            let token = LibraryStamp.now
+            let options = PHFetchOptions()
+            options.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.video.rawValue)
+            let result = PHAsset.fetchAssets(with: options)
 
-        var videos: [LibraryVideo] = []
-        videos.reserveCapacity(result.count)
-        result.enumerateObjects { asset, _, _ in
-            guard !excluded.contains(asset.localIdentifier) else { return }
-            videos.append(LibraryVideo(asset: asset, bytes: fileSize(of: asset)))
+            var videos: [LibraryVideo] = []
+            videos.reserveCapacity(result.count)
+            result.enumerateObjects { asset, _, _ in
+                videos.append(LibraryVideo(asset: asset, bytes: AssetIndex.shared.bytes(of: asset)))
+            }
+            AssetIndex.shared.save()
+            all = videos.sorted { $0.bytes > $1.bytes }
+            memo.store(all, token: token)
         }
-        return videos.sorted { $0.bytes > $1.bytes }
+        guard !excluded.isEmpty else { return all }
+        return all.filter { !excluded.contains($0.id) }
     }
 
+    /// The last full list, while the library stays as it was.
+    static let memo = LibraryMemo<[LibraryVideo]>()
+
+    /// Reads PhotoKit directly — callers on the main actor use it. Bulk scans go through `AssetIndex`.
     static func fileSize(of asset: PHAsset) -> Int64 {
         PHAssetResource.assetResources(for: asset).reduce(into: Int64(0)) { total, resource in
             // Not public API, but the only cheap way to read sizes without streaming the files.

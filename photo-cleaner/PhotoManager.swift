@@ -203,10 +203,10 @@ final class PhotoManager {
     // MARK: Batch Deletion
 
     /// Deletes all queued assets in ONE transaction so the system confirmation popup appears only once.
-    func delete(assets: [PHAsset]) async throws {
+    func delete(assets: [PHAsset], knownBytes: Int64? = nil) async throws {
         guard !assets.isEmpty else { return }
-        // Read before deleting: a deleted asset no longer reports its resources.
-        let bytes = assets.reduce(Int64(0)) { $0 + VideoLibrary.fileSize(of: $1) }
+        // Reuse the scanner's resource total when available. Deleted assets no longer report it.
+        let bytes = knownBytes ?? assets.reduce(Int64(0)) { $0 + VideoLibrary.fileSize(of: $1) }
 
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             PHPhotoLibrary.shared().performChanges({

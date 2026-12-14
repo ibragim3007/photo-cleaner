@@ -12,8 +12,7 @@ enum CleanupNotifier {
 
     /// Measures the library (off the main thread) and returns the tips worth sending.
     static func currentTips(limit: Int = 2) async -> [CleanupTip] {
-        let kept = KeptMediaStore.videos.ids
-        var digest = await Task.detached(priority: .utility) { LibraryDigest.make(keptVideos: kept) }.value
+        var digest = await LibraryMeasurements.shared.digest()
         digest.storage = DeviceStorage.current()
         return CleanupTip.make(from: digest, deleted: RecentlyDeletedLedger.pending(), limit: limit)
     }

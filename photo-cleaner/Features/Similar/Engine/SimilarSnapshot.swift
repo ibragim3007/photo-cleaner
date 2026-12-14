@@ -43,6 +43,7 @@ nonisolated struct SimilarSnapshot: Codable, Sendable {
     func save() {
         guard let data = try? JSONEncoder().encode(self) else { return }
         try? data.write(to: Self.url, options: .atomic)
+        LibraryMeasurements.savedAnalysisChanged()
     }
 
     /// The saved groups with their photos re-fetched; photos deleted since are dropped.

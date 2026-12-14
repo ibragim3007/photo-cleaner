@@ -1,11 +1,10 @@
 import StoreKit
 import SwiftUI
 
-/// Settings: what takes space on the iPhone, the heaviest media, legal links,
+/// Settings: what the photo library is made of, its stats, the heaviest media, legal links,
 /// rating and account deletion. Quiet and list-like — nothing competes with the storage card.
 struct SettingsScreen: View {
     @State private var stats = LibraryStats.shared
-    @State private var storage = DeviceStorage.current()
     @State private var toast: DSToastMessage?
     @State private var confirmsDeletion = false
 
@@ -16,10 +15,17 @@ struct SettingsScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
-                StorageBreakdownCard(storage: storage, state: stats.state, onRequestAccess: stats.requestAccess)
+                StorageBreakdownCard(state: stats.state, onRequestAccess: stats.requestAccess)
                     .padding(.horizontal, DS.Spacing.screen)
                     .dsAppear(index: 0)
                     .animation(DS.Motion.standard, value: stats.state)
+
+                if let breakdown = stats.breakdown, breakdown.totalCount > 0 {
+                    LibraryInsightsCard(breakdown: breakdown)
+                        .padding(.horizontal, DS.Spacing.screen)
+                        .dsAppear(index: 1)
+                        .transition(.opacity)
+                }
 
                 heaviest
 
@@ -67,7 +73,6 @@ struct SettingsScreen: View {
         .onAppear { stats.refresh() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
-            storage = DeviceStorage.current()
             stats.refresh()
         }
     }

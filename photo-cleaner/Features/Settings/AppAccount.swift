@@ -31,13 +31,17 @@ enum AppAccount {
         KeptMediaStore.photos.removeAll()
         KeptMediaStore.videos.removeAll()
         LibraryStats.shared.reset()
+        AssetIndex.shared.removeAll()
+        PhotoLibraryScan.memo.clear()
+        VideoLibrary.memo.clear()
+        LibraryStamp.remove("junk")
 
         let files = FileManager.default
         let support = files.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? files.removeItem(at: support.appending(path: "similar-decisions.json"))
         let caches = files.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         for url in (try? files.contentsOfDirectory(at: caches, includingPropertiesForKeys: nil)) ?? []
-        where ["similar-", "junk-"].contains(where: url.lastPathComponent.hasPrefix) {
+        where ["similar-", "junk-", "library-"].contains(where: url.lastPathComponent.hasPrefix) {
             try? files.removeItem(at: url)
         }
 

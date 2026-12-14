@@ -27,6 +27,9 @@ final class JunkViewModel {
     @ObservationIgnored private var scanTask: Task<[JunkPhoto], Never>?
     /// The scan in flight. Owned here, not by the screen, so leaving doesn't stop it.
     private var scanRun: Task<Void, Never>?
+    /// Where the library stood when the shown findings were made.
+    @ObservationIgnored private var token: PHPersistentChangeToken?
+    private nonisolated static let stampName = "junk"
 
     // MARK: Derived
 
@@ -63,7 +66,39 @@ final class JunkViewModel {
             libraryState = .denied
             return
         }
+
+        // First visit this launch: the last findings straight away, no progress screen.
+        if libraryState != .ready {
+            let kept = JunkKept.load()
+            let saved = await Task.detached(priority: .userInitiated) { () -> ([JunkPhoto], PHPersistentChangeToken?)? in
+                guard let photos = JunkScanner.restore(kept: kept) else { return nil }
+                return (photos, LibraryStamp.saved(Self.stampName))
+            }.value
+            guard scanRun == nil else { return }
+            if let (restored, token) = saved {
+                show(restored, firstTime: true)
+                libraryState = .ready
+                self.token = token
+            }
+        }
+
+        // Nobody touched the library since the last scan: the findings still hold.
+        if libraryState == .ready, let token {
+            let unchanged = await Task.detached(priority: .utility) { LibraryStamp.isUnchanged(since: token) }.value
+            if unchanged { return }
+        }
         await scan()
+    }
+
+    private func show(_ result: [JunkPhoto], firstTime: Bool) {
+        withAnimation(DS.Motion.standard) {
+            photos = result.filter { !deletedIDs.contains($0.id) }
+            selection = Set(photos.map(\.id)).subtracting(unticked)
+            if firstTime, visiblePhotos.isEmpty,
+               let first = JunkCategory.allCases.first(where: { !photos(in: $0).isEmpty }) {
+                tab = first
+            }
+        }
     }
 
     /// A scan already in flight is joined, not restarted.
@@ -91,6 +126,7 @@ final class JunkViewModel {
 
         scanTask?.cancel()
         let kept = JunkKept.load()
+        let started = LibraryStamp.now
         let task = Task.detached(priority: inBackground ? .utility : .userInitiated) { [self] in
             JunkScanner.scan(kept: kept) { progress in
                 Task { @MainActor in self.progress = progress }
@@ -104,15 +140,10 @@ final class JunkViewModel {
         }
         guard !Task.isCancelled else { return }
 
-        withAnimation(DS.Motion.standard) {
-            photos = result.filter { !deletedIDs.contains($0.id) }
-            selection = Set(photos.map(\.id)).subtracting(unticked)
-            if !inBackground, visiblePhotos.isEmpty,
-               let first = JunkCategory.allCases.first(where: { !photos(in: $0).isEmpty }) {
-                tab = first
-            }
-        }
+        show(result, firstTime: !inBackground)
         libraryState = .ready
+        token = started
+        Task.detached(priority: .utility) { LibraryStamp.save(started, as: Self.stampName) }
         scanRun = nil
         BackgroundJobs.shared.finished(self)
     }

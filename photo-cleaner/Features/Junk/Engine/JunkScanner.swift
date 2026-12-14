@@ -112,8 +112,37 @@ nonisolated enum JunkScanner {
             if let m = metrics[i] { next.entries[asset.localIdentifier] = m }
         }
         next.save()
+        AssetIndex.shared.save()
 
         // Newest first: that's what the user still remembers.
+        return photos.sorted {
+            ($0.asset.creationDate ?? .distantPast) > ($1.asset.creationDate ?? .distantPast)
+        }
+    }
+
+    /// The findings of the last finished scan, from the metrics cache — no pixels read.
+    /// Photos deleted, edited, favourited or kept since are dropped.
+    /// Nil when no scan has finished on this device yet.
+    static func restore(kept: Set<String>) -> [JunkPhoto]? {
+        let cache = JunkCache.load()
+        guard !cache.entries.isEmpty else { return nil }
+        let found = cache.entries.filter { id, m in
+            !kept.contains(id) && m.bytes != nil && category(of: m) != nil
+        }
+        guard !found.isEmpty else { return [] }
+
+        var photos: [JunkPhoto] = []
+        PHAsset.fetchAssets(withLocalIdentifiers: Array(found.keys), options: nil).enumerateObjects { asset, _, _ in
+            guard let m = found[asset.localIdentifier],
+                  m.modified == asset.modificationDate?.timeIntervalSinceReferenceDate ?? 0,
+                  asset.canPerform(.delete),
+                  !asset.isFavorite,
+                  !asset.mediaSubtypes.contains(.photoScreenshot),
+                  let bytes = m.bytes,
+                  let category = category(of: m)
+            else { return }
+            photos.append(JunkPhoto(asset: asset, bytes: bytes, category: category))
+        }
         return photos.sorted {
             ($0.asset.creationDate ?? .distantPast) > ($1.asset.creationDate ?? .distantPast)
         }
@@ -236,7 +265,7 @@ nonisolated enum JunkScanner {
     }
 
     private static func size(of asset: PHAsset) -> Int64 {
-        PHAssetResource.assetResources(for: asset).reduce(0) { $0 + PhotoLibraryScan.size(of: $1) }
+        AssetIndex.shared.bytes(of: asset)
     }
 }
 

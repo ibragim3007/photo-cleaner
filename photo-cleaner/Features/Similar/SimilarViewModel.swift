@@ -88,8 +88,9 @@ final class SimilarViewModel {
 
     var openVisibleGroups: [SimilarGroup] { openGroups(for: tab) }
 
-    func isOpen(_ group: SimilarGroup) -> Bool {
-        openGroups(for: group.kind == .duplicate ? .duplicates : .similar).contains { $0.id == group.id }
+    private func openGroup(matching group: SimilarGroup) -> SimilarGroup? {
+        let id = group.id
+        return openGroups(for: group.kind == .duplicate ? .duplicates : .similar).first { $0.id == id }
     }
 
     /// What's behind the paywall in a tab.
@@ -418,7 +419,7 @@ final class SimilarViewModel {
 
     /// «Оставить все»: nothing from this group gets deleted, now or after a rescan.
     func keepAll(_ group: SimilarGroup) {
-        guard isOpen(group) else { return }
+        guard let group = openGroup(matching: group) else { return }
         decisions.keep(group.photos)
         decisions.save()
         selection.subtract(group.photos.map(\.id))
@@ -463,27 +464,27 @@ final class SimilarViewModel {
 
     /// Deletes what's checked in one group; whatever is left there stays for good.
     func delete(_ group: SimilarGroup) async {
-        guard isOpen(group) else { return }
-        await delete(selectedPhotos(in: group), from: [group], id: group.id)
+        guard let current = openGroup(matching: group) else { return }
+        await deleteSelection(in: [current], id: current.id)
     }
 
     /// Bottom bar: everything checked in the groups it covers (see `bulkGroups`).
     func deleteSelected() async {
-        let groups = bulkGroups
-        await delete(groups.flatMap(selectedPhotos(in:)), from: groups, id: Self.bulkDeletionID)
+        await deleteSelection(in: bulkGroups, id: Self.bulkDeletionID)
     }
 
-    private func delete(_ photos: [SimilarPhoto], from groups: [SimilarGroup], id: String) async {
-        // Only open groups, and only their own photos — nothing from behind the paywall.
-        let groups = groups.filter(isOpen)
-        let allowed = Set(groups.flatMap(\.photos).map(\.id))
-        let photos = Self.sparingOneCopy(of: photos.filter { allowed.contains($0.id) }, in: groups)
-        guard !photos.isEmpty, deletingID == nil else { return }
+    /// Both entry points resolve the currently open groups before the first suspension.
+    /// Derive the targets only from those groups, without searching the full list for each one.
+    private func deleteSelection(in groups: [SimilarGroup], id: String) async {
+        guard deletingID == nil else { return }
+        let photos = Self.sparingOneCopy(of: groups.flatMap(selectedPhotos(in:)), in: groups)
+        guard !photos.isEmpty else { return }
+        let freed = photos.reduce(Int64(0)) { $0 + $1.bytes }
         deletingID = id
         defer { deletingID = nil }
 
         do {
-            try await PhotoManager.shared.delete(assets: photos.map(\.asset))
+            try await PhotoManager.shared.delete(assets: photos.map(\.asset), knownBytes: freed)
         } catch {
             // «Не разрешать» in the system dialog — nothing changed.
             return
@@ -496,8 +497,8 @@ final class SimilarViewModel {
         for group in groups where group.photos.contains(where: { deleted.contains($0.id) }) {
             decisions.keep(group.photos.filter { !deleted.contains($0.id) })
             resolved += 1
-            quota.consume()
         }
+        quota.consume(resolved)
         decisions.forget(deleted)
         decisions.save()
 
@@ -507,7 +508,6 @@ final class SimilarViewModel {
             syncSelection()
         }
 
-        let freed = photos.reduce(0) { $0 + $1.bytes }
         DSHaptics.shared.play(.delete)
         toast = DSToastMessage(
             symbol: "trash.fill",

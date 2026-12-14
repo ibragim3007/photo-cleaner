@@ -56,10 +56,7 @@ struct PaywallInsights: Equatable {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-demoPaywall") { return .demo }
         #endif
-        let kept = KeptMediaStore.videos.ids
-        let numbers = await Task.detached(priority: .userInitiated) {
-            HomeLibraryNumbers.measure(keptVideos: kept)
-        }.value
+        let numbers = await LibraryMeasurements.shared.numbers()
         return PaywallInsights(storage: DeviceStorage.current(), categories: categories(from: numbers))
     }
 

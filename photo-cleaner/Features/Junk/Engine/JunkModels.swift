@@ -129,6 +129,7 @@ nonisolated struct JunkCache: Codable, Sendable {
         encoder.outputFormat = .binary
         guard let data = try? encoder.encode(self) else { return }
         try? data.write(to: Self.url, options: .atomic)
+        LibraryMeasurements.savedAnalysisChanged()
     }
 }
 
@@ -143,5 +144,6 @@ nonisolated enum JunkKept {
     static func add(_ ids: some Sequence<String>) {
         let all = load().union(ids)
         UserDefaults.standard.set(Array(all), forKey: key)
+        LibraryMeasurements.savedAnalysisChanged()
     }
 }

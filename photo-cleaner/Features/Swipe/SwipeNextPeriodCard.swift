@@ -26,9 +26,10 @@ nonisolated struct SwipeNextPreview: @unchecked Sendable, Equatable {
         lhs.period == rhs.period && lhs.remaining == rhs.remaining && lhs.shots.map(\.id) == rhs.shots.map(\.id)
     }
 
-    /// Reads the period from PhotoKit and the junk scanner's cache. Call off the main thread.
-    static func load(_ period: SwipePeriod, excluding handled: Set<String>) -> SwipeNextPreview? {
-        guard let interval = period.interval() else { return nil }
+    /// Run off the main actor, keeping the caller's cancellation state.
+    @concurrent
+    static func load(_ period: SwipePeriod, excluding handled: Set<String>) async -> SwipeNextPreview? {
+        guard !Task.isCancelled, let interval = period.interval() else { return nil }
         let options = PHFetchOptions()
         options.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
             NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue),
@@ -37,15 +38,20 @@ nonisolated struct SwipeNextPreview: @unchecked Sendable, Equatable {
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
 
         var assets: [PHAsset] = []
-        PHAsset.fetchAssets(with: options).enumerateObjects { asset, _, _ in
+        PHAsset.fetchAssets(with: options).enumerateObjects { asset, _, stop in
+            if Task.isCancelled {
+                stop.pointee = true
+                return
+            }
             if !handled.contains(asset.localIdentifier) { assets.append(asset) }
         }
-        guard !assets.isEmpty else { return nil }
+        guard !Task.isCancelled, !assets.isEmpty else { return nil }
 
         let cache = JunkCache.load()
         var junk: [Shot] = []
         var screenshots: [Shot] = []
         for asset in assets {
+            guard !Task.isCancelled else { return nil }
             let modified = asset.modificationDate?.timeIntervalSinceReferenceDate ?? 0
             if let metrics = cache.entries[asset.localIdentifier], metrics.modified == modified,
                let category = JunkScanner.category(of: metrics) {

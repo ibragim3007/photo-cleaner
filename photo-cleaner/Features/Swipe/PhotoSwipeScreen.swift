@@ -111,6 +111,7 @@ struct PhotoSwipeScreen: View {
             // Warm up the period counts: the picker opens with them ready.
             await viewModel.refreshCatalog()
         }
+        .onDisappear { viewModel.cancelCatalogBuild() }
         // A new day brings a new portion — even with the screen left open overnight.
         .task(id: viewModel.quota.renewsAt) {
             let wait = viewModel.quota.renewsAt.timeIntervalSinceNow + 1
@@ -236,9 +237,6 @@ struct PhotoSwipeScreen: View {
     private func setPicker(open: Bool) {
         DSHaptics.shared.play(.tap)
         withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { isPickerOpen = open }
-        if open {
-            Task { await viewModel.refreshCatalog() }
-        }
     }
 
     private func choose(_ period: SwipePeriod) {
@@ -292,6 +290,7 @@ struct PhotoSwipeScreen: View {
                         },
                         onSelect: choose
                     )
+                    .task { await viewModel.refreshCatalog() }
                     .padding(.horizontal, DS.Spacing.s)
                     .padding(.top, DS.Spacing.xs)
                     .transition(
@@ -452,7 +451,7 @@ struct PhotoSwipeScreen: View {
         .padding(.bottom, DS.Spacing.l)
         .animation(DS.Motion.standard, value: next)
         // Counts change as queues are cleaned or kept photos come back.
-        .task(id: "\(viewModel.period.title)-\(viewModel.keptCount)-\(viewModel.deletionQueue.count)") {
+        .task(id: "\(viewModel.period.title)-\(viewModel.keptCount)-\(viewModel.deletionQueue.count)-\(viewModel.compressQueue.count)") {
             await viewModel.loadNextPreview()
         }
     }

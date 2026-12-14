@@ -34,7 +34,7 @@ final class PhotoViewModel: ObservableObject {
     @Published private(set) var period: SwipePeriod
     /// Photo counts per period for the picker; built on demand, off the main thread.
     @Published private(set) var catalog: SwipePeriodCatalog?
-    @Published private(set) var isBuildingCatalog = false
+    private var catalogBuild: (handled: Set<String>, task: Task<SwipePeriodCatalog?, Never>)?
     /// The period to offer once this one is sorted, with a peek at its photos.
     @Published private(set) var nextPreview: SwipeNextPreview?
 
@@ -268,6 +268,7 @@ final class PhotoViewModel: ObservableObject {
         guard period.isAvailable else { return }
         guard period != self.period || !hasMoreInPeriod else { return }
         self.period = period
+        nextPreview = nil
         if let data = try? JSONEncoder().encode(period) {
             UserDefaults.standard.set(data, forKey: Self.periodKey)
         }
@@ -280,29 +281,50 @@ final class PhotoViewModel: ObservableObject {
 
     /// Recounts every period in the background; the previous counts stay up meanwhile.
     func refreshCatalog() async {
-        guard authorization.isGranted, !isBuildingCatalog else { return }
-        isBuildingCatalog = true
-        defer { isBuildingCatalog = false }
-        let handled = kept.ids.union(queuedIDs)
-        let built = await Task.detached(priority: .userInitiated) {
-            SwipePeriodCatalog.build(handled: handled)
-        }.value
-        catalog = built
+        _ = await buildCatalog(handled: kept.ids.union(queuedIDs))
+    }
+
+    /// The screen, picker and preview can all request the same counts at once.
+    /// A cancelled waiter must not cancel the build for the remaining callers.
+    private func buildCatalog(handled: Set<String>) async -> SwipePeriodCatalog? {
+        guard authorization.isGranted, !Task.isCancelled else { return nil }
+        let task: Task<SwipePeriodCatalog?, Never>
+        if let build = catalogBuild, build.handled == handled {
+            task = build.task
+        } else {
+            cancelCatalogBuild()
+            task = Task.detached(priority: .userInitiated) {
+                SwipePeriodCatalog.build(handled: handled)
+            }
+            catalogBuild = (handled, task)
+        }
+
+        let result = await task.value
+        if catalogBuild?.task == task {
+            catalogBuild = nil
+            if let result, authorization.isGranted { catalog = result }
+        }
+        guard !Task.isCancelled, !task.isCancelled, authorization.isGranted else { return nil }
+        return result
+    }
+
+    func cancelCatalogBuild() {
+        catalogBuild?.task.cancel()
+        catalogBuild = nil
     }
 
     /// Fresh counts, then the period worth sorting next and a few of its likeliest junk shots.
     func loadNextPreview() async {
-        // A build already running (the screen's own warm-up) would make this refresh a no-op.
-        while isBuildingCatalog { try? await Task.sleep(for: .milliseconds(100)) }
-        await refreshCatalog()
-        guard let catalog, let next = catalog.next(after: period), next.isAvailable else {
+        let requestedPeriod = period
+        let handled = kept.ids.union(queuedIDs)
+        guard let catalog = await buildCatalog(handled: handled), period == requestedPeriod else { return }
+        guard let next = catalog.next(after: requestedPeriod), next.isAvailable else {
             nextPreview = nil
             return
         }
-        let handled = kept.ids.union(queuedIDs)
-        let preview = await Task.detached(priority: .userInitiated) {
-            SwipeNextPreview.load(next, excluding: handled)
-        }.value
+        let preview = await SwipeNextPreview.load(next, excluding: handled)
+        guard !Task.isCancelled, period == requestedPeriod, authorization.isGranted,
+              next.isAvailable, handled == kept.ids.union(queuedIDs) else { return }
         withAnimation(DS.Motion.standard) { nextPreview = preview }
     }
 

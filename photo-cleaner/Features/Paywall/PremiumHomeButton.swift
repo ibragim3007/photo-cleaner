@@ -3,7 +3,7 @@ import SwiftUI
 /// What the Premium button on Home says. It changes on its own, so the button never
 /// turns into wallpaper:
 ///
-/// - **Hit a limit today** → «Снять лимит» (or «Все похожие» for «Похожие»), with a breathing glow.
+/// - **Hit a limit today** → «Снять лимит» (or «Все похожие» for «Похожие»), with a warm glow.
 ///   That's when Premium is worth the most, so the button says exactly that.
 /// - **First visits** → «Премиум», so people learn what the gold pill is.
 /// - **After that** → a different benefit on every return to Home.
@@ -64,13 +64,8 @@ enum HomeVisits {
 /// top-leading corner — from under the status bar and past the screen edge —
 /// and carries the Premium label in its lobe.
 ///
-/// Built not to fade into the background:
-/// - every time Home appears, the drop crawls out of the corner and wobbles like jelly;
-/// - while on screen its edge sways slowly, like a liquid;
-/// - its words change (see `PremiumHook`), the gem twists and a light runs across;
-/// - the light comes back every few seconds — once, softly;
-/// - after a limit runs out it breathes with a warm glow.
-/// Reduce Motion keeps it still and just fades it in.
+/// The entrance and hook changes get a short animation. The resting drop is static,
+/// including the warm glow that highlights a reached limit.
 struct PremiumHomeButton: View {
     let hook: PremiumHook
     /// Gem and text, or just the gem when the header is tight.
@@ -82,13 +77,13 @@ struct PremiumHomeButton: View {
     @State private var outAt = Date.distantPast
     @State private var sweptAt = Date.distantPast
     @State private var twist = 0
-    @State private var breathes = false
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var animating = false
+    private var moving: Bool { animating && !reduceMotion && scenePhase == .active }
     /// The label's top on screen: grows when Home is pulled down.
     @State private var labelTop: CGFloat = 0
 
     private static let swatch = DS.Swatch.amber
-    /// Pause between idle light sweeps.
-    private static let sweepEvery: Duration = .seconds(9)
     private static let sweepDuration: TimeInterval = 0.85
 
     var body: some View {
@@ -107,16 +102,16 @@ struct PremiumHomeButton: View {
             .accessibilityLabel("Премиум")
             .accessibilityValue(hook == .premium ? "" : hook.title)
             .accessibilityHint("Открывает Премиум")
-            .task { await play() }
+            .task(id: hook) { await play() }
             .onDisappear {
                 // Gone for a mode — next time Home shows, the drop crawls out again.
                 var quiet = Transaction()
                 quiet.disablesAnimations = true
-                withTransaction(quiet) { isOut = false }
+                withTransaction(quiet) {
+                    animating = false
+                    isOut = false
+                }
             }
-            .onChange(of: hook) { celebrate() }
-            .onChange(of: hook.isUrgent) { breathe() }
-            .onAppear { breathe() }
     }
 
     // MARK: Label
@@ -176,9 +171,9 @@ struct PremiumHomeButton: View {
                 width: label.width + PremiumDrop.bleed + PremiumDrop.lobe.width,
                 height: label.height + reach + PremiumDrop.lobe.height
             )
-            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion)) { context in
+            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !moving)) { context in
                 let now = context.date
-                let outline = PremiumDrop(label: label, wobble: reduceMotion ? nil : wobble(at: now))
+                let outline = PremiumDrop(label: label, wobble: moving ? wobble(at: now) : nil)
                     .path(in: CGRect(origin: .zero, size: size))
                 let peel = PremiumDrop.Peel(outline: outline, size: size, depth: peelDepth(at: now))
                 ZStack {
@@ -190,13 +185,15 @@ struct PremiumHomeButton: View {
 
                     Group {
                         peel.body.fill(fill(label: label, size: size))
-                        shine(at: now, label: label, size: size)
-                            .mask(peel.body)
+                        if moving, now >= sweptAt, now.timeIntervalSince(sweptAt) < Self.sweepDuration {
+                            shine(at: now, label: label, size: size)
+                                .mask(peel.body)
+                        }
                     }
                     .shadow(
-                        color: Self.swatch.glow.opacity(breathes ? 0.6 : 0.32),
-                        radius: breathes ? 16 : 10,
-                        y: breathes ? 4 : 6
+                        color: Self.swatch.glow.opacity(hook.isUrgent ? 0.6 : 0.32),
+                        radius: hook.isUrgent ? 16 : 10,
+                        y: hook.isUrgent ? 4 : 6
                     )
 
                     peel.body.stroke(
@@ -237,16 +234,14 @@ struct PremiumHomeButton: View {
         )
     }
 
-    /// How far the corner is peeled: it lifts with a little flutter once the drop has arrived,
-    /// then keeps drifting a touch, like paper in a draft.
+    /// The corner lifts once as the drop arrives.
     private func peelDepth(at now: Date) -> CGFloat {
         let rest = PremiumDrop.peelDepth
-        guard !reduceMotion else { return rest }
+        guard moving else { return rest }
         let since = now.timeIntervalSince(outAt) - 0.35
         guard since > 0 else { return 0 }
         let lift = 1 - exp(-since * 5) * cos(since * 11)
-        let drift = sin(now.timeIntervalSinceReferenceDate * 1.4) * 1.4
-        return rest * CGFloat(lift) + CGFloat(drift)
+        return rest * CGFloat(lift)
     }
 
     /// Honey around the label, deepening to orange at its lower edge.
@@ -259,12 +254,12 @@ struct PremiumHomeButton: View {
         )
     }
 
-    /// How hard the edge sways: a big jelly wobble right after the drop arrives, settling into a slow drift.
+    /// A short wobble that settles into the resting outline.
     private func wobble(at now: Date) -> PremiumDrop.Wobble {
         let t = now.timeIntervalSinceReferenceDate
         let sinceOut = now.timeIntervalSince(outAt)
         let jelly = sinceOut >= 0 ? 6 * exp(-sinceOut * 2.2) : 0
-        return PremiumDrop.Wobble(time: t, amplitude: 1.8 + jelly)
+        return PremiumDrop.Wobble(time: t, amplitude: jelly)
     }
 
     /// One diagonal band of light across the label's part of the drop.
@@ -293,40 +288,29 @@ struct PremiumHomeButton: View {
 
     // MARK: Motion
 
-    /// Each time Home shows up: the drop crawls out, then a twist and a sweep,
-    /// then a quiet sweep now and then.
     private func play() async {
-        guard !reduceMotion else {
-            withAnimation(.easeOut(duration: 0.3)) { isOut = true }
+        guard !reduceMotion, scenePhase == .active else {
+            animating = false
+            isOut = true
             return
         }
-        try? await Task.sleep(for: .milliseconds(120))
-        guard !Task.isCancelled else { return }
-        outAt = .now
-        withAnimation(.spring(response: 0.7, dampingFraction: 0.55)) { isOut = true }
-        DSHaptics.shared.play(.tap)
-        try? await Task.sleep(for: .milliseconds(450))
-        guard !Task.isCancelled else { return }
-        celebrate()
-        while !Task.isCancelled {
-            try? await Task.sleep(for: Self.sweepEvery)
+        if !isOut {
+            try? await Task.sleep(for: .milliseconds(120))
             guard !Task.isCancelled else { return }
-            sweptAt = .now
+            outAt = .now
+            sweptAt = .distantPast
+            animating = true
+            withAnimation(.spring(response: 0.7, dampingFraction: 0.55)) { isOut = true }
+            DSHaptics.shared.play(.tap)
+            try? await Task.sleep(for: .milliseconds(450))
+            guard !Task.isCancelled else { return }
         }
-    }
-
-    private func celebrate() {
-        guard !reduceMotion else { return }
+        animating = true
         twist += 1
         sweptAt = .now
-    }
-
-    private func breathe() {
-        guard hook.isUrgent, !reduceMotion else {
-            withAnimation(DS.Motion.standard) { breathes = false }
-            return
-        }
-        withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) { breathes = true }
+        try? await Task.sleep(for: .seconds(Self.sweepDuration))
+        guard !Task.isCancelled else { return }
+        animating = false
     }
 }
 

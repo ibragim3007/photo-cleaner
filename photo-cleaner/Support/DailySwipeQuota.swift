@@ -170,10 +170,12 @@ final class DailySwipeQuota {
 
     // MARK: Changes
 
-    func consume() {
+    /// A confirmed batch of groups counts as one change to the stored quota.
+    func consume(_ count: Int = 1) {
         rollOverIfNeeded()
-        guard allowance > 0 else { return }
-        used += 1
+        let amount = min(count, allowance)
+        guard amount > 0 else { return }
+        used += amount
         if used >= limit { completeDay() }
         save()
     }

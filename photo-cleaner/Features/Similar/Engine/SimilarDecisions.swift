@@ -111,6 +111,7 @@ nonisolated struct SimilarDecisions: Codable, Sendable {
             try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             guard let data = try? JSONEncoder().encode(snapshot) else { return }
             try? data.write(to: url, options: .atomic)
+            LibraryMeasurements.savedAnalysisChanged()
         }
     }
 }

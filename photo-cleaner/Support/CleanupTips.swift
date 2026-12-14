@@ -4,7 +4,6 @@ import Photos
 // MARK: - Library digest
 
 /// What's worth cleaning right now, measured on the user's real library.
-/// Cheap enough to build when the app goes to the background (sizes come from resource metadata).
 nonisolated struct LibraryDigest: @unchecked Sendable {
     /// Videos of 100 MB and up the user hasn't marked as kept.
     var heavyVideoCount = 0
@@ -19,15 +18,41 @@ nonisolated struct LibraryDigest: @unchecked Sendable {
 
     static let heavyVideoThreshold: Int64 = 100_000_000
 
-    static func make(keptVideos: Set<String>, now: Date = .now) -> LibraryDigest {
+    private var measuredAt = Date.distantPast
+    private var expiresAt = Date.distantFuture
+    private var heavyVideos: [String: Int64] = [:]
+
+    func isCurrent(at now: Date) -> Bool {
+        measuredAt <= now && now < expiresAt
+    }
+
+    /// Apply Keep and Undo to the small set of heavy videos without another PhotoKit pass.
+    func excluding(_ kept: Set<String>) -> LibraryDigest {
+        guard !kept.isEmpty else { return self }
+        var result = self
+        for (id, bytes) in heavyVideos where kept.contains(id) {
+            result.heavyVideoCount -= 1
+            result.heavyVideoBytes -= bytes
+        }
+        return result
+    }
+
+    static func make(now: Date = .now) -> LibraryDigest {
         var digest = LibraryDigest()
+        digest.measuredAt = now
 
         let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         guard status == .authorized || status == .limited else { return digest }
 
-        let heavy = VideoLibrary.fetchVideos(excluding: keptVideos).prefix { $0.bytes >= heavyVideoThreshold }
-        digest.heavyVideoCount = heavy.count
-        digest.heavyVideoBytes = heavy.reduce(0) { $0 + $1.bytes }
+        PHAsset.fetchAssets(with: .video, options: nil).enumerateObjects { asset, _, stop in
+            if Task.isCancelled { stop.pointee = true; return }
+            let bytes = AssetIndex.shared.bytes(of: asset)
+            guard bytes >= heavyVideoThreshold else { return }
+            digest.heavyVideos[asset.localIdentifier] = bytes
+            digest.heavyVideoCount += 1
+            digest.heavyVideoBytes += bytes
+        }
+        guard !Task.isCancelled else { return digest }
 
         let screenshotSubtype = PHAssetMediaSubtype.photoScreenshot.rawValue
         let week = PHFetchOptions()
@@ -37,8 +62,12 @@ nonisolated struct LibraryDigest: @unchecked Sendable {
         )
         let screenshots = PHAsset.fetchAssets(with: week)
         digest.weekScreenshots = screenshots.count
-        screenshots.enumerateObjects { asset, _, _ in
-            digest.weekScreenshotBytes += VideoLibrary.fileSize(of: asset)
+        screenshots.enumerateObjects { asset, _, stop in
+            if Task.isCancelled { stop.pointee = true; return }
+            digest.weekScreenshotBytes += AssetIndex.shared.bytes(of: asset)
+            if let date = asset.creationDate {
+                digest.expiresAt = min(digest.expiresAt, date.addingTimeInterval(7 * 86_400))
+            }
         }
 
         let recent = PHFetchOptions()
@@ -46,7 +75,13 @@ nonisolated struct LibraryDigest: @unchecked Sendable {
             format: "mediaType == %d AND (mediaSubtypes & %d) == 0 AND creationDate > %@",
             PHAssetMediaType.image.rawValue, screenshotSubtype, now.addingTimeInterval(-3 * 86_400) as NSDate
         )
-        digest.recentPhotos = PHAsset.fetchAssets(with: recent).count
+        recent.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
+        let photos = PHAsset.fetchAssets(with: recent)
+        digest.recentPhotos = photos.count
+        if let oldest = photos.firstObject?.creationDate {
+            digest.expiresAt = min(digest.expiresAt, oldest.addingTimeInterval(3 * 86_400))
+        }
+        AssetIndex.shared.save()
         return digest
     }
 }
