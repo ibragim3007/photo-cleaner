@@ -65,6 +65,10 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     @State private var armed: SwipeDirection?
     @State private var bursts: [SwipeBurst] = []
     @State private var dealt = false
+    /// The one-time "not deleted yet" snackbar, while it's up.
+    @State private var trashHint: SwipeTrashHint?
+    /// The snackbar floats just above the buttons.
+    @State private var actionBarHeight: CGFloat = 0
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.displayScale) private var displayScale
@@ -164,7 +168,9 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             .zIndex(1)
 
             actionBar
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { actionBarHeight = $0 }
         }
+        .overlay(alignment: .bottom) { trashHintLayer }
         .padding(.horizontal, DS.Spacing.l)
         .padding(.vertical, DS.Spacing.s)
         .background { SwipeAmbientMesh(palette: ambientPalette, phase: meshPhase) }
@@ -349,6 +355,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             onSwipe(item, direction)
             drag = .zero
         }
+        if direction == .left { offerTrashHint() }
     }
 
     /// Starts a thrown card's flight; it's dropped once it's off screen.
@@ -407,6 +414,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
 
     private func undo() {
         guard let direction = onUndo() else { return }
+        // Undo is what the hint was pointing at: it has done its job.
+        hideTrashHint()
         // The card coming back replaces its copy still flying away.
         flying.removeAll()
         haptics.play(.swipeUndo)
@@ -449,6 +458,52 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             withTransaction(transaction) { dealt = true }
         } else {
             dealt = true
+        }
+    }
+
+    // MARK: Trash hint
+
+    /// After the very first swipe to delete (per deck kind), says it isn't gone yet.
+    private func offerTrashHint() {
+        guard let hint = style.trashHint, !hint.isSeen else { return }
+        hint.markSeen()
+        Task {
+            // Let the thrown card clear the screen first.
+            try? await Task.sleep(for: .seconds(0.45))
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) { trashHint = hint }
+        }
+    }
+
+    private func hideTrashHint() {
+        guard trashHint != nil else { return }
+        withAnimation(.smooth(duration: 0.3)) { trashHint = nil }
+    }
+
+    @ViewBuilder
+    private var trashHintLayer: some View {
+        if let hint = trashHint {
+            SwipeTrashHintView(hint: hint) {
+                haptics.play(.tap)
+                hideTrashHint()
+            }
+            .padding(.bottom, actionBarHeight + DS.Spacing.s)
+            .gesture(
+                DragGesture(minimumDistance: 8).onEnded { value in
+                    guard value.translation.height > 12 else { return }
+                    hideTrashHint()
+                }
+            )
+            .transition(
+                .asymmetric(
+                    insertion: .offset(y: 24).combined(with: .scale(scale: 0.94, anchor: .bottomLeading)).combined(with: .opacity),
+                    removal: .offset(y: 16).combined(with: .opacity)
+                )
+            )
+            .task {
+                try? await Task.sleep(for: SwipeTrashHint.duration)
+                guard !Task.isCancelled else { return }
+                hideTrashHint()
+            }
         }
     }
 
@@ -579,6 +634,14 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         .buttonBorderShape(.circle)
         .disabled(!canUndo)
         .opacity(canUndo ? 1 : 0.4)
+        // The hint above talks about this button: it ripples while the hint is up.
+        .background {
+            if let hint = trashHint {
+                SwipeUndoPulse(swatch: hint.swatch)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+        }
         .accessibilityLabel("Отменить")
         // Level with the centers of the big buttons.
         .padding(.top, (mainButtonSize - undoSize) / 2)

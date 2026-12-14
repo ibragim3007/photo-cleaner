@@ -29,11 +29,12 @@ enum SwipeGuideKind: String {
         }
     }
 
-    /// Debug: `-resetSwipeGuide` brings both guides back.
+    /// Debug: `-resetSwipeGuide` brings both guides back, and the trash hints after them.
     static func resetAll() {
         for kind in [SwipeGuideKind.photos, .videos] {
             UserDefaults.standard.removeObject(forKey: kind.storageKey)
         }
+        SwipeTrashHint.resetAll()
     }
 }
 

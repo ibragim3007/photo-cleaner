@@ -21,6 +21,8 @@ struct SwipeDeckStyle {
     var captionLift: CGFloat = 0
     /// A smaller button between delete and keep, for a vertical action worth a tap too.
     var middleButton: SwipeDirection? = nil
+    /// Shown once after the first swipe to delete: where deleted items wait, and that undo works.
+    var trashHint: SwipeTrashHint? = nil
 
     subscript(direction: SwipeDirection) -> SwipeActionStyle {
         switch direction {
@@ -53,7 +55,8 @@ struct SwipeDeckStyle {
         right: keep,
         up: moments,
         down: compress,
-        cardHint: "Свайп влево — удалить, вправо — оставить, вверх — в альбом, вниз — сжать"
+        cardHint: "Свайп влево — удалить, вправо — оставить, вверх — в альбом, вниз — сжать",
+        trashHint: .photos
     )
 
     /// «Свайп видео»: the same four actions, for videos.
@@ -66,6 +69,7 @@ struct SwipeDeckStyle {
         // The timeline runs along the bottom edge, under the date.
         captionLift: 18,
         // Compressing is the point of most video swipes, so it gets a button as well.
-        middleButton: .down
+        middleButton: .down,
+        trashHint: .videos
     )
 }
