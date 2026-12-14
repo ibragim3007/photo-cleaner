@@ -23,6 +23,7 @@ struct AppRootView: View {
                         }
                 }
                 .tint(DS.Palette.accent)
+                .environment(\.goHome, GoHomeAction { path = [] })
                 .sensoryFeedback(.selection, trigger: path.count)
                 .transition(.opacity.combined(with: .scale(scale: 1.04)))
             } else {
@@ -101,6 +102,17 @@ struct AppRootView: View {
             JunkScreen()
         }
     }
+}
+
+/// Back to the home menu from any depth of a mode's stack (e.g. «Продолжить» after a cleanup).
+/// Call it like a function: `goHome()`.
+struct GoHomeAction {
+    let perform: () -> Void
+    func callAsFunction() { perform() }
+}
+
+extension EnvironmentValues {
+    @Entry var goHome = GoHomeAction(perform: {})
 }
 
 #Preview {

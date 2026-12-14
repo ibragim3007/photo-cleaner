@@ -382,6 +382,15 @@ struct PhotoSwipeScreen: View {
         guard viewModel.deletionQueue.isEmpty, bytes > 0 else { return }
         DSHaptics.shared.play(.delete)
         withAnimation(DS.Motion.standard) { freedBytes += bytes }
+        // Deleted photos don't vanish: say where they went, one tap from the album.
+        viewModel.toast = DSToastMessage(
+            symbol: "trash.fill",
+            text: "Фото в «Недавно удалённых»",
+            swatch: .grape,
+            action: .init(title: "Открыть") {
+                if let url = URL(string: "photos-redirect://") { UIApplication.shared.open(url) }
+            }
+        )
     }
 
     // MARK: Done

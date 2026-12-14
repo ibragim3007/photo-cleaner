@@ -84,6 +84,26 @@ nonisolated enum RecentlyDeletedLedger {
         return (open.reduce(0) { $0 + $1.bytes }, latest)
     }
 
+    // MARK: Home notice
+
+    /// The home card was closed (or the person went to clear the album) up to this date.
+    private static let noticeHandledKey = "recentlyDeleted.noticeHandledUpTo"
+
+    /// What the home card explains: everything sent to «Недавно удалённые» in the last 30 days
+    /// since the card was last closed. `oldest` tells when the system starts emptying it by itself.
+    static func waitingForNotice(now: Date = .now) -> (bytes: Int64, oldest: Date)? {
+        let handledUpTo = UserDefaults.standard.object(forKey: noticeHandledKey) as? Date ?? .distantPast
+        let cutoff = now.addingTimeInterval(-30 * 86_400)
+        let open = load().filter { $0.date > handledUpTo && $0.date > cutoff }
+        guard let oldest = open.map(\.date).min() else { return nil }
+        return (open.reduce(0) { $0 + $1.bytes }, oldest)
+    }
+
+    /// Hides the home card until something new is deleted.
+    static func markNoticeHandled(now: Date = .now) {
+        UserDefaults.standard.set(now, forKey: noticeHandledKey)
+    }
+
     /// A reminder for deletions up to `coversUpTo` is set for `fireDate`.
     static func noteScheduled(coversUpTo: Date, fireDate: Date) {
         UserDefaults.standard.set([coversUpTo, fireDate], forKey: scheduledKey)
@@ -146,7 +166,7 @@ struct CleanupTip: Identifiable {
             tips.append(CleanupTip(
                 kind: .recentlyDeleted,
                 title: "\(DS.Format.bytes(deleted.bytes)) ещё не освободились",
-                body: "Они ждут в «Недавно удалённых». Фото → Альбомы → Недавно удалённые → Удалить все",
+                body: "Они ждут в «Недавно удалённых». Фото → Коллекции → Недавно удалённые → Удалить все",
                 mode: nil,
                 fireDate: at(days: 1, hour: 20, from: deleted.latest)
             ))
