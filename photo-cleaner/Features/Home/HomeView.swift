@@ -243,7 +243,7 @@ struct HomeView: View {
                 }
             }
 
-            tileView(.similarPhotos, index: 4)
+            tileView(.similarPhotos, savings: advisor.similarSavings, index: 4)
                 .frame(height: tile)
 
             HStack(spacing: gap) {
@@ -254,8 +254,8 @@ struct HomeView: View {
         }
     }
 
-    private func tileView(_ mode: AppMode, style: ModeTile.Style = .regular, index: Int) -> some View {
-        ModeTile(mode: mode, style: style) { open(mode) }
+    private func tileView(_ mode: AppMode, style: ModeTile.Style = .regular, savings: Int64? = nil, index: Int) -> some View {
+        ModeTile(mode: mode, style: style, savings: savings) { open(mode) }
             .dsAppear(index: index)
     }
 }

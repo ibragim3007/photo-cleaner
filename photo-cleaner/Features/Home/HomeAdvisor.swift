@@ -133,6 +133,8 @@ final class HomeAdvisor {
     private(set) var skipped: SkippedRecommendation?
     /// Space left on the device, when it's running out — said above the recommendation.
     private(set) var lowStorage: DeviceStorage?
+    /// What the last «Похожие» scan can free, once it's worth a word on the tile (≥ 1 ГБ).
+    private(set) var similarSavings: Int64?
 
     var recommendation: HomeRecommendation? {
         deck.indices.contains(focusIndex) ? deck[focusIndex] : nil
@@ -144,6 +146,9 @@ final class HomeAdvisor {
     @ObservationIgnored private var history = RecommendationHistory.load()
     @ObservationIgnored private var refreshing: Task<Void, Never>?
     @ObservationIgnored private var lastRefresh: Date?
+
+    /// Below this the «Похожие» tile stays quiet — small figures are noise there.
+    private static let tileSavingsThreshold: Int64 = 1_000_000_000
 
     /// Back after this long, it's a new visit: the deck starts over from its best card.
     private static let visitGap: TimeInterval = 30 * 60
@@ -167,13 +172,16 @@ final class HomeAdvisor {
             let numbers = await LibraryMeasurements.shared.numbers()
             let storage = DeviceStorage.current()
             lowStorage = storage?.isLow == true ? storage : nil
+            var savings = numbers.similarBytes
             var options = Self.options(from: numbers)
             #if DEBUG
             // `-demoRecommendations`: a full deck in an empty Simulator library.
             if ProcessInfo.processInfo.arguments.contains("-demoRecommendations") {
                 options = Self.demoOptions
+                savings = 1_400_000_000
             }
             #endif
+            similarSavings = savings >= Self.tileSavingsThreshold ? savings : nil
             rebuild(from: options, isNewVisit: isNewVisit, now: .now)
             refreshing = nil
         }

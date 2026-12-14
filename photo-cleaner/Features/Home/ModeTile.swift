@@ -6,6 +6,8 @@ struct ModeTile: View {
 
     let mode: AppMode
     var style: Style = .regular
+    /// Space the mode can free, from its last scan — a quiet pill above the title.
+    var savings: Int64? = nil
     let action: () -> Void
 
     var body: some View {
@@ -18,6 +20,10 @@ struct ModeTile: View {
                         if style == .hero {
                             swipeHint
                         }
+                        if let savings {
+                            savingsPill(savings)
+                                .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .bottomLeading)))
+                        }
                         Text(mode.title)
                             .dsFont(style == .hero ? DS.Typography.title : DS.Typography.cardTitle)
                             .foregroundStyle(DS.Palette.textOnColor)
@@ -26,6 +32,7 @@ struct ModeTile: View {
                             .minimumScaleFactor(0.8)
                     }
                     .padding(DS.Spacing.m)
+                    .animation(DS.Motion.standard, value: savings)
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
             }
@@ -34,6 +41,7 @@ struct ModeTile: View {
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.96))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(mode.title)
+        .accessibilityValue(savings.map { "Можно освободить \(DS.Format.bytes($0))" } ?? "")
         .accessibilityHint(mode.accessibilityHint)
         .accessibilityAddTraits(.isButton)
     }
@@ -44,6 +52,26 @@ struct ModeTile: View {
             hintPill(symbols: ["arrow.left", "xmark"])
             hintPill(symbols: ["heart.fill", "arrow.right"])
         }
+    }
+
+    /// "🪶 1,4 ГБ можно освободить" — the figure carries it, the words stay soft.
+    private func savingsPill(_ bytes: Int64) -> some View {
+        HStack(spacing: 5) {
+            DSGlyphView(glyph: .feather, size: 13, weight: 0.11, style: Color.white)
+            Text(DS.Format.bytes(bytes))
+                .font(.system(size: 13, weight: .heavy, design: .rounded))
+                .monospacedDigit()
+                .contentTransition(.numericText())
+            Text("можно освободить")
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .opacity(0.85)
+        }
+        .foregroundStyle(.white)
+        .lineLimit(1)
+        .padding(.horizontal, DS.Spacing.xs + 2)
+        .padding(.vertical, 5)
+        .background(Capsule().fill(.white.opacity(0.2)))
+        .overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1))
     }
 
     private func hintPill(symbols: [String]) -> some View {
