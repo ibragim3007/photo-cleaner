@@ -160,6 +160,17 @@ final class JunkViewModel {
         }
     }
 
+    /// A swipe: left ticks the photo for deletion, right keeps it.
+    func setSelected(_ photo: JunkPhoto, _ isOn: Bool) {
+        guard selection.contains(photo.id) != isOn else { return }
+        toggle(photo)
+    }
+
+    /// The next category with photos left, after the open one.
+    var nextTab: JunkCategory? {
+        JunkCategory.allCases.first { $0 != tab && !photos(in: $0).isEmpty }
+    }
+
     func toggleAll() {
         let ids = visiblePhotos.map(\.id)
         if allSelected {

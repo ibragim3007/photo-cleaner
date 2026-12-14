@@ -154,12 +154,15 @@ private struct CatalogControls: View {
     @State private var value = 0.5
     @State private var option = 0
     @State private var isOn = true
+    @State private var viewMode = DSViewMode.grid
 
     var body: some View {
         VStack(spacing: DS.Spacing.l) {
             DSSegmentedPicker(selection: $option, options: [0, 1], swatch: .grape) { index, _ in
                 Text(index == 0 ? "Без потерь" : "Компактно").dsFont(DS.Typography.button)
             }
+            DSViewModeToggle(mode: $viewMode, swatch: .amber)
+                .glassEffect(.regular, in: .capsule)
             DSSlider(value: $value, swatch: .grape, marks: [0, 0.25, 0.5, 0.75, 1])
             HStack(spacing: DS.Spacing.l) {
                 DSProgressRing(progress: value, swatch: .grape, lineWidth: 10) {

@@ -417,6 +417,30 @@ final class SimilarViewModel {
         decisions.setSelected(isOn, photo, in: group, protected: protected)
     }
 
+    // MARK: Swipes
+
+    /// Every photo the app would delete in the open groups of the tab, with its group:
+    /// the cards of a swipe pass. A group's best and other groups' keepers aren't dealt.
+    var swipeItems: [SimilarSwipeItem] {
+        let protected = protectedIDs
+        return openVisibleGroups.flatMap { group in
+            group.others
+                .filter { !protected.contains($0.id) }
+                .map { SimilarSwipeItem(photo: $0, group: group) }
+        }
+    }
+
+    /// A swipe: left ticks the photo for deletion, right keeps it. Counts as a look at the group.
+    func setSelected(_ item: SimilarSwipeItem, _ isOn: Bool) {
+        guard selection.contains(item.photo.id) != isOn else { return }
+        toggle(item.photo, in: item.group)
+    }
+
+    /// The other tab, while it still has groups to go through.
+    var nextTab: Tab? {
+        Tab.allCases.first { $0 != tab && !openGroups(for: $0).isEmpty }
+    }
+
     /// «Оставить все»: nothing from this group gets deleted, now or after a rescan.
     func keepAll(_ group: SimilarGroup) {
         guard let group = openGroup(matching: group) else { return }
@@ -580,4 +604,11 @@ private extension SimilarScanProgress {
         case .ranking: return "Выбираем лучшие"
         }
     }
+}
+
+/// One card of a «Похожие» swipe pass: a photo the app would delete, and the group it's from.
+struct SimilarSwipeItem: Identifiable {
+    let photo: SimilarPhoto
+    let group: SimilarGroup
+    var id: String { photo.id }
 }

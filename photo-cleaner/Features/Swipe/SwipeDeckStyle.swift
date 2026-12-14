@@ -23,6 +23,8 @@ struct SwipeDeckStyle {
     var middleButton: SwipeDirection? = nil
     /// Shown once after the first swipe to delete: where deleted items wait, and that undo works.
     var trashHint: SwipeTrashHint? = nil
+    /// Up / down mean something here. Off, a card goes only left or right.
+    var allowsVertical = true
 
     subscript(direction: SwipeDirection) -> SwipeActionStyle {
         switch direction {
@@ -72,4 +74,39 @@ struct SwipeDeckStyle {
         middleButton: .down,
         trashHint: .videos
     )
+
+    /// Swiping through a grid that picks photos to delete («Мусорные», «Похожие»):
+    /// left marks the photo for deletion, right keeps it. Nothing else.
+    static let review = SwipeDeckStyle(
+        left: delete,
+        right: keep,
+        up: delete,
+        down: delete,
+        cardHint: "Свайп влево — удалить, вправо — оставить",
+        allowsVertical: false
+    )
+
+    /// Swiping through a grid that picks what to compress: right picks it, left passes.
+    static func compress(_ swatch: DS.Swatch, noun: String, captionLift: CGFloat = 0) -> SwipeDeckStyle {
+        let pass = SwipeActionStyle(
+            swatch: .pass, icon: .symbol("xmark"), label: "Не сжимать", accessibilityLabel: "Не сжимать"
+        )
+        let pick = SwipeActionStyle(
+            swatch: swatch, icon: .glyph(.squeeze), label: "Сжать", accessibilityLabel: "Сжать"
+        )
+        return SwipeDeckStyle(
+            left: pass,
+            right: pick,
+            up: pick,
+            down: pick,
+            cardHint: "Свайп вправо — сжать \(noun), влево — не сжимать",
+            captionLift: captionLift,
+            allowsVertical: false
+        )
+    }
+}
+
+extension DS.Swatch {
+    /// Soft slate — "leave as it is", a no that isn't a delete.
+    static let pass = DS.Swatch(colors: [Color(hex: 0xB9BFD0), Color(hex: 0x8B92AA)])
 }

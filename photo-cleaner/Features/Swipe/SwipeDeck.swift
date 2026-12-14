@@ -95,7 +95,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
 
     /// Up / down win only when the drag is clearly vertical.
     private func direction(for translation: CGSize) -> SwipeDirection? {
-        if abs(translation.height) > 8, abs(translation.height) > abs(translation.width) * 1.2 {
+        if style.allowsVertical, abs(translation.height) > 8, abs(translation.height) > abs(translation.width) * 1.2 {
             return translation.height < 0 ? .up : .down
         }
         if translation.width < -2 { return .left }
@@ -218,8 +218,12 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         .accessibilityHint(isTop ? style.cardHint : "")
         .accessibilityAction(named: style.left.accessibilityLabel) { throwTop(.left) }
         .accessibilityAction(named: style.right.accessibilityLabel) { throwTop(.right) }
-        .accessibilityAction(named: style.up.accessibilityLabel) { throwTop(.up) }
-        .accessibilityAction(named: style.down.accessibilityLabel) { throwTop(.down) }
+        .accessibilityActions {
+            if style.allowsVertical {
+                Button(style.up.accessibilityLabel) { throwTop(.up) }
+                Button(style.down.accessibilityLabel) { throwTop(.down) }
+            }
+        }
         .overlay(alignment: .topTrailing) {
             // Glass samples the photo under it every frame, and inside the card's 3D tilt that's
             // an offscreen pass per frame — so it leaves the moment the card moves, not halfway.

@@ -12,6 +12,8 @@ struct SimilarScreen: View {
     @State private var viewModel = SimilarViewModel.shared
     @State private var paywall: PaywallSource?
     @State private var isChoosingScope = false
+    @State private var viewMode: DSViewMode = .grid
+    @State private var swipeSession = SwipeReviewSession()
     /// Kept from the first init, so the try-out doesn't vanish mid-way.
     @State private var tour: OnboardingTour?
     @Environment(\.scenePhase) private var scenePhase
@@ -23,11 +25,25 @@ struct SimilarScreen: View {
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .dsScreenBackground()
+            .swipeReviewBackground(isSwiping)
             .navigationTitle(AppMode.similarPhotos.title)
             .navigationBarTitleDisplayMode(.inline)
+            // Card swipes must never pop the screen; the back button still works.
+            .disablesSwipeBack(isSwiping)
             .toolbar {
-                if viewModel.showsScope, viewModel.libraryState != .choosingScope, viewModel.libraryState != .denied {
+                if isSwiping {
+                    if swipeProgress.done < swipeProgress.total {
+                        ToolbarItem(placement: .principal) {
+                            SwipeCountHeader(
+                                position: min(swipeProgress.done + 1, swipeProgress.total),
+                                total: swipeProgress.total,
+                                done: swipeProgress.done,
+                                swatch: .lagoon,
+                                accessibilityPrefix: "\(viewModel.tab.title), фото "
+                            )
+                        }
+                    }
+                } else if viewModel.showsScope, viewModel.libraryState != .choosingScope, viewModel.libraryState != .denied {
                     ToolbarItem(placement: .principal) {
                         SimilarScopeTitle(title: AppMode.similarPhotos.title, scope: viewModel.scope) {
                             DSHaptics.shared.play(.tap)
@@ -35,7 +51,7 @@ struct SimilarScreen: View {
                         }
                     }
                 }
-                if viewModel.libraryState == .ready, !viewModel.openVisibleGroups.isEmpty {
+                if !isSwiping, viewModel.libraryState == .ready, !viewModel.openVisibleGroups.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(viewModel.allSuggestedSelected ? "Снять все" : "Выбрать все") {
                             withAnimation(DS.Motion.standard) { viewModel.toggleAll() }
@@ -45,10 +61,15 @@ struct SimilarScreen: View {
                         .contentTransition(.interpolate)
                     }
                 }
+                if canSwipe {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        DSViewModeToggle(mode: $viewMode, swatch: .lagoon)
+                    }
+                }
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: DS.Spacing.xxs) {
-                    if viewModel.libraryState == .ready, !viewModel.deletablePhotos.isEmpty {
+                    if !isSwiping, viewModel.libraryState == .ready, !viewModel.deletablePhotos.isEmpty {
                         deleteBar
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
@@ -59,7 +80,10 @@ struct SimilarScreen: View {
                 }
             }
             .animation(.spring(response: 0.42, dampingFraction: 0.8), value: viewModel.deletablePhotos.isEmpty)
-            .sensoryFeedback(.selection, trigger: viewModel.selection)
+            .animation(DS.Motion.standard, value: viewMode)
+            // Swipes have their own haptics.
+            .sensoryFeedback(.selection, trigger: viewModel.selection) { _, _ in !isSwiping }
+            .swipeModeTip(isEligible: canSwipe && viewMode == .grid, swatch: .lagoon, mode: viewMode)
             .dsToast($viewModel.toast)
             .task { await viewModel.load() }
             // The scan keeps going without the screen — the snackbar takes over.
@@ -158,6 +182,9 @@ struct SimilarScreen: View {
                 }
             }
 
+        case .ready where isSwiping:
+            swipeContent
+
         case .ready:
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: DS.Spacing.xl) {
@@ -210,6 +237,107 @@ struct SimilarScreen: View {
             .scrollIndicators(.hidden)
             .refreshable { await viewModel.scan() }
         }
+    }
+
+    // MARK: Swipes
+
+    /// The try-out keeps to the grid it teaches.
+    private var canSwipe: Bool {
+        tour == nil && viewModel.libraryState == .ready && !viewModel.isEmpty
+    }
+
+    private var isSwiping: Bool { viewMode == .swipe && canSwipe }
+
+    private var swipeKey: String { "similar-\(viewModel.tab.title)" }
+
+    private var swipeProgress: (done: Int, total: Int) {
+        let live = Set(viewModel.swipeItems.map(\.id))
+        guard swipeSession.isDealt(for: swipeKey) else { return (0, live.count) }
+        return (max(0, live.count - swipeSession.remaining(in: live).count), live.count)
+    }
+
+    private var swipeContent: some View {
+        SelectionSwipeView(
+            session: $swipeSession,
+            key: swipeKey,
+            items: viewModel.swipeItems,
+            style: .review,
+            picks: .left,
+            isSelected: { viewModel.selection.contains($0.photo.id) },
+            setSelected: { item, isOn in viewModel.setSelected(item, isOn) },
+            load: { item, pixels in
+                let kind = item.group.kind == .duplicate ? "Копия" : "Похожий кадр"
+                return await .asset(item.photo.asset, pixels: pixels, subtitle: "\(kind) · \(DS.Format.bytes(item.photo.bytes))")
+            },
+            caption: { item, direction in
+                direction == .left ? "−\(DS.Format.bytes(item.photo.bytes))" : nil
+            },
+            accessory: { item, _ in
+                if let best = item.group.best {
+                    SimilarBestPeek(photo: best, reason: item.group.reason)
+                }
+            },
+            finish: { swipeFinish }
+        )
+    }
+
+    private var swipeFinish: some View {
+        let photos = viewModel.deletablePhotos
+        let bytes = viewModel.deletableBytes
+        let locked = viewModel.lockedSummary(for: viewModel.tab)
+        let next = viewModel.nextTab
+
+        return SwipeReviewFinish(
+            mode: .similarPhotos,
+            title: viewModel.tab.title + " разобраны",
+            message: photos.isEmpty
+                ? "Лучшие кадры остаются, всё остальное тоже"
+                : "Удалить \(photos.count) фото · \(DS.Format.bytes(bytes)). Лучшие кадры остаются",
+            onUndo: swipeSession.history.isEmpty ? nil : { undoLastSwipe() },
+            onRestart: { swipeSession.restart(ids: viewModel.swipeItems.map(\.id)) },
+            onGrid: { viewMode = .grid }
+        ) {
+            if !photos.isEmpty {
+                Button {
+                    Task { await viewModel.deleteSelected() }
+                } label: {
+                    HStack(spacing: DS.Spacing.xs) {
+                        if viewModel.deletingID != nil {
+                            ProgressView().tint(.white)
+                        }
+                        Text("Удалить \(photos.count) фото")
+                    }
+                }
+                .buttonStyle(.dsDestructive)
+                .disabled(viewModel.deletingID != nil)
+            } else if let next {
+                Button {
+                    DSHaptics.shared.play(.deal)
+                    withAnimation(DS.Motion.standard) { viewModel.tab = next }
+                } label: {
+                    HStack(spacing: DS.Spacing.xs) {
+                        Text("Дальше: \(next.title.lowercased())")
+                        Image(systemName: "arrow.right")
+                    }
+                }
+                .buttonStyle(DSPrimaryButtonStyle(swatch: .lagoon))
+            } else if !locked.isEmpty {
+                Button {
+                    DSHaptics.shared.play(.tap)
+                    paywall = .similar
+                } label: {
+                    Text("Ещё \(locked.groups) \(DS.Format.plural(locked.groups, "группа", "группы", "групп")) с Premium")
+                }
+                .buttonStyle(DSPrimaryButtonStyle(swatch: .lagoon))
+            }
+        }
+    }
+
+    /// The finish screen's «Вернуть последнее»: the card comes back on top.
+    private func undoLastSwipe() {
+        guard let step = swipeSession.popLast(),
+              let item = viewModel.swipeItems.first(where: { $0.id == step.id }) else { return }
+        viewModel.setSelected(item, step.wasSelected)
     }
 
     /// «Проверить ещё»: widens the scope by the next stretch back in time.
@@ -507,4 +635,40 @@ struct SimilarScanningView: View {
 
 #Preview {
     NavigationStack { SimilarScreen() }
+}
+
+// MARK: - Best peek
+
+/// The group's keeper in the corner of a swipe card — what the photo on the card is up against.
+private struct SimilarBestPeek: View {
+    let photo: SimilarPhoto
+    let reason: BestReason
+
+    var body: some View {
+        VStack(spacing: 5) {
+            VideoThumbnail(asset: photo.asset, pixelSide: 260)
+                .frame(width: 66, height: 88)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(.white.opacity(0.9), lineWidth: 2)
+                }
+                .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+
+            HStack(spacing: 3) {
+                Image(systemName: "star.fill")
+                    .font(.system(size: 8, weight: .black))
+                    .foregroundStyle(DS.Swatch.gold.gradient)
+                Text("Лучшее")
+            }
+            .font(.system(size: 10, weight: .heavy, design: .rounded))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(.black.opacity(0.35)))
+            .background(.ultraThinMaterial, in: Capsule())
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Лучшее в группе: \(reason.title.lowercased())")
+    }
 }

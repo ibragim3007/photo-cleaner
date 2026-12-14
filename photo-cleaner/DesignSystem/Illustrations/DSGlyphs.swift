@@ -40,6 +40,10 @@ enum DSGlyph: CaseIterable {
     case trash
     /// Frame split by a divider with a round handle — before / after.
     case compare
+    /// 2×2 rounded tiles — the grid view of a mode.
+    case grid
+    /// Tilted card between two outward chevrons — the swipe view of a mode.
+    case cards
 }
 
 /// A `DSGlyph` stroked with any style.
@@ -282,6 +286,39 @@ struct DSGlyphShape: Shape {
             path.addPath(polyline([p(0.5, 0.06), p(0.5, 0.38)]))
             path.addPath(polyline([p(0.5, 0.62), p(0.5, 0.94)]))
             path.addEllipse(in: CGRect(origin: p(0.38, 0.38), size: CGSize(width: rect.width * 0.24, height: rect.height * 0.24)))
+
+        case .grid:
+            let cell = rect.width * 0.34
+            let gap = rect.width * 0.1
+            let origin = (rect.width - cell * 2 - gap) / 2
+            for row in 0..<2 {
+                for column in 0..<2 {
+                    path.addRoundedRect(
+                        in: CGRect(
+                            x: rect.minX + origin + CGFloat(column) * (cell + gap),
+                            y: rect.minY + origin + CGFloat(row) * (cell + gap),
+                            width: cell,
+                            height: cell
+                        ),
+                        cornerSize: CGSize(width: cell * 0.3, height: cell * 0.3),
+                        style: .continuous
+                    )
+                }
+            }
+
+        case .cards:
+            // The card leans the way it's being thrown.
+            let card = CGRect(origin: p(0.30, 0.19), size: CGSize(width: rect.width * 0.40, height: rect.height * 0.62))
+            let center = CGPoint(x: card.midX, y: card.midY)
+            let lean = CGAffineTransform(translationX: center.x, y: center.y)
+                .rotated(by: 16 * .pi / 180)
+                .translatedBy(x: -center.x, y: -center.y)
+            path.addPath(
+                Path(roundedRect: card, cornerSize: CGSize(width: rect.width * 0.09, height: rect.width * 0.09), style: .continuous)
+                    .applying(lean)
+            )
+            path.addPath(polyline([p(0.17, 0.38), p(0.06, 0.5), p(0.17, 0.62)]))
+            path.addPath(polyline([p(0.83, 0.38), p(0.94, 0.5), p(0.83, 0.62)]))
 
         case .gridSpot:
             let cell = rect.width * 0.22

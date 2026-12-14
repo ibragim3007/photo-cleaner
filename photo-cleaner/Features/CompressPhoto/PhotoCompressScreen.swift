@@ -12,17 +12,39 @@ struct PhotoCompressScreen: View {
         _showsSetup = State(initialValue: job != nil)
     }
     @State private var showsSetup: Bool
+    @State private var viewMode: DSViewMode = .grid
+    @State private var swipeSession = SwipeReviewSession()
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 3)
 
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .dsScreenBackground()
+            .swipeReviewBackground(isSwiping)
             .navigationTitle(AppMode.compressPhotos.title)
             .navigationBarTitleDisplayMode(.inline)
+            // Card swipes must never pop the screen; the back button still works.
+            .disablesSwipeBack(isSwiping)
             .toolbar {
-                if viewModel.libraryState == .ready {
+                if isSwiping {
+                    if swipeProgress.done < swipeProgress.total {
+                        ToolbarItem(placement: .principal) {
+                            SwipeCountHeader(
+                                position: min(swipeProgress.done + 1, swipeProgress.total),
+                                total: swipeProgress.total,
+                                done: swipeProgress.done,
+                                swatch: .sky,
+                                accessibilityPrefix: "Фото "
+                            )
+                        }
+                    }
+                    if !viewModel.selection.isEmpty {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            SwipeCompressCounter(count: viewModel.selection.count, noun: "фото", swatch: .sky, tint: DS.Palette.Tint.sky, action: openSetup)
+                        }
+                        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                    }
+                } else if viewModel.libraryState == .ready {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(viewModel.allVisibleSelected ? "Снять" : "Все") {
                             withAnimation(DS.Motion.standard) { viewModel.toggleSelectAll() }
@@ -32,15 +54,23 @@ struct PhotoCompressScreen: View {
                         .contentTransition(.interpolate)
                     }
                 }
+                if viewModel.libraryState == .ready {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        DSViewModeToggle(mode: $viewMode, swatch: .sky)
+                    }
+                }
             }
             .safeAreaInset(edge: .bottom) {
-                if !viewModel.selection.isEmpty {
+                if !isSwiping, !viewModel.selection.isEmpty {
                     selectionBar
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .animation(.spring(response: 0.42, dampingFraction: 0.8), value: viewModel.selection.isEmpty)
-            .sensoryFeedback(.selection, trigger: viewModel.selection)
+            .animation(DS.Motion.standard, value: viewMode)
+            // Swipes have their own haptics.
+            .sensoryFeedback(.selection, trigger: viewModel.selection) { _, _ in !isSwiping }
+            .swipeModeTip(isEligible: viewModel.libraryState == .ready && viewMode == .grid, swatch: .sky, mode: viewMode)
             .navigationDestination(isPresented: $showsSetup) {
                 PhotoCompressFlowScreen(viewModel: viewModel)
             }
@@ -73,6 +103,9 @@ struct PhotoCompressScreen: View {
                 title: "Сжимать нечего",
                 message: "Когда в медиатеке появятся фото, их можно будет сжать здесь"
             )
+
+        case .ready where viewMode == .swipe:
+            swipeContent
 
         case .ready:
             ScrollView {
@@ -121,6 +154,79 @@ struct PhotoCompressScreen: View {
         parts.append(DS.Format.bytes(photo.bytes))
         parts.append(DS.Format.megapixels(photo.megapixels))
         return parts.joined(separator: ", ")
+    }
+
+    private func openSetup() {
+        viewModel.prepareSetup()
+        showsSetup = true
+    }
+
+    // MARK: Swipes
+
+    private var isSwiping: Bool { viewMode == .swipe && viewModel.libraryState == .ready }
+
+    private var swipeKey: String { "compress-photo-\(viewModel.filter.title)" }
+
+    private var swipeProgress: (done: Int, total: Int) {
+        let live = Set(viewModel.visiblePhotos.map(\.id))
+        guard swipeSession.isDealt(for: swipeKey) else { return (0, live.count) }
+        return (max(0, live.count - swipeSession.remaining(in: live).count), live.count)
+    }
+
+    private var swipeContent: some View {
+        SelectionSwipeView(
+            session: $swipeSession,
+            key: swipeKey,
+            items: viewModel.visiblePhotos,
+            style: .compress(.sky, noun: "фото"),
+            picks: .right,
+            isSelected: { viewModel.selection.contains($0.id) },
+            setSelected: { photo, isOn in
+                if viewModel.selection.contains(photo.id) != isOn { viewModel.toggle(photo) }
+            },
+            load: { photo, pixels in
+                var meta = [DS.Format.bytes(photo.bytes), DS.Format.megapixels(photo.megapixels)]
+                if photo.isLive { meta.insert("Live Photo", at: 0) } else if photo.isScreenshot { meta.insert("Скриншот", at: 0) }
+                return await .asset(photo.asset, pixels: pixels, subtitle: meta.joined(separator: " · "))
+            },
+            caption: { photo, direction in
+                guard direction == .right else { return nil }
+                let saved = photo.bytes - viewModel.estimatedBytes(for: photo)
+                return saved > 0 ? "≈ −\(DS.Format.bytes(saved))" : "Уже лёгкое"
+            },
+            finish: { swipeFinish }
+        )
+    }
+
+    private var swipeFinish: some View {
+        let count = viewModel.selection.count
+        return SwipeReviewFinish(
+            mode: .compressPhotos,
+            title: "Все фото просмотрены",
+            message: count == 0
+                ? "Ничего не выбрано для сжатия"
+                : "Выбрано \(count) фото · \(DS.Format.bytes(viewModel.selectedBytes))",
+            onUndo: swipeSession.history.isEmpty ? nil : { undoLastSwipe() },
+            onRestart: { swipeSession.restart(ids: viewModel.visiblePhotos.map(\.id)) },
+            onGrid: { viewMode = .grid }
+        ) {
+            if count > 0 {
+                Button(action: openSetup) {
+                    HStack(spacing: DS.Spacing.xs) {
+                        DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: .white)
+                        Text("Сжать \(count) фото")
+                    }
+                }
+                .buttonStyle(DSPrimaryButtonStyle(swatch: .sky))
+            }
+        }
+    }
+
+    private func undoLastSwipe() {
+        guard let step = swipeSession.popLast(),
+              let photo = viewModel.photos.first(where: { $0.id == step.id }),
+              viewModel.selection.contains(photo.id) != step.wasSelected else { return }
+        viewModel.toggle(photo)
     }
 
     // MARK: Scanning
@@ -201,10 +307,7 @@ struct PhotoCompressScreen: View {
 
             Spacer(minLength: DS.Spacing.xs)
 
-            Button {
-                viewModel.prepareSetup()
-                showsSetup = true
-            } label: {
+            Button(action: openSetup) {
                 HStack(spacing: DS.Spacing.xs) {
                     Text("Далее")
                     Image(systemName: "arrow.right")

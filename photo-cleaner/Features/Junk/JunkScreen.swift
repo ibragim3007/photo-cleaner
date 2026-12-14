@@ -4,19 +4,35 @@ import SwiftUI
 /// The user unticks what to keep and deletes the rest of a tab in one go.
 struct JunkScreen: View {
     @State private var viewModel = JunkViewModel.shared
+    @State private var viewMode: DSViewMode = .grid
+    @State private var swipeSession = SwipeReviewSession()
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 3)
 
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .dsScreenBackground()
+            .swipeReviewBackground(isSwiping)
             .navigationTitle(AppMode.junkPhotos.title)
             .navigationBarTitleDisplayMode(.inline)
+            // Card swipes must never pop the screen; the back button still works.
+            .disablesSwipeBack(isSwiping)
             .toolbar {
-                if viewModel.libraryState == .ready, !viewModel.visiblePhotos.isEmpty {
+                if isSwiping, !viewModel.visiblePhotos.isEmpty, swipeProgress.done < swipeProgress.total {
+                    ToolbarItem(placement: .principal) {
+                        SwipeCountHeader(
+                            position: min(swipeProgress.done + 1, swipeProgress.total),
+                            total: swipeProgress.total,
+                            done: swipeProgress.done,
+                            swatch: .amber,
+                            accessibilityPrefix: "\(viewModel.tab.title), фото "
+                        )
+                    }
+                }
+                if !isSwiping, viewModel.libraryState == .ready, !viewModel.visiblePhotos.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button(viewModel.allSelected ? "Снять все" : "Выбрать все") {
+                        // Short, like the compress screens: the title and the view toggle share the bar.
+                        Button(viewModel.allSelected ? "Снять" : "Все") {
                             withAnimation(DS.Motion.standard) { viewModel.toggleAll() }
                         }
                         .fontWeight(.semibold)
@@ -24,21 +40,32 @@ struct JunkScreen: View {
                         .contentTransition(.interpolate)
                     }
                 }
+                if hasPhotos {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        DSViewModeToggle(mode: $viewMode, swatch: .amber)
+                    }
+                }
             }
             .safeAreaInset(edge: .bottom) {
-                if viewModel.libraryState == .ready, !viewModel.selectedInTab.isEmpty {
+                if !isSwiping, viewModel.libraryState == .ready, !viewModel.selectedInTab.isEmpty {
                     deleteBar
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .animation(.spring(response: 0.42, dampingFraction: 0.8), value: viewModel.selectedInTab.isEmpty)
-            .sensoryFeedback(.selection, trigger: viewModel.selection)
+            .animation(DS.Motion.standard, value: viewMode)
+            // Swipes have their own haptics.
+            .sensoryFeedback(.selection, trigger: viewModel.selection) { _, _ in !isSwiping }
+            .swipeModeTip(isEligible: hasPhotos && viewMode == .grid, swatch: .amber, mode: viewMode)
             .dsToast($viewModel.toast)
             .task { await viewModel.load() }
             // The scan keeps going without the screen — the snackbar takes over.
             .showsBackgroundJob(viewModel)
             .onDisappear { viewModel.toast = nil }
     }
+
+    private var hasPhotos: Bool { viewModel.libraryState == .ready && !viewModel.isEmpty }
+    private var isSwiping: Bool { viewMode == .swipe && hasPhotos }
 
     // MARK: Content
 
@@ -78,6 +105,9 @@ struct JunkScreen: View {
                 .disabled(viewModel.isRefreshing)
             }
 
+        case .ready where viewMode == .swipe:
+            swipeContent
+
         case .ready:
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Spacing.l) {
@@ -113,6 +143,92 @@ struct JunkScreen: View {
             .scrollIndicators(.hidden)
             .refreshable { await viewModel.scan() }
         }
+    }
+
+    // MARK: Swipes
+
+    private var swipeKey: String { "junk-\(viewModel.tab.rawValue)" }
+
+    private var swipeProgress: (done: Int, total: Int) {
+        let live = Set(viewModel.visiblePhotos.map(\.id))
+        guard swipeSession.isDealt(for: swipeKey) else { return (0, live.count) }
+        let left = swipeSession.remaining(in: live).count
+        let done = max(0, live.count - left)
+        return (done, live.count)
+    }
+
+    private var swipeContent: some View {
+        SelectionSwipeView(
+            session: $swipeSession,
+            key: swipeKey,
+            items: viewModel.visiblePhotos,
+            style: .review,
+            picks: .left,
+            isSelected: { viewModel.selection.contains($0.id) },
+            setSelected: { photo, isOn in viewModel.setSelected(photo, isOn) },
+            load: { photo, pixels in
+                await .asset(photo.asset, pixels: pixels, subtitle: "\(photo.category.photoLabel) · \(DS.Format.bytes(photo.bytes))")
+            },
+            caption: { photo, direction in
+                direction == .left ? "−\(DS.Format.bytes(photo.bytes))" : nil
+            },
+            finish: { swipeFinish }
+        )
+    }
+
+    private var swipeFinish: some View {
+        let selected = viewModel.selectedInTab
+        let kept = viewModel.visiblePhotos.count - selected.count
+        let bytes = viewModel.selectedBytes
+        let next = viewModel.nextTab
+
+        let message = switch (selected.isEmpty, kept > 0) {
+        case (false, true): "Удалить \(selected.count) · \(DS.Format.bytes(bytes)), оставить \(kept)"
+        case (false, false): "Удалить \(selected.count) · \(DS.Format.bytes(bytes))"
+        case (true, _): "Все фото остаются"
+        }
+
+        return SwipeReviewFinish(
+            mode: .junkPhotos,
+            title: viewModel.tab.title + " разобраны",
+            message: message,
+            onUndo: swipeSession.history.isEmpty ? nil : { undoLastSwipe() },
+            onRestart: { swipeSession.restart(ids: viewModel.visiblePhotos.map(\.id)) },
+            onGrid: { viewMode = .grid }
+        ) {
+            if !selected.isEmpty {
+                Button {
+                    Task { await viewModel.deleteSelected() }
+                } label: {
+                    HStack(spacing: DS.Spacing.xs) {
+                        if viewModel.isDeleting {
+                            ProgressView().tint(.white)
+                        }
+                        Text("Удалить \(selected.count) фото")
+                    }
+                }
+                .buttonStyle(.dsDestructive)
+                .disabled(viewModel.isDeleting)
+            } else if let next {
+                Button {
+                    DSHaptics.shared.play(.deal)
+                    withAnimation(DS.Motion.standard) { viewModel.tab = next }
+                } label: {
+                    HStack(spacing: DS.Spacing.xs) {
+                        Text("Дальше: \(next.title.lowercased()) · \(viewModel.photos(in: next).count)")
+                        Image(systemName: "arrow.right")
+                    }
+                }
+                .buttonStyle(DSPrimaryButtonStyle(swatch: .amber))
+            }
+        }
+    }
+
+    /// The finish screen's «Вернуть последнее»: the card comes back on top.
+    private func undoLastSwipe() {
+        guard let step = swipeSession.popLast(),
+              let photo = viewModel.visiblePhotos.first(where: { $0.id == step.id }) else { return }
+        viewModel.setSelected(photo, step.wasSelected)
     }
 
     private func card(_ photo: JunkPhoto) -> some View {

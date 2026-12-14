@@ -12,17 +12,39 @@ struct VideoCompressScreen: View {
         _showsSetup = State(initialValue: job != nil)
     }
     @State private var showsSetup: Bool
+    @State private var viewMode: DSViewMode = .grid
+    @State private var swipeSession = SwipeReviewSession()
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 3)
 
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .dsScreenBackground()
+            .swipeReviewBackground(isSwiping)
             .navigationTitle(AppMode.compressVideos.title)
             .navigationBarTitleDisplayMode(.inline)
+            // Card swipes must never pop the screen; the back button still works.
+            .disablesSwipeBack(isSwiping)
             .toolbar {
-                if viewModel.libraryState == .ready {
+                if isSwiping {
+                    if swipeProgress.done < swipeProgress.total {
+                        ToolbarItem(placement: .principal) {
+                            SwipeCountHeader(
+                                position: min(swipeProgress.done + 1, swipeProgress.total),
+                                total: swipeProgress.total,
+                                done: swipeProgress.done,
+                                swatch: .grape,
+                                accessibilityPrefix: "Видео "
+                            )
+                        }
+                    }
+                    if !viewModel.selection.isEmpty {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            SwipeCompressCounter(count: viewModel.selection.count, noun: "видео", swatch: .grape, tint: DS.Palette.Tint.grape, action: openSetup)
+                        }
+                        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                    }
+                } else if viewModel.libraryState == .ready {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(viewModel.allSelected ? "Снять" : "Все") {
                             withAnimation(DS.Motion.standard) { viewModel.toggleSelectAll() }
@@ -32,15 +54,23 @@ struct VideoCompressScreen: View {
                         .contentTransition(.interpolate)
                     }
                 }
+                if viewModel.libraryState == .ready {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        DSViewModeToggle(mode: $viewMode, swatch: .grape)
+                    }
+                }
             }
             .safeAreaInset(edge: .bottom) {
-                if !viewModel.selection.isEmpty {
+                if !isSwiping, !viewModel.selection.isEmpty {
                     selectionBar
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .animation(.spring(response: 0.42, dampingFraction: 0.8), value: viewModel.selection.isEmpty)
-            .sensoryFeedback(.selection, trigger: viewModel.selection)
+            .animation(DS.Motion.standard, value: viewMode)
+            // Swipes have their own haptics.
+            .sensoryFeedback(.selection, trigger: viewModel.selection) { _, _ in !isSwiping }
+            .swipeModeTip(isEligible: viewModel.libraryState == .ready && viewMode == .grid, swatch: .grape, mode: viewMode)
             .navigationDestination(isPresented: $showsSetup) {
                 CompressFlowScreen(viewModel: viewModel)
             }
@@ -74,6 +104,9 @@ struct VideoCompressScreen: View {
                 message: "Когда в медиатеке появятся видео, их можно будет сжать здесь"
             )
 
+        case .ready where viewMode == .swipe:
+            swipeContent
+
         case .ready:
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Spacing.l) {
@@ -101,6 +134,83 @@ struct VideoCompressScreen: View {
             .scrollIndicators(.hidden)
             .refreshable { await viewModel.reload() }
         }
+    }
+
+    private func openSetup() {
+        viewModel.prepareSetup()
+        showsSetup = true
+    }
+
+    // MARK: Swipes
+
+    private var isSwiping: Bool { viewMode == .swipe && viewModel.libraryState == .ready }
+
+    private let swipeKey = "compress-video"
+
+    private var swipeProgress: (done: Int, total: Int) {
+        let live = Set(viewModel.videos.map(\.id))
+        guard swipeSession.isDealt(for: swipeKey) else { return (0, live.count) }
+        return (max(0, live.count - swipeSession.remaining(in: live).count), live.count)
+    }
+
+    private var swipeContent: some View {
+        SelectionSwipeView(
+            session: $swipeSession,
+            key: swipeKey,
+            items: viewModel.videos,
+            // The timeline runs along the bottom edge, under the date.
+            style: .compress(.grape, noun: "видео", captionLift: 18),
+            picks: .right,
+            isSelected: { viewModel.selection.contains($0.id) },
+            setSelected: { video, isOn in
+                if viewModel.selection.contains(video.id) != isOn { viewModel.toggle(video) }
+            },
+            load: { video, pixels in
+                // Size and resolution are already on the card's chips.
+                await .asset(video.asset, pixels: pixels, subtitle: DS.Format.duration(video.duration))
+            },
+            caption: { video, direction in
+                guard direction == .right else { return nil }
+                guard let plan = viewModel.plan(for: video) else { return "Уже лёгкое" }
+                return "≈ −\(DS.Format.bytes(max(0, video.bytes - plan.estimatedBytes)))"
+            },
+            accessory: { _, _ in EmptyView() },
+            media: { video, content, isTop in
+                VideoCardMedia(video: video, content: content, isTop: isTop, isMuted: true)
+            },
+            finish: { swipeFinish }
+        )
+    }
+
+    private var swipeFinish: some View {
+        let count = viewModel.selection.count
+        return SwipeReviewFinish(
+            mode: .compressVideos,
+            title: "Все видео просмотрены",
+            message: count == 0
+                ? "Ничего не выбрано для сжатия"
+                : "Выбрано \(count) видео · \(DS.Format.bytes(viewModel.selectedBytes))",
+            onUndo: swipeSession.history.isEmpty ? nil : { undoLastSwipe() },
+            onRestart: { swipeSession.restart(ids: viewModel.videos.map(\.id)) },
+            onGrid: { viewMode = .grid }
+        ) {
+            if count > 0 {
+                Button(action: openSetup) {
+                    HStack(spacing: DS.Spacing.xs) {
+                        DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: .white)
+                        Text("Сжать \(count) видео")
+                    }
+                }
+                .buttonStyle(DSPrimaryButtonStyle(swatch: .grape))
+            }
+        }
+    }
+
+    private func undoLastSwipe() {
+        guard let step = swipeSession.popLast(),
+              let video = viewModel.videos.first(where: { $0.id == step.id }),
+              viewModel.selection.contains(video.id) != step.wasSelected else { return }
+        viewModel.toggle(video)
     }
 
     // MARK: Header
@@ -152,10 +262,7 @@ struct VideoCompressScreen: View {
 
             Spacer(minLength: DS.Spacing.xs)
 
-            Button {
-                viewModel.prepareSetup()
-                showsSetup = true
-            } label: {
+            Button(action: openSetup) {
                 HStack(spacing: DS.Spacing.xs) {
                     Text("Далее")
                     Image(systemName: "arrow.right")
