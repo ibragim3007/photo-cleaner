@@ -960,6 +960,6 @@ private struct CornerBrackets: Shape {
     @Previewable @State var progress: CGFloat = 0
     FeatureDemo(mode: .swipePhotos, progress: $progress)
         .padding()
-        .background(OnboardingBackground(swatch: .ocean))
+        .background(OnboardingBackground())
         .preferredColorScheme(.dark)
 }

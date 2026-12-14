@@ -12,6 +12,6 @@ struct OnboardingFeaturesPage: View {
 
 #Preview {
     OnboardingFeaturesPage(onContinue: {})
-        .background(OnboardingBackground(swatch: .ocean))
+        .background(OnboardingBackground())
         .preferredColorScheme(.dark)
 }

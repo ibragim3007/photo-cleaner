@@ -11,7 +11,7 @@ struct OnboardingView: View {
 
     @State private var step: OnboardingStep = .welcome
     @State private var isForward = true
-    /// Mode picked on the last step — also tints the background there.
+    /// Mode picked on the last step.
     @State private var pickedMode: AppMode = .swipePhotos
 
     var body: some View {
@@ -29,12 +29,8 @@ struct OnboardingView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(OnboardingBackground(swatch: backgroundSwatch))
+        .background(OnboardingBackground())
         .animation(.spring(response: 0.55, dampingFraction: 0.88), value: step)
-    }
-
-    private var backgroundSwatch: DS.Swatch {
-        step == .choose ? pickedMode.swatch : step.swatch
     }
 
     @ViewBuilder
@@ -72,16 +68,6 @@ enum OnboardingStep: Int, CaseIterable {
 
     static let progressCount = allCases.count - 1
     var progressIndex: Int { rawValue - 1 }
-
-    /// Background glow per step.
-    var swatch: DS.Swatch {
-        switch self {
-        case .welcome, .features: .ocean
-        case .photos: .sky
-        case .notifications: .grape
-        case .choose: .ocean
-        }
-    }
 }
 
 // MARK: - Progress

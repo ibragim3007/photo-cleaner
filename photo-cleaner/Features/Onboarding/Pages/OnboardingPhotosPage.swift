@@ -318,5 +318,5 @@ private struct ScanBeam: View {
 
 #Preview {
     OnboardingPhotosPage {}
-        .background(OnboardingBackground(swatch: .sky))
+        .background(OnboardingBackground())
 }

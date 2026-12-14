@@ -158,5 +158,5 @@ struct OnboardingWelcomePage: View {
 
 #Preview {
     OnboardingWelcomePage {}
-        .background(OnboardingBackground(swatch: .ocean))
+        .background(OnboardingBackground())
 }

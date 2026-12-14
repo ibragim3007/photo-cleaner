@@ -246,5 +246,5 @@ private extension View {
 
 #Preview {
     OnboardingNotificationsPage {}
-        .background(OnboardingBackground(swatch: .grape))
+        .background(OnboardingBackground())
 }

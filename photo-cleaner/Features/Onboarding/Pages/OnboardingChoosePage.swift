@@ -102,5 +102,5 @@ struct OnboardingChoosePage: View {
 #Preview {
     @Previewable @State var picked: AppMode = .swipePhotos
     OnboardingChoosePage(picked: $picked) {}
-        .background(OnboardingBackground(swatch: picked.swatch))
+        .background(OnboardingBackground())
 }

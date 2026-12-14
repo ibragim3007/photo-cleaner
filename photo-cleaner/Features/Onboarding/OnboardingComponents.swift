@@ -2,53 +2,12 @@ import SwiftUI
 
 // MARK: - Background
 
-/// Living aurora: brand background with slowly drifting glows in the step's swatch colors.
-/// Colors cross-fade when the swatch changes.
+/// Plain brand background — no glows, so the content carries the screen.
 struct OnboardingBackground: View {
-    let swatch: DS.Swatch
-
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var drifts = false
-
     var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width
-            let colors = swatch.colors
-            ZStack(alignment: .top) {
-                DS.Palette.background
-
-                ZStack {
-                    Circle()
-                        .fill(colors[0])
-                        .frame(width: w * 0.95)
-                        .offset(x: drifts ? -w * 0.22 : -w * 0.4, y: drifts ? -w * 0.3 : -w * 0.48)
-                    Circle()
-                        .fill(colors[colors.count - 1])
-                        .frame(width: w * 0.85)
-                        .offset(x: drifts ? w * 0.28 : w * 0.45, y: drifts ? -w * 0.42 : -w * 0.26)
-                    Circle()
-                        .fill(colors[colors.count / 2])
-                        .frame(width: w * 0.6)
-                        .offset(x: drifts ? w * 0.1 : -w * 0.08, y: drifts ? -w * 0.1 : -w * 0.22)
-                    Circle()
-                        .fill(colors[colors.count - 1])
-                        .frame(width: w * 0.7)
-                        .offset(x: drifts ? -w * 0.35 : -w * 0.2, y: geo.size.height * (drifts ? 0.78 : 0.86))
-                        .opacity(0.5)
-                }
-                .blur(radius: 90)
-                .opacity(colorScheme == .dark ? 0.5 : 0.36)
-                .frame(width: w)
-                .animation(.smooth(duration: 0.9), value: swatch)
-            }
-        }
-        .ignoresSafeArea()
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 9).repeatForever(autoreverses: true)) { drifts = true }
-        }
-        .accessibilityHidden(true)
+        DS.Palette.background
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
     }
 }
 

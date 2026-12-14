@@ -82,7 +82,6 @@ struct FeatureStoriesView: View {
                 .accessibilityHidden(!showsFooter)
                 .animation(.spring(response: 0.5, dampingFraction: 0.85), value: showsFooter)
         }
-        .background { glow }
         .task(id: AdvanceKey(index: index, isDone: isDone)) { await advanceWhenDone() }
     }
 
@@ -135,25 +134,12 @@ struct FeatureStoriesView: View {
         Text(text)
             .dsFont(DS.Typography.body)
             .fontWeight(.medium)
-            // The text color itself, dimmed: stays crisp on the tinted glow, unlike a flat gray.
+            // The text color itself, dimmed: stays crisp on the background, unlike a flat gray.
             .foregroundStyle(DS.Palette.textPrimary.opacity(0.72))
             .fixedSize(horizontal: false, vertical: true)
             .opacity(isShown ? 1 : 0)
             .blur(radius: isShown ? 0 : 4)
             .accessibilityHidden(!isShown)
-    }
-
-    /// Soft glow in the current mode's color behind the demo.
-    private var glow: some View {
-        RadialGradient(
-            colors: [story.mode.swatch.glow.opacity(0.35), .clear],
-            center: UnitPoint(x: 0.5, y: 0.5),
-            startRadius: 10,
-            endRadius: 380
-        )
-        .ignoresSafeArea()
-        .animation(.easeInOut(duration: 0.6), value: index)
-        .allowsHitTesting(false)
     }
 
     // MARK: Navigation
@@ -177,6 +163,6 @@ struct FeatureStoriesView: View {
 
 #Preview {
     FeatureStoriesView(onContinue: {})
-        .background(OnboardingBackground(swatch: .ocean))
+        .background(OnboardingBackground())
         .preferredColorScheme(.dark)
 }
