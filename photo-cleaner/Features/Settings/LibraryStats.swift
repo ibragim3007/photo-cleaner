@@ -340,6 +340,19 @@ nonisolated struct BreakdownSnapshot: Codable {
 // MARK: - Presentation
 
 @MainActor
+extension MediaBreakdown {
+    /// Share of the whole library: «18%», «<1%», «>99%».
+    func shareText(_ bytes: Int64) -> String {
+        let total = totalBytes
+        guard total > 0 else { return "0%" }
+        let value = Double(bytes) / Double(total) * 100
+        if value < 1 && bytes > 0 { return "<1%" }
+        if value > 99 && bytes < total { return ">99%" }
+        return "\(Int(value.rounded()))%"
+    }
+}
+
+@MainActor
 extension MediaBreakdown.Kind {
     var title: String {
         switch self {

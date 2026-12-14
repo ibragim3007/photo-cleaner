@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// First-launch flow: welcome → features → photo access → notifications → first mode,
+/// First-launch flow: welcome → features → photo access → library report → notifications → first mode,
 /// which then opens as a short try-out (`OnboardingTour`) before the home screen.
 /// Calls `onFinish` with the mode the user picked on the last step.
 struct OnboardingView: View {
@@ -9,7 +9,7 @@ struct OnboardingView: View {
 
     let onFinish: (AppMode) -> Void
 
-    @State private var step: OnboardingStep = .welcome
+    @State private var step: OnboardingStep = .launchStep
     @State private var isForward = true
     /// Mode picked on the last step.
     @State private var pickedMode: AppMode = .swipePhotos
@@ -41,7 +41,12 @@ struct OnboardingView: View {
         case .features:
             OnboardingFeaturesPage { go(to: .photos) }
         case .photos:
-            OnboardingPhotosPage { go(to: .notifications) }
+            // The report needs the library: without access it's skipped.
+            OnboardingPhotosPage {
+                go(to: PhotoManager.shared.currentAuthorization().isGranted ? .library : .notifications)
+            }
+        case .library:
+            OnboardingLibraryPage { go(to: .notifications) }
         case .notifications:
             OnboardingNotificationsPage { go(to: .choose) }
         case .choose:
@@ -60,7 +65,7 @@ struct OnboardingView: View {
 // MARK: - Steps
 
 enum OnboardingStep: Int, CaseIterable {
-    case welcome, features, photos, notifications, choose
+    case welcome, features, photos, library, notifications, choose
 
     /// Steps after the welcome screen show progress along the top.
     /// The stories step draws its own (story segments in the same spot).
@@ -68,6 +73,18 @@ enum OnboardingStep: Int, CaseIterable {
 
     static let progressCount = allCases.count - 1
     var progressIndex: Int { rawValue - 1 }
+
+    /// Where the flow opens. In Debug, `-onboardingStep library` (any case name) jumps straight there.
+    static var launchStep: OnboardingStep {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if let index = arguments.firstIndex(of: "-onboardingStep"), arguments.indices.contains(index + 1),
+           let step = allCases.first(where: { "\($0)" == arguments[index + 1] }) {
+            return step
+        }
+        #endif
+        return .welcome
+    }
 }
 
 // MARK: - Progress

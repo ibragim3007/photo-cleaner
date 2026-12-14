@@ -14,12 +14,7 @@ struct StorageBreakdownCard: View {
     }
 
     private func share(_ bytes: Int64, of breakdown: MediaBreakdown) -> String {
-        let total = breakdown.totalBytes
-        guard total > 0 else { return "0%" }
-        let value = Double(bytes) / Double(total) * 100
-        if value < 1 && bytes > 0 { return "<1%" }
-        if value > 99 && bytes < total { return ">99%" }
-        return "\(Int(value.rounded()))%"
+        breakdown.shareText(bytes)
     }
 
     var body: some View {

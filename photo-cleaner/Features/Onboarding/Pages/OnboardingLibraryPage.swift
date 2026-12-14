@@ -1,0 +1,605 @@
+import SwiftUI
+
+/// Right after photo access: a short look through the library, then what it's made of
+/// (the same 3D pie as in settings) and roughly how much could go — in gigabytes and in photos.
+struct OnboardingLibraryPage: View {
+    let onContinue: () -> Void
+
+    @State private var stats = LibraryStats.shared
+    @State private var breakdown: MediaBreakdown?
+    @State private var estimate: LibraryCleanupEstimate?
+    /// What the ring shows, 0…1: follows the real work, but never faster than a calm pace.
+    @State private var shown: Double = 0
+    @State private var isRevealed = false
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The look-through never feels rushed, even when the numbers are ready at once.
+    private static let minimumDuration: Double = 4.4
+
+    var body: some View {
+        ZStack {
+            if isRevealed, let breakdown, let estimate {
+                OnboardingLibraryReport(breakdown: breakdown, estimate: estimate, onContinue: onContinue)
+                    .transition(.blurReplace)
+            } else {
+                loading
+                    .transition(.blurReplace)
+            }
+        }
+        .task { await run() }
+    }
+
+    // MARK: Loading
+
+    private var loading: some View {
+        VStack(spacing: 0) {
+            OnboardingTitle(
+                title: "Изучаем медиатеку",
+                subtitle: "Фото не\u{00A0}покидают ваш iPhone"
+            )
+            .onboardingHeading()
+            .dsAppear(index: 1)
+
+            DSProgressRing(progress: shown, swatch: .sky, lineWidth: 12, isActive: shown < 1) {
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    Text("\(Int((shown * 100).rounded(.down)))")
+                        .font(.system(size: 54, weight: .bold, design: .rounded))
+                        .tracking(-1.5)
+                    Text("%")
+                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .foregroundStyle(DS.Palette.textSecondary)
+                }
+                .monospacedDigit()
+                .foregroundStyle(DS.Palette.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                // The ring eases its own arc; the number just ticks.
+                .transaction { $0.animation = nil }
+            }
+            .frame(width: 196, height: 196)
+            .onboardingPop(delay: 0.1, from: 0.85)
+            .frame(maxHeight: .infinity)
+
+            VStack(spacing: 0) {
+                ForEach(Stage.allCases, id: \.self) { stage in
+                    stageRow(stage)
+                    if stage != Stage.allCases.last {
+                        Rectangle()
+                            .fill(DS.Palette.hairline)
+                            .frame(height: 1)
+                            .padding(.leading, DS.Spacing.s + 22 + DS.Spacing.s)
+                    }
+                }
+            }
+            .padding(.vertical, DS.Spacing.xxs)
+            .glassEffect(.regular, in: .rect(cornerRadius: DS.Radius.l))
+            .padding(.horizontal, DS.Spacing.screen)
+            .padding(.bottom, DS.Spacing.xl)
+            .dsAppear(index: 2)
+        }
+        .animation(DS.Motion.standard, value: Stage.done(at: shown))
+        .onChange(of: Stage.done(at: shown)) { _, done in
+            if done > 0 && done < Stage.allCases.count { DSHaptics.shared.play(.tap) }
+        }
+    }
+
+    private func stageRow(_ stage: Stage) -> some View {
+        let state = stage.state(at: shown)
+        return HStack(spacing: DS.Spacing.s) {
+            StageMark(state: state)
+            Text(stage.title)
+                .dsFont(DS.Typography.callout)
+                .foregroundStyle(state == .waiting ? DS.Palette.textTertiary : DS.Palette.textPrimary)
+            Spacer(minLength: DS.Spacing.xs)
+            if state == .done, let detail = detail(for: stage) {
+                Text(detail)
+                    .dsFont(DS.Typography.caption)
+                    .foregroundStyle(DS.Palette.textSecondary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .transition(.opacity.combined(with: .offset(x: 8)))
+            }
+        }
+        .padding(.horizontal, DS.Spacing.s)
+        .padding(.vertical, DS.Spacing.s)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func detail(for stage: Stage) -> String? {
+        switch stage {
+        case .library:
+            guard let breakdown else { return nil }
+            return StorageBreakdownCard.filesText(breakdown.totalCount)
+        case .videos:
+            guard let count = estimate?.heavyVideos.count else { return nil }
+            return count == 0 ? "нет" : "\(Self.number(count)) \(DS.Format.plural(count, "ролик", "ролика", "роликов"))"
+        case .series:
+            guard let count = estimate?.series.count else { return nil }
+            return count == 0 ? "нет" : "\(Self.number(count)) \(DS.Format.plural(count, "кадр", "кадра", "кадров"))"
+        case .screenshots:
+            guard let count = estimate?.screenshots.count else { return nil }
+            return count == 0 ? "нет" : "\(Self.number(count)) \(DS.Format.plural(count, "снимок", "снимка", "снимков"))"
+        }
+    }
+
+    private static func number(_ value: Int) -> String {
+        value.formatted(.number.locale(DS.Format.locale))
+    }
+
+    // MARK: Work
+
+    private func run() async {
+        guard breakdown == nil else { return }
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-demoLibraryReport") {
+            async let pacing: Void = advance()
+            breakdown = OnboardingLibraryReport.demoBreakdown
+            estimate = OnboardingLibraryReport.demoEstimate
+            await pacing
+            withAnimation(.spring(response: 0.75, dampingFraction: 0.88)) { isRevealed = true }
+            return
+        }
+        #endif
+        stats.refresh()
+        async let pacing: Void = advance()
+
+        let measured = await waitForBreakdown()
+        guard !Task.isCancelled else { return }
+        breakdown = measured
+        estimate = await Task.detached(priority: .userInitiated) { LibraryCleanupEstimate.measure() }.value
+
+        await pacing
+        guard !Task.isCancelled else { return }
+        try? await Task.sleep(for: .milliseconds(500))
+        DSHaptics.shared.play(.save)
+        withAnimation(.spring(response: 0.75, dampingFraction: 0.88)) { isRevealed = true }
+    }
+
+    private func waitForBreakdown() async -> MediaBreakdown {
+        while !Task.isCancelled {
+            if let breakdown = stats.breakdown { return breakdown }
+            if stats.state == .noAccess { return MediaBreakdown() }
+            try? await Task.sleep(for: .milliseconds(80))
+        }
+        return MediaBreakdown()
+    }
+
+    /// Moves the ring toward the real progress, no faster than an eased `minimumDuration`.
+    private func advance() async {
+        let start = Date.now
+        while !Task.isCancelled {
+            let elapsed = Date.now.timeIntervalSince(start) / Self.minimumDuration
+            let pace = reduceMotion ? 1 : Self.ease(min(1, elapsed))
+            let next = min(target, pace)
+            if next > shown { shown = next }
+            if shown >= 1 { return }
+            try? await Task.sleep(for: .milliseconds(30))
+        }
+    }
+
+    /// How far the real work is. The first stage covers the library scan; the rest wait for the estimate.
+    private var target: Double {
+        if estimate != nil { return 1 }
+        if breakdown != nil { return Stage.library.end }
+        if case .scanning(let progress) = stats.state { return Stage.library.end * 0.97 * progress }
+        return 0
+    }
+
+    /// Soft start, soft landing.
+    private static func ease(_ t: Double) -> Double {
+        t < 0.5 ? 2 * t * t : 1 - pow(-2 * t + 2, 2) / 2
+    }
+
+    // MARK: Stages
+
+    fileprivate enum Stage: Int, CaseIterable {
+        case library, videos, series, screenshots
+
+        var title: String {
+            switch self {
+            case .library: "Считаем фото и видео"
+            case .videos: "Ищем тяжёлые видео"
+            case .series: "Находим серии и дубли"
+            case .screenshots: "Проверяем скриншоты"
+            }
+        }
+
+        /// Where the stage ends on the ring.
+        var end: Double {
+            switch self {
+            case .library: 0.34
+            case .videos: 0.58
+            case .series: 0.82
+            case .screenshots: 1
+            }
+        }
+
+        var start: Double { self == .library ? 0 : Stage(rawValue: rawValue - 1)!.end }
+
+        func state(at progress: Double) -> StageMark.State {
+            if progress >= end { return .done }
+            if progress >= start { return .active }
+            return .waiting
+        }
+
+        static func done(at progress: Double) -> Int {
+            allCases.filter { progress >= $0.end }.count
+        }
+    }
+}
+
+// MARK: - Stage mark
+
+/// A step's state on the left of its row: an empty ring, a spinning arc, then a check.
+private struct StageMark: View {
+    enum State { case waiting, active, done }
+
+    let state: State
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var spins = false
+
+    private static let size: CGFloat = 22
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .strokeBorder(DS.Palette.textTertiary.opacity(state == .waiting ? 0.45 : 0.22), lineWidth: 1.5)
+
+            if state == .active {
+                Circle()
+                    .trim(from: 0, to: 0.3)
+                    .stroke(DS.Swatch.sky.colors[1], style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .padding(0.75)
+                    .rotationEffect(.degrees(spins ? 360 : 0))
+                    .onAppear {
+                        guard !reduceMotion else { return }
+                        withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) { spins = true }
+                    }
+                    .transition(.opacity)
+            }
+
+            if state == .done {
+                ZStack {
+                    Circle().fill(DS.Swatch.sky.gradient)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 10, weight: .heavy, design: .rounded))
+                        .foregroundStyle(.white)
+                }
+                .transition(.scale(scale: 0.3).combined(with: .opacity))
+            }
+        }
+        .frame(width: Self.size, height: Self.size)
+        .animation(.spring(response: 0.35, dampingFraction: 0.6), value: state)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Report
+
+/// The result: the library at a glance, then what can go.
+private struct OnboardingLibraryReport: View {
+    let breakdown: MediaBreakdown
+    let estimate: LibraryCleanupEstimate
+    let onContinue: () -> Void
+
+    @State private var selection: String?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                if breakdown.totalCount == 0 {
+                    emptyLibrary
+                } else {
+                    VStack(spacing: DS.Spacing.l) {
+                        OnboardingTitle(
+                            title: "Ваша медиатека",
+                            subtitle: "\(DS.Format.bytes(breakdown.totalBytes)) · \(StorageBreakdownCard.filesText(breakdown.totalCount))"
+                        )
+                        .padding(.horizontal, DS.Spacing.xxs)
+                        .dsAppear(index: 0)
+
+                        if breakdown.totalBytes > 0 {
+                            VStack(spacing: DS.Spacing.s) {
+                                DSPie3D(slices: slices, selection: $selection)
+                                    .frame(height: 176)
+                                legend
+                                    .padding(.top, -DS.Spacing.m)
+                                    .dsAppear(index: 2)
+                            }
+                        }
+
+                        OnboardingCleanupCard(breakdown: breakdown, estimate: estimate)
+                            .dsAppear(index: 3)
+                    }
+                        .padding(.horizontal, DS.Spacing.screen)
+                    .padding(.top, DS.Spacing.l)
+                    .padding(.bottom, DS.Spacing.m)
+                }
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+
+            OnboardingFooter(title: "Продолжить", swatch: .sky, action: onContinue)
+                .dsAppear(index: 4)
+        }
+    }
+
+    // MARK: Pie
+
+    private var slices: [DSPie3D.Slice] {
+        breakdown.kinds.map { kind in
+            let bytes = breakdown.bucket(kind).bytes
+            return DSPie3D.Slice(id: "\(kind)", value: Double(bytes), colors: kind.swatch.colors, label: breakdown.shareText(bytes))
+        }
+    }
+
+    /// Centered chips, two to a row.
+    private var legend: some View {
+        let kinds = breakdown.kinds
+        let rows = stride(from: 0, to: kinds.count, by: 2).map { Array(kinds[$0..<min($0 + 2, kinds.count)]) }
+        return VStack(spacing: 0) {
+            ForEach(rows, id: \.self) { row in
+                HStack(spacing: DS.Spacing.xxs) {
+                    ForEach(row, id: \.self) { kind in
+                        legendItem(kind)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func legendItem(_ kind: MediaBreakdown.Kind) -> some View {
+        let id = "\(kind)"
+        let isSelected = selection == id
+        return Button {
+            DSHaptics.shared.play(.tap)
+            withAnimation(DS.Motion.standard) { selection = isSelected ? nil : id }
+        } label: {
+            HStack(spacing: DS.Spacing.xs) {
+                Circle()
+                    .fill(kind.swatch.gradient)
+                    .frame(width: 9, height: 9)
+                    .scaleEffect(isSelected ? 1.3 : 1)
+                Text(kind.title)
+                    .foregroundStyle(DS.Palette.textSecondary)
+                Text(DS.Format.bytes(breakdown.bucket(kind).bytes))
+                    .fontWeight(.semibold)
+                    .monospacedDigit()
+                    .foregroundStyle(DS.Palette.textPrimary)
+            }
+            .dsFont(DS.Typography.callout)
+            .lineLimit(1)
+            .padding(.horizontal, DS.Spacing.s)
+            .padding(.vertical, DS.Spacing.xs)
+            .background(Capsule().fill(DS.Palette.surfaceMuted.opacity(isSelected ? 1 : 0)))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(kind.title): \(DS.Format.bytes(breakdown.bucket(kind).bytes)), \(kind.countText(breakdown.bucket(kind).count))")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    #if DEBUG
+    /// `-demoLibraryReport`: a full library for the Simulator's near-empty one.
+    static let demoBreakdown: MediaBreakdown = {
+        var breakdown = MediaBreakdown()
+        breakdown.buckets = [
+            .videos: .init(count: 1_240, bytes: 21_400_000_000),
+            .photos: .init(count: 9_870, bytes: 18_200_000_000),
+            .live: .init(count: 1_630, bytes: 6_100_000_000),
+            .screenshots: .init(count: 740, bytes: 1_900_000_000),
+        ]
+        return breakdown
+    }()
+
+    static let demoEstimate = LibraryCleanupEstimate(
+        heavyVideos: .init(count: 14, bytes: 6_400_000_000),
+        series: .init(count: 320, bytes: 1_100_000_000),
+        screenshots: .init(count: 740, bytes: 1_900_000_000)
+    )
+    #endif
+
+    // MARK: Empty
+
+    private var emptyLibrary: some View {
+        VStack(spacing: DS.Spacing.l) {
+            DSGlossyBadge(systemName: "photo.on.rectangle.angled", swatch: .sky, size: DS.Size.iconBadgeLarge)
+                .onboardingPop(delay: 0.1)
+            OnboardingTitle(
+                title: "Медиатека пока пустая",
+                subtitle: "Когда появятся фото и\u{00A0}видео, подскажем, что можно убрать"
+            )
+        }
+        .padding(.horizontal, DS.Spacing.screen + DS.Spacing.xxs)
+        .padding(.top, 120)
+    }
+}
+
+// MARK: - Cleanup card
+
+/// The headline: how much space could come back, what it means in photos, and where it hides.
+private struct OnboardingCleanupCard: View {
+    let breakdown: MediaBreakdown
+    let estimate: LibraryCleanupEstimate
+
+    @State private var counted: Double = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var hasFindings: Bool { estimate.bytes >= LibraryCleanupEstimate.worthMentioning }
+
+    var body: some View {
+        Group {
+            if hasFindings { findings } else { allClear }
+        }
+        .padding(DS.Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dsSurface()
+    }
+
+    // MARK: Findings
+
+    private var findings: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.m) {
+            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Можно освободить")
+                        .dsFont(DS.Typography.overline)
+                        .foregroundStyle(DS.Palette.textSecondary)
+                    Spacer()
+                    Text("\(breakdown.shareText(estimate.bytes)) медиатеки")
+                        .dsFont(DS.Typography.caption)
+                        .foregroundStyle(DS.Swatch.keep.colors[1])
+                        .padding(.horizontal, DS.Spacing.xs)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(DS.Swatch.keep.colors[1].opacity(0.12)))
+                }
+
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("≈")
+                        .font(.system(size: 30, weight: .semibold, design: .rounded))
+                        .foregroundStyle(DS.Palette.textTertiary)
+                    CountingBytes(value: counted)
+                        .font(.system(size: 46, weight: .bold, design: .rounded))
+                        .tracking(-1.2)
+                        .foregroundStyle(DS.Swatch.keep.gradient)
+                        .monospacedDigit()
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Можно освободить примерно \(DS.Format.bytes(estimate.bytes))")
+
+                photosLine
+            }
+
+            Rectangle()
+                .fill(DS.Palette.hairline)
+                .frame(height: 1)
+
+            VStack(spacing: DS.Spacing.s) {
+                ForEach(rows) { row in
+                    rowView(row)
+                }
+            }
+        }
+        .onAppear {
+            guard counted == 0 else { return }
+            let target = Double(estimate.bytes)
+            if reduceMotion {
+                counted = target
+            } else {
+                withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 1.4).delay(0.55)) { counted = target }
+            }
+        }
+    }
+
+    private var photosLine: some View {
+        let photos = LibraryCleanupEstimate.photosWorth(estimate.bytes, in: breakdown)
+        let number = photos.formatted(.number.locale(DS.Format.locale))
+        return Text("Хватит ещё на\u{00A0}\(Text("\(number)\u{00A0}\(DS.Format.plural(photos, "новое фото", "новых фото", "новых фото"))").foregroundStyle(DS.Palette.textPrimary).fontWeight(.semibold))")
+            .dsFont(DS.Typography.callout)
+            .foregroundStyle(DS.Palette.textSecondary)
+            .monospacedDigit()
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // MARK: Rows
+
+    private struct Row: Identifiable {
+        let id: String
+        let symbol: String
+        let swatch: DS.Swatch
+        let title: String
+        let detail: String
+        let bytes: Int64
+    }
+
+    private var rows: [Row] {
+        let all = [
+            Row(
+                id: "videos", symbol: "play.fill", swatch: .sunset, title: "Тяжёлые видео",
+                detail: "\(Self.count(estimate.heavyVideos.count, "ролик", "ролика", "роликов")) от\u{00A0}100\u{00A0}МБ",
+                bytes: estimate.heavyVideos.bytes
+            ),
+            Row(
+                id: "series", symbol: "square.on.square.fill", swatch: .grape, title: "Серии и дубли",
+                detail: "\(Self.count(estimate.series.count, "лишний кадр", "лишних кадра", "лишних кадров"))",
+                bytes: estimate.series.bytes
+            ),
+            Row(
+                id: "screenshots", symbol: "camera.viewfinder", swatch: .amber, title: "Скриншоты",
+                detail: Self.count(estimate.screenshots.count, "снимок экрана", "снимка экрана", "снимков экрана"),
+                bytes: estimate.screenshots.bytes
+            ),
+        ]
+        return all.filter { $0.bytes > 0 }.sorted { $0.bytes > $1.bytes }
+    }
+
+    private func rowView(_ row: Row) -> some View {
+        HStack(spacing: DS.Spacing.s) {
+            DSGlossyBadge(systemName: row.symbol, swatch: row.swatch, size: 32)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(row.title)
+                    .dsFont(DS.Typography.callout)
+                    .fontWeight(.medium)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                Text(row.detail)
+                    .dsFont(DS.Typography.caption)
+                    .foregroundStyle(DS.Palette.textTertiary)
+                    .monospacedDigit()
+            }
+            .lineLimit(1)
+            Spacer(minLength: DS.Spacing.xs)
+            Text(DS.Format.bytes(row.bytes))
+                .dsFont(DS.Typography.callout)
+                .fontWeight(.semibold)
+                .monospacedDigit()
+                .foregroundStyle(DS.Palette.textPrimary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private static func count(_ value: Int, _ one: String, _ few: String, _ many: String) -> String {
+        "\(value.formatted(.number.locale(DS.Format.locale))) \(DS.Format.plural(value, one, few, many))"
+    }
+
+    // MARK: All clear
+
+    private var allClear: some View {
+        HStack(spacing: DS.Spacing.s) {
+            DSGlossyBadge(systemName: "checkmark", swatch: .keep, size: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Лишнего почти нет")
+                    .dsFont(DS.Typography.headline)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                Text("Медиатека в\u{00A0}порядке — подскажем, когда появится что убрать")
+                    .dsFont(DS.Typography.callout)
+                    .foregroundStyle(DS.Palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Bytes that count up when `value` is animated.
+private struct CountingBytes: View, Animatable {
+    var value: Double
+
+    var animatableData: Double {
+        get { value }
+        set { value = newValue }
+    }
+
+    var body: some View {
+        Text(DS.Format.bytes(Int64(value)))
+    }
+}
+
+#Preview("Library") {
+    OnboardingLibraryPage {}
+        .background(OnboardingBackground())
+}
