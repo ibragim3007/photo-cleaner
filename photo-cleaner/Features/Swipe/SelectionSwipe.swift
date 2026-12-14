@@ -1,81 +1,15 @@
 import Photos
 import SwiftUI
 
-/// One pass with swipes over a grid's items («Мусорные», «Похожие», «Сжать фото / видео»).
-///
-/// Swipes only tick and untick — the very same selection the grid shows — so the two views
-/// can be switched at any moment and always agree. The pass remembers where it stopped,
-/// so going back to the grid and returning picks up at the same card.
-struct SwipeReviewSession {
-    struct Step {
-        let id: String
-        let direction: SwipeDirection
-        /// Selection before the swipe — what undo puts back.
-        let wasSelected: Bool
-        /// `position` before the swipe.
-        let position: Int
-    }
-
-    /// What the pass covers, e.g. the tab or filter it was dealt for.
-    private(set) var key: String?
-    /// Items as they were dealt.
-    private(set) var order: [String] = []
-    /// Index in `order` of the next card.
-    private(set) var position = 0
-    private(set) var history: [Step] = []
-
-    init() {}
-
-    private init(key: String, ids: [String]) {
-        self.key = key
-        var seen = Set<String>()
-        order = ids.filter { seen.insert($0).inserted }
-    }
-
-    func isDealt(for key: String) -> Bool { self.key == key }
-
-    /// Deals a new pile when the key changed; the same key keeps its place.
-    mutating func prepare(key: String, ids: [String]) {
-        guard self.key != key else { return }
-        self = SwipeReviewSession(key: key, ids: ids)
-    }
-
-    /// Back to the first card, with the same items.
-    mutating func restart(ids: [String]) {
-        guard let key else { return }
-        self = SwipeReviewSession(key: key, ids: ids)
-    }
-
-    /// Ids still to swipe that are still around.
-    func remaining(in live: Set<String>) -> [String] {
-        order[min(position, order.count)...].filter(live.contains)
-    }
-
-    mutating func record(_ id: String, _ direction: SwipeDirection, wasSelected: Bool) {
-        history.append(Step(id: id, direction: direction, wasSelected: wasSelected, position: position))
-        if let index = order[min(position, order.count)...].firstIndex(of: id) {
-            position = index + 1
-        }
-    }
-
-    mutating func popLast() -> Step? {
-        guard let step = history.popLast() else { return nil }
-        position = step.position
-        return step
-    }
-}
-
 // MARK: - Deck
 
 /// Swipe deck over a grid's selection. `picks` is the direction that ticks an item —
 /// left where the grid picks what to delete, right where it picks what to compress;
 /// the other direction unticks it. Once every card is swiped, `finish` takes over.
-struct SelectionSwipeView<Item: Identifiable, Accessory: View, Media: View, Finish: View>: View where Item.ID == String {
-    @Binding var session: SwipeReviewSession
-    /// A new key deals a new pile (another tab, another filter).
-    let key: String
-    /// Live items in deal order; ones that disappear are skipped.
-    let items: [Item]
+struct SelectionSwipeView<Item: Identifiable & Sendable, Accessory: View, Media: View, Finish: View>: View where Item.ID == String {
+    let session: SwipeReviewSession<Item>
+    let source: SwipeReviewSource
+    let items: () -> [Item]
     let style: SwipeDeckStyle
     let picks: SwipeDirection
     let isSelected: (Item) -> Bool
@@ -89,73 +23,53 @@ struct SelectionSwipeView<Item: Identifiable, Accessory: View, Media: View, Fini
 
     @Environment(\.displayScale) private var displayScale
 
-    private var lookup: [String: Item] {
-        Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-    }
-
-    /// Before the session catches up with a new key, the whole pile is still ahead.
-    private var remaining: [Item] {
-        let lookup = lookup
-        let ids = session.isDealt(for: key)
-            ? session.remaining(in: Set(lookup.keys))
-            : items.map(\.id)
-        var seen = Set<String>()
-        return ids.compactMap { seen.insert($0).inserted ? lookup[$0] : nil }
-    }
-
     var body: some View {
-        let remaining = remaining
         ZStack {
-            if remaining.isEmpty, session.isDealt(for: key) {
+            if session.source != source {
+                ProgressView()
+            } else if session.done == session.total {
                 finish()
                     .transition(.scale(scale: 0.92).combined(with: .opacity))
             } else {
                 SwipeDeck(
-                    items: remaining,
+                    items: session.visible(limit: SwipeDeck<Item, Accessory, Media>.depthCount),
                     style: style,
                     load: { [displayScale] item, size in
                         await load(item, CGSize(width: size.width * displayScale, height: size.height * displayScale))
                     },
                     onSwipe: swipe,
-                    canUndo: session.isDealt(for: key) && !session.history.isEmpty,
+                    canUndo: session.canUndo,
                     onUndo: undo,
                     caption: caption,
                     accessory: accessory,
                     media: media
                 )
-                .id(key)
+                .id(source.key)
                 .transition(.opacity)
             }
         }
-        .animation(DS.Motion.standard, value: remaining.isEmpty)
-        .onAppear(perform: prepare)
-        .onChange(of: key) { _, _ in prepare() }
-    }
-
-    private func prepare() {
-        session.prepare(key: key, ids: items.map(\.id))
+        .animation(DS.Motion.standard, value: session.source == source && session.done == session.total)
+        .task(id: source) { await session.prepare(for: source, items: items) }
     }
 
     private func swipe(_ item: Item, _ direction: SwipeDirection) {
-        prepare()
-        session.record(item.id, direction, wasSelected: isSelected(item))
+        guard session.source == source,
+              session.record(item.id, direction, wasSelected: isSelected(item)) else { return }
         setSelected(item, direction == picks)
     }
 
     private func undo() -> SwipeDirection? {
-        guard let step = session.popLast() else { return nil }
-        if let item = lookup[step.id] {
-            setSelected(item, step.wasSelected)
-        }
+        guard session.source == source, let step = session.popLast() else { return nil }
+        setSelected(step.item, step.wasSelected)
         return step.direction
     }
 }
 
 extension SelectionSwipeView where Media == EmptyView {
     init(
-        session: Binding<SwipeReviewSession>,
-        key: String,
-        items: [Item],
+        session: SwipeReviewSession<Item>,
+        source: SwipeReviewSource,
+        items: @escaping () -> [Item],
         style: SwipeDeckStyle,
         picks: SwipeDirection,
         isSelected: @escaping (Item) -> Bool,
@@ -166,7 +80,7 @@ extension SelectionSwipeView where Media == EmptyView {
         @ViewBuilder finish: @escaping () -> Finish
     ) {
         self.init(
-            session: session, key: key, items: items, style: style, picks: picks,
+            session: session, source: source, items: items, style: style, picks: picks,
             isSelected: isSelected, setSelected: setSelected, load: load, caption: caption,
             accessory: accessory, media: { _, _, _ in EmptyView() }, finish: finish
         )
@@ -175,9 +89,9 @@ extension SelectionSwipeView where Media == EmptyView {
 
 extension SelectionSwipeView where Accessory == EmptyView, Media == EmptyView {
     init(
-        session: Binding<SwipeReviewSession>,
-        key: String,
-        items: [Item],
+        session: SwipeReviewSession<Item>,
+        source: SwipeReviewSource,
+        items: @escaping () -> [Item],
         style: SwipeDeckStyle,
         picks: SwipeDirection,
         isSelected: @escaping (Item) -> Bool,
@@ -187,7 +101,7 @@ extension SelectionSwipeView where Accessory == EmptyView, Media == EmptyView {
         @ViewBuilder finish: @escaping () -> Finish
     ) {
         self.init(
-            session: session, key: key, items: items, style: style, picks: picks,
+            session: session, source: source, items: items, style: style, picks: picks,
             isSelected: isSelected, setSelected: setSelected, load: load, caption: caption,
             accessory: { _, _ in EmptyView() }, media: { _, _, _ in EmptyView() }, finish: finish
         )

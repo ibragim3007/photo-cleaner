@@ -13,7 +13,7 @@ struct SimilarScreen: View {
     @State private var paywall: PaywallSource?
     @State private var isChoosingScope = false
     @State private var viewMode: DSViewMode = .grid
-    @State private var swipeSession = SwipeReviewSession()
+    @State private var swipeSession = SwipeReviewSession<SimilarSwipeItem>()
     /// Kept from the first init, so the try-out doesn't vanish mid-way.
     @State private var tour: OnboardingTour?
     @Environment(\.scenePhase) private var scenePhase
@@ -32,12 +32,12 @@ struct SimilarScreen: View {
             .disablesSwipeBack(isSwiping)
             .toolbar {
                 if isSwiping {
-                    if swipeProgress.done < swipeProgress.total {
+                    if swipeSession.source == swipeSource, swipeSession.done < swipeSession.total {
                         ToolbarItem(placement: .principal) {
                             SwipeCountHeader(
-                                position: min(swipeProgress.done + 1, swipeProgress.total),
-                                total: swipeProgress.total,
-                                done: swipeProgress.done,
+                                position: swipeSession.done + 1,
+                                total: swipeSession.total,
+                                done: swipeSession.done,
                                 swatch: .lagoon,
                                 accessibilityPrefix: "\(viewModel.tab.title), фото "
                             )
@@ -79,10 +79,12 @@ struct SimilarScreen: View {
                     }
                 }
             }
-            .animation(.spring(response: 0.42, dampingFraction: 0.8), value: viewModel.deletablePhotos.isEmpty)
+            .animation(.spring(response: 0.42, dampingFraction: 0.8), value: isSwiping || viewModel.deletablePhotos.isEmpty)
             .animation(DS.Motion.standard, value: viewMode)
             // Swipes have their own haptics.
-            .sensoryFeedback(.selection, trigger: viewModel.selection) { _, _ in !isSwiping }
+            .sensoryFeedback(.selection, trigger: isSwiping ? nil : viewModel.selection) { old, new in
+                old != nil && new != nil
+            }
             .swipeModeTip(isEligible: canSwipe && viewMode == .grid, swatch: .lagoon, mode: viewMode)
             .dsToast($viewModel.toast)
             .task { await viewModel.load() }
@@ -250,17 +252,15 @@ struct SimilarScreen: View {
 
     private var swipeKey: String { "similar-\(viewModel.tab.title)" }
 
-    private var swipeProgress: (done: Int, total: Int) {
-        let live = Set(viewModel.swipeItems.map(\.id))
-        guard swipeSession.isDealt(for: swipeKey) else { return (0, live.count) }
-        return (max(0, live.count - swipeSession.remaining(in: live).count), live.count)
+    private var swipeSource: SwipeReviewSource {
+        SwipeReviewSource(key: swipeKey, revision: viewModel.swipeRevision, allowance: viewModel.quota.allowance)
     }
 
     private var swipeContent: some View {
         SelectionSwipeView(
-            session: $swipeSession,
-            key: swipeKey,
-            items: viewModel.swipeItems,
+            session: swipeSession,
+            source: swipeSource,
+            items: { viewModel.swipeItems },
             style: .review,
             picks: .left,
             isSelected: { viewModel.selection.contains($0.photo.id) },
@@ -293,8 +293,8 @@ struct SimilarScreen: View {
             message: photos.isEmpty
                 ? "Лучшие кадры остаются, всё остальное тоже"
                 : "Удалить \(photos.count) фото · \(DS.Format.bytes(bytes)). Лучшие кадры остаются",
-            onUndo: swipeSession.history.isEmpty ? nil : { undoLastSwipe() },
-            onRestart: { swipeSession.restart(ids: viewModel.swipeItems.map(\.id)) },
+            onUndo: swipeSession.canUndo ? { undoLastSwipe() } : nil,
+            onRestart: { swipeSession.restart() },
             onGrid: { viewMode = .grid }
         ) {
             if !photos.isEmpty {
@@ -335,9 +335,8 @@ struct SimilarScreen: View {
 
     /// The finish screen's «Вернуть последнее»: the card comes back on top.
     private func undoLastSwipe() {
-        guard let step = swipeSession.popLast(),
-              let item = viewModel.swipeItems.first(where: { $0.id == step.id }) else { return }
-        viewModel.setSelected(item, step.wasSelected)
+        guard let step = swipeSession.popLast() else { return }
+        viewModel.setSelected(step.item, step.wasSelected)
     }
 
     /// «Проверить ещё»: widens the scope by the next stretch back in time.

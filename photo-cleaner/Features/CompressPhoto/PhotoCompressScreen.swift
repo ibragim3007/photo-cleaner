@@ -13,7 +13,7 @@ struct PhotoCompressScreen: View {
     }
     @State private var showsSetup: Bool
     @State private var viewMode: DSViewMode = .grid
-    @State private var swipeSession = SwipeReviewSession()
+    @State private var swipeSession = SwipeReviewSession<LibraryPhoto>()
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 3)
 
@@ -27,12 +27,12 @@ struct PhotoCompressScreen: View {
             .disablesSwipeBack(isSwiping)
             .toolbar {
                 if isSwiping {
-                    if swipeProgress.done < swipeProgress.total {
+                    if swipeSession.source == swipeSource, swipeSession.done < swipeSession.total {
                         ToolbarItem(placement: .principal) {
                             SwipeCountHeader(
-                                position: min(swipeProgress.done + 1, swipeProgress.total),
-                                total: swipeProgress.total,
-                                done: swipeProgress.done,
+                                position: swipeSession.done + 1,
+                                total: swipeSession.total,
+                                done: swipeSession.done,
                                 swatch: .sky,
                                 accessibilityPrefix: "Фото "
                             )
@@ -69,7 +69,9 @@ struct PhotoCompressScreen: View {
             .animation(.spring(response: 0.42, dampingFraction: 0.8), value: viewModel.selection.isEmpty)
             .animation(DS.Motion.standard, value: viewMode)
             // Swipes have their own haptics.
-            .sensoryFeedback(.selection, trigger: viewModel.selection) { _, _ in !isSwiping }
+            .sensoryFeedback(.selection, trigger: isSwiping ? nil : viewModel.selection) { old, new in
+                old != nil && new != nil
+            }
             .swipeModeTip(isEligible: viewModel.libraryState == .ready && viewMode == .grid, swatch: .sky, mode: viewMode)
             .navigationDestination(isPresented: $showsSetup) {
                 PhotoCompressFlowScreen(viewModel: viewModel)
@@ -167,17 +169,15 @@ struct PhotoCompressScreen: View {
 
     private var swipeKey: String { "compress-photo-\(viewModel.filter.title)" }
 
-    private var swipeProgress: (done: Int, total: Int) {
-        let live = Set(viewModel.visiblePhotos.map(\.id))
-        guard swipeSession.isDealt(for: swipeKey) else { return (0, live.count) }
-        return (max(0, live.count - swipeSession.remaining(in: live).count), live.count)
+    private var swipeSource: SwipeReviewSource {
+        SwipeReviewSource(key: swipeKey, revision: viewModel.swipeRevision)
     }
 
     private var swipeContent: some View {
         SelectionSwipeView(
-            session: $swipeSession,
-            key: swipeKey,
-            items: viewModel.visiblePhotos,
+            session: swipeSession,
+            source: swipeSource,
+            items: { viewModel.visiblePhotos },
             style: .compress(.sky, noun: "фото"),
             picks: .right,
             isSelected: { viewModel.selection.contains($0.id) },
@@ -206,8 +206,8 @@ struct PhotoCompressScreen: View {
             message: count == 0
                 ? "Ничего не выбрано для сжатия"
                 : "Выбрано \(count) фото · \(DS.Format.bytes(viewModel.selectedBytes))",
-            onUndo: swipeSession.history.isEmpty ? nil : { undoLastSwipe() },
-            onRestart: { swipeSession.restart(ids: viewModel.visiblePhotos.map(\.id)) },
+            onUndo: swipeSession.canUndo ? { undoLastSwipe() } : nil,
+            onRestart: { swipeSession.restart() },
             onGrid: { viewMode = .grid }
         ) {
             if count > 0 {
@@ -224,9 +224,8 @@ struct PhotoCompressScreen: View {
 
     private func undoLastSwipe() {
         guard let step = swipeSession.popLast(),
-              let photo = viewModel.photos.first(where: { $0.id == step.id }),
-              viewModel.selection.contains(photo.id) != step.wasSelected else { return }
-        viewModel.toggle(photo)
+              viewModel.selection.contains(step.item.id) != step.wasSelected else { return }
+        viewModel.toggle(step.item)
     }
 
     // MARK: Scanning

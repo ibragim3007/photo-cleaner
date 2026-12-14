@@ -5,7 +5,7 @@ import SwiftUI
 struct JunkScreen: View {
     @State private var viewModel = JunkViewModel.shared
     @State private var viewMode: DSViewMode = .grid
-    @State private var swipeSession = SwipeReviewSession()
+    @State private var swipeSession = SwipeReviewSession<JunkPhoto>()
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 3)
 
@@ -18,12 +18,12 @@ struct JunkScreen: View {
             // Card swipes must never pop the screen; the back button still works.
             .disablesSwipeBack(isSwiping)
             .toolbar {
-                if isSwiping, !viewModel.visiblePhotos.isEmpty, swipeProgress.done < swipeProgress.total {
+                if isSwiping, swipeSession.source == swipeSource, swipeSession.done < swipeSession.total {
                     ToolbarItem(placement: .principal) {
                         SwipeCountHeader(
-                            position: min(swipeProgress.done + 1, swipeProgress.total),
-                            total: swipeProgress.total,
-                            done: swipeProgress.done,
+                            position: swipeSession.done + 1,
+                            total: swipeSession.total,
+                            done: swipeSession.done,
                             swatch: .amber,
                             accessibilityPrefix: "\(viewModel.tab.title), фото "
                         )
@@ -52,10 +52,12 @@ struct JunkScreen: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(.spring(response: 0.42, dampingFraction: 0.8), value: viewModel.selectedInTab.isEmpty)
+            .animation(.spring(response: 0.42, dampingFraction: 0.8), value: isSwiping || viewModel.selectedInTab.isEmpty)
             .animation(DS.Motion.standard, value: viewMode)
             // Swipes have their own haptics.
-            .sensoryFeedback(.selection, trigger: viewModel.selection) { _, _ in !isSwiping }
+            .sensoryFeedback(.selection, trigger: isSwiping ? nil : viewModel.selection) { old, new in
+                old != nil && new != nil
+            }
             .swipeModeTip(isEligible: hasPhotos && viewMode == .grid, swatch: .amber, mode: viewMode)
             .dsToast($viewModel.toast)
             .task { await viewModel.load() }
@@ -149,19 +151,15 @@ struct JunkScreen: View {
 
     private var swipeKey: String { "junk-\(viewModel.tab.rawValue)" }
 
-    private var swipeProgress: (done: Int, total: Int) {
-        let live = Set(viewModel.visiblePhotos.map(\.id))
-        guard swipeSession.isDealt(for: swipeKey) else { return (0, live.count) }
-        let left = swipeSession.remaining(in: live).count
-        let done = max(0, live.count - left)
-        return (done, live.count)
+    private var swipeSource: SwipeReviewSource {
+        SwipeReviewSource(key: swipeKey, revision: viewModel.swipeRevision)
     }
 
     private var swipeContent: some View {
         SelectionSwipeView(
-            session: $swipeSession,
-            key: swipeKey,
-            items: viewModel.visiblePhotos,
+            session: swipeSession,
+            source: swipeSource,
+            items: { viewModel.visiblePhotos },
             style: .review,
             picks: .left,
             isSelected: { viewModel.selection.contains($0.id) },
@@ -192,8 +190,8 @@ struct JunkScreen: View {
             mode: .junkPhotos,
             title: viewModel.tab.title + " разобраны",
             message: message,
-            onUndo: swipeSession.history.isEmpty ? nil : { undoLastSwipe() },
-            onRestart: { swipeSession.restart(ids: viewModel.visiblePhotos.map(\.id)) },
+            onUndo: swipeSession.canUndo ? { undoLastSwipe() } : nil,
+            onRestart: { swipeSession.restart() },
             onGrid: { viewMode = .grid }
         ) {
             if !selected.isEmpty {
@@ -226,9 +224,8 @@ struct JunkScreen: View {
 
     /// The finish screen's «Вернуть последнее»: the card comes back on top.
     private func undoLastSwipe() {
-        guard let step = swipeSession.popLast(),
-              let photo = viewModel.visiblePhotos.first(where: { $0.id == step.id }) else { return }
-        viewModel.setSelected(photo, step.wasSelected)
+        guard let step = swipeSession.popLast() else { return }
+        viewModel.setSelected(step.item, step.wasSelected)
     }
 
     private func card(_ photo: JunkPhoto) -> some View {

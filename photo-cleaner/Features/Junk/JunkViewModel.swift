@@ -15,7 +15,10 @@ final class JunkViewModel {
     private(set) var progress = JunkScanProgress()
     private(set) var isRefreshing = false
     private(set) var isDeleting = false
-    private(set) var photos: [JunkPhoto] = []
+    private(set) var swipeRevision = 0
+    private(set) var photos: [JunkPhoto] = [] {
+        didSet { swipeRevision &+= 1 }
+    }
     var tab: JunkCategory = .blurry
     /// Everything is pre-selected: the user unticks what to keep.
     private(set) var selection: Set<String> = []

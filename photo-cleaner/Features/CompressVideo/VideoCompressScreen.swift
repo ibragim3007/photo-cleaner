@@ -13,7 +13,7 @@ struct VideoCompressScreen: View {
     }
     @State private var showsSetup: Bool
     @State private var viewMode: DSViewMode = .grid
-    @State private var swipeSession = SwipeReviewSession()
+    @State private var swipeSession = SwipeReviewSession<LibraryVideo>()
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 3)
 
@@ -27,12 +27,12 @@ struct VideoCompressScreen: View {
             .disablesSwipeBack(isSwiping)
             .toolbar {
                 if isSwiping {
-                    if swipeProgress.done < swipeProgress.total {
+                    if swipeSession.source == swipeSource, swipeSession.done < swipeSession.total {
                         ToolbarItem(placement: .principal) {
                             SwipeCountHeader(
-                                position: min(swipeProgress.done + 1, swipeProgress.total),
-                                total: swipeProgress.total,
-                                done: swipeProgress.done,
+                                position: swipeSession.done + 1,
+                                total: swipeSession.total,
+                                done: swipeSession.done,
                                 swatch: .grape,
                                 accessibilityPrefix: "Видео "
                             )
@@ -69,7 +69,9 @@ struct VideoCompressScreen: View {
             .animation(.spring(response: 0.42, dampingFraction: 0.8), value: viewModel.selection.isEmpty)
             .animation(DS.Motion.standard, value: viewMode)
             // Swipes have their own haptics.
-            .sensoryFeedback(.selection, trigger: viewModel.selection) { _, _ in !isSwiping }
+            .sensoryFeedback(.selection, trigger: isSwiping ? nil : viewModel.selection) { old, new in
+                old != nil && new != nil
+            }
             .swipeModeTip(isEligible: viewModel.libraryState == .ready && viewMode == .grid, swatch: .grape, mode: viewMode)
             .navigationDestination(isPresented: $showsSetup) {
                 CompressFlowScreen(viewModel: viewModel)
@@ -147,17 +149,15 @@ struct VideoCompressScreen: View {
 
     private let swipeKey = "compress-video"
 
-    private var swipeProgress: (done: Int, total: Int) {
-        let live = Set(viewModel.videos.map(\.id))
-        guard swipeSession.isDealt(for: swipeKey) else { return (0, live.count) }
-        return (max(0, live.count - swipeSession.remaining(in: live).count), live.count)
+    private var swipeSource: SwipeReviewSource {
+        SwipeReviewSource(key: swipeKey, revision: viewModel.swipeRevision)
     }
 
     private var swipeContent: some View {
         SelectionSwipeView(
-            session: $swipeSession,
-            key: swipeKey,
-            items: viewModel.videos,
+            session: swipeSession,
+            source: swipeSource,
+            items: { viewModel.videos },
             // The timeline runs along the bottom edge, under the date.
             style: .compress(.grape, noun: "видео", captionLift: 18),
             picks: .right,
@@ -190,8 +190,8 @@ struct VideoCompressScreen: View {
             message: count == 0
                 ? "Ничего не выбрано для сжатия"
                 : "Выбрано \(count) видео · \(DS.Format.bytes(viewModel.selectedBytes))",
-            onUndo: swipeSession.history.isEmpty ? nil : { undoLastSwipe() },
-            onRestart: { swipeSession.restart(ids: viewModel.videos.map(\.id)) },
+            onUndo: swipeSession.canUndo ? { undoLastSwipe() } : nil,
+            onRestart: { swipeSession.restart() },
             onGrid: { viewMode = .grid }
         ) {
             if count > 0 {
@@ -208,9 +208,8 @@ struct VideoCompressScreen: View {
 
     private func undoLastSwipe() {
         guard let step = swipeSession.popLast(),
-              let video = viewModel.videos.first(where: { $0.id == step.id }),
-              viewModel.selection.contains(video.id) != step.wasSelected else { return }
-        viewModel.toggle(video)
+              viewModel.selection.contains(step.item.id) != step.wasSelected else { return }
+        viewModel.toggle(step.item)
     }
 
     // MARK: Header

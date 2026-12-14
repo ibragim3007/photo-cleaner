@@ -30,6 +30,7 @@ final class SimilarViewModel {
     private(set) var progress = SimilarScanProgress()
     /// A fresh scan is running behind groups restored from the last one.
     private(set) var isRefreshing = false
+    private(set) var swipeRevision = 0
     /// Groups still waiting for a decision; resolved ones are dropped.
     private(set) var duplicates: [SimilarGroup] = []
     private(set) var similar: [SimilarGroup] = []
@@ -151,8 +152,11 @@ final class SimilarViewModel {
     var deletableBytes: Int64 { deletablePhotos.reduce(0) { $0 + $1.bytes } }
 
     /// The best photo of every group in both tabs — never suggested for deletion anywhere.
-    private var protectedIDs: Set<String> {
-        Set((duplicates + similar).map(\.bestID))
+    private var protectedIDs: Set<String> = []
+
+    private func groupsChanged() {
+        protectedIDs = Set(duplicates.lazy.map(\.bestID)).union(similar.lazy.map(\.bestID))
+        swipeRevision &+= 1
     }
 
     var allSuggestedSelected: Bool {
@@ -346,6 +350,7 @@ final class SimilarViewModel {
     /// Rebuilds the check marks from the decisions for the groups as they are now —
     /// after a rescan or a deletion the best of a group can change.
     private func syncSelection() {
+        groupsChanged()
         let protected = protectedIDs
         selection = Set((duplicates + similar).flatMap { group in
             group.photos.filter { decisions.isSelected($0, in: group, protected: protected) }.map(\.id)
@@ -477,11 +482,13 @@ final class SimilarViewModel {
     private func replace(_ group: SimilarGroup) {
         if let index = duplicates.firstIndex(where: { $0.id == group.id }) { duplicates[index] = group }
         if let index = similar.firstIndex(where: { $0.id == group.id }) { similar[index] = group }
+        groupsChanged()
     }
 
     private func remove(_ group: SimilarGroup) {
         duplicates.removeAll { $0.id == group.id }
         similar.removeAll { $0.id == group.id }
+        groupsChanged()
     }
 
     // MARK: Delete
@@ -607,7 +614,7 @@ private extension SimilarScanProgress {
 }
 
 /// One card of a «Похожие» swipe pass: a photo the app would delete, and the group it's from.
-struct SimilarSwipeItem: Identifiable {
+nonisolated struct SimilarSwipeItem: Identifiable, Sendable {
     let photo: SimilarPhoto
     let group: SimilarGroup
     var id: String { photo.id }

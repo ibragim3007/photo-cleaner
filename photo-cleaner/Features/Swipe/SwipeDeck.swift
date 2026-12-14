@@ -13,8 +13,8 @@ import UIKit
 /// - `accessory` adds controls to the top card's corner (share, album…);
 ///   `media` is layered over each card's photo (e.g. a playing video).
 struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
-    /// Remaining items, top card first. Only the first few are rendered.
-    let items: [Item]
+    /// Keep only the visible pile, top card first.
+    private let visible: [Item]
     var style: SwipeDeckStyle
     let load: (Item, CGSize) async -> SwipeCardContent?
     let onSwipe: (Item, SwipeDirection) -> Void
@@ -36,7 +36,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         @ViewBuilder accessory: @escaping (Item, SwipeCardContent?) -> Accessory,
         @ViewBuilder media: @escaping (Item, SwipeCardContent?, Bool) -> Media
     ) {
-        self.items = items
+        self.visible = items.count <= Self.depthCount ? items : Array(items.prefix(Self.depthCount))
         self.style = style
         self.load = load
         self.onSwipe = onSwipe
@@ -57,7 +57,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     @State private var meshPhase: Double = 0
     @State private var drag: CGSize = .zero
     @State private var deckSize: CGSize = .zero
-    /// Thrown cards still on their way off screen. They're already out of `items`, so the next
+    /// Thrown cards still on their way off screen. They're already out of `visible`, so the next
     /// card is live — and swipeable — the instant one is thrown.
     @State private var flying: [FlyingCard] = []
     @State private var isDragging = false
@@ -75,14 +75,13 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     /// The first-run guide is up: cards wait off screen until it's dismissed.
     @Environment(\.swipeDealHeld) private var dealHeld
 
-    private let depthCount = 4
+    static var depthCount: Int { 4 }
     /// How many thrown cards stay baked in memory for undo.
     private let undoCacheCount = 2
     /// How far each card behind peeks out above the one in front.
     private let peek: CGFloat = 12
     private var haptics: DSHaptics { .shared }
 
-    private var visible: [Item] { Array(items.prefix(depthCount)) }
     private var horizontalThreshold: CGFloat { max(90, deckSize.width * 0.3) }
     private var verticalThreshold: CGFloat { max(110, deckSize.height * 0.22) }
     private var dragDirection: SwipeDirection? { direction(for: drag) }
@@ -193,8 +192,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         // 0 once a card reaches the top — it straightens out of the pile.
         let settle = min(1, level)
         let pile = pileOffset(for: item.id)
-        let opacity = min(1, max(0, CGFloat(depthCount - 1) - level))
-        let dealDelay = Double(depthCount - 1 - depth) * 0.08
+        let opacity = min(1, max(0, CGFloat(Self.depthCount - 1) - level))
+        let dealDelay = Double(Self.depthCount - 1 - depth) * 0.08
 
         let decision = isTop ? dragDirection : nil
 
@@ -249,7 +248,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             axis: (x: 0, y: 1, z: 0),
             perspective: 0.45
         )
-        .zIndex(Double(depthCount - depth))
+        .zIndex(Double(Self.depthCount - depth))
         .allowsHitTesting(isTop)
         .gesture(dragGesture(for: item))
         .accessibilityHidden(!isTop)
@@ -410,7 +409,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             axis: (x: 0, y: 1, z: 0),
             perspective: 0.45
         )
-        .zIndex(Double(depthCount + 1))
+        .zIndex(Double(Self.depthCount + 1))
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .onAppear { launch(card) }

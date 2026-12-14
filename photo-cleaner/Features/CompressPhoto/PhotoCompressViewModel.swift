@@ -76,7 +76,10 @@ final class PhotoCompressViewModel {
     }
 
     private(set) var libraryState: LibraryState = .loading
-    private(set) var photos: [LibraryPhoto] = []
+    private(set) var swipeRevision = 0
+    private(set) var photos: [LibraryPhoto] = [] {
+        didSet { swipeRevision &+= 1 }
+    }
     /// (done, total) while sizes are being read.
     private(set) var scanProgress: (done: Int, total: Int) = (0, 0)
     var filter: Filter = .all

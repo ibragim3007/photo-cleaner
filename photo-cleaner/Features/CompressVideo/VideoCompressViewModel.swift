@@ -60,7 +60,10 @@ final class VideoCompressViewModel {
     enum LibraryState: Equatable { case loading, denied, empty, ready }
 
     private(set) var libraryState: LibraryState = .loading
-    private(set) var videos: [LibraryVideo] = []
+    private(set) var swipeRevision = 0
+    private(set) var videos: [LibraryVideo] = [] {
+        didSet { swipeRevision &+= 1 }
+    }
     var selection: Set<String> = []
 
     var totalBytes: Int64 { videos.reduce(0) { $0 + $1.bytes } }
