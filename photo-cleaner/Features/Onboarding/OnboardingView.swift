@@ -11,7 +11,6 @@ struct OnboardingView: View {
 
     @State private var step: OnboardingStep = .launchStep
     @State private var isForward = true
-    @State private var showsPaywall = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -30,10 +29,6 @@ struct OnboardingView: View {
         }
         .background(OnboardingBackground())
         .animation(.spring(response: 0.55, dampingFraction: 0.88), value: step)
-        // Closed or bought, Premium hands over to notifications.
-        .sheet(isPresented: $showsPaywall, onDismiss: { go(to: .notifications) }) {
-            PaywallView(source: .onboarding)
-        }
     }
 
     @ViewBuilder
@@ -61,6 +56,9 @@ struct OnboardingView: View {
             NavigationStack {
                 PhotoSwipeScreen(tour: OnboardingTour(onFinish: showPaywall))
             }
+        case .paywall:
+            // A page of the flow, not a sheet: closed or bought, it hands over to notifications.
+            PaywallView(source: .onboarding, onClose: { go(to: .notifications) })
         case .notifications:
             OnboardingNotificationsPage(onContinue: onFinish)
         }
@@ -73,28 +71,25 @@ struct OnboardingView: View {
         Task { @MainActor in step = next }
     }
 
-    /// Premium over the current step; someone who already has it goes straight on.
+    /// Premium next; someone who already has it goes straight on.
     private func showPaywall() {
-        if PremiumAccess.shared.isPremium {
-            go(to: .notifications)
-        } else {
-            showsPaywall = true
-        }
+        go(to: PremiumAccess.shared.isPremium ? .notifications : .paywall)
     }
 }
 
 // MARK: - Steps
 
 enum OnboardingStep: Int, CaseIterable {
-    case welcome, features, photos, library, tour, notifications
+    case welcome, features, photos, library, tour, paywall, notifications
 
     /// Steps after the welcome screen show progress along the top.
     /// The stories step draws its own (story segments in the same spot);
-    /// the swipes have their own count in the toolbar.
-    var showsProgress: Bool { self != .welcome && self != .features && self != .tour }
+    /// the swipes have their own count in the toolbar, and Premium stands apart from the steps.
+    var showsProgress: Bool { ![.welcome, .features, .tour, .paywall].contains(self) }
 
-    static let progressCount = allCases.count - 1
-    var progressIndex: Int { rawValue - 1 }
+    /// Premium isn't counted: notifications stay the last of the segments.
+    static let progressCount = allCases.count - 2
+    var progressIndex: Int { self == .notifications ? Self.progressCount - 1 : rawValue - 1 }
 
     /// Where the flow opens. In Debug, `-onboardingStep library` (any case name) jumps straight there.
     static var launchStep: OnboardingStep {

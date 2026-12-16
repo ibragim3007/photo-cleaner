@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// «Photo Cleaner Премиум», shown as a sheet, built on the user's own numbers.
+/// «Photo Cleaner Премиум», built on the user's own numbers. A sheet everywhere but
+/// onboarding, where it's a page of the flow (`onClose`).
 ///
 /// Two steps:
 /// 1. **Main** — how much the gallery could give back, as an infographic, and the full-price week.
@@ -14,6 +15,9 @@ struct PaywallView: View {
     var insights: PaywallInsights?
     /// Called after Premium turns on, before the sheet closes.
     var onUnlock: () -> Void = {}
+    /// Set when the paywall is a page rather than a sheet: called instead of dismissing,
+    /// once it's closed or Premium is on.
+    var onClose: (() -> Void)?
 
     private enum Stage { case main, offer }
 
@@ -427,8 +431,12 @@ struct PaywallView: View {
             revealClose(after: 1.2)
         case .offer:
             PaywallAnalytics.dismissed(source, offer: true)
-            dismiss()
+            leave()
         }
+    }
+
+    private func leave() {
+        if let onClose { onClose() } else { dismiss() }
     }
 
     private func purchase(_ plan: PremiumPlan) {
@@ -454,7 +462,7 @@ struct PaywallView: View {
                 DSHaptics.shared.play(.save)
                 if let plan { PaywallAnalytics.purchased(source, plan: plan) }
                 onUnlock()
-                dismiss()
+                leave()
             } else {
                 note = "Покупок не найдено"
             }

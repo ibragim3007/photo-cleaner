@@ -69,13 +69,19 @@ private struct DemoChip: View {
 
 /// The demo's main action: a filled, glowing capsule in the action's colors with a light
 /// sweeping across it now and then — reads as «tap me», unlike the glass info chips.
+/// Coming alive (disabled → enabled) it swells for a moment, so the change is seen;
+/// with `nudgeAfter` it does the same once that long after it shows up, ready from the start.
 private struct DemoActionButton: View {
     let icon: DSGlossyBadge.Icon
     let swatch: DS.Swatch
     let title: String
+    var nudgeAfter: Duration?
     let action: () -> Void
 
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Bumped each time the button comes alive; drives the swell.
+    @State private var wakes = 0
 
     var body: some View {
         Button(action: action) {
@@ -105,8 +111,29 @@ private struct DemoActionButton: View {
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))
         .opacity(isEnabled ? 1 : 0.45)
+        .keyframeAnimator(initialValue: 1.0, trigger: wakes) { content, scale in
+            content.scaleEffect(scale)
+        } keyframes: { _ in
+            SpringKeyframe(1.12, duration: 0.2, spring: .snappy)
+            SpringKeyframe(1.0, duration: 0.5, spring: .bouncy(duration: 0.5, extraBounce: 0.15))
+        }
         .animation(.snappy, value: title)
         .animation(DS.Motion.standard, value: isEnabled)
+        .onChange(of: isEnabled) { wasEnabled, isEnabled in
+            guard !wasEnabled, isEnabled else { return }
+            // A beat after whatever enabled it (the scan's check), so the two read apart.
+            Task { await swell(after: .seconds(0.25)) }
+        }
+        .task {
+            if let nudgeAfter { await swell(after: nudgeAfter) }
+        }
+    }
+
+    private func swell(after delay: Duration) async {
+        guard !reduceMotion else { return }
+        try? await Task.sleep(for: delay)
+        guard !Task.isCancelled, isEnabled else { return }
+        wakes += 1
     }
 
     @ViewBuilder
@@ -847,7 +874,7 @@ private struct VideoCompressDemo: View {
     @ViewBuilder
     private var actionButton: some View {
         if phase != .done {
-            DemoActionButton(icon: .glyph(.squeeze), swatch: swatch, title: "Сжать", action: compress)
+            DemoActionButton(icon: .glyph(.squeeze), swatch: swatch, title: "Сжать", nudgeAfter: .seconds(0.6), action: compress)
                 .disabled(phase != .idle)
                 .transition(.opacity.combined(with: .scale(scale: 0.9)))
         }
