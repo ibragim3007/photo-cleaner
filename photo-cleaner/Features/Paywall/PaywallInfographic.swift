@@ -45,20 +45,20 @@ struct ClutterBreakdown: View {
         }
     }
 
-    /// Segments sized by bytes, filling in from the left.
+    /// Segments sized by bytes, filling in from the left: one bar, rounded only at its ends,
+    /// the segments meeting edge to edge.
     private var bar: some View {
         GeometryReader { geo in
-            let spacing: CGFloat = 3
-            let usable = geo.size.width - spacing * CGFloat(max(0, categories.count - 1))
-            HStack(spacing: spacing) {
+            HStack(spacing: 0) {
                 ForEach(categories) { category in
                     let share = CGFloat(Double(category.bytes) / Double(total))
-                    Capsule()
+                    Rectangle()
                         .fill(category.swatch.gradient)
-                        .frame(width: max(6, usable * share))
+                        .frame(width: max(6, geo.size.width * share))
                 }
             }
             .frame(width: geo.size.width, alignment: .leading)
+            .clipShape(Capsule())
             .mask(alignment: .leading) {
                 Rectangle().frame(width: grows ? geo.size.width : 0)
             }

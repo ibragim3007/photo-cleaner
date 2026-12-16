@@ -148,7 +148,8 @@ struct PaywallView: View {
             }
 
             VStack(spacing: DS.Spacing.xxs) {
-                Text("В вашей галерее мусор на")
+                // Onboarding's sum also holds compression and Live Photos — not junk, but space.
+                Text(source == .onboarding ? "Можно освободить" : "В вашей галерее мусор на")
                     .dsFont(DS.Typography.headline)
                     .foregroundStyle(DS.Palette.textSecondary)
                 CountingBytesText(bytes: shownBytes)
