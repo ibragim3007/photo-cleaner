@@ -123,48 +123,46 @@ enum CleanseGeometry {
 
 // MARK: - Photos
 
-/// The bundled sample photos the box is filled with.
+/// The bundled sample photos the box is filled with: 43 different shots (Unsplash, via Lorem Picsum),
+/// 216 px JPEG squares, ~8 KB each. Every tile shows its own photo.
+/// JPEG on purpose: for HEIC the asset catalog also stores a ~48 KB uncompressed fallback per image.
 nonisolated enum CleansePhotos {
-    /// Good-looking shots: the keepers (and the duplicates of them).
-    static let good = [
-        "welcome-kitten", "welcome-lake", "welcome-sunrise", "welcome-volcano", "welcome-beagle",
-        "story-alley", "story-canoe", "story-fjord", "story-hiker", "story-pug", "story-sea", "story-waterfall",
-    ]
-    static let blurryPug = "story-pug-blur"
-    static let darkPug = "story-pug-dark"
-    static let all = good + [blurryPug, darkPug]
-
-    static var blurryPugIndex: Int { good.count }
-    static var darkPugIndex: Int { good.count + 1 }
+    /// `intro-01` … `intro-43`.
+    static let all = (1...43).map { String(format: "intro-%02d", $0) }
+    /// The first ones are the bright, sharp keepers; the rest end up blurred or dark in the junk.
+    static let keeperCount = 24
+    static var junkRange: Range<Int> { keeperCount..<all.count }
 }
 
 /// Small decoded copies of the sample photos, plus what the dust needs: their colors.
 nonisolated struct CleanseAssets: @unchecked Sendable {
     /// Indexed like `CleansePhotos.all`.
     let photos: [UIImage]
-    /// Blurred copies of `CleansePhotos.good`.
+    /// Blurred copies (the junk photos only; the keepers keep their originals here).
     let blurred: [UIImage]
     /// A coarse color grid per photo (`gridSize` × `gridSize`, row by row), for the dust.
     let colors: [[SIMD3<Double>]]
 
     static let gridSize = 4
 
-    /// Decodes and shrinks the photos. Run it off the main thread.
+    /// Decodes the photos (already tiny) and blurs the junk ones. Run it off the main thread.
     static func load() -> CleanseAssets {
-        let thumbSize = CGSize(width: 240, height: 320)
         let photos = CleansePhotos.all.map { name -> UIImage in
             guard let image = UIImage(named: name) else { return UIImage() }
-            return image.preparingThumbnail(of: thumbSize) ?? image
+            // Decode now, not on the first frame that draws it.
+            return image.preparingForDisplay() ?? image
         }
         let context = CIContext(options: [.useSoftwareRenderer: false])
-        let blurred = photos.prefix(CleansePhotos.good.count).map { blur($0, context: context) }
-        return CleanseAssets(photos: photos, blurred: Array(blurred), colors: photos.map(colorGrid))
+        let blurred = photos.indices.map { index in
+            CleansePhotos.junkRange.contains(index) ? blur(photos[index], context: context) : photos[index]
+        }
+        return CleanseAssets(photos: photos, blurred: blurred, colors: photos.map(colorGrid))
     }
 
     private static func blur(_ image: UIImage, context: CIContext) -> UIImage {
         guard let input = CIImage(image: image) else { return image }
         let output = input.clampedToExtent()
-            .applyingGaussianBlur(sigma: 7)
+            .applyingGaussianBlur(sigma: 6)
             .cropped(to: input.extent)
         guard let cgImage = context.createCGImage(output, from: input.extent) else { return image }
         return UIImage(cgImage: cgImage)
@@ -191,15 +189,14 @@ nonisolated struct CleanseAssets: @unchecked Sendable {
         }
     }
 
-    /// The photo's color at a unit point (0…1, top-left origin) of a 3:4 photo shown square.
+    /// The photo's color at a unit point (0…1, top-left origin).
     func color(photo: Int, at point: CGPoint) -> SIMD3<Double> {
         let grid = colors[photo]
         let n = Self.gridSize
-        // The square crop shows the middle 3/4 of the portrait photo's height.
         let x = min(n - 1, max(0, Int(point.x * CGFloat(n))))
-        let y = min(n - 1, max(0, Int((0.125 + point.y * 0.75) * CGFloat(n))))
-        // CGContext rows run bottom-up.
-        return grid[(n - 1 - y) * n + x]
+        let y = min(n - 1, max(0, Int(point.y * CGFloat(n))))
+        // The bitmap's first row is the top of the image.
+        return grid[y * n + x]
     }
 }
 
@@ -209,11 +206,11 @@ struct CleanseTile {
     enum Look {
         /// A sharp photo (`CleansePhotos.all` index).
         case photo(Int)
-        /// A blurred copy of a good photo.
+        /// A blurred junk photo.
         case blurred(Int)
         /// An underexposed photo.
         case dark(Int)
-        /// A fake app screenshot; the value picks its accent.
+        /// A fake app screenshot; the value picks its look (`CleanseScreenshot`).
         case screenshot(Int)
     }
 
@@ -406,52 +403,36 @@ struct CleanseScene {
             landTimes[index] = CleanseScript.fillStart + Self.dropDurationLead + (CleanseScript.fillEnd - CleanseScript.fillStart - Self.dropDurationLead) * p
         }
 
-        // 4. Looks: the keepers get the good shots so that neighbors in the settled grid differ;
-        //    the junk is screenshots, blurry, dark shots and duplicates of a keeper nearby.
+        // 4. Looks: every tile gets a photo of its own. The keepers get the bright, sharp shots;
+        //    the junk is app screenshots and the other photos, blurred or underexposed.
         var looks = [CleanseTile.Look?](repeating: nil, count: drafts.count)
         var crops = [(zoom: CGFloat, anchor: UnitPoint)](repeating: (1, .center), count: drafts.count)
-        let goodCount = CleansePhotos.good.count
-        for (index, slot) in targets {
+        let keeperPhotos = Array(0..<CleansePhotos.keeperCount).shuffled(using: &rng)
+        // Sorted: a dictionary's order changes between launches, and the pile must not.
+        for index in targets.keys.sorted() {
+            guard let slot = targets[index] else { continue }
             let k = (slot.row - g.firstKeptRow) * g.columns + slot.column
-            looks[index] = .photo((k * 5) % goodCount)
-            crops[index] = (rng.cgFloat(1...1.45), UnitPoint(x: rng.double(0.2...0.8), y: rng.double(0.25...0.75)))
+            looks[index] = .photo(keeperPhotos[k % keeperPhotos.count])
+            crops[index] = (rng.cgFloat(1...1.3), UnitPoint(x: rng.double(0.25...0.75), y: rng.double(0.25...0.75)))
         }
-        var junkKinds: [Int] = Array(repeating: 0, count: 8) + Array(repeating: 1, count: 7)
-            + Array(repeating: 2, count: 7) + Array(repeating: 3, count: 7)
+        let junkTiles = drafts.indices.filter { drafts[$0].isJunk }
+        var junkPhotos = Array(CleansePhotos.junkRange).shuffled(using: &rng)
+        let screenshotCount = junkTiles.count - junkPhotos.count
+        var junkKinds = Array(repeating: 0, count: screenshotCount)
+            + (0..<junkPhotos.count).map { $0.isMultiple(of: 2) ? 1 : 2 }
         junkKinds.shuffle(using: &rng)
-        var usedPugs = (blurry: false, dark: false)
-        for (n, index) in drafts.indices.filter({ drafts[$0].isJunk }).enumerated() {
-            let kind = junkKinds[n % junkKinds.count]
-            crops[index] = (rng.cgFloat(1...1.35), UnitPoint(x: rng.double(0.25...0.75), y: rng.double(0.3...0.7)))
-            switch kind {
-            case 0:
-                looks[index] = .screenshot(rng.int(0...2))
-            case 1:
-                if !usedPugs.blurry {
-                    usedPugs.blurry = true
-                    looks[index] = .photo(CleansePhotos.blurryPugIndex)
-                } else {
-                    looks[index] = .blurred(rng.int(0...(goodCount - 1)))
-                }
-            case 2:
-                if !usedPugs.dark {
-                    usedPugs.dark = true
-                    looks[index] = .photo(CleansePhotos.darkPugIndex)
-                } else {
-                    looks[index] = .dark(rng.int(0...(goodCount - 1)))
-                }
+        var screenshots = 0
+        for (n, index) in junkTiles.enumerated() {
+            crops[index] = (rng.cgFloat(1...1.25), UnitPoint(x: rng.double(0.3...0.7), y: rng.double(0.3...0.7)))
+            switch junkKinds[n] {
+            case 1 where !junkPhotos.isEmpty:
+                looks[index] = .blurred(junkPhotos.removeLast())
+            case 2 where !junkPhotos.isEmpty:
+                looks[index] = .dark(junkPhotos.removeLast())
             default:
-                // A duplicate of the nearest keeper: same shot, a hair different crop.
-                let nearest = targets.keys.min { a, b in
-                    distance(drafts[a].center, drafts[index].center) < distance(drafts[b].center, drafts[index].center)
-                }
-                if let nearest, let look = looks[nearest] {
-                    looks[index] = look
-                    let crop = crops[nearest]
-                    crops[index] = (crop.zoom * 1.06, UnitPoint(x: crop.anchor.x + 0.06, y: crop.anchor.y))
-                } else {
-                    looks[index] = .screenshot(0)
-                }
+                // Each screenshot a different app: its own layout and accent.
+                looks[index] = .screenshot(screenshots)
+                screenshots += 1
             }
         }
 
@@ -531,9 +512,9 @@ struct CleanseScene {
             return assets.color(photo: photo, at: particle.unit)
         case .dark(let photo):
             return assets.color(photo: photo, at: particle.unit) * 0.4
-        case .screenshot(let accent):
-            if particle.unit.y > 0.32, particle.unit.y < 0.58 { return CleanseScreenshot.accent(accent) }
-            return particle.unit.x > 0.5 ? SIMD3(0.97, 0.97, 0.98) : SIMD3(0.78, 0.8, 0.85)
+        case .screenshot(let variant):
+            if particle.unit.y > 0.3, particle.unit.y < 0.7, particle.unit.x > 0.35 { return CleanseScreenshot.accent(variant) }
+            return CleanseScreenshot.background(variant)
         }
     }
 
@@ -576,13 +557,20 @@ struct CleanseScene {
 }
 
 /// Fake app screenshots for the junk pile.
+/// Fake app screenshots for the junk pile. Accent × layout × theme differ for every variant below 15.
 enum CleanseScreenshot {
-    static func accent(_ variant: Int) -> SIMD3<Double> {
-        switch variant % 3 {
-        case 0: SIMD3(0.23, 0.42, 1.0)
-        case 1: SIMD3(0.18, 0.8, 0.48)
-        default: SIMD3(1.0, 0.58, 0.2)
-        }
+    enum Layout { case article, chat, gallery }
+
+    private static let accents: [SIMD3<Double>] = [
+        SIMD3(0.23, 0.42, 1.0), SIMD3(0.18, 0.8, 0.48), SIMD3(1.0, 0.58, 0.2), SIMD3(1.0, 0.33, 0.52), SIMD3(0.56, 0.38, 1.0),
+    ]
+
+    static func accent(_ variant: Int) -> SIMD3<Double> { accents[variant % accents.count] }
+    static func layout(_ variant: Int) -> Layout { [Layout.article, .chat, .gallery][variant % 3] }
+    /// Every other one is a dark-mode app.
+    static func isDark(_ variant: Int) -> Bool { variant % 2 == 1 }
+    static func background(_ variant: Int) -> SIMD3<Double> {
+        isDark(variant) ? SIMD3(0.11, 0.11, 0.13) : SIMD3(0.965, 0.965, 0.97)
     }
 }
 
@@ -602,10 +590,6 @@ enum CleanseMath {
         let k = min(1, max(0, (x - a) / (b - a)))
         return k * k * (3 - 2 * k)
     }
-}
-
-private func distance(_ a: CGPoint, _ b: CGPoint) -> CGFloat {
-    hypot(a.x - b.x, a.y - b.y)
 }
 
 /// SplitMix64: a tiny seeded generator, so the pile is the same every launch.

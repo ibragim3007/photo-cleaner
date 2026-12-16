@@ -442,8 +442,8 @@ private enum CleanseTilePainter {
         case .dark(let index):
             drawPhoto(images.photo(index), tile: tile, in: rect, context: clipped)
             clipped.fill(Path(rect), with: .color(.black.opacity(0.58)))
-        case .screenshot(let accent):
-            drawScreenshot(accent: accent, in: rect, context: clipped)
+        case .screenshot(let variant):
+            drawScreenshot(variant: variant, in: rect, context: clipped)
         }
         if pose.flash > 0.01 {
             clipped.fill(Path(rect), with: .color(.white.opacity(0.7 * pose.flash)))
@@ -464,23 +464,50 @@ private enum CleanseTilePainter {
         context.draw(image, in: CGRect(origin: origin, size: drawn))
     }
 
-    /// A pale app screen: status bar, a title, an accent card and a few lines of text.
-    private static func drawScreenshot(accent: Int, in rect: CGRect, context: GraphicsContext) {
+    /// A fake app screen: an article, a chat or a photo grid, light or dark, in its own accent.
+    private static func drawScreenshot(variant: Int, in rect: CGRect, context: GraphicsContext) {
         let s = rect.width
-        let gray = { (white: Double) in Color(white: white) }
-        context.fill(Path(rect), with: .color(gray(0.965)))
-        let inset = s * 0.13
-        func bar(_ y: CGFloat, _ width: CGFloat, _ height: CGFloat, _ color: Color, radius: CGFloat? = nil) {
-            let r = CGRect(x: rect.minX + inset, y: rect.minY + y * s, width: width * s, height: height * s)
+        let dark = CleanseScreenshot.isDark(variant)
+        let bg = CleanseScreenshot.background(variant)
+        let rgb = CleanseScreenshot.accent(variant)
+        let accent = Color(red: rgb.x, green: rgb.y, blue: rgb.z)
+        /// Text-ish grays: `level` 0 is the strongest ink.
+        let ink = { (level: Double) in Color(white: dark ? 0.85 - level * 0.55 : 0.2 + level * 0.6) }
+        context.fill(Path(rect), with: .color(Color(red: bg.x, green: bg.y, blue: bg.z)))
+
+        func box(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, _ color: Color, radius: CGFloat? = nil) {
+            let r = CGRect(x: rect.minX + x * s, y: rect.minY + y * s, width: width * s, height: height * s)
             context.fill(Path(roundedRect: r, cornerRadius: radius ?? r.height / 2), with: .color(color))
         }
-        bar(0.07, 0.2, 0.04, gray(0.7))
-        bar(0.18, 0.5, 0.075, gray(0.25))
-        let rgb = CleanseScreenshot.accent(accent)
-        bar(0.33, 1 - 0.26, 0.24, Color(red: rgb.x, green: rgb.y, blue: rgb.z).opacity(0.85), radius: s * 0.06)
-        bar(0.64, 0.72, 0.045, gray(0.8))
-        bar(0.73, 0.6, 0.045, gray(0.8))
-        bar(0.82, 0.66, 0.045, gray(0.8))
+
+        // Status bar.
+        box(0.1, 0.06, 0.18, 0.035, ink(0.6))
+        box(0.74, 0.06, 0.16, 0.035, ink(0.6))
+
+        switch CleanseScreenshot.layout(variant) {
+        case .article:
+            box(0.12, 0.17, 0.5, 0.075, ink(0))
+            box(0.12, 0.32, 0.76, 0.26, accent.opacity(0.85), radius: s * 0.06)
+            box(0.12, 0.65, 0.72, 0.045, ink(0.7))
+            box(0.12, 0.74, 0.6, 0.045, ink(0.7))
+            box(0.12, 0.83, 0.66, 0.045, ink(0.7))
+        case .chat:
+            box(0.3, 0.16, 0.4, 0.06, ink(0.2))
+            let bubbles: [(x: CGFloat, w: CGFloat, mine: Bool)] = [(0.1, 0.52, false), (0.4, 0.5, true), (0.1, 0.42, false), (0.34, 0.56, true)]
+            for (n, bubble) in bubbles.enumerated() {
+                box(bubble.x, 0.3 + CGFloat(n) * 0.155, bubble.w, 0.11,
+                    bubble.mine ? accent.opacity(0.9) : ink(0.8).opacity(dark ? 0.6 : 0.5), radius: s * 0.05)
+            }
+        case .gallery:
+            box(0.1, 0.16, 0.42, 0.07, ink(0))
+            for row in 0..<3 {
+                for column in 0..<3 {
+                    let k = Double((row * 3 + column + variant) % 5)
+                    box(0.1 + CGFloat(column) * 0.275, 0.3 + CGFloat(row) * 0.215, 0.25, 0.19,
+                        accent.opacity(0.35 + 0.13 * k), radius: s * 0.03)
+                }
+            }
+        }
     }
 }
 
