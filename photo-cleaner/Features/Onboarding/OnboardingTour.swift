@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// The try-out right after onboarding: a few cards in the mode picked on the last step,
-/// then the usual cleanup, and «Продолжить» leads to the home screen.
+/// The try-out inside onboarding: a few cards of the user's own photos, then the usual
+/// cleanup, and «Продолжить» goes on with onboarding (Premium, then notifications).
 struct OnboardingTour {
     /// Cards in the try-out.
     static let cardCount = 10
 
-    /// Ends the try-out on the home screen.
+    /// Ends the try-out; onboarding carries on.
     let onFinish: () -> Void
 }
 
@@ -66,7 +66,7 @@ struct SwipeCountHeader: View {
 // MARK: - Finish
 
 /// End of the try-out: how many cards were swiped, the mode's usual cleanup
-/// (`actions`), and «Продолжить» to the home screen, always in reach at the bottom.
+/// (`actions`), and «Продолжить» on with onboarding, always in reach at the bottom.
 /// «Продолжить» turns into the main button once nothing waits to be confirmed.
 struct SwipeTourFinish<Actions: View>: View {
     let mode: AppMode
@@ -88,7 +88,7 @@ struct SwipeTourFinish<Actions: View>: View {
             ScrollView {
                 content
                     // Centered while it fits; scrolls once the actions grow past the screen.
-                    .frame(minHeight: geo.size.height)
+                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
@@ -208,11 +208,6 @@ struct SwipeTourFinish<Actions: View>: View {
                         .buttonStyle(DSPrimaryButtonStyle(swatch: mode.swatch, shines: true))
                 }
             }
-            .accessibilityHint("Откроет главный экран")
-
-            Text("Дальше — главный экран со всеми режимами")
-                .dsFont(DS.Typography.caption)
-                .foregroundStyle(DS.Palette.textTertiary)
         }
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.top, DS.Spacing.xs)
@@ -256,7 +251,6 @@ struct TourContinueButton: View {
                 .contentShape(Capsule())
             }
             .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))
-            .accessibilityHint("Откроет главный экран")
         } else {
             Button(action: tap) {
                 HStack(spacing: DS.Spacing.xs) {
@@ -265,7 +259,6 @@ struct TourContinueButton: View {
                 }
             }
             .buttonStyle(DSPrimaryButtonStyle(swatch: swatch, shines: true))
-            .accessibilityHint("Откроет главный экран")
         }
     }
 

@@ -19,6 +19,8 @@ enum PaywallSource: String, Identifiable {
     case similar
     /// The gold Premium pill on Home.
     case home
+    /// The end of onboarding, right after the try-out swipes.
+    case onboarding
 
     var id: String { rawValue }
 }

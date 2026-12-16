@@ -7,7 +7,8 @@ import UIKit
 /// Cards can also be shared or put in any album.
 ///
 /// Opened from onboarding with a `tour`, it deals only `OnboardingTour.cardCount` cards,
-/// then offers the usual cleanup and «Продолжить» to the home screen.
+/// then offers the usual cleanup and «Продолжить» on with onboarding; once the cleanup
+/// is done, onboarding goes on by itself.
 struct PhotoSwipeScreen: View {
     @StateObject private var viewModel: PhotoViewModel
     /// Kept from the first init, so the try-out doesn't vanish mid-way.
@@ -382,6 +383,13 @@ struct PhotoSwipeScreen: View {
         guard viewModel.deletionQueue.isEmpty, bytes > 0 else { return }
         DSHaptics.shared.play(.delete)
         withAnimation(DS.Motion.standard) { freedBytes += bytes }
+        if let tour {
+            // The try-out's cleanup is done: let «Место свободно!» land, then onboarding goes on.
+            guard viewModel.compressQueue.isEmpty else { return }
+            try? await Task.sleep(for: .seconds(1.6))
+            tour.onFinish()
+            return
+        }
         // Deleted photos don't vanish: say where they went, one tap from the album.
         viewModel.toast = DSToastMessage(
             symbol: "trash.fill",

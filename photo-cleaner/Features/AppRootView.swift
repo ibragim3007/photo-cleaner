@@ -4,8 +4,6 @@ import SwiftUI
 struct AppRootView: View {
     @AppStorage(OnboardingView.completedKey) private var onboardingCompleted = false
     @State private var path: [AppMode] = []
-    /// The mode opened from onboarding for the short try-out; cleared once it's left.
-    @State private var tourMode: AppMode?
     @Environment(\.scenePhase) private var scenePhase
     private let router = NotificationRouter.shared
     @State private var albums = AlbumRouter.shared
@@ -28,7 +26,7 @@ struct AppRootView: View {
                 .sensoryFeedback(.selection, trigger: path.count)
                 .transition(.opacity.combined(with: .scale(scale: 1.04)))
             } else {
-                OnboardingView(onFinish: finishOnboarding)
+                OnboardingView { onboardingCompleted = true }
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
         }
@@ -79,10 +77,6 @@ struct AppRootView: View {
                 lockVault()
             }
         }
-        .onChange(of: path) { _, path in
-            // Back on the home screen: the try-out is over, a mode opened from here is the full one.
-            if path.isEmpty { tourMode = nil }
-        }
         .onChange(of: router.pendingMode) { _, mode in
             guard let mode, onboardingCompleted else { return }
             path = [mode]
@@ -90,37 +84,24 @@ struct AppRootView: View {
         }
     }
 
-    /// Opens the picked mode right away as a short try-out; its «Продолжить» (or back)
-    /// leads to the home screen.
-    private func finishOnboarding(with mode: AppMode) {
-        tourMode = mode
-        path = [mode]
-        onboardingCompleted = true
-    }
-
     private func lockVault() {
         VaultLock.shared.lock()
         vault.didLock()
     }
 
-    private func finishTour() {
-        path = []
-    }
-
     @ViewBuilder
     private func destination(for mode: AppMode) -> some View {
-        let tour = mode == tourMode && path.count == 1 ? OnboardingTour(onFinish: finishTour) : nil
         switch mode {
         case .swipePhotos:
-            PhotoSwipeScreen(tour: tour)
+            PhotoSwipeScreen()
         case .swipeVideos:
-            VideoSwipeScreen(tour: tour)
+            VideoSwipeScreen()
         case .compressVideos:
             VideoCompressScreen()
         case .compressPhotos:
             PhotoCompressScreen()
         case .similarPhotos:
-            SimilarScreen(tour: tour)
+            SimilarScreen()
         case .junkPhotos:
             JunkScreen()
         }

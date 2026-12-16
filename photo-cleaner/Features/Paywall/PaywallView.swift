@@ -117,7 +117,7 @@ struct PaywallView: View {
             return waiting.map { "Ещё \($0) похожих фото закрыты" } ?? "Остальные группы закрыты"
         case .period:
             return "Периоды доступны в Премиум"
-        case .home:
+        case .home, .onboarding:
             return nil
         }
     }

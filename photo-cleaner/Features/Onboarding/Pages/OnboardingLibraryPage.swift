@@ -4,7 +4,8 @@ import SwiftUI
 /// could go, in gigabytes and in photos — and then what the library is made of (the same 3D pie
 /// as in settings) with where the space hides.
 struct OnboardingLibraryPage: View {
-    let onContinue: () -> Void
+    /// Says whether the library has photos to try the swipes on.
+    let onContinue: (_ hasPhotos: Bool) -> Void
 
     @State private var stats = LibraryStats.shared
     @State private var breakdown: MediaBreakdown?
@@ -37,7 +38,7 @@ struct OnboardingLibraryPage: View {
                     breakdown: breakdown,
                     estimate: estimate,
                     countsUp: !Self.hasSavings(breakdown, estimate),
-                    onContinue: onContinue
+                    onContinue: { onContinue(breakdown.photoCount > 0) }
                 )
                 .transition(.blurReplace)
             default:
@@ -307,6 +308,11 @@ private struct StageMark: View {
 
 // MARK: - Report
 
+private extension MediaBreakdown {
+    /// Everything the photo swipes deal: all but the videos.
+    var photoCount: Int { totalCount - bucket(.videos).count }
+}
+
 /// The result: the library at a glance, then what can go.
 private struct OnboardingLibraryReport: View {
     let breakdown: MediaBreakdown
@@ -352,9 +358,14 @@ private struct OnboardingLibraryReport: View {
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
 
-            OnboardingFooter(title: "Продолжить", swatch: .sky, action: onContinue)
+            OnboardingFooter(title: continueTitle, swatch: .sky, action: onContinue)
                 .dsAppear(index: 4)
         }
+    }
+
+    /// The next step is the swipe try-out on the user's own photos — unless there are none.
+    private var continueTitle: String {
+        breakdown.photoCount > 0 ? "Попробовать \(OnboardingTour.cardCount) свайпов" : "Продолжить"
     }
 
     // MARK: Pie
@@ -632,6 +643,6 @@ private struct CountingBytes: View, Animatable {
 }
 
 #Preview("Library") {
-    OnboardingLibraryPage {}
+    OnboardingLibraryPage { _ in }
         .background(OnboardingBackground())
 }

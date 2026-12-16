@@ -1,18 +1,17 @@
 import SwiftUI
 
-/// First-launch flow: welcome → features → photo access → library report → notifications → first mode,
-/// which then opens as a short try-out (`OnboardingTour`) before the home screen.
-/// Calls `onFinish` with the mode the user picked on the last step.
+/// First-launch flow: welcome → features → photo access → library report → ten swipes on the
+/// user's own photos → Premium → notifications → the home screen.
+/// Without photo access (or photos) the swipes are skipped and Premium comes right after.
 struct OnboardingView: View {
     /// `UserDefaults` flag: the flow was finished once. Launch with `-resetOnboarding` (Debug) to see it again.
     static let completedKey = "onboarding.completed"
 
-    let onFinish: (AppMode) -> Void
+    let onFinish: () -> Void
 
     @State private var step: OnboardingStep = .launchStep
     @State private var isForward = true
-    /// Mode picked on the last step.
-    @State private var pickedMode: AppMode = .swipePhotos
+    @State private var showsPaywall = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -31,6 +30,10 @@ struct OnboardingView: View {
         }
         .background(OnboardingBackground())
         .animation(.spring(response: 0.55, dampingFraction: 0.88), value: step)
+        // Closed or bought, Premium hands over to notifications.
+        .sheet(isPresented: $showsPaywall, onDismiss: { go(to: .notifications) }) {
+            PaywallView(source: .onboarding)
+        }
     }
 
     @ViewBuilder
@@ -41,16 +44,25 @@ struct OnboardingView: View {
         case .features:
             OnboardingFeaturesPage { go(to: .photos) }
         case .photos:
-            // The report needs the library: without access it's skipped.
+            // The report and the swipes need the library: without access both are skipped.
             OnboardingPhotosPage {
-                go(to: PhotoManager.shared.currentAuthorization().isGranted ? .library : .notifications)
+                if PhotoManager.shared.currentAuthorization().isGranted {
+                    go(to: .library)
+                } else {
+                    showPaywall()
+                }
             }
         case .library:
-            OnboardingLibraryPage { go(to: .notifications) }
+            OnboardingLibraryPage { hasPhotos in
+                if hasPhotos { go(to: .tour) } else { showPaywall() }
+            }
+        case .tour:
+            // The real «Свайп фото», dealing just the try-out's cards; its «Продолжить» opens Premium.
+            NavigationStack {
+                PhotoSwipeScreen(tour: OnboardingTour(onFinish: showPaywall))
+            }
         case .notifications:
-            OnboardingNotificationsPage { go(to: .choose) }
-        case .choose:
-            OnboardingChoosePage(picked: $pickedMode) { onFinish(pickedMode) }
+            OnboardingNotificationsPage(onContinue: onFinish)
         }
     }
 
@@ -60,16 +72,26 @@ struct OnboardingView: View {
         DSHaptics.shared.play(.tap)
         Task { @MainActor in step = next }
     }
+
+    /// Premium over the current step; someone who already has it goes straight on.
+    private func showPaywall() {
+        if PremiumAccess.shared.isPremium {
+            go(to: .notifications)
+        } else {
+            showsPaywall = true
+        }
+    }
 }
 
 // MARK: - Steps
 
 enum OnboardingStep: Int, CaseIterable {
-    case welcome, features, photos, library, notifications, choose
+    case welcome, features, photos, library, tour, notifications
 
     /// Steps after the welcome screen show progress along the top.
-    /// The stories step draws its own (story segments in the same spot).
-    var showsProgress: Bool { self != .welcome && self != .features }
+    /// The stories step draws its own (story segments in the same spot);
+    /// the swipes have their own count in the toolbar.
+    var showsProgress: Bool { self != .welcome && self != .features && self != .tour }
 
     static let progressCount = allCases.count - 1
     var progressIndex: Int { rawValue - 1 }
@@ -181,10 +203,10 @@ extension AnyTransition {
 }
 
 #Preview("Onboarding") {
-    OnboardingView { _ in }
+    OnboardingView {}
 }
 
 #Preview("Onboarding — Dark") {
-    OnboardingView { _ in }
+    OnboardingView {}
         .preferredColorScheme(.dark)
 }

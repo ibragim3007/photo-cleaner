@@ -1,7 +1,7 @@
 import SwiftUI
 import UserNotifications
 
-/// Step 4: notification permission, with a ringing bell and sample banners.
+/// Last step, after Premium: notification permission, with a ringing bell and sample banners.
 struct OnboardingNotificationsPage: View {
     let onContinue: () -> Void
 
