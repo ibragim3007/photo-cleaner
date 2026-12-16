@@ -44,11 +44,6 @@ struct OnboardingWelcomePage: View {
 
     private var content: some View {
         VStack(spacing: 0) {
-            brand
-                .introReveal(isRevealed, order: 0)
-                .padding(.horizontal, DS.Spacing.screen)
-                .padding(.top, DS.Spacing.s)
-
             Spacer(minLength: DS.Spacing.m)
 
             Color.clear
@@ -81,27 +76,11 @@ struct OnboardingWelcomePage: View {
             .padding(.horizontal, DS.Spacing.screen + DS.Spacing.xxs)
             .padding(.bottom, DS.Spacing.xl)
 
-            OnboardingFooter(title: "Начать", action: onContinue)
+            OnboardingFooter(title: "Навести порядок", action: onContinue)
                 .introReveal(isRevealed, order: 3)
         }
         .allowsHitTesting(isRevealed)
         .accessibilityHidden(!isRevealed)
-    }
-
-    private var brand: some View {
-        HStack(spacing: DS.Spacing.s) {
-            Image("BrandMark")
-                .resizable()
-                .scaledToFill()
-                .frame(width: DS.Size.brandMark, height: DS.Size.brandMark)
-                .clipShape(RoundedRectangle(cornerRadius: DS.Size.brandMark * 0.26, style: .continuous))
-                .shadow(color: DS.Swatch.ocean.glow.opacity(0.35), radius: 8, y: 4)
-                .accessibilityHidden(true)
-            Text("Photo Cleaner")
-                .dsFont(DS.Typography.headline)
-                .foregroundStyle(DS.Palette.textPrimary)
-            Spacer()
-        }
     }
 
     // MARK: Hero
