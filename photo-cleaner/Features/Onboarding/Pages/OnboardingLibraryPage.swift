@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Right after photo access: a short look through the library, then what it's made of
-/// (the same 3D pie as in settings) and roughly how much could go — in gigabytes and in photos.
+/// Right after photo access: a short look through the library, then the big number — how much
+/// could go, in gigabytes and in photos — and then what the library is made of (the same 3D pie
+/// as in settings) with where the space hides.
 struct OnboardingLibraryPage: View {
     let onContinue: () -> Void
 
@@ -10,7 +11,9 @@ struct OnboardingLibraryPage: View {
     @State private var estimate: LibraryCleanupEstimate?
     /// What the ring shows, 0…1: follows the real work, but never faster than a calm pace.
     @State private var shown: Double = 0
-    @State private var isRevealed = false
+    @State private var phase: Phase = .loading
+
+    private enum Phase { case loading, savings, report }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -19,10 +22,25 @@ struct OnboardingLibraryPage: View {
 
     var body: some View {
         ZStack {
-            if isRevealed, let breakdown, let estimate {
-                OnboardingLibraryReport(breakdown: breakdown, estimate: estimate, onContinue: onContinue)
-                    .transition(.blurReplace)
-            } else {
+            switch (phase, breakdown, estimate) {
+            case (.savings, let breakdown?, let estimate?):
+                OnboardingSavingsReveal(
+                    bytes: estimate.bytes,
+                    photos: LibraryCleanupEstimate.photosWorth(estimate.bytes, in: breakdown),
+                    share: breakdown.shareText(estimate.bytes)
+                ) {
+                    withAnimation(.spring(response: 0.75, dampingFraction: 0.88)) { phase = .report }
+                }
+                .transition(.blurReplace)
+            case (.report, let breakdown?, let estimate?):
+                OnboardingLibraryReport(
+                    breakdown: breakdown,
+                    estimate: estimate,
+                    countsUp: !Self.hasSavings(breakdown, estimate),
+                    onContinue: onContinue
+                )
+                .transition(.blurReplace)
+            default:
                 loading
                     .transition(.blurReplace)
             }
@@ -137,7 +155,7 @@ struct OnboardingLibraryPage: View {
             breakdown = OnboardingLibraryReport.demoBreakdown
             estimate = OnboardingLibraryReport.demoEstimate
             await pacing
-            withAnimation(.spring(response: 0.75, dampingFraction: 0.88)) { isRevealed = true }
+            reveal()
             return
         }
         #endif
@@ -152,8 +170,19 @@ struct OnboardingLibraryPage: View {
         await pacing
         guard !Task.isCancelled else { return }
         try? await Task.sleep(for: .milliseconds(500))
-        DSHaptics.shared.play(.save)
-        withAnimation(.spring(response: 0.75, dampingFraction: 0.88)) { isRevealed = true }
+        reveal()
+    }
+
+    /// The big number first when there's something to free; straight to the report when not.
+    private func reveal() {
+        guard let breakdown, let estimate else { return }
+        let next: Phase = Self.hasSavings(breakdown, estimate) ? .savings : .report
+        if next == .report { DSHaptics.shared.play(.save) }
+        withAnimation(.spring(response: 0.75, dampingFraction: 0.88)) { phase = next }
+    }
+
+    private static func hasSavings(_ breakdown: MediaBreakdown, _ estimate: LibraryCleanupEstimate) -> Bool {
+        breakdown.totalCount > 0 && estimate.bytes >= LibraryCleanupEstimate.worthMentioning
     }
 
     private func waitForBreakdown() async -> MediaBreakdown {
@@ -282,6 +311,8 @@ private struct StageMark: View {
 private struct OnboardingLibraryReport: View {
     let breakdown: MediaBreakdown
     let estimate: LibraryCleanupEstimate
+    /// The headline number counts up — off when the reveal before has just done it.
+    var countsUp = true
     let onContinue: () -> Void
 
     @State private var selection: String?
@@ -310,7 +341,7 @@ private struct OnboardingLibraryReport: View {
                             }
                         }
 
-                        OnboardingCleanupCard(breakdown: breakdown, estimate: estimate)
+                        OnboardingCleanupCard(breakdown: breakdown, estimate: estimate, countsUp: countsUp)
                             .dsAppear(index: 3)
                     }
                         .padding(.horizontal, DS.Spacing.screen)
@@ -424,6 +455,7 @@ private struct OnboardingLibraryReport: View {
 private struct OnboardingCleanupCard: View {
     let breakdown: MediaBreakdown
     let estimate: LibraryCleanupEstimate
+    var countsUp = true
 
     @State private var counted: Double = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -488,7 +520,7 @@ private struct OnboardingCleanupCard: View {
         .onAppear {
             guard counted == 0 else { return }
             let target = Double(estimate.bytes)
-            if reduceMotion {
+            if reduceMotion || !countsUp {
                 counted = target
             } else {
                 withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 1.4).delay(0.55)) { counted = target }
