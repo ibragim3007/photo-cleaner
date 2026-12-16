@@ -57,6 +57,45 @@ final class DSHaptics {
         }
     }
 
+    // MARK: Scripts
+
+    /// One beat of a longer, choreographed track (e.g. the launch intro).
+    enum Beat {
+        case tap(at: TimeInterval, intensity: Float, sharpness: Float)
+        case buzz(at: TimeInterval, duration: TimeInterval, intensity: Float, sharpness: Float)
+    }
+
+    /// A playing script. `stop()` cuts it short, e.g. when an animation is skipped.
+    struct Playback {
+        fileprivate let player: CHHapticPatternPlayer
+
+        func stop() {
+            try? player.stop(atTime: CHHapticTimeImmediate)
+        }
+    }
+
+    /// Plays a whole timed track at once, so it stays in sync with an animation started at the same moment.
+    @discardableResult
+    func play(script beats: [Beat]) -> Playback? {
+        guard let engine, !beats.isEmpty else { return nil }
+        let events = beats.map { beat in
+            switch beat {
+            case let .tap(time, intensity, sharpness):
+                tap(at: max(0, time), intensity: intensity, sharpness: sharpness)
+            case let .buzz(time, duration, intensity, sharpness):
+                rumble(at: max(0, time), duration: duration, intensity: intensity, sharpness: sharpness)
+            }
+        }
+        do {
+            let player = try engine.makePlayer(with: CHHapticPattern(events: events, parameters: []))
+            try engine.start()
+            try player.start(atTime: CHHapticTimeImmediate)
+            return Playback(player: player)
+        } catch {
+            return nil
+        }
+    }
+
     // MARK: Patterns
 
     private func events(for pattern: Pattern) -> [CHHapticEvent] {
