@@ -165,6 +165,8 @@ struct DSShine: View {
     var sweep: Double = 1.1
     var rest: Double = 2.2
 
+    private static let tilt: Double = 18
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -178,17 +180,23 @@ struct DSShine: View {
                 // Ease in-out so the band glides rather than ticks.
                 let eased = progress * progress * (3 - 2 * progress)
                 GeometryReader { geo in
-                    let band = geo.size.width * 0.38
+                    let w = geo.size.width
+                    let h = geo.size.height
+                    let band = w * 0.38
+                    // The tilted band is far taller than its host, so its ends never
+                    // show: only the soft vertical stripe crosses the shape.
+                    let lean = h * tan(Self.tilt * .pi / 180) / 2
+                    let travel = band + lean
                     LinearGradient(
                         colors: [.white.opacity(0), .white.opacity(0.38), .white.opacity(0)],
                         startPoint: .leading,
                         endPoint: .trailing
                     )
-                    .frame(width: band)
-                    .rotationEffect(.degrees(18))
-                    .offset(x: -band * 1.4 + (geo.size.width + band * 2.8) * eased)
-                    .frame(maxHeight: .infinity)
+                    .frame(width: band, height: h * 3 + band * 2)
+                    .rotationEffect(.degrees(Self.tilt))
+                    .position(x: -travel + (w + travel * 2) * eased, y: h / 2)
                 }
+                .clipped()
             }
             .blendMode(.plusLighter)
             .allowsHitTesting(false)
