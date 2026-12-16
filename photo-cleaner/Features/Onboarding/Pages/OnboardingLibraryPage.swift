@@ -131,8 +131,12 @@ struct OnboardingLibraryPage: View {
             guard let breakdown else { return nil }
             return StorageBreakdownCard.filesText(breakdown.totalCount)
         case .videos:
-            guard let count = estimate?.heavyVideos.count else { return nil }
+            guard let estimate else { return nil }
+            let count = estimate.heavyVideos.count + estimate.compressibleVideos.count
             return count == 0 ? "нет" : "\(Self.number(count)) \(DS.Format.plural(count, "ролик", "ролика", "роликов"))"
+        case .live:
+            guard let count = estimate?.livePhotos.count else { return nil }
+            return count == 0 ? "нет" : "\(Self.number(count)) \(DS.Format.plural(count, "фото", "фото", "фото"))"
         case .series:
             guard let count = estimate?.series.count else { return nil }
             return count == 0 ? "нет" : "\(Self.number(count)) \(DS.Format.plural(count, "кадр", "кадра", "кадров"))"
@@ -221,13 +225,14 @@ struct OnboardingLibraryPage: View {
     // MARK: Stages
 
     fileprivate enum Stage: Int, CaseIterable {
-        case library, videos, series, screenshots
+        case library, videos, series, live, screenshots
 
         var title: String {
             switch self {
             case .library: "Считаем фото и видео"
-            case .videos: "Ищем тяжёлые видео"
+            case .videos: "Проверяем видео"
             case .series: "Находим серии и дубли"
+            case .live: "Проверяем Live-фото"
             case .screenshots: "Проверяем скриншоты"
             }
         }
@@ -235,9 +240,10 @@ struct OnboardingLibraryPage: View {
         /// Where the stage ends on the ring.
         var end: Double {
             switch self {
-            case .library: 0.34
-            case .videos: 0.58
-            case .series: 0.82
+            case .library: 0.3
+            case .videos: 0.5
+            case .series: 0.7
+            case .live: 0.86
             case .screenshots: 1
             }
         }
@@ -488,7 +494,9 @@ private struct OnboardingLibraryReport: View {
 
     static let demoEstimate = LibraryCleanupEstimate(
         heavyVideos: .init(count: 14, bytes: 6_400_000_000),
+        compressibleVideos: .init(count: 96, bytes: 2_300_000_000),
         series: .init(count: 320, bytes: 1_100_000_000),
+        livePhotos: .init(count: 1_480, bytes: 2_700_000_000),
         screenshots: .init(count: 740, bytes: 1_900_000_000)
     )
     #endif
@@ -615,6 +623,16 @@ private struct OnboardingCleanupCard: View {
                 id: "videos", symbol: "play.fill", swatch: .sunset, title: "Тяжёлые видео",
                 detail: "\(Self.count(estimate.heavyVideos.count, "ролик", "ролика", "роликов")) от\u{00A0}100\u{00A0}МБ",
                 bytes: estimate.heavyVideos.bytes
+            ),
+            Row(
+                id: "compress", symbol: "arrow.down.right.and.arrow.up.left", swatch: .lagoon, title: "Сжатие видео",
+                detail: "\(Self.count(estimate.compressibleVideos.count, "ролик", "ролика", "роликов")) станут вдвое легче",
+                bytes: estimate.compressibleVideos.bytes
+            ),
+            Row(
+                id: "live", symbol: "livephoto", swatch: .sky, title: "Live-фото",
+                detail: "\(Self.count(estimate.livePhotos.count, "фото", "фото", "фото")) без\u{00A0}движения",
+                bytes: estimate.livePhotos.bytes
             ),
             Row(
                 id: "series", symbol: "square.on.square.fill", swatch: .grape, title: "Серии и дубли",
