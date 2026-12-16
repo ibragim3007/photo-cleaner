@@ -19,7 +19,7 @@ struct OnboardingLibraryPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The look-through never feels rushed, even when the numbers are ready at once.
-    private static let minimumDuration: Double = 4.4
+    private static let minimumDuration: Double = 4.6
 
     var body: some View {
         ZStack {
@@ -195,12 +195,14 @@ struct OnboardingLibraryPage: View {
         return MediaBreakdown()
     }
 
-    /// Moves the ring toward the real progress, no faster than an eased `minimumDuration`.
+    /// Moves the ring toward the real progress, no faster than an uneven pace
+    /// (`LoadingPace`) that takes `minimumDuration` in all.
     private func advance() async {
         let start = Date.now
+        let schedule = LoadingPace.random(duration: Self.minimumDuration)
         while !Task.isCancelled {
-            let elapsed = Date.now.timeIntervalSince(start) / Self.minimumDuration
-            let pace = reduceMotion ? 1 : Self.ease(min(1, elapsed))
+            let elapsed = Date.now.timeIntervalSince(start)
+            let pace = reduceMotion ? 1 : schedule.progress(at: elapsed)
             let next = min(target, pace)
             if next > shown { shown = next }
             if shown >= 1 { return }
@@ -214,11 +216,6 @@ struct OnboardingLibraryPage: View {
         if breakdown != nil { return Stage.library.end }
         if case .scanning(let progress) = stats.state { return Stage.library.end * 0.97 * progress }
         return 0
-    }
-
-    /// Soft start, soft landing.
-    private static func ease(_ t: Double) -> Double {
-        t < 0.5 ? 2 * t * t : 1 - pow(-2 * t + 2, 2) / 2
     }
 
     // MARK: Stages
@@ -256,6 +253,58 @@ struct OnboardingLibraryPage: View {
         static func done(at progress: Double) -> Int {
             allCases.filter { progress >= $0.end }.count
         }
+    }
+}
+
+// MARK: - Pace
+
+/// How fast the look-through may go: not a smooth curve but the way real work looks —
+/// quick runs, moments where it hangs on something, a last hold just short of the end.
+/// Made fresh each time, so no two runs move alike.
+private struct LoadingPace {
+    /// (seconds, progress) the pace passes through, from (0, 0) to (duration, 1).
+    private let points: [(time: Double, progress: Double)]
+
+    static func random(duration: Double) -> LoadingPace {
+        // Steps in relative time first; scaled to `duration` at the end.
+        var steps: [(time: Double, progress: Double)] = [(0, 0)]
+        var progress = 0.0
+        var time = 0.0
+
+        func step(to next: Double, taking span: Double) {
+            progress = min(1, next)
+            time += span
+            steps.append((time, progress))
+        }
+
+        // A short warm-up: the first percent comes slowly.
+        step(to: .random(in: 0.02...0.05), taking: .random(in: 0.35...0.5))
+        while progress < 0.88 {
+            // A run: a good piece in little time.
+            let run = Double.random(in: 0.07...0.17)
+            step(to: min(0.88, progress + run), taking: run * .random(in: 2.2...3.4))
+            // Now and then it hangs on something, creeping a percent at most.
+            if progress < 0.86, Double.random(in: 0...1) < 0.45 {
+                step(to: progress + .random(in: 0...0.01), taking: .random(in: 0.25...0.55))
+            }
+        }
+        // The last hold short of the end, then the finish.
+        step(to: .random(in: 0.93...0.97), taking: .random(in: 0.2...0.3))
+        step(to: progress + 0.005, taking: .random(in: 0.35...0.55))
+        step(to: 1, taking: .random(in: 0.15...0.22))
+
+        let scale = duration / time
+        return LoadingPace(points: steps.map { ($0.time * scale, $0.progress) })
+    }
+
+    /// Progress at `elapsed` seconds: eased between the points, so each run speeds up and settles.
+    func progress(at elapsed: Double) -> Double {
+        guard let last = points.last, elapsed < last.time else { return 1 }
+        guard let index = points.firstIndex(where: { $0.time > elapsed }), index > 0 else { return 0 }
+        let from = points[index - 1], to = points[index]
+        let t = (elapsed - from.time) / (to.time - from.time)
+        let eased = t * t * (3 - 2 * t)
+        return from.progress + (to.progress - from.progress) * eased
     }
 }
 

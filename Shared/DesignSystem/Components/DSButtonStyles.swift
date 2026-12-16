@@ -27,7 +27,7 @@ struct DSPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .dsFont(DS.Typography.button)
-            .foregroundStyle(DS.Palette.onAccent)
+            .foregroundStyle(swatch.onFill)
             .frame(maxWidth: .infinity, minHeight: DS.Size.buttonHeight)
             .padding(.horizontal, DS.Spacing.l)
             .background {

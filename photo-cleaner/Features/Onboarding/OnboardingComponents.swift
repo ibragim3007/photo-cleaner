@@ -175,7 +175,7 @@ struct OnboardingFooter<Secondary: View>: View {
             Button(action: action) {
                 ZStack {
                     Text(title).opacity(isBusy ? 0 : 1)
-                    if isBusy { ProgressView().tint(.white) }
+                    if isBusy { ProgressView().tint(swatch.onFill) }
                 }
                 .contentTransition(.opacity)
                 .animation(DS.Motion.standard, value: title)

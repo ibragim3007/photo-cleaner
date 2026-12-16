@@ -71,6 +71,16 @@ extension DS {
         /// Colored glow / shadow color.
         var glow: Color { colors.last ?? .black }
 
+        /// Text and icons on a solid fill of this swatch. White by default; the light ones
+        /// (mint, gold) take a deep ink of their own hue — white on them barely reads.
+        var onFill: Color {
+            switch self {
+            case .keep: Color(hex: 0x053A1F)
+            case .gold: Color(hex: 0x4A2A00)
+            default: DS.Palette.onAccent
+            }
+        }
+
         /// Brand: cyan → blue → violet (from the app icon).
         static let ocean = Swatch(colors: [Color(hex: 0x3FC8FF), Color(hex: 0x4F7BFF), Color(hex: 0x9A63FF)])
         /// Warm coral → pink.
