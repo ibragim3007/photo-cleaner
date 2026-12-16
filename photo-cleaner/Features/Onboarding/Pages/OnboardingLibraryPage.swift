@@ -4,8 +4,9 @@ import SwiftUI
 /// could go, in gigabytes and in photos — and then what the library is made of (the same 3D pie
 /// as in settings) with where the space hides.
 struct OnboardingLibraryPage: View {
-    /// Says whether the library has photos to try the swipes on.
-    let onContinue: (_ hasPhotos: Bool) -> Void
+    /// Says whether the library has photos to try the swipes on, and hands over the
+    /// estimate as paywall numbers, so the paywall later shows the same.
+    let onContinue: (_ hasPhotos: Bool, _ paywall: PaywallInsights) -> Void
 
     @State private var stats = LibraryStats.shared
     @State private var breakdown: MediaBreakdown?
@@ -27,7 +28,7 @@ struct OnboardingLibraryPage: View {
             case (.savings, let breakdown?, let estimate?):
                 OnboardingSavingsReveal(
                     bytes: estimate.bytes,
-                    photos: LibraryCleanupEstimate.photosWorth(estimate.bytes, in: breakdown),
+                    photos: LibraryCleanupEstimate.photosWorth(estimate.bytes),
                     share: breakdown.shareText(estimate.bytes)
                 ) {
                     withAnimation(.spring(response: 0.75, dampingFraction: 0.88)) { phase = .report }
@@ -38,7 +39,7 @@ struct OnboardingLibraryPage: View {
                     breakdown: breakdown,
                     estimate: estimate,
                     countsUp: !Self.hasSavings(breakdown, estimate),
-                    onContinue: { onContinue(breakdown.photoCount > 0) }
+                    onContinue: { onContinue(breakdown.photoCount > 0, .onboarding(estimate)) }
                 )
                 .transition(.blurReplace)
             default:
@@ -597,7 +598,7 @@ private struct OnboardingCleanupCard: View {
     }
 
     private var photosLine: some View {
-        let photos = LibraryCleanupEstimate.photosWorth(estimate.bytes, in: breakdown)
+        let photos = LibraryCleanupEstimate.photosWorth(estimate.bytes)
         let number = photos.formatted(.number.locale(DS.Format.locale))
         return Text("Хватит ещё на\u{00A0}\(Text("\(number)\u{00A0}\(DS.Format.plural(photos, "новое фото", "новых фото", "новых фото"))").foregroundStyle(DS.Palette.textPrimary).fontWeight(.semibold))")
             .dsFont(DS.Typography.callout)
@@ -710,6 +711,6 @@ private struct CountingBytes: View, Animatable {
 }
 
 #Preview("Library") {
-    OnboardingLibraryPage { _ in }
+    OnboardingLibraryPage { _, _ in }
         .background(OnboardingBackground())
 }

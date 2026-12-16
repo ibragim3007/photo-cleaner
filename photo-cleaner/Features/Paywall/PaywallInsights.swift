@@ -5,7 +5,7 @@ import Foundation
 struct PaywallInsights: Equatable {
     /// One kind of clutter, with what clearing it gives back.
     struct Category: Equatable, Identifiable {
-        enum Kind: String { case videos, similar, junk, screenshots }
+        enum Kind: String { case videos, similar, junk, screenshots, compress, live }
 
         let kind: Kind
         let title: String
@@ -21,6 +21,8 @@ struct PaywallInsights: Equatable {
             case .similar: .lagoon
             case .junk: .amber
             case .screenshots: .sky
+            case .compress: .grape
+            case .live: .gold
             }
         }
 
@@ -30,6 +32,8 @@ struct PaywallInsights: Equatable {
             case .similar: "square.on.square.fill"
             case .junk: "trash.fill"
             case .screenshots: "camera.viewfinder"
+            case .compress: "arrow.down.right.and.arrow.up.left"
+            case .live: "livephoto"
             }
         }
     }
@@ -43,12 +47,8 @@ struct PaywallInsights: Equatable {
     /// Enough found to lead with the number; otherwise the paywall leads with the full iPhone.
     var hasFindings: Bool { reclaimable >= 150_000_000 }
 
-    /// Rough count of new photos the freed space would hold (~3 MB each), rounded: 3 700, not 3 693.
-    var photosWorth: Int {
-        let raw = Int(reclaimable / 3_000_000)
-        let step = raw >= 1_000 ? 100 : (raw >= 100 ? 10 : 1)
-        return (raw + step / 2) / step * step
-    }
+    /// New photos the freed space would hold — the same count the onboarding report gives.
+    var photosWorth: Int { LibraryCleanupEstimate.photosWorth(reclaimable) }
 
     // MARK: Measuring
 
@@ -89,6 +89,45 @@ struct PaywallInsights: Equatable {
             ),
         ]
         return all.filter { $0.bytes > 0 }.sorted { $0.bytes > $1.bytes }
+    }
+
+    /// The onboarding report's own estimate, so the paywall right after it shows the same
+    /// number and the same parts rather than the home screen's (narrower) scans.
+    static func onboarding(_ estimate: LibraryCleanupEstimate) -> PaywallInsights {
+        func count(_ value: Int, _ one: String, _ few: String, _ many: String) -> String {
+            "\(value.formatted(.number.locale(DS.Format.locale))) \(DS.Format.plural(value, one, few, many))"
+        }
+        let all = [
+            Category(
+                kind: .videos, title: "Тяжёлые видео",
+                detail: "\(count(estimate.heavyVideos.count, "ролик", "ролика", "роликов")) от\u{00A0}100\u{00A0}МБ",
+                bytes: estimate.heavyVideos.bytes
+            ),
+            Category(
+                kind: .compress, title: "Сжатие видео",
+                detail: "\(count(estimate.compressibleVideos.count, "ролик", "ролика", "роликов")) станут вдвое легче",
+                bytes: estimate.compressibleVideos.bytes
+            ),
+            Category(
+                kind: .live, title: "Live-фото",
+                detail: "\(count(estimate.livePhotos.count, "фото", "фото", "фото")) без\u{00A0}движения",
+                bytes: estimate.livePhotos.bytes
+            ),
+            Category(
+                kind: .similar, title: "Серии и дубли",
+                detail: count(estimate.series.count, "лишний кадр", "лишних кадра", "лишних кадров"),
+                bytes: estimate.series.bytes
+            ),
+            Category(
+                kind: .screenshots, title: "Скриншоты",
+                detail: count(estimate.screenshots.count, "снимок экрана", "снимка экрана", "снимков экрана"),
+                bytes: estimate.screenshots.bytes
+            ),
+        ]
+        return PaywallInsights(
+            storage: DeviceStorage.current(),
+            categories: all.filter { $0.bytes > 0 }.sorted { $0.bytes > $1.bytes }
+        )
     }
 
     // MARK: Samples

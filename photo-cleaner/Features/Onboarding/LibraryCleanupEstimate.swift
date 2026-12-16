@@ -104,16 +104,13 @@ nonisolated struct LibraryCleanupEstimate: Sendable, Equatable {
         return estimate
     }
 
-    /// How many new photos the space would hold, at this library's own average photo
-    /// (kept within 1,5–8 MB), rounded: 2 600, not 2 613.
-    static func photosWorth(_ bytes: Int64, in breakdown: MediaBreakdown) -> Int {
-        let stills = [MediaBreakdown.Kind.photos, .live].reduce(into: Group()) {
-            $0.count += breakdown.bucket($1).count
-            $0.bytes += breakdown.bucket($1).bytes
-        }
-        let average = stills.count > 0 ? stills.bytes / Int64(stills.count) : 3_000_000
-        let perPhoto = min(max(average, 1_500_000), 8_000_000)
-        let raw = Int(bytes / perPhoto)
+    /// What one new photo takes, for «место для N новых фото».
+    static let bytesPerPhoto: Int64 = 2_500_000
+
+    /// How many new photos the space would hold, at `bytesPerPhoto` each, rounded:
+    /// 2 600, not 2 613. The onboarding report and every paywall say it the same way.
+    static func photosWorth(_ bytes: Int64) -> Int {
+        let raw = Int(bytes / bytesPerPhoto)
         let step = raw >= 1_000 ? 100 : (raw >= 100 ? 10 : 1)
         return (raw + step / 2) / step * step
     }

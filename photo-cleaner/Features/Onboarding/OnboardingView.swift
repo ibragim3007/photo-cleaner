@@ -11,6 +11,8 @@ struct OnboardingView: View {
 
     @State private var step: OnboardingStep = .launchStep
     @State private var isForward = true
+    /// The library report's numbers, for the paywall; nil without photo access (it measures then).
+    @State private var paywallInsights: PaywallInsights?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -48,7 +50,8 @@ struct OnboardingView: View {
                 }
             }
         case .library:
-            OnboardingLibraryPage { hasPhotos in
+            OnboardingLibraryPage { hasPhotos, insights in
+                paywallInsights = insights
                 if hasPhotos { go(to: .tour) } else { showPaywall() }
             }
         case .tour:
@@ -58,7 +61,7 @@ struct OnboardingView: View {
             }
         case .paywall:
             // A page of the flow, not a sheet: closed or bought, it hands over to notifications.
-            PaywallView(source: .onboarding, onClose: { go(to: .notifications) })
+            PaywallView(source: .onboarding, insights: paywallInsights, onClose: { go(to: .notifications) })
         case .notifications:
             OnboardingNotificationsPage(onContinue: onFinish)
         }
