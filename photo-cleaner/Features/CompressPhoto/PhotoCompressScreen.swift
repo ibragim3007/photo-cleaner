@@ -194,6 +194,7 @@ struct PhotoCompressScreen: View {
                 let saved = photo.bytes - viewModel.estimatedBytes(for: photo)
                 return saved > 0 ? "≈ −\(DS.Format.bytes(saved))" : "Уже лёгкое"
             },
+            vault: .asset { viewModel.forgetHidden($0.id) },
             finish: { swipeFinish }
         )
     }

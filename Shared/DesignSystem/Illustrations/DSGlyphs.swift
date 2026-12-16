@@ -44,6 +44,12 @@ enum DSGlyph: CaseIterable {
     case grid
     /// Tilted card between two outward chevrons — the swipe view of a mode.
     case cards
+    /// Padlock with a keyhole — the vault, "hide".
+    case lock
+    /// Padlock with the shackle swung open — the vault is open.
+    case unlock
+    /// Arrow rising out of a tray — back to the photo library.
+    case restore
 }
 
 /// A `DSGlyph` stroked with any style.
@@ -319,6 +325,37 @@ struct DSGlyphShape: Shape {
             )
             path.addPath(polyline([p(0.17, 0.38), p(0.06, 0.5), p(0.17, 0.62)]))
             path.addPath(polyline([p(0.83, 0.38), p(0.94, 0.5), p(0.83, 0.62)]))
+
+        case .lock, .unlock:
+            // Body: a soft rounded block; shackle: a U that's open on the right when unlocked.
+            path.addRoundedRect(
+                in: CGRect(origin: p(0.18, 0.44), size: CGSize(width: rect.width * 0.64, height: rect.height * 0.48)),
+                cornerSize: CGSize(width: rect.width * 0.14, height: rect.width * 0.14),
+                style: .continuous
+            )
+            if glyph == .lock {
+                path.move(to: p(0.32, 0.44))
+                path.addLine(to: p(0.32, 0.30))
+                path.addCurve(to: p(0.68, 0.30), control1: p(0.32, 0.06), control2: p(0.68, 0.06))
+                path.addLine(to: p(0.68, 0.44))
+            } else {
+                // Shackle lifted, its right leg clear of the body.
+                path.move(to: p(0.32, 0.44))
+                path.addLine(to: p(0.32, 0.24))
+                path.addCurve(to: p(0.68, 0.24), control1: p(0.32, 0.0), control2: p(0.68, 0.0))
+                path.addLine(to: p(0.68, 0.31))
+            }
+            // Keyhole.
+            path.addEllipse(in: CGRect(origin: p(0.45, 0.57), size: CGSize(width: rect.width * 0.1, height: rect.height * 0.1)))
+            path.addPath(polyline([p(0.5, 0.67), p(0.5, 0.76)]))
+
+        case .restore:
+            // A U-turn arrow: «put it back where it came from», distinct from share.
+            path.move(to: p(0.16, 0.36))
+            path.addLine(to: p(0.60, 0.36))
+            path.addCurve(to: p(0.60, 0.84), control1: p(0.92, 0.36), control2: p(0.92, 0.84))
+            path.addLine(to: p(0.32, 0.84))
+            path.addPath(polyline([p(0.34, 0.18), p(0.16, 0.36), p(0.34, 0.54)]))
 
         case .gridSpot:
             let cell = rect.width * 0.22

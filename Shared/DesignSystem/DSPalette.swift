@@ -54,6 +54,8 @@ extension DS {
             static let lagoon = Color(light: 0x0E8F80, dark: 0x5CE6C2)
             /// «Мусорные фото».
             static let amber = Color(light: 0xC25A0C, dark: 0xFFB257)
+            /// «Сейф».
+            static let vault = Color(light: 0x3F4683, dark: 0xA9B2FF)
         }
     }
 
@@ -87,6 +89,8 @@ extension DS {
         static let keep = Swatch(colors: [Color(hex: 0x5BEA9E), Color(hex: 0x1FBF6E)])
         /// Warm gold — «Лучшие моменты», things worth remembering.
         static let gold = Swatch(colors: [Color(hex: 0xFFD86B), Color(hex: 0xFFB53D), Color(hex: 0xFF8F3D)])
+        /// Periwinkle → indigo — «Сейф», private things under lock.
+        static let vault = Swatch(colors: [Color(hex: 0xA3ACFF), Color(hex: 0x6872E0), Color(hex: 0x4A52C4)])
     }
 }
 

@@ -66,6 +66,12 @@ final class VideoCompressViewModel {
     }
     var selection: Set<String> = []
 
+    /// A video went into the vault from a swipe card: it's no longer in the library.
+    func forgetHidden(_ id: String) {
+        videos.removeAll { $0.id == id }
+        selection.remove(id)
+    }
+
     var totalBytes: Int64 { videos.reduce(0) { $0 + $1.bytes } }
     var selectedVideos: [LibraryVideo] { videos.filter { selection.contains($0.id) } }
     var selectedBytes: Int64 { selectedVideos.reduce(0) { $0 + $1.bytes } }

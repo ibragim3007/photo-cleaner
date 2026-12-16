@@ -174,6 +174,7 @@ struct VideoCompressScreen: View {
                 guard let plan = viewModel.plan(for: video) else { return "Уже лёгкое" }
                 return "≈ −\(DS.Format.bytes(max(0, video.bytes - plan.estimatedBytes)))"
             },
+            vault: .asset { viewModel.forgetHidden($0.id) },
             accessory: { _, _ in EmptyView() },
             media: { video, content, isTop in
                 VideoCardMedia(video: video, content: content, isTop: isTop, isMuted: true)

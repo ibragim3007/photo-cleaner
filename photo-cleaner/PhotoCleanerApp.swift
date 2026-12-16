@@ -7,6 +7,8 @@ struct PhotoCleanerApp: App {
         FirebaseApp.configure()
         SwipeLimits.shared.start()
         NotificationRouter.shared.install()
+        // Plain copies from the last run (shares, videos) never outlive it.
+        VaultStore.clearScratch()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-resetOnboarding") {
             UserDefaults.standard.removeObject(forKey: OnboardingView.completedKey)

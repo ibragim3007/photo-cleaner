@@ -10,6 +10,7 @@ struct AppRootView: View {
     private let router = NotificationRouter.shared
     @State private var albums = AlbumRouter.shared
     @State private var jobs = BackgroundJobs.shared
+    @State private var vault = VaultLibrary.shared
 
     var body: some View {
         ZStack {
@@ -32,6 +33,19 @@ struct AppRootView: View {
             }
         }
         .animation(.smooth(duration: 0.5), value: onboardingCompleted)
+        // «Сейф»: from the home card or a «Спрятать» banner.
+        .fullScreenCover(isPresented: $vault.isPresented, onDismiss: lockVault) {
+            VaultScreen()
+        }
+        // First «Спрятать» before the vault exists: set it up, then the hide carries on.
+        .sheet(item: $vault.setupRequest) { request in
+            VaultSetupView(context: request.context ?? "Сначала придумаем код — и фото сразу окажется в сейфе") { completed in
+                vault.setupRequest = nil
+                request.resume(completed)
+            }
+            .interactiveDismissDisabled()
+        }
+        .dsToast($vault.toast)
         // «Открыть» in an "added to album" banner, from any screen.
         .sheet(item: $albums.presented) { album in
             AlbumScreen(album: album)
@@ -59,7 +73,11 @@ struct AppRootView: View {
         .task { DemoBackgroundJob.startIfRequested() }
         #endif
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background { CleanupNotifier.rescheduleInBackground() }
+            if phase == .background {
+                CleanupNotifier.rescheduleInBackground()
+                // Leaving the app locks the vault: coming back asks for the code / Face ID again.
+                lockVault()
+            }
         }
         .onChange(of: path) { _, path in
             // Back on the home screen: the try-out is over, a mode opened from here is the full one.
@@ -78,6 +96,11 @@ struct AppRootView: View {
         tourMode = mode
         path = [mode]
         onboardingCompleted = true
+    }
+
+    private func lockVault() {
+        VaultLock.shared.lock()
+        vault.didLock()
     }
 
     private func finishTour() {

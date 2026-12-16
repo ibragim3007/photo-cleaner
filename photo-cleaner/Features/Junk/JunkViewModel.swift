@@ -196,6 +196,13 @@ final class JunkViewModel {
         toast = DSToastMessage(symbol: "checkmark", text: "Фото останется", swatch: .keep)
     }
 
+    /// A photo went into the vault from a swipe card: it's out of the library and the findings.
+    func forgetHidden(_ id: String) {
+        deletedIDs.insert(id)
+        photos.removeAll { $0.id == id }
+        selection.remove(id)
+    }
+
     // MARK: Delete
 
     /// Deletes what's ticked in the open tab. What the user unticked there was

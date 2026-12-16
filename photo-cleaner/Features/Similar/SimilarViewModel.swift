@@ -435,6 +435,24 @@ final class SimilarViewModel {
         }
     }
 
+    /// A photo went into the vault from a swipe card: it leaves its group, and a group of one is over.
+    func forgetHidden(_ id: String) {
+        deletedIDs.insert(id)
+        selection.remove(id)
+        func pruned(_ groups: [SimilarGroup]) -> [SimilarGroup] {
+            groups.compactMap { group in
+                var group = group
+                group.photos.removeAll { $0.id == id }
+                guard group.photos.count > 1 else { return nil }
+                if group.bestID == id, let first = group.photos.first { group.bestID = first.id }
+                return group
+            }
+        }
+        duplicates = pruned(duplicates)
+        similar = pruned(similar)
+        groupsChanged()
+    }
+
     /// A swipe: left ticks the photo for deletion, right keeps it. Counts as a look at the group.
     func setSelected(_ item: SimilarSwipeItem, _ isOn: Bool) {
         guard selection.contains(item.photo.id) != isOn else { return }

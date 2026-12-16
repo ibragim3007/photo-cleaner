@@ -86,6 +86,15 @@ final class SwipeReviewSession<Item: Identifiable & Sendable> where Item.ID == S
         history.removeAll()
     }
 
+    /// A card left the library mid-pass (hidden in the vault): it goes at once, without a step,
+    /// so the deck doesn't flash it back while the screen's list catches up.
+    func drop(_ id: String) {
+        guard let position = order.firstIndex(where: { items[$0].id == id }) else { return }
+        if position < history.count { history.remove(at: position) }
+        order.remove(at: position)
+        restartOrder.removeAll { items[$0].id == id }
+    }
+
     /// Ignore a second throw from the same outgoing card.
     func record(_ id: String, _ direction: SwipeDirection, wasSelected: Bool) -> Bool {
         guard done < total, items[order[done]].id == id else { return false }

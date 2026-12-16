@@ -170,6 +170,7 @@ struct JunkScreen: View {
             caption: { photo, direction in
                 direction == .left ? "−\(DS.Format.bytes(photo.bytes))" : nil
             },
+            vault: .asset { viewModel.forgetHidden($0.id) },
             finish: { swipeFinish }
         )
     }

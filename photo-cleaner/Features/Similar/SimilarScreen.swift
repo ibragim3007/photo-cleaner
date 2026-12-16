@@ -272,6 +272,7 @@ struct SimilarScreen: View {
             caption: { item, direction in
                 direction == .left ? "−\(DS.Format.bytes(item.photo.bytes))" : nil
             },
+            vault: .asset { viewModel.forgetHidden($0.id) },
             accessory: { item, _ in
                 if let best = item.group.best {
                     SimilarBestPeek(photo: best, reason: item.group.reason)

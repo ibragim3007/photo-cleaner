@@ -192,7 +192,8 @@ struct PhotoSwipeScreen: View {
                         }
                     },
                     canUndo: viewModel.canUndo,
-                    onUndo: { viewModel.undo() }
+                    onUndo: { viewModel.undo() },
+                    vault: .asset { viewModel.forgetHidden($0.asset) }
                 ) { item, content in
                     SwipeCardActions(asset: item.asset, preview: content?.image, viewModel: viewModel) {
                         newAlbumAsset = item.asset
@@ -604,9 +605,10 @@ private extension PhotoSwipeScreen {
 
 // MARK: - Helpers
 
-private struct AssetItem: Identifiable {
+private struct AssetItem: Identifiable, SwipeVaultHideable {
     let asset: PHAsset
     var id: String { asset.localIdentifier }
+    var vaultAsset: PHAsset { asset }
 }
 
 // MARK: - Preview deck (no PhotoKit)

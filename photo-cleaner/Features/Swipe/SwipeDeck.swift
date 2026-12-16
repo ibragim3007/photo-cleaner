@@ -1,3 +1,4 @@
+import Photos
 import SwiftUI
 import UIKit
 
@@ -24,6 +25,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     let accessory: (Item, SwipeCardContent?) -> Accessory
     /// Item, its content, and whether it's the top card.
     let media: (Item, SwipeCardContent?, Bool) -> Media
+    /// «Спрятать» on the top card: moves it into the vault and out of the pile.
+    var vault: SwipeVaultAction<Item>?
 
     init(
         items: [Item],
@@ -33,6 +36,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         canUndo: Bool = false,
         onUndo: @escaping () -> SwipeDirection? = { nil },
         caption: ((Item, SwipeDirection) -> String?)? = nil,
+        vault: SwipeVaultAction<Item>? = nil,
         @ViewBuilder accessory: @escaping (Item, SwipeCardContent?) -> Accessory,
         @ViewBuilder media: @escaping (Item, SwipeCardContent?, Bool) -> Media
     ) {
@@ -45,6 +49,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         self.caption = caption
         self.accessory = accessory
         self.media = media
+        self.vault = vault
     }
 
     /// Baked cards for the visible pile plus the last couple thrown (instant undo).
@@ -69,6 +74,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     @State private var trashHint: SwipeTrashHint?
     /// The snackbar floats just above the buttons.
     @State private var actionBarHeight: CGFloat = 0
+    /// The card whose «Спрятать» is in progress (export, system prompt).
+    @State private var hidingID: Item.ID?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.displayScale) private var displayScale
@@ -232,6 +239,13 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
                     .transition(.opacity.animation(.easeOut(duration: 0.12)))
             }
         }
+        .overlay(alignment: .topLeading) {
+            if isTop && drag == .zero, vault != nil {
+                SwipeHideButton(isBusy: hidingID == item.id) { hideTop(item) }
+                    .padding(DS.Spacing.s)
+                    .transition(.opacity.animation(.easeOut(duration: 0.12)))
+            }
+        }
         .scaleEffect(1 - 0.05 * level, anchor: .top)
         .rotationEffect(.degrees(pile.angle * Double(settle)))
         .offset(x: pile.x * settle, y: -peek * level)
@@ -249,7 +263,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             perspective: 0.45
         )
         .zIndex(Double(Self.depthCount - depth))
-        .allowsHitTesting(isTop)
+        .allowsHitTesting(isTop && hidingID == nil)
         .gesture(dragGesture(for: item))
         .accessibilityHidden(!isTop)
     }
@@ -361,10 +375,39 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         if direction == .left { offerTrashHint() }
     }
 
+    /// «Спрятать»: the screen moves the item into the vault (setup, export, system prompt);
+    /// once that's done the card sinks into the corner and the pile steps forward.
+    private func hideTop(_ item: Item) {
+        guard let vault, hidingID == nil else { return }
+        haptics.play(.tap)
+        hidingID = item.id
+        Task {
+            let hidden = await vault.hide(item)
+            hidingID = nil
+            guard hidden, visible.first?.id == item.id else { return }
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                flying.append(FlyingCard(
+                    item: item,
+                    content: contents[item.id],
+                    direction: .up,
+                    detail: nil,
+                    start: .zero,
+                    target: CGSize(width: -deckSize.width * 0.02, height: -deckSize.height * 0.02),
+                    intoVault: true
+                ))
+            }
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) {
+                vault.commit(item)
+            }
+        }
+    }
+
     /// Starts a thrown card's flight; it's dropped once it's off screen.
     private func launch(_ card: FlyingCard) {
         guard let index = flying.firstIndex(where: { $0.id == card.id }), !flying[index].launched else { return }
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.9)) {
+        withAnimation(card.intoVault ? .spring(response: 0.62, dampingFraction: 0.86) : .spring(response: 0.42, dampingFraction: 0.9)) {
             flying[index].launched = true
         } completion: {
             flying.removeAll { $0.id == card.id }
@@ -381,6 +424,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         let detail: String?
         let start: CGSize
         let target: CGSize
+        /// Sinks into the «Спрятать» corner instead of flying off: no stamp, shrinks and fades.
+        var intoVault = false
         var launched = false
 
         var offset: CGSize { launched ? target : start }
@@ -389,19 +434,33 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     /// Same look and motion as the top card being dragged, frozen on its decision.
     private func flyingCard(_ card: FlyingCard) -> some View {
         let offset = card.offset
-        let tilt = max(-1, min(1, offset.width / horizontalThreshold))
+        let tilt = card.intoVault ? 0 : max(-1, min(1, offset.width / horizontalThreshold))
         return SwipeCardView(
             content: card.content,
             style: style,
-            decision: card.direction,
-            decisionDetail: card.detail,
-            progress: progress(for: offset),
+            decision: card.intoVault ? nil : card.direction,
+            decisionDetail: card.intoVault ? nil : card.detail,
+            progress: card.intoVault ? 0 : progress(for: offset),
             isArmed: false,
             tilt: reduceMotion ? 0 : tilt,
             isUnavailable: card.content == nil
         ) {
             media(card.item, card.content, false)
         }
+        .overlay {
+            if card.intoVault {
+                // The padlock closes over the photo as it sinks into the vault.
+                ZStack {
+                    RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
+                        .fill(DS.Swatch.vault.gradient.opacity(card.launched ? 0.85 : 0))
+                    VaultEmblem(size: 96)
+                        .scaleEffect(card.launched ? 1.6 : 0.6)
+                        .opacity(card.launched ? 1 : 0)
+                }
+            }
+        }
+        .scaleEffect(card.intoVault && card.launched ? 0.06 : 1, anchor: .topLeading)
+        .opacity(card.intoVault && card.launched ? 0 : 1)
         .offset(offset)
         .rotationEffect(.degrees(Double(offset.width / 16)), anchor: .bottom)
         .rotation3DEffect(
@@ -705,11 +764,12 @@ extension SwipeDeck where Media == EmptyView {
         canUndo: Bool = false,
         onUndo: @escaping () -> SwipeDirection? = { nil },
         caption: ((Item, SwipeDirection) -> String?)? = nil,
+        vault: SwipeVaultAction<Item>? = nil,
         @ViewBuilder accessory: @escaping (Item, SwipeCardContent?) -> Accessory
     ) {
         self.init(
             items: items, style: style, load: load, onSwipe: onSwipe,
-            canUndo: canUndo, onUndo: onUndo, caption: caption, accessory: accessory
+            canUndo: canUndo, onUndo: onUndo, caption: caption, vault: vault, accessory: accessory
         ) { _, _, _ in EmptyView() }
     }
 }
@@ -726,5 +786,77 @@ extension SwipeDeck where Accessory == EmptyView, Media == EmptyView {
         self.init(items: items, style: style, load: load, onSwipe: onSwipe, canUndo: canUndo, onUndo: onUndo) { _, _ in
             EmptyView()
         }
+    }
+}
+
+// MARK: - Vault
+
+/// What «Спрятать» on a card does for a given screen.
+struct SwipeVaultAction<Item> {
+    /// Moves the item into the vault (asks, copies, removes the original). True once it's done.
+    let hide: (Item) async -> Bool
+    /// The item is gone from the library: drop it from the screen's list.
+    /// Runs inside the deck's animation, after the card has started sinking.
+    let commit: (Item) -> Void
+}
+
+extension SwipeVaultAction where Item: SwipeVaultHideable {
+    /// The usual pairing: hide the item's library asset, then let the screen forget it.
+    static func asset(context: String? = nil, commit: @escaping (Item) -> Void) -> SwipeVaultAction {
+        SwipeVaultAction(
+            hide: { await VaultLibrary.shared.hide([$0.vaultAsset], context: context) == .hidden },
+            commit: commit
+        )
+    }
+}
+
+/// Anything on a card that stands for one library asset.
+protocol SwipeVaultHideable {
+    var vaultAsset: PHAsset { get }
+}
+
+/// The glass capsule in the card's top-leading corner: padlock + «Спрятать». Says exactly what it does.
+struct SwipeHideButton: View {
+    let isBusy: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            SwipeHideLabel(isBusy: isBusy)
+        }
+        .buttonStyle(DSPressableButtonStyle(pressedScale: 0.92))
+        .disabled(isBusy)
+        .accessibilityLabel("Спрятать в сейф")
+        .accessibilityHint("Фото зашифруется в сейфе и уйдёт из галереи")
+        // Dark glass keeps the label readable on any photo.
+        .environment(\.colorScheme, .dark)
+    }
+}
+
+struct SwipeHideLabel: View {
+    let isBusy: Bool
+    var compact = false
+
+    var body: some View {
+        HStack(spacing: compact ? 4 : 6) {
+            ZStack {
+                if isBusy {
+                    ProgressView().controlSize(.mini).tint(.white)
+                } else {
+                    DSGlyphView(glyph: .lock, size: compact ? 12 : 16, weight: 0.13, color: .white)
+                }
+            }
+            .frame(width: compact ? 12 : 16, height: compact ? 12 : 16)
+            Text(isBusy ? "Прячем…" : "Спрятать")
+                .font(.system(size: compact ? 10 : 15, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white)
+                .contentTransition(.opacity)
+        }
+        .padding(.horizontal, compact ? 8 : 12)
+        .frame(height: compact ? 22 : 40)
+        // A dark tint keeps the white label readable over bright photos and light backdrops.
+        .glassEffect(.regular.tint(.black.opacity(0.28)).interactive(), in: .capsule)
+        .contentShape(.capsule)
+        .animation(.smooth(duration: 0.2), value: isBusy)
     }
 }

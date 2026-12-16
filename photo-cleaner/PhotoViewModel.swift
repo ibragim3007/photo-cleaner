@@ -443,6 +443,19 @@ final class PhotoViewModel: ObservableObject {
         showToast(symbol: "exclamationmark", text: "Не удалось изменить альбом", swatch: .delete)
     }
 
+    /// The photo went into the vault and is gone from the library: out of the pile, the queues
+    /// and the undo history. It wasn't a swipe, so today's portion doesn't change.
+    func forgetHidden(_ asset: PHAsset) {
+        let id = asset.localIdentifier
+        guard let index = assets.firstIndex(where: { $0.localIdentifier == id }) else { return }
+        assets.remove(at: index)
+        if index < currentIndex { currentIndex -= 1 }
+        history.removeAll { $0.asset.localIdentifier == id }
+        unqueueFromDeletion(asset)
+        compressQueue.removeAll { $0.id == id }
+        fileSizes[id] = nil
+    }
+
     /// Next card; every swipe goes through here.
     private func advance() {
         tour?.consume()

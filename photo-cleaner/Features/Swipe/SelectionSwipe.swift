@@ -17,6 +17,8 @@ struct SelectionSwipeView<Item: Identifiable & Sendable, Accessory: View, Media:
     /// Item and the card's size in pixels.
     let load: (Item, CGSize) async -> SwipeCardContent?
     var caption: ((Item, SwipeDirection) -> String?)? = nil
+    /// «Спрятать» on the cards; the session drops the card before the screen hears of it.
+    var vault: SwipeVaultAction<Item>? = nil
     @ViewBuilder let accessory: (Item, SwipeCardContent?) -> Accessory
     @ViewBuilder let media: (Item, SwipeCardContent?, Bool) -> Media
     @ViewBuilder let finish: () -> Finish
@@ -41,6 +43,12 @@ struct SelectionSwipeView<Item: Identifiable & Sendable, Accessory: View, Media:
                     canUndo: session.canUndo,
                     onUndo: undo,
                     caption: caption,
+                    vault: vault.map { action in
+                        SwipeVaultAction(hide: action.hide) { item in
+                            session.drop(item.id)
+                            action.commit(item)
+                        }
+                    },
                     accessory: accessory,
                     media: media
                 )
@@ -76,13 +84,14 @@ extension SelectionSwipeView where Media == EmptyView {
         setSelected: @escaping (Item, Bool) -> Void,
         load: @escaping (Item, CGSize) async -> SwipeCardContent?,
         caption: ((Item, SwipeDirection) -> String?)? = nil,
+        vault: SwipeVaultAction<Item>? = nil,
         @ViewBuilder accessory: @escaping (Item, SwipeCardContent?) -> Accessory,
         @ViewBuilder finish: @escaping () -> Finish
     ) {
         self.init(
             session: session, source: source, items: items, style: style, picks: picks,
             isSelected: isSelected, setSelected: setSelected, load: load, caption: caption,
-            accessory: accessory, media: { _, _, _ in EmptyView() }, finish: finish
+            vault: vault, accessory: accessory, media: { _, _, _ in EmptyView() }, finish: finish
         )
     }
 }
@@ -98,12 +107,13 @@ extension SelectionSwipeView where Accessory == EmptyView, Media == EmptyView {
         setSelected: @escaping (Item, Bool) -> Void,
         load: @escaping (Item, CGSize) async -> SwipeCardContent?,
         caption: ((Item, SwipeDirection) -> String?)? = nil,
+        vault: SwipeVaultAction<Item>? = nil,
         @ViewBuilder finish: @escaping () -> Finish
     ) {
         self.init(
             session: session, source: source, items: items, style: style, picks: picks,
             isSelected: isSelected, setSelected: setSelected, load: load, caption: caption,
-            accessory: { _, _ in EmptyView() }, media: { _, _, _ in EmptyView() }, finish: finish
+            vault: vault, accessory: { _, _ in EmptyView() }, media: { _, _, _ in EmptyView() }, finish: finish
         )
     }
 }

@@ -319,6 +319,11 @@ final class VideoSwipeViewModel {
         if !handled.isEmpty { history.removeAll() }
     }
 
+    /// The video went into the vault: gone from the pile, the queues and the history.
+    func forgetHidden(_ id: String) {
+        dropFromLibrary([id])
+    }
+
     /// Removes videos that no longer exist; all of them were already swiped, so the deck doesn't move.
     private func dropFromLibrary(_ ids: Set<String>) {
         let before = videos[..<min(currentIndex, videos.count)].filter { ids.contains($0.id) }.count

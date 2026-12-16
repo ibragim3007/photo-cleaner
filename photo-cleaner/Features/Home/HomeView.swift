@@ -224,7 +224,9 @@ struct HomeView: View {
     //  │     similar     │
     //  ├────────┬────────┤
     //  │ photo↓ │ video↓ │
-    //  └────────┴────────┘
+    //  ├────────┴────────┤
+    //  │      vault      │
+    //  └─────────────────┘
 
     private var grid: some View {
         let tile = DS.Size.tile
@@ -251,6 +253,12 @@ struct HomeView: View {
                 tileView(.compressVideos, index: 6)
             }
             .frame(height: tile)
+
+            VaultHomeCard {
+                DSHaptics.shared.play(.tap)
+                VaultLibrary.shared.isPresented = true
+            }
+            .dsAppear(index: 7)
         }
     }
 

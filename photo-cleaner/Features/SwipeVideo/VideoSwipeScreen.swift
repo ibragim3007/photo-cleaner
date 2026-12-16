@@ -142,6 +142,7 @@ struct VideoSwipeScreen: View {
             canUndo: viewModel.canUndo,
             onUndo: { viewModel.undo() },
             caption: { video, direction in viewModel.caption(for: video, direction) },
+            vault: .asset { viewModel.forgetHidden($0.id) },
             accessory: { video, content in
                 VideoCardActions(video: video, preview: content?.image, viewModel: viewModel)
             },

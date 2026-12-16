@@ -85,6 +85,12 @@ final class PhotoCompressViewModel {
     var filter: Filter = .all
     var selection: Set<String> = []
 
+    /// A photo went into the vault from a swipe card: it's no longer in the library.
+    func forgetHidden(_ id: String) {
+        photos.removeAll { $0.id == id }
+        selection.remove(id)
+    }
+
     var availableFilters: [Filter] {
         var filters: [Filter] = [.all]
         if photos.contains(where: \.isScreenshot) { filters.append(.screenshots) }
