@@ -131,7 +131,7 @@ private struct SwipeGuideView: View {
             Spacer(minLength: DS.Spacing.l)
 
             Button("Я понял", action: dismiss)
-                .buttonStyle(DSPrimaryButtonStyle(swatch: kind.swatch, shines: true))
+                .buttonStyle(DSPrimaryButtonStyle(shines: true))
                 .padding(.horizontal, DS.Spacing.screen)
                 .padding(.bottom, DS.Spacing.s)
         }

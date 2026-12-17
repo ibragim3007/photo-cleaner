@@ -81,8 +81,8 @@ extension DS {
             }
         }
 
-        /// Brand: cyan → blue → violet (from the app icon).
-        static let ocean = Swatch(colors: [Color(hex: 0x3FC8FF), Color(hex: 0x4F7BFF), Color(hex: 0x9A63FF)])
+        /// Brand: sky blue → deep blue, the app icon's background.
+        static let ocean = Swatch(colors: [Color(hex: 0x0AA6FF), Color(hex: 0x0A72FF), Color(hex: 0x0A45FF)])
         /// Warm coral → pink.
         static let sunset = Swatch(colors: [Color(hex: 0xFFA25F), Color(hex: 0xFF5F7E), Color(hex: 0xF0479A)])
         /// Mint → teal.

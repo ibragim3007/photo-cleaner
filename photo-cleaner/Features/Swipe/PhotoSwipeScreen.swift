@@ -575,7 +575,7 @@ struct PhotoSwipeScreen: View {
                                 .contentTransition(.numericText())
                         }
                     }
-                    .buttonStyle(DSPrimaryButtonStyle(swatch: .grape))
+                    .buttonStyle(DSPrimaryButtonStyle())
                     .disabled(viewModel.isCleaning)
                 }
 

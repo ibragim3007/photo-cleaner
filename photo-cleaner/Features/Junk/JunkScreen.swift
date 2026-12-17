@@ -85,7 +85,7 @@ struct JunkScreen: View {
                 message: "Разрешите полный доступ к медиатеке в настройках, чтобы найти неудачные снимки"
             ) {
                 Button("Открыть настройки", action: viewModel.openSettings)
-                    .buttonStyle(DSPrimaryButtonStyle(swatch: .amber))
+                    .buttonStyle(DSPrimaryButtonStyle())
             }
 
         case .ready where viewModel.isEmpty:
@@ -218,7 +218,7 @@ struct JunkScreen: View {
                         Image(systemName: "arrow.right")
                     }
                 }
-                .buttonStyle(DSPrimaryButtonStyle(swatch: .amber))
+                .buttonStyle(DSPrimaryButtonStyle())
             }
         }
     }

@@ -376,7 +376,7 @@ struct PaywallView: View {
                 }
             }
         }
-        .buttonStyle(DSPrimaryButtonStyle(swatch: .grape, shines: true))
+        .buttonStyle(DSPrimaryButtonStyle(shines: true))
         .disabled(isWorking)
     }
 

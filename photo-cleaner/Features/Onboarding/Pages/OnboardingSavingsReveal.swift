@@ -28,7 +28,7 @@ struct OnboardingSavingsReveal: View {
                 Spacer(minLength: DS.Spacing.l)
                 stage(at: t)
                 Spacer(minLength: DS.Spacing.l)
-                OnboardingFooter(title: "Посмотреть, что занимает место", swatch: .keep, action: onContinue)
+                OnboardingFooter(title: "Посмотреть, что занимает место", action: onContinue)
                     .opacity(Self.fade(t, from: Script.footer, over: 0.45))
                     .offset(y: 16 * (1 - Self.fade(t, from: Script.footer, over: 0.45)))
                     .allowsHitTesting(t >= Script.footer)

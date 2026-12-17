@@ -414,7 +414,7 @@ private struct OnboardingLibraryReport: View {
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
 
-            OnboardingFooter(title: continueTitle, swatch: .sky, action: onContinue)
+            OnboardingFooter(title: continueTitle, action: onContinue)
                 .dsAppear(index: 4)
         }
     }

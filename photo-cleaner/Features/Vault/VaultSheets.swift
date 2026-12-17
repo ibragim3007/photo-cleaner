@@ -160,7 +160,7 @@ struct VaultCompressSheet: View {
                         Text("Сжать")
                     }
                 }
-                .buttonStyle(DSPrimaryButtonStyle(swatch: .grape))
+                .buttonStyle(DSPrimaryButtonStyle())
                 .disabled(isRunning)
             }
         }

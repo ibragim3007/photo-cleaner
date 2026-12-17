@@ -160,7 +160,7 @@ struct VideoSwipeSummary: View {
                         .contentTransition(.numericText())
                 }
             }
-            .buttonStyle(DSPrimaryButtonStyle(swatch: .grape))
+            .buttonStyle(DSPrimaryButtonStyle())
             .disabled(viewModel.isDeleting)
         }
     }

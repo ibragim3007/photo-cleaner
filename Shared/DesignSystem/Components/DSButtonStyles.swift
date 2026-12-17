@@ -17,7 +17,7 @@ struct DSPressableButtonStyle: ButtonStyle {
 // MARK: - Primary
 
 /// Full-width glossy gradient capsule. One per screen.
-/// Use `.dsPrimary` (brand) or `.dsDestructive` (red) for irreversible actions.
+/// Always the brand gradient (the app icon's blue); `.dsDestructive` (red) for irreversible actions.
 struct DSPrimaryButtonStyle: ButtonStyle {
     var swatch: DS.Swatch = .ocean
     /// A light sweep runs across the button now and then — for hero calls to action.

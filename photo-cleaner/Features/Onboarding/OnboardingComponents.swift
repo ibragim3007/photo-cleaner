@@ -180,7 +180,7 @@ struct OnboardingFooter<Secondary: View>: View {
                 .contentTransition(.opacity)
                 .animation(DS.Motion.standard, value: title)
             }
-            .buttonStyle(DSPrimaryButtonStyle(swatch: swatch, shines: true))
+            .buttonStyle(DSPrimaryButtonStyle(shines: true))
             .allowsHitTesting(!isBusy)
 
             secondary()

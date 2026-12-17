@@ -96,7 +96,7 @@ struct VaultSetupView: View {
                 DSHaptics.shared.play(.tap)
                 step = .create
             }
-            .buttonStyle(DSPrimaryButtonStyle(swatch: .vault))
+            .buttonStyle(DSPrimaryButtonStyle())
             .dsAppear(index: 3)
         }
     }
@@ -188,7 +188,7 @@ struct VaultSetupView: View {
                         finish(biometrics: ok)
                     }
                 }
-                .buttonStyle(DSPrimaryButtonStyle(swatch: .vault))
+                .buttonStyle(DSPrimaryButtonStyle())
                 Button("Только код") { finish(biometrics: false) }
                     .buttonStyle(.dsSecondary)
             }

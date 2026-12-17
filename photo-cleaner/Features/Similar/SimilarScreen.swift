@@ -148,7 +148,7 @@ struct SimilarScreen: View {
             ) {
                 VStack(spacing: DS.Spacing.xs) {
                     Button("Открыть настройки", action: viewModel.openSettings)
-                        .buttonStyle(DSPrimaryButtonStyle(swatch: .lagoon))
+                        .buttonStyle(DSPrimaryButtonStyle())
                     if let tour {
                         TourContinueButton(isQuiet: true, action: tour.onFinish)
                     }
@@ -321,7 +321,7 @@ struct SimilarScreen: View {
                         Image(systemName: "arrow.right")
                     }
                 }
-                .buttonStyle(DSPrimaryButtonStyle(swatch: .lagoon))
+                .buttonStyle(DSPrimaryButtonStyle())
             } else if !locked.isEmpty {
                 Button {
                     DSHaptics.shared.play(.tap)
@@ -329,7 +329,7 @@ struct SimilarScreen: View {
                 } label: {
                     Text("Ещё \(locked.groups) \(DS.Format.plural(locked.groups, "группа", "группы", "групп")) с Premium")
                 }
-                .buttonStyle(DSPrimaryButtonStyle(swatch: .lagoon))
+                .buttonStyle(DSPrimaryButtonStyle())
             }
         }
     }

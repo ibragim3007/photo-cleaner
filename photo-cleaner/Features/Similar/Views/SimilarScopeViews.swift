@@ -128,7 +128,7 @@ struct SimilarScopeChooser: View {
             }
             .animation(DS.Motion.press, value: selected)
         }
-        .buttonStyle(DSPrimaryButtonStyle(swatch: .lagoon, shines: style == .firstScan))
+        .buttonStyle(DSPrimaryButtonStyle(shines: style == .firstScan))
     }
 }
 

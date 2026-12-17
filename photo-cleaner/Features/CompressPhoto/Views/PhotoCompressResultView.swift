@@ -77,13 +77,13 @@ struct PhotoCompressResultView: View {
                         Text("Заменить \(viewModel.readyJobs.count) фото")
                     }
                 }
-                .buttonStyle(DSPrimaryButtonStyle(swatch: .sky))
+                .buttonStyle(DSPrimaryButtonStyle())
                 Button("Не заменять", action: onDone)
                     .buttonStyle(.dsSecondary)
 
             case .replaced:
                 Button("Готово", action: onDone)
-                    .buttonStyle(DSPrimaryButtonStyle(swatch: .sky))
+                    .buttonStyle(DSPrimaryButtonStyle())
                 Button("Посмотреть в «Фото»", action: viewModel.openPhotosApp)
                     .buttonStyle(.dsSecondary)
 

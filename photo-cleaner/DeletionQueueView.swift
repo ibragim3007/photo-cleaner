@@ -131,7 +131,7 @@ private struct DeletionDoneView: View {
                             .font(.system(size: 14, weight: .bold, design: .rounded))
                     }
                 }
-                .buttonStyle(DSPrimaryButtonStyle(swatch: swatch))
+                .buttonStyle(DSPrimaryButtonStyle())
                 .accessibilityHint("Открывает приложение «Фото»")
 
                 Button("Продолжить") {

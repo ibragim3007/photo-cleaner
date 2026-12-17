@@ -383,7 +383,7 @@ struct VaultGalleryView: View {
             } label: {
                 Label("Добавить из галереи", systemImage: "plus")
             }
-            .buttonStyle(DSPrimaryButtonStyle(swatch: .vault))
+            .buttonStyle(DSPrimaryButtonStyle())
         }
         .padding(.horizontal, DS.Spacing.xl)
         .frame(maxWidth: .infinity)

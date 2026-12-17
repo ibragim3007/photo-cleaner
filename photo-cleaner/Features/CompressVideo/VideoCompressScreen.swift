@@ -95,7 +95,7 @@ struct VideoCompressScreen: View {
                 message: "Разрешите доступ к медиатеке в настройках, чтобы сжимать видео"
             ) {
                 Button("Открыть настройки", action: viewModel.openSettings)
-                    .buttonStyle(DSPrimaryButtonStyle(swatch: .grape))
+                    .buttonStyle(DSPrimaryButtonStyle())
             }
 
         case .empty:
@@ -202,7 +202,7 @@ struct VideoCompressScreen: View {
                         Text("Сжать \(count) видео")
                     }
                 }
-                .buttonStyle(DSPrimaryButtonStyle(swatch: .grape))
+                .buttonStyle(DSPrimaryButtonStyle())
             }
         }
     }
@@ -269,7 +269,7 @@ struct VideoCompressScreen: View {
                         .font(.system(size: 15, weight: .heavy, design: .rounded))
                 }
             }
-            .buttonStyle(DSPrimaryButtonStyle(swatch: .grape))
+            .buttonStyle(DSPrimaryButtonStyle())
             .fixedSize()
         }
         .padding(.leading, DS.Spacing.l)

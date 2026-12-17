@@ -95,7 +95,7 @@ struct PhotoCompressScreen: View {
                 message: "Разрешите полный доступ к медиатеке в настройках, чтобы сжимать фото"
             ) {
                 Button("Открыть настройки", action: viewModel.openSettings)
-                    .buttonStyle(DSPrimaryButtonStyle(swatch: .sky))
+                    .buttonStyle(DSPrimaryButtonStyle())
             }
 
         case .empty:
@@ -218,7 +218,7 @@ struct PhotoCompressScreen: View {
                         Text("Сжать \(count) фото")
                     }
                 }
-                .buttonStyle(DSPrimaryButtonStyle(swatch: .sky))
+                .buttonStyle(DSPrimaryButtonStyle())
             }
         }
     }
@@ -314,7 +314,7 @@ struct PhotoCompressScreen: View {
                         .font(.system(size: 15, weight: .heavy, design: .rounded))
                 }
             }
-            .buttonStyle(DSPrimaryButtonStyle(swatch: .sky))
+            .buttonStyle(DSPrimaryButtonStyle())
             .fixedSize()
         }
         .padding(.leading, DS.Spacing.l)

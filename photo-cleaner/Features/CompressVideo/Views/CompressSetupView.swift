@@ -65,7 +65,7 @@ struct CompressSetupView: View {
                         .contentTransition(.numericText())
                 }
             }
-            .buttonStyle(DSPrimaryButtonStyle(swatch: .grape))
+            .buttonStyle(DSPrimaryButtonStyle())
             .disabled(viewModel.selection.isEmpty)
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.bottom, DS.Spacing.xs)

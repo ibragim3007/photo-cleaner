@@ -83,7 +83,7 @@ struct VideoSwipeScreen: View {
             ) {
                 VStack(spacing: DS.Spacing.xs) {
                     Button("Открыть настройки", action: viewModel.openSettings)
-                        .buttonStyle(DSPrimaryButtonStyle(swatch: .sunset))
+                        .buttonStyle(DSPrimaryButtonStyle())
                     if let tour {
                         TourContinueButton(isQuiet: true, action: tour.onFinish)
                     }

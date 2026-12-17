@@ -205,7 +205,7 @@ struct SwipeTourFinish<Actions: View>: View {
                         .buttonStyle(.dsSecondary)
                 } else {
                     Button(action: finish) { continueLabel }
-                        .buttonStyle(DSPrimaryButtonStyle(swatch: mode.swatch, shines: true))
+                        .buttonStyle(DSPrimaryButtonStyle(shines: true))
                 }
             }
         }
@@ -258,7 +258,7 @@ struct TourContinueButton: View {
                     Image(systemName: "arrow.right")
                 }
             }
-            .buttonStyle(DSPrimaryButtonStyle(swatch: swatch, shines: true))
+            .buttonStyle(DSPrimaryButtonStyle(shines: true))
         }
     }
 

@@ -250,7 +250,7 @@ struct ShareFlowView: View {
             detail: note
         ) {
             Button("Готово", action: onDone)
-                .buttonStyle(DSPrimaryButtonStyle(swatch: .vault))
+                .buttonStyle(DSPrimaryButtonStyle())
         }
     }
 
@@ -319,7 +319,7 @@ struct ShareFlowView: View {
                     Text("Сжать")
                 }
             }
-            .buttonStyle(DSPrimaryButtonStyle(swatch: .grape))
+            .buttonStyle(DSPrimaryButtonStyle())
         }
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.bottom, DS.Spacing.l)
@@ -372,7 +372,7 @@ struct ShareFlowView: View {
                     title: "Уже лёгкие",
                     detail: "Сжать сильнее без потери качества не выйдет — оставили как есть"
                 ) {
-                    Button("Готово", action: onDone).buttonStyle(DSPrimaryButtonStyle(swatch: .grape))
+                    Button("Готово", action: onDone).buttonStyle(DSPrimaryButtonStyle())
                 }
             } else {
                 result(
@@ -385,7 +385,7 @@ struct ShareFlowView: View {
                         : "\(DS.Format.bytes(before)) → \(DS.Format.bytes(after))\(results.count < media.count ? ". Остальные уже лёгкие" : "")"
                 ) {
                     if savedToLibrary {
-                        Button("Готово", action: onDone).buttonStyle(DSPrimaryButtonStyle(swatch: .grape))
+                        Button("Готово", action: onDone).buttonStyle(DSPrimaryButtonStyle())
                     } else {
                         Button {
                             Task {
@@ -398,7 +398,7 @@ struct ShareFlowView: View {
                         } label: {
                             Text(canReplace ? "Заменить в галерее" : "Сохранить в галерею")
                         }
-                        .buttonStyle(DSPrimaryButtonStyle(swatch: .grape))
+                        .buttonStyle(DSPrimaryButtonStyle())
 
                         Button {
                             shareURLs = results.map(\.1.url)

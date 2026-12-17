@@ -73,7 +73,7 @@ struct PhotoCompressSetupView: View {
                         .contentTransition(.numericText())
                 }
             }
-            .buttonStyle(DSPrimaryButtonStyle(swatch: .sky))
+            .buttonStyle(DSPrimaryButtonStyle())
             .disabled(viewModel.preset == .removeLive ? viewModel.selectedLiveCount == 0 : viewModel.selection.isEmpty)
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.bottom, DS.Spacing.xs)
