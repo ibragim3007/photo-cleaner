@@ -50,6 +50,8 @@ enum DSGlyph: CaseIterable {
     case unlock
     /// Arrow rising out of a tray — back to the photo library.
     case restore
+    /// Open ring with an arrowhead turning back — start a pass over from the beginning.
+    case restart
 }
 
 /// A `DSGlyph` stroked with any style.
@@ -356,6 +358,20 @@ struct DSGlyphShape: Shape {
             path.addCurve(to: p(0.60, 0.84), control1: p(0.92, 0.36), control2: p(0.92, 0.84))
             path.addLine(to: p(0.32, 0.84))
             path.addPath(polyline([p(0.34, 0.18), p(0.16, 0.36), p(0.34, 0.54)]))
+
+        case .restart:
+            // A ring open at the top-left, drawn clockwise from noon; the arrowhead at noon
+            // points back against the drawing direction — «round again».
+            let center = p(0.5, 0.54)
+            let radius = rect.width * 0.33
+            let start = -90.0, end = 205.0
+            let steps = 28
+            for step in 0...steps {
+                let angle = (start + (end - start) * Double(step) / Double(steps)) * .pi / 180
+                let point = CGPoint(x: center.x + radius * cos(angle), y: center.y + radius * sin(angle))
+                if step == 0 { path.move(to: point) } else { path.addLine(to: point) }
+            }
+            path.addPath(polyline([p(0.60, 0.07), p(0.47, 0.21), p(0.60, 0.35)]))
 
         case .gridSpot:
             let cell = rect.width * 0.22

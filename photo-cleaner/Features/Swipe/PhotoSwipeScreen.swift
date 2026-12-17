@@ -22,6 +22,7 @@ struct PhotoSwipeScreen: View {
     @State private var isPickerOpen = false
     @State private var paywall: PaywallSource?
     @State private var premium = PremiumAccess.shared
+    @State private var confirmsReset = false
     @Environment(\.displayScale) private var displayScale
     @Environment(\.scenePhase) private var scenePhase
 
@@ -59,6 +60,11 @@ struct PhotoSwipeScreen: View {
                     }
                 } else {
                     ToolbarItem(placement: .principal) { periodButton }
+                    if viewModel.hasProgress {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            SwipeResetToolbarButton { confirmsReset = true }
+                        }
+                    }
                 }
                 if !viewModel.compressQueue.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) { compressButton }
@@ -86,6 +92,9 @@ struct PhotoSwipeScreen: View {
         .dsToast($viewModel.toast)
         .sheet(item: $paywall) { source in
             PaywallView(source: source, unsortedCount: viewModel.catalog?.all.remaining)
+        }
+        .sheet(isPresented: $confirmsReset) {
+            SwipeResetSheet(summary: resetSummary, noun: "фото", swatch: .ocean, onConfirm: reset)
         }
         // The free portion just ran out: let the celebration land, then offer Premium.
         .onChange(of: viewModel.quota.isExhausted) { wasExhausted, isExhausted in
@@ -456,10 +465,8 @@ struct PhotoSwipeScreen: View {
                     .buttonStyle(.dsPrimary)
             }
 
-            if viewModel.keptCount > 0 {
-                KeptRestoreButton(count: viewModel.keptCount, noun: "фото") {
-                    viewModel.restoreKept()
-                }
+            if viewModel.hasProgress {
+                SwipeResetLink { confirmsReset = true }
             }
         }
         .padding(.horizontal, DS.Spacing.screen)
@@ -558,6 +565,27 @@ struct PhotoSwipeScreen: View {
         HStack(spacing: DS.Spacing.xs) {
             Text("Продолжить")
             Image(systemName: "arrow.right")
+        }
+    }
+
+    private var resetSummary: SwipeResetSummary {
+        SwipeResetSummary(
+            kept: viewModel.keptCount,
+            delete: viewModel.deletionQueue.count,
+            compress: viewModel.compressQueue.count,
+            swiped: viewModel.history.count
+        )
+    }
+
+    /// Lets the sheet slide away, then deals the whole period again.
+    private func reset() {
+        isPickerOpen = false
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            DSHaptics.shared.play(.deal)
+            viewModel.resetProgress()
+            viewModel.toast = DSToastMessage(symbol: "arrow.counterclockwise", text: "Начинаем заново", swatch: .ocean)
+            await viewModel.refreshCatalog()
         }
     }
 

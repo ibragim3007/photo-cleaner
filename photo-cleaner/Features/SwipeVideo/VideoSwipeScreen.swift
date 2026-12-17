@@ -14,6 +14,7 @@ struct VideoSwipeScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var paywall: PaywallSource?
+    @State private var confirmsReset = false
 
     init(tour: OnboardingTour? = nil) {
         _viewModel = State(initialValue: VideoSwipeViewModel(tourLimit: tour == nil ? nil : OnboardingTour.cardCount))
@@ -32,6 +33,11 @@ struct VideoSwipeScreen: View {
                     if viewModel.hasMoreCards {
                         ToolbarItem(placement: .principal) { progressHeader }
                     }
+                    if viewModel.hasProgress, tour == nil {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            SwipeResetToolbarButton { confirmsReset = true }
+                        }
+                    }
                     ToolbarItem(placement: .topBarTrailing) { freedButton }
                 }
             }
@@ -42,6 +48,19 @@ struct VideoSwipeScreen: View {
             .task { await viewModel.load() }
             .sheet(item: $paywall) { source in
                 PaywallView(source: source, unsortedCount: viewModel.remainingVideos.count)
+            }
+            .sheet(isPresented: $confirmsReset) {
+                SwipeResetSheet(
+                    summary: SwipeResetSummary(
+                        kept: viewModel.keptCount,
+                        delete: viewModel.deleteQueue.count,
+                        compress: viewModel.compressQueue.count,
+                        swiped: viewModel.history.count
+                    ),
+                    noun: "видео",
+                    swatch: .sunset,
+                    onConfirm: reset
+                )
             }
             // The free videos just ran out: let the limit screen land, then offer Premium.
             .onChange(of: viewModel.quota.isExhausted) { wasExhausted, isExhausted in
@@ -328,7 +347,7 @@ struct VideoSwipeScreen: View {
                         .padding(.top, DS.Spacing.xs)
                         .dsAppear(index: 0)
                     VideoSwipeSummary(viewModel: viewModel)
-                    restoreKeptButton
+                    resetLink
                 }
                 .padding(.horizontal, DS.Spacing.screen)
                 .padding(.bottom, DS.Spacing.xl)
@@ -358,7 +377,7 @@ struct VideoSwipeScreen: View {
                 Button("На главную") { dismiss() }
                     .buttonStyle(.dsSecondary)
 
-                restoreKeptButton
+                resetLink
             }
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.bottom, DS.Spacing.l)
@@ -368,11 +387,19 @@ struct VideoSwipeScreen: View {
 
 extension VideoSwipeScreen {
     @ViewBuilder
-    fileprivate var restoreKeptButton: some View {
-        if viewModel.keptCount > 0 {
-            KeptRestoreButton(count: viewModel.keptCount, noun: "видео") {
-                Task { await viewModel.restoreKept() }
-            }
+    fileprivate var resetLink: some View {
+        if viewModel.hasProgress, tour == nil {
+            SwipeResetLink { confirmsReset = true }
+        }
+    }
+
+    /// Lets the sheet slide away, then deals every video again, heaviest first.
+    fileprivate func reset() {
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            DSHaptics.shared.play(.deal)
+            await viewModel.resetProgress()
+            viewModel.toast = DSToastMessage(symbol: "arrow.counterclockwise", text: "Начинаем заново", swatch: .sunset)
         }
     }
 }

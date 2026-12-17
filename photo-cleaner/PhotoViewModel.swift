@@ -11,17 +11,17 @@ final class PhotoViewModel: ObservableObject {
     @Published private(set) var assets: [PHAsset] = []
     @Published private(set) var currentIndex: Int = 0
 
-    @Published private(set) var deletionQueue: [PHAsset] = []
+    @Published private(set) var deletionQueue: [PHAsset] = [] { didSet { saveProgress() } }
     @Published private(set) var deletionQueueBytes: Int64 = 0
 
     /// Photos swiped down: compressed in place once the user confirms.
-    @Published private(set) var compressQueue: [LibraryPhoto] = []
+    @Published private(set) var compressQueue: [LibraryPhoto] = [] { didSet { saveProgress() } }
 
     @Published var isCleaning: Bool = false
     @Published private(set) var isLoading: Bool = false
 
     /// Swipe history for undo.
-    @Published private(set) var history: [SwipeRecord] = []
+    @Published private(set) var history: [SwipeRecord] = [] { didSet { saveProgress() } }
 
     /// User albums that accept photos.
     @Published private(set) var albums: [PhotoAlbum] = []
@@ -58,6 +58,10 @@ final class PhotoViewModel: ObservableObject {
     private let manager: PhotoManager
     /// Photos kept in earlier swipes — they don't come back in later sessions.
     private let kept: KeptMediaStore
+    /// Queues and undo steps, so the deck picks up where it stopped after a restart.
+    private let progress: SwipeProgressStore
+    /// Saved progress is read back once, on the first load; until then nothing overwrites it.
+    private var hasRestoredProgress = false
     private static let periodKey = "swipe.photos.period"
     /// Asset ID → file size. Reading it is a PhotoKit database query, so each asset is asked once.
     private var fileSizes: [String: Int64] = [:]
@@ -65,12 +69,14 @@ final class PhotoViewModel: ObservableObject {
     init(
         manager: PhotoManager = .shared,
         kept: KeptMediaStore = .photos,
+        progress: SwipeProgressStore = .photos,
         quota: DailySwipeQuota = .photos,
         tourLimit: Int? = nil
     ) {
         self.tour = tourLimit.map(SwipeTourCount.init(limit:))
         self.manager = manager
         self.kept = kept
+        self.progress = progress
         self.quota = quota
         let saved = UserDefaults.standard.data(forKey: Self.periodKey)
             .flatMap { try? JSONDecoder().decode(SwipePeriod.self, from: $0) } ?? .all
@@ -108,17 +114,6 @@ final class PhotoViewModel: ObservableObject {
     /// Photos kept in this and earlier sessions.
     var keptCount: Int { kept.count }
 
-    /// Brings every kept photo back. Photos already swiped in this session stay where
-    /// they are; the deck continues with a fresh set that can include the kept ones.
-    func restoreKept() {
-        kept.removeAll()
-        let swiped = Array(assets[..<min(currentIndex, assets.count)])
-        let fresh = fetchAssets(excluding: Set(swiped.map(\.localIdentifier)).union(queuedIDs))
-        withAnimation(DS.Motion.standard) {
-            assets = swiped + fresh
-        }
-    }
-
     func onAppear() async {
         quota.rollOverIfNeeded()
         authorization = manager.currentAuthorization()
@@ -135,11 +130,76 @@ final class PhotoViewModel: ObservableObject {
         isLoading = true
         defer { isLoading = false }
 
-        assets = fetchAssets(excluding: kept.ids.union(queuedIDs))
-        currentIndex = 0
-        history.removeAll()
+        let swiped = restoreProgress()
+        let handled = Set(swiped.map(\.localIdentifier))
+        assets = swiped + fetchAssets(excluding: kept.ids.union(queuedIDs).union(handled))
+        currentIndex = swiped.count
         albums = manager.fetchUserAlbums()
         hasLoaded = true
+    }
+
+    // MARK: Progress
+
+    /// Anything a reset would undo: kept photos, queues or swipes still on the undo list.
+    var hasProgress: Bool {
+        kept.count > 0 || !deletionQueue.isEmpty || !compressQueue.isEmpty || !history.isEmpty
+    }
+
+    /// Starts the pass over: kept photos come back, both queues empty and undo forgets
+    /// every swipe. Nothing is deleted and today's portion stays as it is.
+    func resetProgress() {
+        kept.removeAll()
+        progress.clear()
+        nextPreview = nil
+        withAnimation(DS.Motion.standard) {
+            deletionQueue.removeAll()
+            deletionQueueBytes = 0
+            compressQueue.removeAll()
+            history.removeAll()
+            assets = fetchAssets(excluding: [])
+            currentIndex = 0
+        }
+    }
+
+    /// Reads the saved queues and undo steps back, dropping photos that left the library
+    /// meanwhile. Returns the photos the undo steps belong to, in the order they were swiped:
+    /// the deck puts them just behind the top card, so «Вернуть» brings them back as before.
+    private func restoreProgress() -> [PHAsset] {
+        guard !hasRestoredProgress else { return [] }
+        defer { hasRestoredProgress = true }
+        let saved = progress.snapshot
+        guard !saved.isEmpty else { return [] }
+
+        let ids = Set(saved.delete).union(saved.compress).union(saved.history.map(\.id))
+        let found = manager.assets(withIDs: Array(ids))
+
+        let queued = saved.delete.compactMap { found[$0] }
+        deletionQueue = queued
+        deletionQueueBytes = queued.reduce(0) { $0 + fileSize(of: $1) }
+        compressQueue = saved.compress.compactMap { found[$0].flatMap(PhotoLibraryScan.photo(for:)) }
+
+        // The try-out counts its own few cards: undo there starts from nothing.
+        guard tour == nil else {
+            history = []
+            return []
+        }
+        let steps = saved.history.compactMap { step in
+            found[step.id].map { SwipeRecord(asset: $0, direction: step.direction.swipe, didChange: step.didChange) }
+        }
+        history = steps
+        if !queued.isEmpty || !steps.isEmpty {
+            toast = DSToastMessage(symbol: "arrow.clockwise", text: "Продолжаем с того же места", swatch: .ocean)
+        }
+        return steps.map(\.asset)
+    }
+
+    private func saveProgress() {
+        guard hasRestoredProgress else { return }
+        progress.update(.init(
+            delete: deletionQueue.map(\.localIdentifier),
+            compress: compressQueue.map(\.id),
+            history: history.map { .init(id: $0.asset.localIdentifier, direction: .init($0.direction), didChange: $0.didChange) }
+        ))
     }
 
     func thumbnail(for asset: PHAsset, targetSize: CGSize) async -> UIImage? {

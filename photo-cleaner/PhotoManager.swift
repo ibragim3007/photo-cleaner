@@ -71,6 +71,15 @@ final class PhotoManager {
         return assets
     }
 
+    /// Assets still in the library, by local identifier. Missing ones are simply absent.
+    func assets(withIDs ids: [String]) -> [String: PHAsset] {
+        guard !ids.isEmpty else { return [:] }
+        let result = PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil)
+        var found = [String: PHAsset](minimumCapacity: result.count)
+        result.enumerateObjects { asset, _, _ in found[asset.localIdentifier] = asset }
+        return found
+    }
+
     // MARK: Fetching (Random Photos)
 
     /// Random images across the whole library, leaving out `excluded` local identifiers

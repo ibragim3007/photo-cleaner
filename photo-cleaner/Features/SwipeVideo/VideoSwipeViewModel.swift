@@ -25,9 +25,9 @@ final class VideoSwipeViewModel {
     private(set) var libraryState: LibraryState = .loading
     private(set) var videos: [LibraryVideo] = []
     private(set) var currentIndex = 0
-    private(set) var deleteQueue: [LibraryVideo] = []
-    private(set) var compressQueue: [LibraryVideo] = []
-    private(set) var history: [SwipeRecord] = []
+    private(set) var deleteQueue: [LibraryVideo] = [] { didSet { saveProgress() } }
+    private(set) var compressQueue: [LibraryVideo] = [] { didSet { saveProgress() } }
+    private(set) var history: [SwipeRecord] = [] { didSet { saveProgress() } }
     private(set) var isDeleting = false
     /// Space freed by deleting on this screen.
     private(set) var freedSoFar: Int64 = 0
@@ -48,6 +48,10 @@ final class VideoSwipeViewModel {
     private var savingsCache: [String: Int64] = [:]
     /// Videos kept in earlier swipes — they don't come back in later sessions.
     private let kept = KeptMediaStore.videos
+    /// Queues and undo steps, so the deck picks up where it stopped after a restart.
+    private let progress = SwipeProgressStore.videos
+    /// Saved progress is read back once, on the first load; until then nothing overwrites it.
+    private var hasRestoredProgress = false
 
     /// Daily videos: a hard limit for free users, none with Premium.
     let quota: DailySwipeQuota = .videos
@@ -92,29 +96,79 @@ final class VideoSwipeViewModel {
         guard videos.isEmpty else { return }
 
         libraryState = .loading
-        let excluded = kept.ids
-        let fetched = await Task.detached(priority: .userInitiated) { VideoLibrary.fetchVideos(excluding: excluded) }.value
-        videos = fetched
-        currentIndex = 0
-        history.removeAll()
-        // Nothing left but kept videos is "all clean", not "no videos".
-        libraryState = fetched.isEmpty && excluded.isEmpty ? .empty : .ready
-        if !fetched.isEmpty {
+        let saved = hasRestoredProgress ? SwipeProgressStore.Snapshot() : progress.snapshot
+        let keptIDs = kept.ids
+        let all = await Task.detached(priority: .userInitiated) { VideoLibrary.fetchVideos() }.value
+        let byID = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+
+        let restored = restoreProgress(saved, from: byID)
+        let handled = keptIDs.union(queuedIDs).union(restored.map(\.id))
+        let fresh = all.filter { !handled.contains($0.id) }
+        videos = restored + fresh
+        currentIndex = restored.count
+        // Nothing left but kept or queued videos is "all clean", not "no videos".
+        libraryState = all.isEmpty ? .empty : .ready
+        if !restored.isEmpty || hasQueue {
+            toast = DSToastMessage(symbol: "arrow.clockwise", text: "Продолжаем с того же места", swatch: .sunset)
+        } else if !fresh.isEmpty {
             toast = DSToastMessage(symbol: "arrow.down.circle.fill", text: "Сначала — самые тяжёлые видео", swatch: .sunset)
         }
     }
 
-    /// Brings every kept video back. Videos already swiped in this session (and their queues)
-    /// stay as they are; the rest of the library returns to the deck, heaviest first.
-    func restoreKept() async {
+    // MARK: Progress
+
+    /// Anything a reset would undo: kept videos, queues or swipes still on the undo list.
+    var hasProgress: Bool {
+        kept.count > 0 || hasQueue || !history.isEmpty
+    }
+
+    /// Starts the pass over: kept videos come back, both queues empty and undo forgets
+    /// every swipe. Nothing is deleted and today's portion stays as it is.
+    func resetProgress() async {
         kept.removeAll()
-        let swiped = Array(videos[..<min(currentIndex, videos.count)])
-        let swipedIDs = Set(swiped.map(\.id))
-        let fresh = await Task.detached(priority: .userInitiated) { VideoLibrary.fetchVideos(excluding: swipedIDs) }.value
+        progress.clear()
+        let all = await Task.detached(priority: .userInitiated) { VideoLibrary.fetchVideos() }.value
         withAnimation(DS.Motion.standard) {
-            videos = swiped + fresh
-            if libraryState == .empty, !videos.isEmpty { libraryState = .ready }
+            deleteQueue.removeAll()
+            compressQueue.removeAll()
+            history.removeAll()
+            videos = all
+            currentIndex = 0
+            libraryState = all.isEmpty ? .empty : .ready
         }
+    }
+
+    /// Puts the saved queues and undo steps back, dropping videos that left the library
+    /// meanwhile. Returns the videos the undo steps belong to, in the order they were swiped:
+    /// the deck puts them just behind the top card, so «Вернуть» brings them back as before.
+    private func restoreProgress(_ saved: SwipeProgressStore.Snapshot, from library: [String: LibraryVideo]) -> [LibraryVideo] {
+        defer { hasRestoredProgress = true }
+        guard !saved.isEmpty else { return [] }
+        deleteQueue = saved.delete.compactMap { library[$0] }
+        compressQueue = saved.compress.compactMap { library[$0] }
+        // The try-out counts its own few cards: undo there starts from nothing.
+        guard tour == nil else {
+            history = []
+            return []
+        }
+        history = saved.history.compactMap { step in
+            library[step.id].map { SwipeRecord(video: $0, direction: step.direction.swipe, didChange: step.didChange) }
+        }
+        return history.map(\.video)
+    }
+
+    /// Videos already waiting in the deletion or compression queue.
+    private var queuedIDs: Set<String> {
+        Set(deleteQueue.map(\.id)).union(compressQueue.map(\.id))
+    }
+
+    private func saveProgress() {
+        guard hasRestoredProgress else { return }
+        progress.update(.init(
+            delete: deleteQueue.map(\.id),
+            compress: compressQueue.map(\.id),
+            history: history.map { .init(id: $0.video.id, direction: .init($0.direction), didChange: $0.didChange) }
+        ))
     }
 
     func openSettings() {

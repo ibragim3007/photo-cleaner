@@ -30,6 +30,8 @@ enum AppAccount {
     static func deleteAll() {
         KeptMediaStore.photos.removeAll()
         KeptMediaStore.videos.removeAll()
+        SwipeProgressStore.photos.clear()
+        SwipeProgressStore.videos.clear()
         LibraryStats.shared.reset()
         AssetIndex.shared.removeAll()
         PhotoLibraryScan.memo.clear()
