@@ -25,7 +25,11 @@ struct SwipeDeckStyle {
     var trashHint: SwipeTrashHint? = nil
     /// Up / down mean something here. Off, a card goes only left or right.
     var allowsVertical = true
+    /// Which action each direction carries — standard unless `customized()`.
+    /// `left`…`down` are already laid out by it; the deck needs it to talk to the screen.
+    var gestures = SwipeGestureMap.standard
 
+    /// Look of the action swiped in `direction` (where the finger goes).
     subscript(direction: SwipeDirection) -> SwipeActionStyle {
         switch direction {
         case .left: left
@@ -33,6 +37,31 @@ struct SwipeDeckStyle {
         case .up: up
         case .down: down
         }
+    }
+
+    /// What a swipe in `direction` means, in the screen's terms (`.left` = delete…).
+    func intent(of direction: SwipeDirection) -> SwipeDirection {
+        gestures.action(for: direction).intent
+    }
+
+    /// Where the finger goes for `intent`.
+    func direction(for intent: SwipeDirection) -> SwipeDirection {
+        gestures.direction(for: SwipeAction(intent: intent))
+    }
+
+    /// The same deck with the user's own swipe layout («Настройки → Свайпы»).
+    /// Decks that only go left / right keep theirs.
+    func customized(_ map: SwipeGestureMap = SwipeGestures.shared.map) -> SwipeDeckStyle {
+        guard allowsVertical, !map.isStandard else { return self }
+        var style = self
+        style.left = self[map.action(for: .left).intent]
+        style.right = self[map.action(for: .right).intent]
+        style.up = self[map.action(for: .up).intent]
+        style.down = self[map.action(for: .down).intent]
+        style.gestures = map
+        let parts = SwipeDirection.allCases.map { "\($0.phrase) — \(map.action(for: $0).phrase)" }
+        style.cardHint = "Свайп " + parts.joined(separator: ", ")
+        return style
     }
 
     private static let delete = SwipeActionStyle(

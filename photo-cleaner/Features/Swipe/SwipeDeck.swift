@@ -11,6 +11,8 @@ import UIKit
 ///   undo brings the last card back from the side it left.
 /// - `style` sets what each direction means; `caption` adds a line under each button
 ///   (and under the stamp), e.g. how much space the action frees.
+/// - `onSwipe`, `onUndo` and `caption` speak the screen's intent (`.left` = delete…), not
+///   where the finger went: a custom layout (`SwipeDeckStyle.customized()`) stays inside the deck.
 /// - `accessory` adds controls to the top card's corner (share, album…);
 ///   `media` is layered over each card's photo (e.g. a playing video).
 struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
@@ -208,7 +210,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             content: contents[item.id],
             style: style,
             decision: decision,
-            decisionDetail: decision.flatMap { caption?(item, $0) },
+            decisionDetail: decision.flatMap { caption?(item, style.intent(of: $0)) },
             progress: isTop ? progress : 0,
             isArmed: isTop && armed != nil,
             tilt: isTop && !reduceMotion ? tilt : 0,
@@ -336,10 +338,12 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         }
     }
 
+    /// `direction` is where the card flies; the screen hears what it means (`style.intent`).
     private func throwTop(_ direction: SwipeDirection, velocity: CGSize = .zero) {
         guard let item = visible.first else { return }
         armed = nil
-        switch direction {
+        let intent = style.intent(of: direction)
+        switch intent {
         case .left: haptics.play(.swipeDelete)
         case .right: haptics.play(.swipeKeep)
         case .up, .down: haptics.play(.swipeSave)
@@ -362,7 +366,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
                 item: item,
                 content: contents[item.id],
                 direction: direction,
-                detail: caption?(item, direction),
+                detail: caption?(item, intent),
                 start: drag,
                 target: target
             ))
@@ -370,10 +374,10 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         // …and the swipe is committed at once: the pile steps forward and the next card is
         // live while the thrown one is still in the air.
         withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) {
-            onSwipe(item, direction)
+            onSwipe(item, intent)
             drag = .zero
         }
-        if direction == .left { offerTrashHint() }
+        if intent == .left { offerTrashHint() }
     }
 
     /// «Спрятать»: the screen moves the item into the vault (setup, export, system prompt);
@@ -476,13 +480,13 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     }
 
     private func undo() {
-        guard let direction = onUndo() else { return }
+        guard let intent = onUndo() else { return }
         // Undo is what the hint was pointing at: it has done its job.
         hideTrashHint()
         // The card coming back replaces its copy still flying away.
         flying.removeAll()
         haptics.play(.swipeUndo)
-        pendingReturn = direction
+        pendingReturn = style.direction(for: intent)
     }
 
     /// After undo the restored card appears off-screen on the side it left from and springs back.
@@ -648,7 +652,9 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     // MARK: Action bar
 
     /// Delete and keep, mirrored around the center. Up / down stay swipe-only, unless the
-    /// style asks for a smaller middle button (video compress).
+    /// style asks for a smaller middle button (video compress). Buttons are actions, not
+    /// directions: with a custom layout a tap throws the card where that swipe would.
+    /// `decisionButton`, `captionText` and `labeled` take the screen's intent.
     /// Undo sits at the leading edge so it doesn't pull the group off center.
     /// With a middle button the trio is smaller, so it and undo fit a 375 pt screen.
     private var mainButtonSize: CGFloat { style.middleButton == nil ? 72 : 60 }
@@ -710,10 +716,11 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         .padding(.top, (mainButtonSize - undoSize) / 2)
     }
 
-    private func decisionButton(_ direction: SwipeDirection, size: CGFloat) -> some View {
+    private func decisionButton(_ intent: SwipeDirection, size: CGFloat) -> some View {
+        let direction = style.direction(for: intent)
         let boost = dragDirection == direction ? progress : 0
         let action = style[direction]
-        return labeled(direction) {
+        return labeled(intent) {
             Button {
                 throwTop(direction)
             } label: {
@@ -723,33 +730,33 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             .scaleEffect(1 + 0.2 * boost)
             .disabled(visible.isEmpty)
             .accessibilityLabel(action.accessibilityLabel)
-            .accessibilityValue(captionText(for: direction) ?? "")
+            .accessibilityValue(captionText(for: intent) ?? "")
             // A smaller button sits centered in a full-height slot, so captions stay level.
             .frame(height: mainButtonSize)
         }
     }
 
-    private func captionText(for direction: SwipeDirection) -> String? {
+    private func captionText(for intent: SwipeDirection) -> String? {
         guard let caption, let top = visible.first else { return nil }
-        return caption(top, direction)
+        return caption(top, intent)
     }
 
     /// Button with its caption underneath (only when the deck has captions).
     @ViewBuilder
-    private func labeled(_ direction: SwipeDirection?, @ViewBuilder button: () -> some View) -> some View {
+    private func labeled(_ intent: SwipeDirection?, @ViewBuilder button: () -> some View) -> some View {
         if caption == nil {
             button()
         } else {
             VStack(spacing: 6) {
                 button()
-                Text(direction.flatMap(captionText) ?? " ")
+                Text(intent.flatMap(captionText) ?? " ")
                     .font(.system(size: 12, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .lineLimit(1)
                     .fixedSize()
-                    .foregroundStyle(direction.map { AnyShapeStyle(style[$0].swatch.gradient) } ?? AnyShapeStyle(.clear))
+                    .foregroundStyle(intent.map { AnyShapeStyle(style[style.direction(for: $0)].swatch.gradient) } ?? AnyShapeStyle(.clear))
                     .contentTransition(.numericText())
-                    .animation(.snappy, value: direction.flatMap(captionText))
+                    .animation(.snappy, value: intent.flatMap(captionText))
                     .accessibilityHidden(true)
             }
         }

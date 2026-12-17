@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-enum SwipeDirection: Equatable {
+enum SwipeDirection: Hashable, CaseIterable {
     /// Queue for deletion.
     case left
     /// Keep.

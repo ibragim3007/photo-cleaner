@@ -1,0 +1,283 @@
+import SwiftUI
+
+/// «Свайпы»: what each of the four swipes does on the photo and video decks.
+///
+/// A card sits in the middle with the four actions around it, exactly where the finger
+/// would throw it. Tap a direction, then tap the action it should carry: the two actions
+/// trade places, so every swipe always means something and nothing is ever lost.
+struct SwipeGesturesScreen: View {
+    @State private var gestures = SwipeGestures.shared
+    @State private var selected: SwipeDirection = .left
+
+    private var map: SwipeGestureMap { gestures.map }
+    private var selectedAction: SwipeAction { map.action(for: selected) }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: DS.Spacing.xl) {
+                SwipeCompass(map: map, selected: selected, onSelect: select)
+                    .padding(.top, DS.Spacing.s)
+                    .dsAppear(index: 0)
+
+                picker
+                    .padding(.horizontal, DS.Spacing.screen)
+                    .dsAppear(index: 1)
+
+                Text("Для «Свайп фото» и\u{00A0}«Свайп видео»")
+                    .dsFont(DS.Typography.caption)
+                    .foregroundStyle(DS.Palette.textTertiary)
+                    .multilineTextAlignment(.center)
+                    .dsAppear(index: 2)
+            }
+            .padding(.bottom, DS.Spacing.xxl)
+        }
+        .scrollIndicators(.hidden)
+        .dsScreenBackground()
+        .navigationTitle("Свайпы")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if !map.isStandard {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Сбросить", action: reset)
+                }
+            }
+        }
+    }
+
+    // MARK: Picker
+
+    /// «Свайп влево» and the four actions it can carry; the current one is filled.
+    private var picker: some View {
+        VStack(spacing: DS.Spacing.m) {
+            HStack(spacing: DS.Spacing.xs) {
+                Image(systemName: selected.arrowSymbol)
+                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .foregroundStyle(selectedAction.style.swatch.gradient)
+                    .contentTransition(.symbolEffect(.replace))
+                Text("Свайп \(selected.phrase)")
+                    .dsFont(DS.Typography.headline)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                    .contentTransition(.opacity)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+
+            HStack(spacing: DS.Spacing.xs) {
+                ForEach(SwipeAction.allCases) { action in
+                    option(action)
+                }
+            }
+        }
+        .padding(.top, DS.Spacing.m)
+        .padding([.horizontal, .bottom], DS.Spacing.s)
+        .dsSurface(radius: DS.Radius.l)
+    }
+
+    private func option(_ action: SwipeAction) -> some View {
+        let isOn = action == selectedAction
+        let style = action.style
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
+        return Button {
+            assign(action)
+        } label: {
+            VStack(spacing: DS.Spacing.xs) {
+                DSGlossyBadge(icon: style.icon, swatch: style.swatch, style: isOn ? .filled : .light, size: 44)
+                    .scaleEffect(isOn ? 1 : 0.9)
+                Text(style.label)
+                    .dsFont(DS.Typography.caption)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(isOn ? DS.Palette.textPrimary : DS.Palette.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, DS.Spacing.s)
+            .background {
+                shape.fill(style.swatch.gradient.opacity(isOn ? 0.12 : 0))
+            }
+            .overlay {
+                shape.strokeBorder(style.swatch.gradient, lineWidth: 1.5).opacity(isOn ? 0.55 : 0)
+            }
+            .contentShape(shape)
+        }
+        .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))
+        .accessibilityLabel(style.label)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    // MARK: Actions
+
+    private func select(_ direction: SwipeDirection) {
+        guard direction != selected else { return }
+        DSHaptics.shared.play(.tap)
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.74)) { selected = direction }
+    }
+
+    private func assign(_ action: SwipeAction) {
+        guard action != selectedAction else { return }
+        DSHaptics.shared.play(.save)
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.78)) {
+            gestures.assign(action, to: selected)
+        }
+    }
+
+    private func reset() {
+        DSHaptics.shared.play(.undo)
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.78)) {
+            gestures.reset()
+        }
+    }
+}
+
+// MARK: - Compass
+
+/// The card with the four actions around it. The card leans toward the chosen direction
+/// and takes its color; when two actions trade places their badges glide across.
+private struct SwipeCompass: View {
+    let map: SwipeGestureMap
+    let selected: SwipeDirection
+    let onSelect: (SwipeDirection) -> Void
+
+    private let cardSize = CGSize(width: 124, height: 166)
+    private let slotSize = CGSize(width: 84, height: 82)
+    private let badgeSize: CGFloat = 54
+    /// Between the card's edge and a slot; the arrow sits in it.
+    private let gap: CGFloat = 30
+
+    var body: some View {
+        let action = map.action(for: selected)
+        ZStack {
+            card(action)
+
+            ForEach(SwipeDirection.allCases, id: \.self) { direction in
+                arrow(direction)
+            }
+
+            // Keyed by action, so a swap moves the two badges instead of swapping their art.
+            ForEach(SwipeAction.allCases) { action in
+                slot(action, at: map.direction(for: action))
+            }
+        }
+        .frame(
+            width: cardSize.width + 2 * (gap + slotSize.width),
+            height: cardSize.height + 2 * (gap + slotSize.height)
+        )
+        .frame(maxWidth: .infinity)
+    }
+
+    // MARK: Card
+
+    private func card(_ action: SwipeAction) -> some View {
+        let style = action.style
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
+        return Color.black
+            .overlay {
+                Image("story-canoe")
+                    .resizable()
+                    .scaledToFill()
+            }
+            .overlay { style.swatch.glow.opacity(0.28) }
+            .overlay {
+                DSGlossyBadge(icon: style.icon, swatch: style.swatch, size: 46)
+                    .id(action)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(style.swatch.gradient, lineWidth: 3) }
+            .frame(width: cardSize.width, height: cardSize.height)
+            .shadow(color: style.swatch.glow.opacity(0.35), radius: 22)
+            .shadow(color: DS.Palette.shadow, radius: 16, y: 8)
+            .rotationEffect(.degrees(Double(selected.sign) * 6), anchor: .bottom)
+            .offset(x: selected.sign * nudge, y: selected.verticalSign * nudge)
+            .accessibilityHidden(true)
+    }
+
+    /// How far the card leans toward the chosen direction.
+    private let nudge: CGFloat = 12
+
+    // MARK: Around it
+
+    private func center(of direction: SwipeDirection) -> CGSize {
+        let x = cardSize.width / 2 + gap + slotSize.width / 2
+        let y = cardSize.height / 2 + gap + slotSize.height / 2
+        return CGSize(width: direction.sign * x, height: direction.verticalSign * y)
+    }
+
+    private func arrow(_ direction: SwipeDirection) -> some View {
+        let isOn = direction == selected
+        let style = map.action(for: direction).style
+        // The chosen arrow rides ahead of the leaning card instead of slipping under it.
+        let push = isOn ? nudge * 0.75 : 0
+        let x = cardSize.width / 2 + gap / 2 + 2 + push
+        let y = cardSize.height / 2 + gap / 2 + 2 + push
+        return Image(systemName: direction.chevronSymbol)
+            .font(.system(size: 14, weight: .heavy, design: .rounded))
+            .foregroundStyle(isOn ? AnyShapeStyle(style.swatch.gradient) : AnyShapeStyle(DS.Palette.textTertiary))
+            .opacity(isOn ? 1 : 0.6)
+            .offset(x: direction.sign * x, y: direction.verticalSign * y)
+            .accessibilityHidden(true)
+    }
+
+    private func slot(_ action: SwipeAction, at direction: SwipeDirection) -> some View {
+        let isOn = direction == selected
+        let style = action.style
+        return Button {
+            onSelect(direction)
+        } label: {
+            VStack(spacing: 6) {
+                DSGlossyBadge(icon: style.icon, swatch: style.swatch, size: badgeSize)
+                    .background {
+                        Circle()
+                            .strokeBorder(style.swatch.gradient, lineWidth: 2.5)
+                            .padding(-6)
+                            .opacity(isOn ? 1 : 0)
+                            .scaleEffect(isOn ? 1 : 0.8)
+                    }
+                Text(style.label)
+                    .dsFont(DS.Typography.caption)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(isOn ? DS.Palette.textPrimary : DS.Palette.textSecondary)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .frame(width: slotSize.width, height: slotSize.height)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
+        .scaleEffect(isOn ? 1.06 : 1)
+        .opacity(isOn ? 1 : 0.7)
+        .offset(center(of: direction))
+        .accessibilityLabel("Свайп \(direction.phrase)")
+        .accessibilityValue(style.label)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+private extension SwipeDirection {
+    var chevronSymbol: String {
+        switch self {
+        case .left: "chevron.left"
+        case .right: "chevron.right"
+        case .up: "chevron.up"
+        case .down: "chevron.down"
+        }
+    }
+
+    var arrowSymbol: String {
+        switch self {
+        case .left: "arrow.left"
+        case .right: "arrow.right"
+        case .up: "arrow.up"
+        case .down: "arrow.down"
+        }
+    }
+}
+
+#Preview("Свайпы — Light") {
+    NavigationStack { SwipeGesturesScreen() }
+}
+
+#Preview("Свайпы — Dark") {
+    NavigationStack { SwipeGesturesScreen() }
+        .preferredColorScheme(.dark)
+}

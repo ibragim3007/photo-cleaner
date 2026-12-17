@@ -10,8 +10,8 @@ enum SwipeGuideKind: String {
 
     fileprivate var style: SwipeDeckStyle {
         switch self {
-        case .photos: .photos
-        case .videos: .videos
+        case .photos: .photos.customized()
+        case .videos: .videos.customized()
         }
     }
 

@@ -152,7 +152,7 @@ struct VideoSwipeScreen: View {
     private var deck: some View {
         SwipeDeck(
             items: Array(viewModel.dealtVideos),
-            style: .videos,
+            style: .videos.customized(),
             load: { video, size in
                 let pixels = CGSize(width: size.width * displayScale, height: size.height * displayScale)
                 return await viewModel.cardContent(for: video, targetSize: pixels)

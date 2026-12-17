@@ -33,6 +33,7 @@ enum AppAccount {
         SwipeProgressStore.photos.clear()
         SwipeProgressStore.videos.clear()
         LibraryStats.shared.reset()
+        SwipeGestures.shared.reset()
         AssetIndex.shared.removeAll()
         PhotoLibraryScan.memo.clear()
         VideoLibrary.memo.clear()

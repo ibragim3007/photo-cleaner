@@ -189,6 +189,7 @@ struct PhotoSwipeScreen: View {
             if viewModel.hasMoreCards {
                 SwipeDeck(
                     items: viewModel.dealtAssets.map(AssetItem.init),
+                    style: .photos.customized(),
                     load: { item, size in
                         let pixels = CGSize(width: size.width * displayScale, height: size.height * displayScale)
                         return await viewModel.cardContent(for: item.asset, targetSize: pixels)

@@ -9,6 +9,7 @@ struct SettingsScreen: View {
     @State private var confirmsDeletion = false
     @State private var vaultLock = VaultLock.shared
     @State private var revealsVault = false
+    @State private var showsSwipes = false
 
     @Environment(\.requestReview) private var requestReview
     @Environment(\.openURL) private var openURL
@@ -31,8 +32,12 @@ struct SettingsScreen: View {
 
                 heaviest
 
-                group { vaultRow }
-                    .dsAppear(index: 2)
+                group {
+                    row(.cards, swatch: .ocean, title: "Свайпы") { showsSwipes = true }
+                    divider
+                    vaultRow
+                }
+                .dsAppear(index: 2)
 
                 group {
                     row(.star, swatch: .gold, title: "Оценить приложение", action: rate)
@@ -75,6 +80,7 @@ struct SettingsScreen: View {
                 }
             }
         }
+        .navigationDestination(isPresented: $showsSwipes) { SwipeGesturesScreen() }
         .sheet(isPresented: $revealsVault) {
             VaultRevealSheet {
                 revealsVault = false
