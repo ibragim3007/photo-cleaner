@@ -188,56 +188,99 @@ struct VaultCompressSheet: View {
 
 // MARK: - Change code
 
+/// Current code (or Face ID) → new code → once more. From the vault's menu or, closed,
+/// from the home card's long-press menu — so the first step counts wrong guesses like the lock screen.
 struct VaultChangeCodeSheet: View {
-    @State private var step = 0
+    private enum Step: Int { case current, new, again }
+
+    @State private var step = Step.current
     @State private var firstCode = ""
     @State private var mismatch = false
+    @State private var isDone = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: DS.Spacing.xl) {
-            Capsule().fill(DS.Palette.hairline).frame(width: 36, height: 5).padding(.top, DS.Spacing.xs)
+            VaultSheetCloseButton { dismiss() }
+                .opacity(isDone ? 0 : 1)
+
             Spacer(minLength: 0)
-            VaultCodeEntry(
-                title: step == 0 ? "Текущий код" : step == 1 ? "Новый код" : "Повторите новый код",
-                message: mismatch ? "Не совпало — попробуйте ещё раз" : nil,
-                messageIsError: mismatch,
-                onComplete: entered
-            )
-            .id(step)
+
+            VStack(spacing: DS.Spacing.s) {
+                VaultEmblem(size: 64, isOpen: step != .current)
+                DSPageDots(count: 3, index: step.rawValue, tint: DS.Palette.Tint.vault)
+                    .accessibilityHidden(false)
+                    .accessibilityLabel("Шаг \(step.rawValue + 1) из 3")
+            }
+
+            ZStack {
+                switch step {
+                case .current:
+                    VaultCodeCheck(
+                        title: "Текущий код",
+                        prompt: "Сначала введите код, который сейчас",
+                        reason: "Подтвердите, что это вы, чтобы сменить код сейфа",
+                        onVerified: { advance(to: .new, after: 360) }
+                    )
+                    .transition(stepTransition)
+                case .new, .again:
+                    VaultCodeEntry(
+                        title: step == .new ? "Новый код" : "Повторите новый код",
+                        message: mismatch
+                            ? "Коды не совпали — придумайте ещё раз"
+                            : step == .new ? "4 цифры — старый перестанет подходить" : "Чтобы не ошибиться",
+                        messageIsError: mismatch,
+                        onComplete: entered
+                    )
+                    .id(step)
+                    .transition(stepTransition)
+                }
+            }
+
             Spacer(minLength: 0)
         }
         .padding(.horizontal, DS.Spacing.screen)
-        .background(DS.Palette.background)
+        .padding(.top, DS.Spacing.m)
+        .padding(.bottom, DS.Spacing.m)
+        .background(DSAuroraBackground())
+        .animation(.spring(response: 0.45, dampingFraction: 0.86), value: step)
+        .animation(DS.Motion.standard, value: isDone)
+    }
+
+    private var stepTransition: AnyTransition {
+        .asymmetric(
+            insertion: .move(edge: .trailing).combined(with: .opacity),
+            removal: .move(edge: .leading).combined(with: .opacity)
+        )
+    }
+
+    private func advance(to next: Step, after milliseconds: Int) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(milliseconds))
+            step = next
+        }
     }
 
     private func entered(_ code: String) -> VaultCodeFeedback {
         switch step {
-        case 0:
-            guard VaultPasscode.matches(code) else {
-                mismatch = true
-                return .reject
-            }
-            mismatch = false
-            step = 1
-            return .next
-        case 1:
+        case .current:
+            return .reject
+        case .new:
             firstCode = code
-            step = 2
+            mismatch = false
+            step = .again
             return .next
-        default:
+        case .again:
             guard code == firstCode else {
                 mismatch = true
-                Task {
-                    try? await Task.sleep(for: .milliseconds(450))
-                    step = 1
-                }
+                advance(to: .new, after: 450)
                 return .reject
             }
+            isDone = true
             VaultLock.shared.changeCode(to: code)
-            VaultLibrary.shared.toast = DSToastMessage(symbol: "key.fill", text: "Код изменён", swatch: .vault)
+            VaultLibrary.shared.toast = DSToastMessage(symbol: "key.fill", text: "Код сейфа изменён", swatch: .vault)
             Task {
-                try? await Task.sleep(for: .milliseconds(400))
+                try? await Task.sleep(for: .milliseconds(450))
                 dismiss()
             }
             return .accept

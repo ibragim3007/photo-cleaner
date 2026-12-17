@@ -61,9 +61,6 @@ struct VaultLockView: View {
     let onClose: () -> Void
 
     @State private var lock = VaultLock.shared
-    @State private var message: String?
-    @State private var isError = false
-    @State private var pausedUntil = VaultPasscode.pausedUntil
     @State private var resettingCode = false
     @State private var isOpening = false
 
@@ -96,17 +93,8 @@ struct VaultLockView: View {
                 }
                 .transition(.opacity)
             } else {
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    let paused = pausedUntil.map { $0 > context.date } ?? false
-                    VaultCodeEntry(
-                        title: "Сейф",
-                        message: paused ? pauseText(now: context.date) : message ?? "Введите код",
-                        messageIsError: paused || isError,
-                        biometry: lock.canUseBiometrics ? lock.biometry : .none,
-                        onBiometry: { Task { await tryBiometrics() } },
-                        isPaused: paused,
-                        onComplete: check
-                    )
+                VaultCodeCheck(title: "Сейф", reason: "Откройте сейф", opensVault: true) {
+                    isOpening = true
                 }
             }
 
@@ -126,41 +114,5 @@ struct VaultLockView: View {
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.bottom, DS.Spacing.m)
         .background(DSAuroraBackground())
-        .task {
-            // Face ID right away — the keypad is only the fallback.
-            try? await Task.sleep(for: .milliseconds(350))
-            await tryBiometrics()
-        }
-    }
-
-    private func pauseText(now: Date) -> String {
-        guard let pausedUntil else { return "" }
-        let seconds = max(0, Int(pausedUntil.timeIntervalSince(now).rounded(.up)))
-        return seconds >= 60 ? "Слишком много попыток. Ещё \(seconds / 60) мин" : "Слишком много попыток. Ещё \(seconds) с"
-    }
-
-    private func check(_ code: String) -> VaultCodeFeedback {
-        switch lock.unlock(code: code) {
-        case .unlocked:
-            isOpening = true
-            return .accept
-        case .wrong(let left):
-            isError = true
-            message = left > 0 && left <= 3
-                ? "Неверный код. \(left == 1 ? "Осталась 1 попытка" : "Осталось \(left) попытки")"
-                : "Неверный код"
-            return .reject
-        case .paused(let until):
-            pausedUntil = until
-            isError = true
-            return .reject
-        }
-    }
-
-    private func tryBiometrics() async {
-        guard lock.canUseBiometrics, VaultPasscode.pausedUntil == nil else { return }
-        if await lock.unlockWithBiometrics() {
-            DSHaptics.shared.play(.keep)
-        }
     }
 }

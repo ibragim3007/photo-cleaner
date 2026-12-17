@@ -7,6 +7,8 @@ struct SettingsScreen: View {
     @State private var stats = LibraryStats.shared
     @State private var toast: DSToastMessage?
     @State private var confirmsDeletion = false
+    @State private var vaultLock = VaultLock.shared
+    @State private var revealsVault = false
 
     @Environment(\.requestReview) private var requestReview
     @Environment(\.openURL) private var openURL
@@ -29,6 +31,9 @@ struct SettingsScreen: View {
 
                 heaviest
 
+                group { vaultRow }
+                    .dsAppear(index: 2)
+
                 group {
                     row(.star, swatch: .gold, title: "Оценить приложение", action: rate)
                     divider
@@ -40,17 +45,17 @@ struct SettingsScreen: View {
                         open(AppLinks.terms)
                     }
                 }
-                .dsAppear(index: 2)
+                .dsAppear(index: 3)
 
                 group {
                     row(.trash, swatch: .delete, title: "Удалить аккаунт", isDestructive: true, trailing: .none) {
                         confirmsDeletion = true
                     }
                 }
-                .dsAppear(index: 3)
+                .dsAppear(index: 4)
 
                 footer
-                    .dsAppear(index: 4)
+                    .dsAppear(index: 5)
             }
             .padding(.top, DS.Spacing.xs)
             .padding(.bottom, DS.Spacing.xxl)
@@ -70,7 +75,16 @@ struct SettingsScreen: View {
                 }
             }
         }
-        .onAppear { stats.refresh() }
+        .sheet(isPresented: $revealsVault) {
+            VaultRevealSheet {
+                revealsVault = false
+                showVault()
+            }
+        }
+        .onAppear {
+            stats.refresh()
+            vaultLock.refresh()
+        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             stats.refresh()
@@ -88,6 +102,69 @@ struct SettingsScreen: View {
                 HeaviestMediaStrip(items: items)
             }
             .transition(.opacity)
+        }
+    }
+
+    // MARK: Vault
+
+    /// «Сейф на главном»: off hides the tile right away; on asks for the code first.
+    private var vaultRow: some View {
+        HStack(spacing: DS.Spacing.s) {
+            DSGlyphBadge(glyph: .lock, swatch: .vault, size: 36)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Сейф на главном")
+                    .dsFont(DS.Typography.body)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                Text(vaultRowDetail)
+                    .dsFont(DS.Typography.caption)
+                    .foregroundStyle(DS.Palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .contentTransition(.opacity)
+            }
+
+            Spacer(minLength: DS.Spacing.xs)
+
+            DSToggle(
+                isOn: Binding(get: { !vaultLock.isHidden }, set: setVaultShown),
+                swatch: .vault,
+                accessibilityLabel: "Сейф на главном"
+            )
+        }
+        .padding(.horizontal, DS.Spacing.m)
+        .padding(.vertical, DS.Spacing.s)
+        .frame(minHeight: 60)
+        .animation(DS.Motion.standard, value: vaultLock.isHidden)
+    }
+
+    private var vaultRowDetail: String {
+        if !vaultLock.isHidden { return "Зажмите карточку сейфа на главном, чтобы скрыть" }
+        return vaultLock.isSetUp ? "Скрыт · вернуть по коду" : "Скрыт с главного экрана"
+    }
+
+    private func setVaultShown(_ shown: Bool) {
+        guard shown else {
+            DSHaptics.shared.play(.save)
+            withAnimation(DS.Motion.standard) { vaultLock.hide() }
+            toast = DSToastMessage(symbol: "eye.slash.fill", text: "Сейф скрыт с главного экрана", swatch: .vault)
+            return
+        }
+        // No code yet — nothing to guard, so no reason to ask.
+        if vaultLock.isSetUp {
+            DSHaptics.shared.play(.tap)
+            revealsVault = true
+        } else {
+            showVault()
+        }
+    }
+
+    private func showVault() {
+        Task {
+            // The sheet goes down first, so the switch is seen flipping on.
+            if vaultLock.isSetUp { try? await Task.sleep(for: .milliseconds(380)) }
+            DSHaptics.shared.play(.keep)
+            withAnimation(.spring(response: 0.34, dampingFraction: 0.68)) { vaultLock.reveal() }
+            toast = DSToastMessage(symbol: "lock.fill", text: "Сейф снова на главном", swatch: .vault)
         }
     }
 

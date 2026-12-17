@@ -2,10 +2,16 @@ import SwiftUI
 
 /// Wide midnight tile under the modes: the way into the vault. Says how much is inside,
 /// never what — that needs the code.
+///
+/// A long press offers «Сменить код» and «Скрыть сейф» — the tile leaves the home screen
+/// until it's switched back on in settings, with the code.
 struct VaultHomeCard: View {
     @State private var library = VaultLibrary.shared
     @State private var lock = VaultLock.shared
     let action: () -> Void
+    /// «Сменить код» — or «Придумать код» while there's none yet (then it's `action`).
+    let onChangeCode: () -> Void
+    let onHide: () -> Void
 
     var body: some View {
         Button(action: action) {
@@ -38,16 +44,52 @@ struct VaultHomeCard: View {
             .dsGlossy(.vault, radius: DS.Radius.xl)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
+        // The lifted preview keeps the tile's own rounded corners.
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+        .contextMenu { menu }
         .animation(.snappy, value: library.storedCount)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Сейф")
         .accessibilityValue(subtitle)
         .accessibilityHint("Личные фото и видео под кодом")
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: lock.isSetUp ? "Сменить код" : "Придумать код") { changeCode() }
+        .accessibilityAction(named: "Скрыть сейф") { hide() }
         .onAppear {
             library.refreshCount()
             lock.refresh()
         }
+    }
+
+    // MARK: Long-press menu
+
+    @ViewBuilder
+    private var menu: some View {
+        Section {
+            Button(action: changeCode) {
+                Label(lock.isSetUp ? "Сменить код" : "Придумать код", systemImage: "key")
+                Text(changeCodeDetail)
+            }
+        }
+        Section {
+            Button(action: hide) {
+                Label("Скрыть сейф", systemImage: "eye.slash")
+                Text("Вернуть — в настройках")
+            }
+        }
+    }
+
+    private var changeCodeDetail: String {
+        guard lock.isSetUp else { return "4 цифры, чтобы открывать сейф" }
+        return lock.canUseBiometrics ? "Нужен код или \(lock.biometry.title)" : "Нужен текущий код"
+    }
+
+    private func changeCode() {
+        lock.isSetUp ? onChangeCode() : action()
+    }
+
+    private func hide() {
+        onHide()
     }
 
     private var subtitle: String {

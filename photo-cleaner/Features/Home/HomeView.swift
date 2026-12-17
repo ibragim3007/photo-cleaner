@@ -12,6 +12,9 @@ struct HomeView: View {
     @State private var recentlyDeleted: (bytes: Int64, oldest: Date)?
     /// Went to «Фото» from the card this visit — the card offers «Готово» on return.
     @State private var openedPhotos = false
+    @State private var vaultLock = VaultLock.shared
+    @State private var changesVaultCode = false
+    @State private var confirmsVaultHide = false
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     private let advisor = HomeAdvisor.shared
@@ -41,6 +44,8 @@ struct HomeView: View {
         .navigationDestination(isPresented: $showsSettings) { SettingsScreen().backgroundJobBar() }
         .task { storage = DeviceStorage.current() }
         .sheet(item: $paywall) { source in PaywallView(source: source) }
+        .sheet(isPresented: $changesVaultCode) { VaultChangeCodeSheet() }
+        .sheet(isPresented: $confirmsVaultHide) { VaultHideSheet(onConfirm: hideVault) }
         .onAppear {
             refreshRecentlyDeleted()
             advisor.refresh()
@@ -254,11 +259,40 @@ struct HomeView: View {
             }
             .frame(height: tile)
 
-            VaultHomeCard {
-                DSHaptics.shared.play(.tap)
-                VaultLibrary.shared.isPresented = true
+            if !vaultLock.isHidden {
+                VaultHomeCard(
+                    action: {
+                        DSHaptics.shared.play(.tap)
+                        VaultLibrary.shared.isPresented = true
+                    },
+                    onChangeCode: { changesVaultCode = true },
+                    onHide: { confirmsVaultHide = true }
+                )
+                .dsAppear(index: 7)
+                .transition(.vaultTuck)
             }
-            .dsAppear(index: 7)
+        }
+    }
+
+    // MARK: Vault
+
+    /// «Скрыть» in the sheet: the sheet goes down first, so the tile is seen folding away.
+    private func hideVault() {
+        Task {
+            try? await Task.sleep(for: .milliseconds(420))
+            DSHaptics.shared.play(.save)
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.86)) { vaultLock.hide() }
+            VaultLibrary.shared.toast = DSToastMessage(
+                symbol: "eye.slash.fill",
+                text: "Сейф скрыт",
+                swatch: .vault,
+                // A change of mind right away needs no code — it was you a second ago.
+                action: .init(title: "Вернуть") {
+                    DSHaptics.shared.play(.undo)
+                    withAnimation(.spring(response: 0.5, dampingFraction: 0.86)) { VaultLock.shared.reveal() }
+                },
+                key: "vault.visibility"
+            )
         }
     }
 

@@ -240,7 +240,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             }
         }
         .overlay(alignment: .topLeading) {
-            if isTop && drag == .zero, vault != nil {
+            // A hidden vault leaves no trace on the cards either.
+            if isTop && drag == .zero, vault != nil, !VaultLock.shared.isHidden {
                 SwipeHideButton(isBusy: hidingID == item.id) { hideTop(item) }
                     .padding(DS.Spacing.s)
                     .transition(.opacity.animation(.easeOut(duration: 0.12)))

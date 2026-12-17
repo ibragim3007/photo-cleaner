@@ -17,6 +17,10 @@ final class VaultLock {
     }
     let biometry = VaultPasscode.biometry
 
+    /// Off the home screen: no card, no «Спрятать» on photos. Settings bring it back — with the code.
+    private(set) var isHidden = VaultShared.defaults.bool(forKey: VaultLock.hiddenKey)
+    private static let hiddenKey = "vault.hidden"
+
     /// Bumped on every lock — open screens drop what they decrypted.
     private(set) var lockCount = 0
 
@@ -43,6 +47,14 @@ final class VaultLock {
     }
 
     func unlock(code: String) -> Attempt {
+        let attempt = verify(code: code)
+        if attempt == .unlocked { isUnlocked = true }
+        return attempt
+    }
+
+    /// Checks the code without opening the vault (changing it, bringing the vault back).
+    /// Wrong guesses count toward the same pause as on the lock screen.
+    func verify(code: String) -> Attempt {
         if let until = VaultPasscode.pausedUntil { return .paused(until: until) }
         guard VaultPasscode.matches(code) else {
             VaultPasscode.recordFailure()
@@ -50,21 +62,43 @@ final class VaultLock {
             return .wrong(left: max(0, VaultPasscode.freeAttempts - VaultPasscode.failures))
         }
         VaultPasscode.resetFailures()
-        isUnlocked = true
         return .unlocked
     }
 
-    func unlockWithBiometrics() async -> Bool {
-        guard canUseBiometrics else { return false }
-        guard await VaultPasscode.authenticateWithBiometrics(reason: "Откройте сейф") else { return false }
-        VaultPasscode.resetFailures()
+    func unlockWithBiometrics(reason: String = "Откройте сейф") async -> Bool {
+        guard await verifyWithBiometrics(reason: reason) else { return false }
         isUnlocked = true
         return true
     }
 
+    /// Face ID in place of the code, when it's turned on for the vault.
+    func verifyWithBiometrics(reason: String) async -> Bool {
+        guard canUseBiometrics, VaultPasscode.pausedUntil == nil else { return false }
+        guard await VaultPasscode.authenticateWithBiometrics(reason: reason) else { return false }
+        VaultPasscode.resetFailures()
+        return true
+    }
+
+    // MARK: Hidden
+
+    func hide() { setHidden(true) }
+
+    /// Call only after the code (or Face ID) — or when there's no code to ask for.
+    func reveal() { setHidden(false) }
+
+    private func setHidden(_ hidden: Bool) {
+        isHidden = hidden
+        VaultShared.defaults.set(hidden, forKey: Self.hiddenKey)
+    }
+
     /// «Забыли код?»: the iPhone's own Face ID or passcode lets you set a new one.
     func verifyOwnerForReset() async -> Bool {
-        await VaultPasscode.authenticateDeviceOwner(reason: "Подтвердите, что это вы, чтобы задать новый код сейфа")
+        await verifyOwner(reason: "Подтвердите, что это вы, чтобы задать новый код сейфа")
+    }
+
+    /// The iPhone's own Face ID or passcode.
+    func verifyOwner(reason: String) async -> Bool {
+        await VaultPasscode.authenticateDeviceOwner(reason: reason)
     }
 
     func lock() {
@@ -78,5 +112,6 @@ final class VaultLock {
     func refresh() {
         isSetUp = VaultPasscode.isSet
         biometricsEnabled = VaultPasscode.biometricsEnabled
+        isHidden = VaultShared.defaults.bool(forKey: Self.hiddenKey)
     }
 }
