@@ -50,8 +50,10 @@ struct DSPrimaryButtonStyle: ButtonStyle {
 
 // MARK: - Secondary
 
-/// Full-width capsule, muted fill.
+/// Full-width capsule, muted fill. `filled: false` drops the fill — a quiet «Отмена»
+/// under a primary button; the whole width still takes the tap.
 struct DSSecondaryButtonStyle: ButtonStyle {
+    var filled = true
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -60,8 +62,9 @@ struct DSSecondaryButtonStyle: ButtonStyle {
             .foregroundStyle(DS.Palette.textPrimary)
             .frame(maxWidth: .infinity, minHeight: DS.Size.buttonHeight)
             .padding(.horizontal, DS.Spacing.l)
-            .background(Capsule().fill(DS.Palette.surfaceMuted))
-            .opacity(isEnabled ? 1 : 0.35)
+            .background(Capsule().fill(filled ? DS.Palette.surfaceMuted : .clear))
+            .contentShape(Capsule())
+            .opacity(isEnabled ? (configuration.isPressed && !filled ? 0.6 : 1) : 0.35)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(DS.Motion.press, value: configuration.isPressed)
     }
@@ -78,4 +81,5 @@ extension ButtonStyle where Self == DSPrimaryButtonStyle {
 
 extension ButtonStyle where Self == DSSecondaryButtonStyle {
     static var dsSecondary: DSSecondaryButtonStyle { .init() }
+    static var dsPlain: DSSecondaryButtonStyle { .init(filled: false) }
 }

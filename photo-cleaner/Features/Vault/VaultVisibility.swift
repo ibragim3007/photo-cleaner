@@ -191,7 +191,7 @@ struct VaultHideSheet: View {
                 }
                 .buttonStyle(DSPrimaryButtonStyle(swatch: .vault))
                 Button("Отмена") { dismiss() }
-                    .buttonStyle(.dsSecondary)
+                    .buttonStyle(.dsPlain)
             }
             .padding(.top, DS.Spacing.xs)
         }
@@ -201,6 +201,8 @@ struct VaultHideSheet: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .presentationDetents([.height(height)])
         .presentationDragIndicator(.visible)
+        // Solid, not glass: the home tiles bleeding through compete with the guide.
+        .presentationBackground(DS.Palette.surface)
     }
 
     /// The vault's padlock with a small «eye crossed out» seal on its corner.
