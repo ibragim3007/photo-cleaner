@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 
 /// A playable demo of one feature on sample pictures. Nothing here touches the library.
@@ -18,9 +19,17 @@ struct FeatureDemo: View {
 // MARK: - Building blocks
 
 /// Photo filling a rounded card with the glass rim of the real swipe deck.
-private struct DemoPhoto: View {
+/// `motion` plays over the picture, under the rim — a video clip, say.
+private struct DemoPhoto<Motion: View>: View {
     let name: String
-    var radius: CGFloat = DS.Radius.xl
+    var radius: CGFloat
+    @ViewBuilder var motion: Motion
+
+    init(name: String, radius: CGFloat = DS.Radius.xl, @ViewBuilder motion: () -> Motion) {
+        self.name = name
+        self.radius = radius
+        self.motion = motion()
+    }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -30,6 +39,7 @@ private struct DemoPhoto: View {
                     .resizable()
                     .scaledToFill()
             }
+            .overlay { motion }
             .clipShape(shape)
             .overlay {
                 shape.strokeBorder(
@@ -782,6 +792,12 @@ private struct ScanBar: View {
     }
 }
 
+extension DemoPhoto where Motion == EmptyView {
+    init(name: String, radius: CGFloat = DS.Radius.xl) {
+        self.init(name: name, radius: radius) { EmptyView() }
+    }
+}
+
 // MARK: - Compress video
 
 /// One heavy video: «Сжать» squeezes it and the size rolls down; then a before / after
@@ -795,12 +811,14 @@ private struct VideoCompressDemo: View {
     private let length = "2:47"
     private let before: Int64 = 1_600_000_000
     private let after: Int64 = 380_000_000
-    private let swatch = AppMode.compressVideos.swatch
+    /// Brand blue, like the app icon.
+    private let swatch = DS.Swatch.ocean
 
     @State private var phase: Phase = .idle
     @State private var bytes = 1_600_000_000.0
     @State private var squeezed = false
     @State private var frame: UIImage?
+    @State private var clip = DemoClip(resource: "story-waterfall")
 
     private var saving: Int { Int((Double(before - after) / Double(before) * 100).rounded()) }
 
@@ -841,6 +859,7 @@ private struct VideoCompressDemo: View {
         }
         .task(id: phase) { await finishSqueeze() }
         .onAppear { frame = UIImage(named: image) }
+        .onDisappear { clip.stop() }
     }
 
     /// The saving, once compressed. Until then its place stays empty, so the card doesn't shift.
@@ -852,8 +871,13 @@ private struct VideoCompressDemo: View {
     }
 
     private func video(card: CGSize) -> some View {
-        DemoPhoto(name: image)
-            .overlay { DemoVideoChrome(length: length) }
+        DemoPhoto(name: image) {
+            if let player = clip.player {
+                PlayerLayerView(player: player, gravity: .resizeAspectFill) { clip.markReady() }
+                    .opacity(clip.isReady ? 1 : 0)
+            }
+        }
+            .overlay { DemoVideoChrome(length: length, clip: clip) }
             .overlay(alignment: .bottom) {
                 RollingBytes(value: bytes)
                     .padding(.horizontal, DS.Spacing.m)
@@ -865,8 +889,13 @@ private struct VideoCompressDemo: View {
             .frame(width: card.width, height: card.height)
             .shadow(color: .black.opacity(0.35), radius: 20, y: 12)
             .scaleEffect(squeezed ? 0.92 : 1)
+            .contentShape(Rectangle())
+            .onTapGesture { if phase == .idle { clip.toggle() } }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Видео \(length), \(DS.Format.bytes(before))")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint(clip.isPlaying ? "Пауза" : "Воспроизвести")
+            .accessibilityAction { if phase == .idle { clip.toggle() } }
     }
 
     /// Goes once the video is compressed: the before / after card takes its room,
@@ -885,6 +914,9 @@ private struct VideoCompressDemo: View {
     private func compress() {
         guard phase == .idle else { return }
         DSHaptics.shared.play(.tap)
+        clip.pause()
+        // The before / after card shows the very frame the clip stopped on.
+        Task { if let still = await clip.currentFrame() { frame = still } }
         phase = .squeezing
         withAnimation(.easeInOut(duration: 0.45)) { squeezed = true }
         withAnimation(.easeOut(duration: 1.3)) { bytes = Double(after) }
@@ -909,6 +941,7 @@ private struct VideoCompressDemo: View {
 /// Length, play button and a scrubber — reads as «video» at a glance.
 private struct DemoVideoChrome: View {
     let length: String
+    let clip: DemoClip
 
     var body: some View {
         ZStack {
@@ -929,7 +962,8 @@ private struct DemoVideoChrome: View {
                     .frame(height: 3)
                     .overlay(alignment: .leading) {
                         GeometryReader { geo in
-                            Capsule().fill(.white).frame(width: geo.size.width * 0.3)
+                            // Sits at 30 % until the clip has been started.
+                            Capsule().fill(.white).frame(width: geo.size.width * (clip.player == nil ? 0.3 : clip.progress))
                         }
                     }
             }
@@ -940,8 +974,96 @@ private struct DemoVideoChrome: View {
                 .foregroundStyle(.white)
                 .frame(width: 52, height: 52)
                 .glassEffect(.regular, in: .circle)
+                .opacity(clip.isPlaying ? 0 : 1)
+                .scaleEffect(clip.isPlaying ? 0.8 : 1)
+                .animation(DS.Motion.standard, value: clip.isPlaying)
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// A short bundled clip, looped and muted. Nothing loads until play is first tapped.
+@MainActor
+@Observable
+private final class DemoClip {
+    private(set) var player: AVQueuePlayer?
+    private(set) var isPlaying = false
+    /// First frame is on screen — the player can cover the poster.
+    private(set) var isReady = false
+    /// 0…1 position in the current loop.
+    private(set) var progress: Double = 0
+
+    @ObservationIgnored private let resource: String
+    @ObservationIgnored private var looper: AVPlayerLooper?
+    @ObservationIgnored private var timeObserver: Any?
+
+    init(resource: String) {
+        self.resource = resource
+    }
+
+    func toggle() {
+        isPlaying ? pause() : play()
+    }
+
+    func play() {
+        if player == nil { load() }
+        guard let player else { return }
+        // Muted: mixes with the user's music instead of stopping it.
+        VideoCardPlayback.configureAudio(muted: true)
+        player.play()
+        isPlaying = true
+    }
+
+    func pause() {
+        player?.pause()
+        isPlaying = false
+    }
+
+    func markReady() {
+        guard player != nil, !isReady else { return }
+        withAnimation(.easeOut(duration: 0.25)) { isReady = true }
+    }
+
+    /// Lets go of the player; the poster shows again.
+    func stop() {
+        pause()
+        if let timeObserver { player?.removeTimeObserver(timeObserver) }
+        timeObserver = nil
+        looper?.disableLooping()
+        looper = nil
+        player = nil
+        isReady = false
+        progress = 0
+    }
+
+    /// The frame on screen now.
+    func currentFrame() async -> UIImage? {
+        guard let item = player?.currentItem else { return nil }
+        let generator = AVAssetImageGenerator(asset: item.asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.requestedTimeToleranceBefore = .zero
+        generator.requestedTimeToleranceAfter = .zero
+        guard let image = try? await generator.image(at: item.currentTime()).image else { return nil }
+        return UIImage(cgImage: image)
+    }
+
+    private func load() {
+        guard let url = Bundle.main.url(forResource: resource, withExtension: "mp4") else { return }
+        let player = AVQueuePlayer()
+        player.isMuted = true
+        player.preventsDisplaySleepDuringVideoPlayback = false
+        looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: url))
+        timeObserver = player.addPeriodicTimeObserver(
+            forInterval: CMTime(value: 1, timescale: 30),
+            queue: .main
+        ) { [weak self] time in
+            MainActor.assumeIsolated {
+                guard let self, let duration = self.player?.currentItem?.duration.seconds,
+                      duration.isFinite, duration > 0, time.seconds.isFinite else { return }
+                self.progress = min(1, max(0, time.seconds / duration))
+            }
+        }
+        self.player = player
     }
 }
 

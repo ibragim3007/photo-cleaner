@@ -284,6 +284,8 @@ nonisolated private final class PlayerItemRequest: @unchecked Sendable {
 /// HDR clips don't push the display into its power-hungry EDR brightness mode.
 struct PlayerLayerView: UIViewRepresentable {
     let player: AVPlayer
+    /// `.resizeAspect` letterboxes the whole frame; `.resizeAspectFill` fills and crops.
+    var gravity: AVLayerVideoGravity = .resizeAspect
     /// Called on the main thread once the layer has a frame to show.
     var onReady: () -> Void = {}
 
@@ -310,12 +312,16 @@ struct PlayerLayerView: UIViewRepresentable {
     func makeUIView(context: Context) -> LayerView {
         let view = LayerView()
         view.onReady = onReady
+        view.playerLayer.videoGravity = gravity
         view.playerLayer.player = player
         return view
     }
 
     func updateUIView(_ view: LayerView, context: Context) {
         view.onReady = onReady
+        if view.playerLayer.videoGravity != gravity {
+            view.playerLayer.videoGravity = gravity
+        }
         if view.playerLayer.player !== player {
             view.playerLayer.player = player
         }
