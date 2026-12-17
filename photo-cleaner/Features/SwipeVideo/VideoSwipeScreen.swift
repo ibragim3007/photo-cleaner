@@ -239,7 +239,6 @@ struct VideoSwipeScreen: View {
             noun: "видео",
             hasQueue: viewModel.hasQueue,
             freed: viewModel.freedSoFar,
-            onUndo: viewModel.canUndo ? { _ = viewModel.undo() } : nil,
             onContinue: tour.onFinish
         ) {
             if viewModel.hasQueue {

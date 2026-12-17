@@ -66,8 +66,8 @@ struct SwipeCountHeader: View {
 // MARK: - Finish
 
 /// End of the try-out: how many cards were swiped, the mode's usual cleanup
-/// (`actions`), and «Продолжить» on with onboarding, always in reach at the bottom.
-/// «Продолжить» turns into the main button once nothing waits to be confirmed.
+/// (`actions`), and a way on with onboarding, always in reach at the bottom:
+/// a quiet «Пока не удалять» while the queue waits, the main «Продолжить» once it's done.
 struct SwipeTourFinish<Actions: View>: View {
     let mode: AppMode
     let swiped: Int
@@ -79,7 +79,6 @@ struct SwipeTourFinish<Actions: View>: View {
     var pending: Int64 = 0
     /// Space already freed in the try-out.
     var freed: Int64 = 0
-    var onUndo: (() -> Void)? = nil
     let onContinue: () -> Void
     @ViewBuilder var actions: () -> Actions
 
@@ -111,9 +110,6 @@ struct SwipeTourFinish<Actions: View>: View {
             actions()
                 .dsAppear(index: 2)
 
-            if let onUndo {
-                undoButton(onUndo)
-            }
         }
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.vertical, DS.Spacing.l)
@@ -181,28 +177,22 @@ struct SwipeTourFinish<Actions: View>: View {
         return "Теперь вы знаете, как это работает"
     }
 
-    private func undoButton(_ action: @escaping () -> Void) -> some View {
-        Button {
-            DSHaptics.shared.play(.undo)
-            withAnimation(DS.Motion.standard) { action() }
-        } label: {
-            Label("Вернуть последнее \(noun)", systemImage: "arrow.uturn.backward")
-                .dsFont(DS.Typography.caption)
-                .foregroundStyle(DS.Palette.textSecondary)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
-    }
-
     // MARK: Footer
 
     private var footer: some View {
         VStack(spacing: DS.Spacing.xs) {
             Group {
                 if hasQueue {
-                    Button(action: finish) { continueLabel }
-                        .buttonStyle(.dsSecondary)
+                    // The queue's buttons are the main actions; this one only walks past them.
+                    Button(action: finish) {
+                        Text("Пока не удалять")
+                            .font(.system(size: 16, weight: .semibold, design: .rounded))
+                            .foregroundStyle(DS.Palette.textSecondary)
+                            .padding(.horizontal, DS.Spacing.l)
+                            .frame(minHeight: 48)
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
                 } else {
                     Button(action: finish) { continueLabel }
                         .buttonStyle(DSPrimaryButtonStyle(shines: true))
@@ -269,7 +259,7 @@ struct TourContinueButton: View {
 }
 
 #Preview("Finish — queued") {
-    SwipeTourFinish(mode: .swipePhotos, swiped: 10, noun: "фото", hasQueue: true, onUndo: {}, onContinue: {}) {
+    SwipeTourFinish(mode: .swipePhotos, swiped: 10, noun: "фото", hasQueue: true, onContinue: {}) {
         Button("Удалить 4 фото") {}
             .buttonStyle(.dsDestructive)
     }

@@ -369,10 +369,16 @@ struct PhotoSwipeScreen: View {
             hasQueue: !viewModel.deletionQueue.isEmpty || !viewModel.compressQueue.isEmpty,
             pending: viewModel.deletionQueueBytes,
             freed: freedBytes,
-            onUndo: viewModel.canUndo ? { _ = viewModel.undo() } : nil,
             onContinue: tour.onFinish
         ) {
-            queueActions
+            VStack(spacing: DS.Spacing.m) {
+                queueActions
+                if !viewModel.deletionQueue.isEmpty {
+                    QueueThumbStrip(assets: viewModel.deletionQueue) { asset, size in
+                        await viewModel.thumbnail(for: asset, targetSize: size, contentMode: .aspectFill)
+                    }
+                }
+            }
         }
     }
 
@@ -658,4 +664,73 @@ private struct PreviewDeckHost: View {
 
 #Preview {
     NavigationStack { PhotoSwipeScreen() }
+}
+
+// MARK: - Queue thumbnails
+
+/// The photos queued for deletion as a row of small squares, so «Удалить» shows what it takes.
+/// Whatever doesn't fit collapses into a «+N» square.
+private struct QueueThumbStrip: View {
+    let assets: [PHAsset]
+    let thumbnail: (PHAsset, CGSize) async -> UIImage?
+
+    private let side: CGFloat = 40
+    private let spacing: CGFloat = 6
+    private let maxShown = 7
+
+    var body: some View {
+        let shown = assets.count > maxShown ? Array(assets.prefix(maxShown - 1)) : assets
+        let more = assets.count - shown.count
+        HStack(spacing: spacing) {
+            ForEach(shown, id: \.localIdentifier) { asset in
+                QueueThumb(asset: asset, side: side, thumbnail: thumbnail)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
+            if more > 0 {
+                RoundedRectangle(cornerRadius: DS.Radius.s, style: .continuous)
+                    .fill(DS.Palette.textTertiary.opacity(0.18))
+                    .frame(width: side, height: side)
+                    .overlay {
+                        Text("+\(more)")
+                            .font(.system(size: 13, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(DS.Palette.textSecondary)
+                    }
+            }
+        }
+        .animation(DS.Motion.standard, value: assets.map(\.localIdentifier))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("К удалению: \(assets.count) фото")
+    }
+}
+
+private struct QueueThumb: View {
+    let asset: PHAsset
+    let side: CGFloat
+    let thumbnail: (PHAsset, CGSize) async -> UIImage?
+
+    @Environment(\.displayScale) private var displayScale
+    @State private var image: UIImage?
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.s, style: .continuous)
+        Color.clear
+            .frame(width: side, height: side)
+            .background(DS.Palette.textTertiary.opacity(0.18))
+            .overlay {
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .transition(.opacity)
+                }
+            }
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(DS.Palette.hairline, lineWidth: 1) }
+            .task(id: asset.localIdentifier) {
+                let pixels = side * displayScale
+                let loaded = await thumbnail(asset, CGSize(width: pixels, height: pixels))
+                withAnimation(.easeOut(duration: 0.2)) { image = loaded }
+            }
+    }
 }

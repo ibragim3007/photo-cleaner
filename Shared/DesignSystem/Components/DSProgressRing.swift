@@ -15,8 +15,11 @@ struct DSProgressRing<Center: View>: View {
     var body: some View {
         let value = min(max(progress, 0), 1)
         let arc = Circle().trim(from: 0, to: max(0.0001, value))
+        // A full ring has no end: mirror the colors so the last one flows back into the first
+        // instead of meeting it in a hard seam at the top.
+        let colors = value >= 0.999 ? swatch.colors + swatch.colors.reversed().dropFirst() : swatch.colors
         let gradient = AngularGradient(
-            colors: swatch.colors,
+            colors: colors,
             center: .center,
             startAngle: .degrees(0),
             endAngle: .degrees(max(1, 360 * value))
