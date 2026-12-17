@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Photo Cleaner Design System.
+/// CleanMe Design System.
 ///
 /// Single source of truth for every visual decision in the app.
 /// Never hardcode colors, fonts, paddings or radii in feature code —

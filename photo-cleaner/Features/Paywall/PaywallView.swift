@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// «Photo Cleaner Премиум», built on the user's own numbers. A sheet everywhere but
+/// «CleanMe Премиум», built on the user's own numbers. A sheet everywhere but
 /// onboarding, where it's a page of the flow (`onClose`).
 ///
 /// Two steps:

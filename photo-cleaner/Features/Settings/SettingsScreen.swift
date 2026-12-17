@@ -161,7 +161,7 @@ struct SettingsScreen: View {
                 .clipShape(RoundedRectangle(cornerRadius: 28 * 0.26, style: .continuous))
                 .opacity(0.9)
                 .accessibilityHidden(true)
-            Text("Photo Cleaner · \(AppLinks.version)")
+            Text("CleanMe · \(AppLinks.version)")
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.textTertiary)
         }

@@ -91,7 +91,7 @@ enum SharedMediaLoader {
 
 // MARK: - Library
 
-/// What the extension can do with the photo library, if Photo Cleaner has access to it.
+/// What the extension can do with the photo library, if CleanMe has access to it.
 enum ShareLibrary {
     /// Removes the originals of hidden files. Nil when they couldn't be found (or no access).
     static func removeOriginals(of media: [SharedMedia]) async -> RemovalOutcome {
