@@ -25,6 +25,16 @@ enum CleanseScript {
     static let settleEnd = 3.4
     /// The welcome screen takes over.
     static let end = 3.65
+    /// The free half counts up the photos it has room for: starts as the rows land and runs on
+    /// (on its own clock) while the box glides into its slot.
+    static let countStart = settleStart + 0.55
+    static let countDuration = 1.35
+    static let freedPhotos = 1000
+
+    /// When the count passes `fraction` of `freedPhotos`; it eases out like a cubic.
+    static func countTime(at fraction: Double) -> Double {
+        countStart + (1 - cbrt(1 - min(1, max(0, fraction)))) * countDuration
+    }
 
     /// Top and bottom of the beam's path, in box coordinates.
     static let frontStart: CGFloat = -78
@@ -105,6 +115,11 @@ enum CleanseGeometry {
     static let size = CGSize(width: width, height: height)
     static let corner: CGFloat = 32
     static let tileCorner: CGFloat = 11
+    /// The top rows the cleanup frees, in box coordinates.
+    static let freeRect = CGRect(
+        x: 0, y: padding,
+        width: width, height: tile * CGFloat(firstKeptRow) + gap * CGFloat(firstKeptRow - 1)
+    )
 
     /// Room around the box for the overflowing pile, the label and the rising dust.
     static let stage = EdgeInsets(top: 190, leading: 90, bottom: 60, trailing: 90)
@@ -552,11 +567,17 @@ struct CleanseScene {
         // Done: a relieved double beat.
         beats.append(.tap(at: CleanseScript.settleEnd + 0.02, intensity: 0.55, sharpness: 0.3))
         beats.append(.tap(at: CleanseScript.settleEnd + 0.16, intensity: 0.9, sharpness: 0.2))
+        // The free-space count: fine ticks that slow down with the number, then a crisp landing.
+        for step in 1..<12 {
+            let time = CleanseScript.countTime(at: Double(step) / 12)
+            guard time > CleanseScript.settleEnd + 0.26 else { continue }
+            beats.append(.tap(at: time, intensity: 0.14 + 0.012 * Float(step), sharpness: 0.85))
+        }
+        beats.append(.tap(at: CleanseScript.countStart + CleanseScript.countDuration + 0.02, intensity: 0.6, sharpness: 0.7))
         return beats
     }
 }
 
-/// Fake app screenshots for the junk pile.
 /// Fake app screenshots for the junk pile. Accent × layout × theme differ for every variant below 15.
 enum CleanseScreenshot {
     enum Layout { case article, chat, gallery }

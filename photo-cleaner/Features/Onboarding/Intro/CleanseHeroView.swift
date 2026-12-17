@@ -60,6 +60,8 @@ struct CleanseHeroView: View {
         ZStack {
             box(t)
             freeSpace(t)
+            CleanseFreeRoom(time: t, isSettled: isSettled)
+                .position(x: G.freeRect.midX, y: G.freeRect.midY)
             sparkles(t)
         }
         .frame(width: G.width, height: G.height)
@@ -115,6 +117,7 @@ struct CleanseHeroView: View {
     // MARK: Free space
 
     /// The empty top half once the keepers have settled: dashed free slots under a soft aurora.
+    /// The slots fade out behind the count in the middle.
     private func freeSpace(_ t: Double) -> some View {
         Canvas { context, size in
             let free = S.freeSpace(at: t)
@@ -145,13 +148,19 @@ struct CleanseHeroView: View {
                 guard shown > 0 else { continue }
                 for column in 0..<G.columns {
                     let center = G.center(column: column, row: row)
+                    let fromCount = hypot(
+                        (center.x - G.freeRect.midX) / 118,
+                        (center.y - G.freeRect.midY) / 68
+                    )
+                    let clear = 0.1 + 0.9 * CleanseMath.smoothstep(0.7, 1.35, fromCount)
+                    let ink = shown * clear
                     let side = G.tile * CGFloat(0.8 + 0.2 * shown) - 2
                     let rect = CGRect(x: center.x - side / 2, y: center.y - side / 2, width: side, height: side)
                     let slot = RoundedRectangle(cornerRadius: G.tileCorner, style: .continuous).path(in: rect)
-                    context.fill(slot, with: .color(DS.Palette.textPrimary.opacity((isDark ? 0.03 : 0.025) * shown)))
+                    context.fill(slot, with: .color(DS.Palette.textPrimary.opacity((isDark ? 0.03 : 0.025) * ink)))
                     context.stroke(
                         slot,
-                        with: .color(DS.Palette.textTertiary.opacity((isDark ? 0.5 : 0.6) * shown)),
+                        with: .color(DS.Palette.textTertiary.opacity((isDark ? 0.5 : 0.6) * ink)),
                         style: StrokeStyle(lineWidth: 1.1, dash: [3.5, 4])
                     )
                 }
@@ -161,7 +170,7 @@ struct CleanseHeroView: View {
 
     /// A few sparkles pop into the free space as the last row lands.
     private func sparkles(_ t: Double) -> some View {
-        let spots: [(x: CGFloat, row: CGFloat, size: CGFloat)] = [(0.2, 0.75, 26), (0.74, 0.35, 16), (0.58, 2.35, 11)]
+        let spots: [(x: CGFloat, row: CGFloat, size: CGFloat)] = [(0.11, 0.35, 24), (0.88, 0.2, 15), (0.87, 2.75, 11)]
         return ZStack {
             ForEach(spots.indices, id: \.self) { i in
                 let spot = spots[i]
@@ -561,6 +570,112 @@ private struct CleanseLabel: View {
         .padding(.vertical, DS.Spacing.xs)
         .glassEffect(.regular.tint((phase == .full ? red : DS.Palette.accent).opacity(0.12 + 0.1 * alarm)), in: .capsule)
         .animation(.smooth(duration: 0.4), value: phase)
+    }
+}
+
+/// What the cleanup won: «Место для 1 000+ новых фотографий», counted up in the free half of the box.
+/// The count runs on its own clock, so it keeps going while the box glides into its slot.
+private struct CleanseFreeRoom: View {
+    let time: Double
+    let isSettled: Bool
+
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var count = 0.0
+    @State private var isCounted = false
+
+    private typealias S = CleanseScript
+
+    var body: some View {
+        let glow = DS.Swatch.keep.glow.opacity((colorScheme == .dark ? 0.5 : 0.25) * (isCounted ? 1 : 0.55))
+
+        // «Место для / 1 000+ / новых фотографий»: the number big in the middle, the words
+        // around it quiet and alike, each line rising in a beat after the one above.
+        VStack(spacing: -6) {
+            Text("Место для")
+                .modifier(Line(appear: appear(after: -0.1)))
+
+            HStack(alignment: .firstTextBaseline, spacing: 1) {
+                CleanseCountText(value: count)
+                    .foregroundStyle(DS.Swatch.keep.gradient)
+                Text("+")
+                    .foregroundStyle(DS.Swatch.keep.glow)
+                    .scaleEffect(isCounted ? 1 : 0.2, anchor: .bottomLeading)
+                    .opacity(isCounted ? 1 : 0)
+            }
+            .font(.system(size: 58, weight: .heavy, design: .rounded))
+            .tracking(-1.6)
+            .monospacedDigit()
+            .shadow(color: glow, radius: isCounted ? 20 : 10)
+            .modifier(Rise(appear: appear(after: 0)))
+
+            Text("новых фотографий")
+                .modifier(Line(appear: appear(after: 0.1)))
+        }
+        .fixedSize()
+        .onChange(of: time >= S.countStart, initial: true) { _, isDue in
+            if isDue { startCount() }
+        }
+    }
+
+    /// 0…1 fade-in of a line, `delay` seconds after the count starts.
+    private func appear(after delay: Double) -> Double {
+        CleanseMath.smoothstep(S.countStart - 0.05 + delay, S.countStart + 0.35 + delay, time)
+    }
+
+    /// Fades, unblurs and lifts into place.
+    private struct Rise: ViewModifier {
+        let appear: Double
+
+        func body(content: Content) -> some View {
+            content
+                .opacity(appear)
+                .blur(radius: 6 * (1 - appear))
+                .offset(y: 12 * (1 - appear))
+                .scaleEffect(0.94 + 0.06 * appear)
+        }
+    }
+
+    /// The words around the number. A fixed size: the box is a picture, scaled as a whole.
+    private struct Line: ViewModifier {
+        let appear: Double
+
+        func body(content: Content) -> some View {
+            content
+                .font(.system(size: 18, weight: .semibold, design: .rounded))
+                .tracking(-0.2)
+                .foregroundStyle(DS.Palette.textPrimary.opacity(0.88))
+                .modifier(Rise(appear: appear))
+        }
+    }
+
+    private func startCount() {
+        guard count == 0 else { return }
+        let target = Double(S.freedPhotos)
+        guard !isSettled else {
+            count = target
+            isCounted = true
+            return
+        }
+        withAnimation(.timingCurve(0.33, 1, 0.68, 1, duration: S.countDuration)) {
+            count = target
+        } completion: {
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.5)) { isCounted = true }
+        }
+    }
+}
+
+/// A whole number that counts through every value on its way when animated: "1 000", Russian grouping.
+private struct CleanseCountText: View, Animatable {
+    var value: Double
+
+    var animatableData: Double {
+        get { value }
+        set { value = newValue }
+    }
+
+    var body: some View {
+        Text(Int(value.rounded()).formatted(.number.locale(Locale(identifier: "ru_RU"))))
+            .contentTransition(.identity)
     }
 }
 
