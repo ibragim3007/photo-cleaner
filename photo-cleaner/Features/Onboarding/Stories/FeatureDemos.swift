@@ -114,7 +114,7 @@ private struct DemoActionButton: View {
                         }
                     }
                     .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1))
-                    .shadow(color: swatch.glow.opacity(isEnabled ? 0.5 : 0), radius: 16, y: 8)
+                    .dsGlow(color: swatch.glow.opacity(isEnabled ? 0.5 : 0), radius: 16, y: 8)
             }
             .contentShape(.capsule)
             .fixedSize()
@@ -412,7 +412,7 @@ private struct SwipeDemo: View {
     private var summary: some View {
         VStack(spacing: DS.Spacing.l) {
             DSGlossyBadge(icon: .symbol(freed > 0 ? "checkmark" : "heart.fill"), swatch: .keep, size: 76)
-                .shadow(color: DS.Swatch.keep.glow.opacity(0.45), radius: 22)
+                .dsGlow(color: DS.Swatch.keep.glow.opacity(0.45), radius: 22)
 
             VStack(spacing: DS.Spacing.xxs) {
                 Text(freed > 0 ? "Освобождено \(DS.Format.bytes(freed))" : "Всё оставили")
@@ -782,7 +782,7 @@ private struct ScanBar: View {
         )
         .frame(width: 46, height: height + 16)
         .overlay(alignment: .trailing) {
-            Capsule().fill(.white).frame(width: 2).shadow(color: DS.Swatch.lagoon.glow, radius: 6)
+            Capsule().fill(.white).frame(width: 2).dsGlow(color: DS.Swatch.lagoon.glow, radius: 6)
         }
         .offset(x: -width / 2 - 23 + (width + 46) * progress)
         .frame(width: width, height: height + 16)
@@ -848,7 +848,7 @@ private struct VideoCompressDemo: View {
                     CornerBrackets(length: 26)
                         .stroke(.white, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
                         .frame(width: card.width + (squeezed ? -16 : 28), height: card.height + (squeezed ? -16 : 28))
-                        .shadow(color: swatch.glow, radius: 8)
+                        .dsGlow(color: swatch.glow, radius: 8)
                         .opacity(squeezed ? 1 : 0)
                         .allowsHitTesting(false)
                 }

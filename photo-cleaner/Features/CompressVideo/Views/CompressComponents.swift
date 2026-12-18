@@ -65,7 +65,7 @@ struct VideoFan: View {
                     .padding(.horizontal, videos.count > 9 ? 6 : 0)
                     .background(Capsule().fill(DS.Swatch.grape.gradient))
                     .overlay(Capsule().strokeBorder(.white, lineWidth: 3))
-                    .shadow(color: DS.Swatch.grape.glow.opacity(0.45), radius: 8, y: 4)
+                    .dsGlow(color: DS.Swatch.grape.glow.opacity(0.45), radius: 8, y: 4)
                     .offset(x: cardSize.width / 2 + 4, y: cardSize.height / 2 - 6)
                     .zIndex(10)
             }
@@ -131,7 +131,7 @@ struct SizeComparisonCard: View {
                         .padding(.horizontal, DS.Spacing.s)
                         .padding(.vertical, 6)
                         .background(Capsule().fill(DS.Swatch.keep.gradient))
-                        .shadow(color: DS.Swatch.keep.glow.opacity(0.35), radius: 6, y: 3)
+                        .dsGlow(color: DS.Swatch.keep.glow.opacity(0.35), radius: 6, y: 3)
                         .transition(.scale.combined(with: .opacity))
                 }
             }
@@ -329,7 +329,7 @@ struct VideoCompareTeaser: View {
                     .frame(width: 42, height: 42)
                     .background(Circle().fill(DS.Swatch.grape.gradient))
                     .overlay(Circle().strokeBorder(.white, lineWidth: 2.5))
-                    .shadow(color: DS.Swatch.grape.glow.opacity(0.5), radius: 10, y: 4)
+                    .dsGlow(color: DS.Swatch.grape.glow.opacity(0.5), radius: 10, y: 4)
             }
             .overlay(alignment: .topLeading) { tag("До", accent: false) }
             .overlay(alignment: .topTrailing) { tag("После", accent: true) }
@@ -354,7 +354,7 @@ struct VideoCompareTeaser: View {
                     .foregroundStyle(.white)
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(DS.Swatch.grape.gradient))
-                    .shadow(color: DS.Swatch.grape.glow.opacity(0.4), radius: 6, y: 3)
+                    .dsGlow(color: DS.Swatch.grape.glow.opacity(0.4), radius: 6, y: 3)
             }
             .padding(DS.Spacing.m)
         }

@@ -72,7 +72,7 @@ struct BackgroundJobBar: View {
         // Floats over bright tiles and photos: a near-solid fill keeps the text readable.
         .background(Capsule().fill(DS.Palette.background.opacity(0.72)))
         .glassEffect(.regular.interactive(), in: .capsule)
-        .shadow(color: mode.swatch.glow.opacity(0.18), radius: 14, y: 6)
+        .dsGlow(color: mode.swatch.glow.opacity(0.18), radius: 14, y: 6)
         .contentShape(.capsule)
         .onTapGesture(perform: open)
         .padding(.horizontal, DS.Spacing.screen)

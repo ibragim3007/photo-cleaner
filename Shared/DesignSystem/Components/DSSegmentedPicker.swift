@@ -42,10 +42,10 @@ struct DSSegmentedPicker<Value: Hashable, Label: View>: View {
         Capsule()
             .fill(swatch.gradient)
             .overlay {
-                Capsule().fill(LinearGradient(colors: [.white.opacity(0.28), .white.opacity(0)], startPoint: .top, endPoint: .center))
+                Capsule().fill(LinearGradient(colors: [.dsSheen(0.28), .dsSheen(0)], startPoint: .top, endPoint: .center))
             }
             .overlay(Capsule().strokeBorder(.white.opacity(0.4), lineWidth: 1))
-            .shadow(color: swatch.glow.opacity(0.35), radius: 10, y: 5)
+            .dsGlow(color: swatch.glow.opacity(0.35), radius: 10, y: 5)
             .matchedGeometryEffect(id: "indicator", in: namespace)
     }
 }

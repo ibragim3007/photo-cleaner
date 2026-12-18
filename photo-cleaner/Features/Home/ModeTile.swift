@@ -12,6 +12,14 @@ struct ModeTile: View {
     var swipeBalance: SwipeBalance? = nil
     let action: () -> Void
 
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// Dark: frosted white over the gradient. Light: the tile's flat color is bright,
+    /// so a soft dark tint keeps the white text crisp.
+    private var pillFill: Color {
+        colorScheme == .dark ? .white.opacity(0.2) : .black.opacity(0.16)
+    }
+
     struct SwipeBalance: Equatable {
         let remaining: Int
         let streak: Int
@@ -93,7 +101,7 @@ struct ModeTile: View {
                 Capsule().fill(.white.opacity(0.35)).frame(width: 1, height: 12)
                 Image(systemName: "flame.fill")
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(GiftBox.ribbon.gradient)
+                    .foregroundStyle(colorScheme == .dark ? AnyShapeStyle(GiftBox.ribbon.gradient) : AnyShapeStyle(Color(hex: 0xFFC233)))
                 Text("\(balance.streak)")
                     .font(.system(size: 13, weight: .heavy, design: .rounded))
                     .monospacedDigit()
@@ -104,8 +112,8 @@ struct ModeTile: View {
         .fixedSize()
         .padding(.horizontal, DS.Spacing.xs + 2)
         .padding(.vertical, 5)
-        .background(Capsule().fill(.white.opacity(0.2)))
-        .overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1))
+        .background(Capsule().fill(pillFill))
+        .overlay(Capsule().strokeBorder(.white.opacity(colorScheme == .dark ? 0.3 : 0), lineWidth: 1))
     }
 
     /// "🪶 1,4 ГБ можно освободить" — the figure carries it, the words stay soft.
@@ -124,8 +132,8 @@ struct ModeTile: View {
         .lineLimit(1)
         .padding(.horizontal, DS.Spacing.xs + 2)
         .padding(.vertical, 5)
-        .background(Capsule().fill(.white.opacity(0.2)))
-        .overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1))
+        .background(Capsule().fill(pillFill))
+        .overlay(Capsule().strokeBorder(.white.opacity(colorScheme == .dark ? 0.3 : 0), lineWidth: 1))
     }
 
     @ViewBuilder

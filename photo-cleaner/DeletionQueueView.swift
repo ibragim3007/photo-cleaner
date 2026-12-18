@@ -158,7 +158,7 @@ private struct DeletionDoneView: View {
                     .frame(width: 34, height: 34)
                     .background(Circle().fill(DS.Swatch.keep.gradient))
                     .overlay(Circle().strokeBorder(.white, lineWidth: 3))
-                    .shadow(color: DS.Swatch.keep.glow.opacity(0.4), radius: 6, y: 2)
+                    .dsGlow(color: DS.Swatch.keep.glow.opacity(0.4), radius: 6, y: 2)
                     .offset(x: 8, y: 8)
             }
             .accessibilityHidden(true)

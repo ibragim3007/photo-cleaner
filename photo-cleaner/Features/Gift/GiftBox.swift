@@ -103,7 +103,7 @@ struct GiftBox: View {
                 .overlay { Circle().strokeBorder(.white.opacity(0.55), lineWidth: max(1, size * 0.01)) }
                 .frame(width: size * 0.12, height: size * 0.12)
         }
-        .shadow(color: Color(hex: 0xFF8F3D).opacity(0.4), radius: size * 0.03, y: size * 0.01)
+        .dsGlow(color: Color(hex: 0xFF8F3D).opacity(0.4), radius: size * 0.03, y: size * 0.01)
     }
 }
 

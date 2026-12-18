@@ -16,7 +16,7 @@ struct DSSelectionCheck: View {
 
             Circle()
                 .fill(swatch.gradient)
-                .shadow(color: swatch.glow.opacity(0.5), radius: 6, y: 2)
+                .dsGlow(color: swatch.glow.opacity(0.5), radius: 6, y: 2)
                 .scaleEffect(isOn ? 1 : 0.3)
                 .opacity(isOn ? 1 : 0)
 

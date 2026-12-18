@@ -264,12 +264,12 @@ private struct SwipeGuideView: View {
             }
             .overlay {
                 shape.strokeBorder(
-                    LinearGradient(colors: [.white.opacity(0.5), .white.opacity(0.06)], startPoint: .top, endPoint: .bottom),
+                    LinearGradient(colors: [.dsSheen(0.5), .dsSheen(0.06)], startPoint: .top, endPoint: .bottom),
                     lineWidth: 1
                 )
             }
             .frame(width: cardSize.width, height: cardSize.height)
-            .shadow(color: action.swatch.glow.opacity(0.5 * Double(drag)), radius: 24)
+            .dsGlow(color: action.swatch.glow.opacity(0.5 * Double(drag)), radius: 24)
             .shadow(color: .black.opacity(0.4), radius: 18, y: 10)
     }
 }

@@ -122,7 +122,7 @@ struct PhotoCompareCard: View {
             .frame(width: 44, height: 44)
             .background(Circle().fill(swatch.gradient))
             .overlay(Circle().strokeBorder(.white, lineWidth: 2.5))
-            .shadow(color: swatch.glow.opacity(0.5), radius: 10, y: 4)
+            .dsGlow(color: swatch.glow.opacity(0.5), radius: 10, y: 4)
             .scaleEffect(isDragging ? 1.12 : 1)
             .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isDragging)
         }

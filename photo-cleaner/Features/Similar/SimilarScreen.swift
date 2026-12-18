@@ -573,7 +573,7 @@ struct ReviewProgress: View {
                     Capsule()
                         .fill(.white)
                         .frame(width: max(share > 0 ? 6 : 0, geo.size.width * share))
-                        .shadow(color: .white.opacity(0.6), radius: 4)
+                        .dsGlow(color: .white.opacity(0.6), radius: 4)
                 }
             }
             .frame(height: 6)

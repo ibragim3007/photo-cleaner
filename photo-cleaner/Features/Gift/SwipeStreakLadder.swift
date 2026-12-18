@@ -73,7 +73,7 @@ struct SwipeStreakLadder: View {
                 .overlay {
                     Circle().strokeBorder(.white.opacity(isToday ? 0.8 : 0.35), lineWidth: isToday ? 2 : 1)
                 }
-                .shadow(color: isToday ? Color(hex: 0xFF8F3D).opacity(0.5) : .clear, radius: 8, y: 3)
+                .dsGlow(color: isToday ? Color(hex: 0xFF8F3D).opacity(0.5) : .clear, radius: 8, y: 3)
                 .frame(width: side, height: side)
 
             if isPast {

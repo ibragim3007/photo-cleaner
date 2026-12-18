@@ -127,7 +127,7 @@ struct StorageGauge: View {
                     style: StrokeStyle(lineWidth: line, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
-                .shadow(color: swatch.glow.opacity(0.45), radius: 10)
+                .dsGlow(color: swatch.glow.opacity(0.45), radius: 10)
 
             VStack(spacing: 0) {
                 Text(storage.usedPercent)
@@ -221,7 +221,7 @@ struct PaywallPlanCard: View {
                         .padding(.vertical, 5)
                         .background(Capsule().fill(DS.Swatch.gold.gradient))
                         .overlay { DSShine(sweep: 1.2, rest: 2.8).clipShape(Capsule()) }
-                        .shadow(color: DS.Swatch.gold.glow.opacity(0.4), radius: 6, y: 3)
+                        .dsGlow(color: DS.Swatch.gold.glow.opacity(0.4), radius: 6, y: 3)
                         .offset(x: -DS.Spacing.m, y: -11)
                 }
             }
@@ -287,7 +287,7 @@ struct FreeSpaceComparison: View {
                 let share = CGFloat(Double(bytes) / Double(max(1, after)))
                 Capsule()
                     .fill(swatch.gradient)
-                    .shadow(color: swatch.glow.opacity(0.35), radius: 6, y: 2)
+                    .dsGlow(color: swatch.glow.opacity(0.35), radius: 6, y: 2)
                     .frame(width: grows ? max(10, geo.size.width * share) : 10)
                     .animation(reduceMotion ? nil : .spring(response: 0.9, dampingFraction: 0.8).delay(delay), value: grows)
             }

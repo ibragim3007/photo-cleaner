@@ -57,7 +57,7 @@ struct SimilarLockedBlock: View {
             .background { BlurredMosaic(covers: summary.covers) }
             .clipShape(shape)
             .overlay { shape.strokeBorder(.white.opacity(0.22), lineWidth: 1) }
-            .shadow(color: DS.Swatch.lagoon.glow.opacity(0.35), radius: 24, y: 12)
+            .dsGlow(color: DS.Swatch.lagoon.glow.opacity(0.35), radius: 24, y: 12)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.98))
         .accessibilityElement(children: .ignore)

@@ -38,6 +38,8 @@ private struct DSGlossyModifier: ViewModifier {
                 ZStack {
                     shape.fill(swatch.gradient)
 
+                    // The light theme is flat: no bloom, no sheen, no glow.
+                    if colorScheme == .dark {
                     // Soft light bloom in the top-leading corner.
                     GeometryReader { geo in
                         Circle()
@@ -56,24 +58,44 @@ private struct DSGlossyModifier: ViewModifier {
                             endPoint: .center
                         )
                     )
+                    }
                 }
-                .shadow(
-                    color: swatch.glow.opacity(colorScheme == .dark ? 0.35 : 0.32),
-                    radius: 18, x: 0, y: 10
-                )
+                .dsGlow(color: swatch.glow.opacity(0.35), radius: 18, x: 0, y: 10)
             }
             .overlay {
-                shape.strokeBorder(
-                    LinearGradient(
-                        colors: [.white.opacity(0.55), .white.opacity(0.08)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ),
-                    lineWidth: 1
-                )
+                if colorScheme == .dark {
+                    shape.strokeBorder(
+                        LinearGradient(
+                            colors: [.white.opacity(0.55), .white.opacity(0.08)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ),
+                        lineWidth: 1
+                    )
+                }
             }
             .clipShape(shape)
             .contentShape(shape)
+            // Light theme: a neutral lift instead of the colored glow (outside the clip).
+            .background {
+                if colorScheme == .light {
+                    shape.fill(DS.Palette.surface).shadow(color: DS.Palette.shadow, radius: 14, x: 0, y: 6)
+                }
+            }
+    }
+}
+
+// MARK: - Glow
+
+private struct DSGlowModifier: ViewModifier {
+    let color: Color
+    let radius: CGFloat
+    let x: CGFloat
+    let y: CGFloat
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content.shadow(color: colorScheme == .dark ? color : .clear, radius: radius, x: x, y: y)
     }
 }
 
@@ -115,6 +137,11 @@ extension View {
         background(DSAuroraBackground())
     }
 
+    /// Colored glow under the view — dark theme only; the light theme stays flat.
+    func dsGlow(color: Color, radius: CGFloat, x: CGFloat = 0, y: CGFloat = 0) -> some View {
+        modifier(DSGlowModifier(color: color, radius: radius, x: x, y: y))
+    }
+
     /// Staggered entrance animation. `index` sets the delay order.
     func dsAppear(index: Int = 0) -> some View {
         modifier(DSAppearModifier(index: index))
@@ -133,6 +160,7 @@ struct DSAuroraBackground: View {
             ZStack(alignment: .top) {
                 DS.Palette.background
 
+                if colorScheme == .dark {
                 ZStack {
                     Circle()
                         .fill(Color(hex: 0x3FC8FF))
@@ -148,8 +176,9 @@ struct DSAuroraBackground: View {
                         .offset(x: 0, y: -w * 0.2)
                 }
                 .blur(radius: 90)
-                .opacity(colorScheme == .dark ? 0.45 : 0.30)
+                .opacity(0.45)
                 .frame(width: w)
+                }
             }
         }
         .ignoresSafeArea()
@@ -168,9 +197,10 @@ struct DSShine: View {
     private static let tilt: Double = 18
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        if reduceMotion {
+        if reduceMotion || colorScheme == .light {
             Color.clear
         } else {
             TimelineView(.animation) { context in

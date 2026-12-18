@@ -580,7 +580,7 @@ struct PhotoSwipeScreen: View {
                     GiftBox(size: 170)
                         .rotationEffect(.degrees(wiggle), anchor: .bottom)
                         .offset(y: sin(t * 2) * 5)
-                        .shadow(color: Color(hex: 0xE9487F).opacity(0.35), radius: 20, y: 14)
+                        .dsGlow(color: Color(hex: 0xE9487F).opacity(0.35), radius: 20, y: 14)
                 }
             }
             .frame(height: 200)

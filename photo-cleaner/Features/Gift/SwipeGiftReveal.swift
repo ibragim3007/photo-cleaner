@@ -49,7 +49,7 @@ struct SwipeGiftReveal: View {
                         GiftBox(size: 190, openness: openness)
                             .scaleEffect(boxScale)
                             .rotationEffect(.degrees(boxTilt), anchor: .bottom)
-                            .shadow(color: Color(hex: 0xFF4F8B).opacity(0.5), radius: 30, y: 16)
+                            .dsGlow(color: Color(hex: 0xFF4F8B).opacity(0.5), radius: 30, y: 16)
                             .transition(.scale(scale: 0.2).combined(with: .opacity))
                     }
                     number
@@ -121,7 +121,7 @@ struct SwipeGiftReveal: View {
                 .font(.system(size: 112, weight: .black, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(Self.gold)
-                .shadow(color: Color(hex: 0xFFB53D).opacity(0.7), radius: 24)
+                .dsGlow(color: Color(hex: 0xFFB53D).opacity(0.7), radius: 24)
                 .contentTransition(.identity)
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
@@ -231,7 +231,7 @@ struct SwipeGiftReveal: View {
                         .fill(.white)
                         .overlay { DSShine(sweep: 1.1, rest: 2.2).clipShape(Capsule()).opacity(0.7) }
                 }
-                .shadow(color: Color(hex: 0xFF4F8B).opacity(0.45), radius: 18, y: 8)
+                .dsGlow(color: Color(hex: 0xFF4F8B).opacity(0.45), radius: 18, y: 8)
             }
             .buttonStyle(DSPressableButtonStyle())
 

@@ -85,7 +85,7 @@ struct OnboardingPhotosPage: View {
     private var hero: some View {
         ZStack {
             Circle()
-                .fill(RadialGradient(colors: [DS.Swatch.sky.glow.opacity(0.35), .clear], center: .center, startRadius: 0, endRadius: 150))
+                .fill(RadialGradient(colors: [DS.Swatch.sky.halo.opacity(0.35), .clear], center: .center, startRadius: 0, endRadius: 150))
                 .frame(width: 300, height: 300)
 
             grid
@@ -303,7 +303,7 @@ private struct ScanBeam: View {
             )
             .frame(height: 44)
             .overlay(alignment: .bottom) {
-                Capsule().fill(.white).frame(height: 2).shadow(color: DS.Swatch.sky.glow, radius: 6)
+                Capsule().fill(.white).frame(height: 2).dsGlow(color: DS.Swatch.sky.glow, radius: 6)
             }
             .offset(y: isDown ? geo.size.height : -44)
         }

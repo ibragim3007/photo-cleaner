@@ -45,7 +45,7 @@ struct DSKeepOpenNotice: View {
                 .strokeBorder(swatch.gradient, lineWidth: 2)
                 .opacity(isLit ? 1 : 0)
         }
-        .shadow(color: swatch.glow.opacity(isLit ? 0.55 : 0), radius: 18, y: 6)
+        .dsGlow(color: swatch.glow.opacity(isLit ? 0.55 : 0), radius: 18, y: 6)
         .modifier(DSShakeEffect(shakes: shakes))
         .onChange(of: nudge) { _, _ in highlight() }
         .accessibilityElement(children: .combine)

@@ -205,7 +205,7 @@ private struct SimilarScopeRow: View {
                     lineWidth: isSelected ? 2 : 1
                 )
             }
-            .shadow(color: isSelected ? swatch.glow.opacity(0.22) : .clear, radius: 14, y: 6)
+            .dsGlow(color: isSelected ? swatch.glow.opacity(0.22) : .clear, radius: 14, y: 6)
             .contentShape(shape)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
@@ -280,11 +280,11 @@ struct SimilarScopeBadge: View {
         .overlay {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .strokeBorder(
-                    LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom),
+                    LinearGradient(colors: [.dsSheen(0.55), .dsSheen(0.05)], startPoint: .top, endPoint: .bottom),
                     lineWidth: 1
                 )
         }
-        .shadow(color: scope.swatch.glow.opacity(0.35), radius: 6, y: 3)
+        .dsGlow(color: scope.swatch.glow.opacity(0.35), radius: 6, y: 3)
         .accessibilityHidden(true)
     }
 
@@ -386,21 +386,21 @@ struct SimilarMoreCard: View {
                     .foregroundStyle(.white)
                     .frame(width: 34, height: 34)
                     .background(Circle().fill(swatch.gradient))
-                    .shadow(color: swatch.glow.opacity(0.4), radius: 8, y: 3)
+                    .dsGlow(color: swatch.glow.opacity(0.4), radius: 8, y: 3)
             }
             .padding(DS.Spacing.s)
             .padding(.horizontal, DS.Spacing.xxs)
             .background {
                 if colorScheme == .dark {
                     shape.fill(
-                        LinearGradient(colors: [swatch.glow.opacity(0.16), swatch.glow.opacity(0)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        LinearGradient(colors: [swatch.halo.opacity(0.16), swatch.halo.opacity(0)], startPoint: .topLeading, endPoint: .bottomTrailing)
                     )
                 }
             }
             .dsSurface(radius: DS.Radius.l, fill: colorScheme == .dark ? DS.Palette.surfaceMuted : DS.Palette.surface)
             .overlay {
                 shape.strokeBorder(
-                    LinearGradient(colors: [swatch.glow.opacity(0.5), .white.opacity(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                    LinearGradient(colors: [swatch.halo.opacity(0.5), .dsSheen(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing),
                     lineWidth: 1
                 )
                 .allowsHitTesting(false)

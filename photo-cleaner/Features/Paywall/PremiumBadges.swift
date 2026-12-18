@@ -49,7 +49,7 @@ struct PremiumLockBadge: View {
                 Circle()
                     .fill(DS.Swatch.gold.gradient)
                     .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1))
-                    .shadow(color: DS.Swatch.gold.glow.opacity(0.35), radius: 6, y: 3)
+                    .dsGlow(color: DS.Swatch.gold.glow.opacity(0.35), radius: 6, y: 3)
             }
             .accessibilityLabel("Премиум")
     }

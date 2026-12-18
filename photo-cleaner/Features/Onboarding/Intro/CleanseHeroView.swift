@@ -110,8 +110,8 @@ struct CleanseHeroView: View {
             .overlay { shape.strokeBorder(red.opacity(0.6 * alarm * (0.55 + 0.45 * pulse)), lineWidth: 1.5) }
             .overlay { shape.strokeBorder(DS.Swatch.ocean.gradient.opacity(0.5 * calm), lineWidth: 1.2) }
             .shadow(color: DS.Palette.shadow, radius: 22, y: 12)
-            .shadow(color: red.opacity(0.45 * alarm * (0.6 + 0.4 * pulse)), radius: 32)
-            .shadow(color: DS.Swatch.ocean.glow.opacity((isDark ? 0.4 : 0.3) * calm), radius: 36, y: 10)
+            .dsGlow(color: red.opacity(0.45 * alarm * (0.6 + 0.4 * pulse)), radius: 32)
+            .dsGlow(color: DS.Swatch.ocean.glow.opacity((isDark ? 0.4 : 0.3) * calm), radius: 36, y: 10)
     }
 
     // MARK: Free space
@@ -605,7 +605,7 @@ private struct CleanseFreeRoom: View {
             .font(.system(size: 58, weight: .heavy, design: .rounded))
             .tracking(-1.6)
             .monospacedDigit()
-            .shadow(color: glow, radius: isCounted ? 20 : 10)
+            .dsGlow(color: glow, radius: isCounted ? 20 : 10)
             .modifier(Rise(appear: appear(after: 0)))
 
             Text("новых фотографий")
@@ -721,7 +721,7 @@ private struct CleanseTwinkle: View {
         DSSparkle()
             .fill(DS.Swatch.ocean.gradient)
             .frame(width: size, height: size)
-            .shadow(color: DS.Swatch.ocean.colors[0].opacity(0.6), radius: size * 0.3)
+            .dsGlow(color: DS.Swatch.ocean.colors[0].opacity(0.6), radius: size * 0.3)
             .scaleEffect(isBright ? 1 : 0.78)
             .opacity(isBright ? 1 : 0.7)
             .onChange(of: isActive, initial: true) { _, active in

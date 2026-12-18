@@ -80,13 +80,13 @@ struct DSSlider: View {
             .fill(swatch.gradient)
             .overlay {
                 Capsule()
-                    .fill(LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0)], startPoint: .top, endPoint: .center))
+                    .fill(LinearGradient(colors: [.dsSheen(0.45), .dsSheen(0)], startPoint: .top, endPoint: .center))
                     .padding(.horizontal, 3)
                     .padding(.top, 1.5)
                     .padding(.bottom, trackHeight * 0.45)
             }
             .frame(width: max(trackHeight, x + trackHeight / 2), height: trackHeight)
-            .shadow(color: swatch.glow.opacity(isDragging ? 0.55 : 0.35), radius: isDragging ? 10 : 6, y: 3)
+            .dsGlow(color: swatch.glow.opacity(isDragging ? 0.55 : 0.35), radius: isDragging ? 10 : 6, y: 3)
     }
 
     private func dots(usable: CGFloat, thumbX: CGFloat) -> some View {
@@ -108,7 +108,7 @@ struct DSSlider: View {
             Circle()
                 .fill(swatch.gradient)
                 .frame(width: isDragging ? 14 : 10, height: isDragging ? 14 : 10)
-                .shadow(color: swatch.glow.opacity(0.6), radius: 4)
+                .dsGlow(color: swatch.glow.opacity(0.6), radius: 4)
         }
         .frame(width: thumbSize, height: thumbSize)
         .shadow(color: Color(hex: 0x14184A).opacity(0.25), radius: isDragging ? 10 : 6, y: isDragging ? 5 : 3)
@@ -128,7 +128,7 @@ struct DSSlider: View {
                 Capsule()
                     .fill(swatch.gradient)
                     .overlay(Capsule().strokeBorder(.white.opacity(0.4), lineWidth: 1))
-                    .shadow(color: swatch.glow.opacity(0.45), radius: 8, y: 4)
+                    .dsGlow(color: swatch.glow.opacity(0.45), radius: 8, y: 4)
             }
             .fixedSize()
             .animation(.snappy(duration: 0.18), value: value)

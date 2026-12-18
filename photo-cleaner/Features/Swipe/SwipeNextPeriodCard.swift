@@ -146,7 +146,7 @@ struct SwipeNextPeriodCard: View {
                 if colorScheme == .dark {
                     shape.fill(
                         LinearGradient(
-                            colors: [swatch.glow.opacity(0.16), swatch.glow.opacity(0)],
+                            colors: [swatch.halo.opacity(0.16), swatch.halo.opacity(0)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -167,7 +167,7 @@ struct SwipeNextPeriodCard: View {
                     .allowsHitTesting(false)
                 }
             }
-            .shadow(color: colorScheme == .dark ? swatch.glow.opacity(0.22) : .clear, radius: 18, y: 6)
+            .dsGlow(color: colorScheme == .dark ? swatch.glow.opacity(0.22) : .clear, radius: 18, y: 6)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
         .accessibilityElement(children: .ignore)
@@ -212,7 +212,7 @@ struct SwipeNextPeriodCard: View {
             .foregroundStyle(.white)
             .frame(width: 34, height: 34)
             .background(Circle().fill(swatch.gradient))
-            .shadow(color: swatch.glow.opacity(0.4), radius: 8, y: 3)
+            .dsGlow(color: swatch.glow.opacity(0.4), radius: 8, y: 3)
             .accessibilityHidden(true)
     }
 }

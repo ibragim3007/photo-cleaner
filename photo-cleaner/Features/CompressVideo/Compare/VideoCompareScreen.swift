@@ -391,7 +391,7 @@ private struct VideoCompareCard: View {
                 .frame(width: 46, height: 46)
                 .background(Circle().fill(DS.Swatch.grape.gradient))
                 .overlay(Circle().strokeBorder(.white, lineWidth: 2.5))
-                .shadow(color: DS.Swatch.grape.glow.opacity(0.55), radius: 12, y: 4)
+                .dsGlow(color: DS.Swatch.grape.glow.opacity(0.55), radius: 12, y: 4)
                 .scaleEffect(isDragging ? 1.14 : 1)
                 .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isDragging)
         }
@@ -471,7 +471,7 @@ private struct VideoCompareStats: View {
                 .padding(.horizontal, DS.Spacing.s)
                 .padding(.vertical, 6)
                 .background(Capsule().fill(DS.Swatch.keep.gradient))
-                .shadow(color: DS.Swatch.keep.glow.opacity(0.4), radius: 8, y: 3)
+                .dsGlow(color: DS.Swatch.keep.glow.opacity(0.4), radius: 8, y: 3)
         }
         .animation(DS.Motion.standard, value: pair.id)
         .accessibilityElement(children: .ignore)
@@ -499,7 +499,7 @@ private struct VideoCompareTransport: View {
                     .frame(width: 44, height: 44)
                     .background(Circle().fill(DS.Swatch.grape.gradient))
                     .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1))
-                    .shadow(color: DS.Swatch.grape.glow.opacity(0.45), radius: 10, y: 4)
+                    .dsGlow(color: DS.Swatch.grape.glow.opacity(0.45), radius: 10, y: 4)
             }
             .buttonStyle(.dsPressable)
             .disabled(controller.phase != .ready)

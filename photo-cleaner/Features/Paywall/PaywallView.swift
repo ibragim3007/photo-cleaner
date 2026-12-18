@@ -165,7 +165,7 @@ struct PaywallView: View {
                     .font(.system(size: 72, weight: .heavy, design: .rounded))
                     .tracking(-2)
                     .foregroundStyle(DS.Swatch.sunset.gradient)
-                    .shadow(color: DS.Swatch.sunset.glow.opacity(0.35), radius: 18, y: 8)
+                    .dsGlow(color: DS.Swatch.sunset.glow.opacity(0.35), radius: 18, y: 8)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
                 Text("Это место для ≈\u{00A0}\(numbers.photosWorth.formatted(.number.locale(DS.Format.locale))) новых фото")

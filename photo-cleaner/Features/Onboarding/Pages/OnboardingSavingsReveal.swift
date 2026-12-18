@@ -89,7 +89,7 @@ struct OnboardingSavingsReveal: View {
         }
         .monospacedDigit()
         .foregroundStyle(DS.Swatch.keep.gradient)
-        .shadow(color: DS.Swatch.keep.glow.opacity(0.35 * progress), radius: 24, y: 10)
+        .dsGlow(color: DS.Swatch.keep.glow.opacity(0.35 * progress), radius: 24, y: 10)
         .lineLimit(1)
         .minimumScaleFactor(0.5)
         .scaleEffect(0.82 + 0.18 * progress + punch)
@@ -101,7 +101,7 @@ struct OnboardingSavingsReveal: View {
         return Circle()
             .fill(
                 RadialGradient(
-                    colors: [DS.Swatch.keep.colors[0].opacity(0.55), DS.Swatch.keep.glow.opacity(0)],
+                    colors: [DS.Swatch.keep.colors[0].opacity(0.55), DS.Swatch.keep.halo.opacity(0)],
                     center: .center,
                     startRadius: 0,
                     endRadius: 170
@@ -144,7 +144,7 @@ struct OnboardingSavingsReveal: View {
                     SparkleStar()
                         .fill(DS.Swatch.keep.gradient)
                         .frame(width: spot.size, height: spot.size)
-                        .shadow(color: DS.Swatch.keep.colors[0].opacity(0.8), radius: 6)
+                        .dsGlow(color: DS.Swatch.keep.colors[0].opacity(0.8), radius: 6)
                         .scaleEffect(0.3 + 0.7 * pop)
                         .rotationEffect(.degrees(40 * x))
                         .opacity(pop)

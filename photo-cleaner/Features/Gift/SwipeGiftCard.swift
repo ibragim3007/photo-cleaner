@@ -45,12 +45,12 @@ struct SwipeGiftCard: View {
             .clipShape(shape)
             .overlay {
                 shape.strokeBorder(
-                    LinearGradient(colors: [.white.opacity(0.6), .white.opacity(0.1)], startPoint: .top, endPoint: .bottom),
+                    LinearGradient(colors: [.dsSheen(0.6), .dsSheen(0.1)], startPoint: .top, endPoint: .bottom),
                     lineWidth: 1
                 )
             }
             .overlay { DSShine(sweep: 1.1, rest: 2.4).clipShape(shape) }
-            .shadow(color: Self.swatch.colors[1].opacity(0.45), radius: 22, y: 12)
+            .dsGlow(color: Self.swatch.colors[1].opacity(0.45), radius: 22, y: 12)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
         .accessibilityElement(children: .ignore)
@@ -141,7 +141,7 @@ struct SwipeGiftCard: View {
         DSSparkle()
             .fill(.white)
             .frame(width: size, height: size)
-            .shadow(color: .white, radius: 4)
+            .dsGlow(color: .white, radius: 4)
             .phaseAnimator([0.2, 1.0, 0.2]) { star, phase in
                 star.scaleEffect(reduceMotion ? 1 : phase).opacity(reduceMotion ? 0.8 : phase)
             } animation: { _ in .easeInOut(duration: 0.9).delay(delay * 0.3) }
@@ -157,7 +157,7 @@ struct SwipeGiftCard: View {
                 center: .init(x: 0.82, y: 0.45), startRadius: 0, endRadius: 170
             )
             // Glass sheen on the upper half.
-            LinearGradient(colors: [.white.opacity(0.22), .clear], startPoint: .top, endPoint: .center)
+            LinearGradient(colors: [.dsSheen(0.22), .clear], startPoint: .top, endPoint: .center)
             // Faint sparkle dust.
             Canvas { canvas, size in
                 let dots: [(CGFloat, CGFloat, CGFloat)] = [

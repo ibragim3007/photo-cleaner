@@ -16,9 +16,9 @@ struct DSMiniRing: View {
                 Circle()
                     .fill(doneSwatch.gradient)
                     .overlay {
-                        Circle().fill(LinearGradient(colors: [.white.opacity(0.3), .white.opacity(0)], startPoint: .top, endPoint: .center))
+                        Circle().fill(LinearGradient(colors: [.dsSheen(0.3), .dsSheen(0)], startPoint: .top, endPoint: .center))
                     }
-                    .shadow(color: doneSwatch.glow.opacity(0.4), radius: 4, y: 2)
+                    .dsGlow(color: doneSwatch.glow.opacity(0.4), radius: 4, y: 2)
                 GeometryReader { geo in
                     Image(systemName: "checkmark")
                         .font(.system(size: geo.size.width * 0.46, weight: .heavy, design: .rounded))

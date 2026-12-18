@@ -111,7 +111,7 @@ struct VideoCardMedia: View {
                 Capsule()
                     .fill(DS.Swatch.sunset.gradient)
                     .overlay(Capsule().strokeBorder(.white.opacity(0.55), lineWidth: 1))
-                    .shadow(color: DS.Swatch.sunset.glow.opacity(0.45), radius: 10, y: 4)
+                    .dsGlow(color: DS.Swatch.sunset.glow.opacity(0.45), radius: 10, y: 4)
             } else {
                 Capsule()
                     .fill(Self.chipFill)
@@ -262,7 +262,7 @@ private struct VideoScrubber: View {
             .background {
                 Circle()
                     .fill(RadialGradient(
-                        colors: [DS.Swatch.sunset.glow.opacity(0.6), DS.Swatch.sunset.glow.opacity(0)],
+                        colors: [DS.Swatch.sunset.halo.opacity(0.6), DS.Swatch.sunset.halo.opacity(0)],
                         center: .center,
                         startRadius: 7,
                         endRadius: 19

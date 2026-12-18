@@ -189,7 +189,7 @@ struct SimilarPhotoCard: View {
                     .strokeBorder(DS.Swatch.keep.gradient, lineWidth: 3)
                     .opacity(best != nil && !isSelected ? 1 : 0)
             }
-            .shadow(
+            .dsGlow(
                 color: (isSelected ? DS.Swatch.delete.glow : DS.Swatch.keep.glow).opacity(isSelected || best != nil ? 0.28 : 0),
                 radius: 10, y: 5
             )

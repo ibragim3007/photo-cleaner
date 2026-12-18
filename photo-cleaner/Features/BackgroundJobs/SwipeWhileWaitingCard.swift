@@ -31,7 +31,7 @@ struct SwipeWhileWaitingCard: View {
                     .foregroundStyle(.white)
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(mode.swatch.gradient))
-                    .shadow(color: mode.swatch.glow.opacity(0.45), radius: 8, y: 3)
+                    .dsGlow(color: mode.swatch.glow.opacity(0.45), radius: 8, y: 3)
             }
             .padding(.leading, DS.Spacing.xs)
             .padding(.trailing, DS.Spacing.s)

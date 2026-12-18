@@ -45,7 +45,7 @@ struct DSProgressRing<Center: View>: View {
                 Circle()
                     .trim(from: 0, to: 0.12)
                     .stroke(
-                        AngularGradient(colors: [.white.opacity(0), .white.opacity(0.55), .white.opacity(0)], center: .center, startAngle: .degrees(0), endAngle: .degrees(43)),
+                        AngularGradient(colors: [.dsSheen(0), .dsSheen(0.55), .dsSheen(0)], center: .center, startAngle: .degrees(0), endAngle: .degrees(43)),
                         style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
                     )
                     .rotationEffect(.degrees(spin ? 270 : -90))
@@ -65,7 +65,7 @@ struct DSProgressRing<Center: View>: View {
                 Circle()
                     .fill(.white)
                     .frame(width: lineWidth * 0.5, height: lineWidth * 0.5)
-                    .shadow(color: .white.opacity(0.9), radius: 4)
+                    .dsGlow(color: .white.opacity(0.9), radius: 4)
                     .offset(y: -radius)
                     .rotationEffect(.degrees(360 * value))
                     .frame(width: geo.size.width, height: geo.size.height)

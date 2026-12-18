@@ -353,7 +353,7 @@ struct PhotoGridCell: View {
                     .strokeBorder(DS.Swatch.sky.gradient, lineWidth: 3)
                     .opacity(isSelected ? 1 : 0)
             }
-            .shadow(color: DS.Swatch.sky.glow.opacity(isSelected ? 0.35 : 0), radius: 8, y: 4)
+            .dsGlow(color: DS.Swatch.sky.glow.opacity(isSelected ? 0.35 : 0), radius: 8, y: 4)
             .scaleEffect(isSelected ? 0.94 : 1)
             .animation(.spring(response: 0.3, dampingFraction: 0.68), value: isSelected)
             .contentShape(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))

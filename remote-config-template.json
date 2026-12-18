@@ -1,0 +1,34 @@
+{
+  "parameters": {
+    "swipe_limit_free": {
+      "defaultValue": { "value": "100" },
+      "description": "Free: base daily portion of photo swipes (5–10000)",
+      "valueType": "NUMBER"
+    },
+    "swipe_welcome_bonus": {
+      "defaultValue": { "value": "50" },
+      "description": "Free: one-time bonus in the first gift, goes to the reserve that never burns",
+      "valueType": "NUMBER"
+    },
+    "swipe_streak_bonus_day2": {
+      "defaultValue": { "value": "25" },
+      "description": "Free: streak bonus on day 2",
+      "valueType": "NUMBER"
+    },
+    "swipe_streak_bonus_day3": {
+      "defaultValue": { "value": "50" },
+      "description": "Free: streak bonus on days 3–6 (not below day 2)",
+      "valueType": "NUMBER"
+    },
+    "swipe_streak_bonus_day7": {
+      "defaultValue": { "value": "100" },
+      "description": "Free: streak bonus from day 7 on (not below day 3)",
+      "valueType": "NUMBER"
+    },
+    "swipe_goal_premium": {
+      "defaultValue": { "value": "100" },
+      "description": "Premium: daily goal, celebrates then lets you continue (10–10000)",
+      "valueType": "NUMBER"
+    }
+  }
+}

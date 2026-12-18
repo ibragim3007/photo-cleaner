@@ -61,7 +61,7 @@ struct StorageChip: View {
                         .strokeBorder(alarmRed.opacity(pulses ? (isLow ? 0.75 : 0.45) : 0.18), lineWidth: 1)
                 }
             }
-            .shadow(color: isAlarm ? alarmRed.opacity(pulses ? (isLow ? 0.55 : 0.35) : 0.08) : .clear, radius: pulses ? 14 : 6)
+            .dsGlow(color: isAlarm ? alarmRed.opacity(pulses ? (isLow ? 0.55 : 0.35) : 0.08) : .clear, radius: pulses ? 14 : 6)
             .onAppear {
                 guard isAlarm, !reduceMotion else { return }
                 withAnimation(.easeInOut(duration: isLow ? 0.7 : 1.4).repeatForever(autoreverses: true)) { pulses = true }
@@ -103,7 +103,7 @@ struct StorageReadout: View {
                     style: StrokeStyle(lineWidth: 3, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
-                .shadow(color: isAlarm ? alarmRed.opacity(pulses ? 0.9 : 0.3) : .clear, radius: pulses ? 4 : 1)
+                .dsGlow(color: isAlarm ? alarmRed.opacity(pulses ? 0.9 : 0.3) : .clear, radius: pulses ? 4 : 1)
         }
         .frame(width: 16, height: 16)
     }

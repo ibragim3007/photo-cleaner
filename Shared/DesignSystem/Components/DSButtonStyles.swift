@@ -27,7 +27,7 @@ struct DSPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     private var fill: AnyShapeStyle {
-        solid ? AnyShapeStyle(swatch.colors[swatch.colors.count / 2]) : AnyShapeStyle(swatch.gradient)
+        solid ? AnyShapeStyle(swatch.solid) : AnyShapeStyle(swatch.gradient)
     }
 
     func makeBody(configuration: Configuration) -> some View {
@@ -45,7 +45,7 @@ struct DSPrimaryButtonStyle: ButtonStyle {
                         }
                     }
                     .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1))
-                    .shadow(color: swatch.glow.opacity(0.35), radius: 14, y: 8)
+                    .dsGlow(color: swatch.glow.opacity(0.35), radius: 14, y: 8)
                     .animation(DS.Motion.standard, value: swatch)
             }
             .opacity(isEnabled ? 1 : 0.35)

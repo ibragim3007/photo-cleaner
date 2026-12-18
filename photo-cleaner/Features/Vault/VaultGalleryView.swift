@@ -236,7 +236,7 @@ struct VaultGalleryView: View {
                 if isOn {
                     Capsule().fill(DS.Swatch.vault.gradient)
                         .overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1))
-                        .shadow(color: DS.Swatch.vault.glow.opacity(0.3), radius: 8, y: 4)
+                        .dsGlow(color: DS.Swatch.vault.glow.opacity(0.3), radius: 8, y: 4)
                 } else {
                     Capsule().fill(DS.Palette.surface).overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: 1))
                 }

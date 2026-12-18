@@ -44,7 +44,7 @@ struct DSViewModeToggle: View {
         Capsule()
             .fill(swatch.gradient)
             .overlay {
-                Capsule().fill(LinearGradient(colors: [.white.opacity(0.3), .white.opacity(0)], startPoint: .top, endPoint: .center))
+                Capsule().fill(LinearGradient(colors: [.dsSheen(0.3), .dsSheen(0)], startPoint: .top, endPoint: .center))
             }
             .overlay(Capsule().strokeBorder(.white.opacity(0.4), lineWidth: 1))
             // No glow: the bar's glass clips it to the segment's square bounds.

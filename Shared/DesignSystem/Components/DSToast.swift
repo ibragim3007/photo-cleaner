@@ -49,7 +49,7 @@ struct DSToast: View {
                 .foregroundStyle(.white)
                 .frame(width: 28, height: 28)
                 .background(Circle().fill(message.swatch.gradient))
-                .shadow(color: message.swatch.glow.opacity(0.4), radius: 6, y: 2)
+                .dsGlow(color: message.swatch.glow.opacity(0.4), radius: 6, y: 2)
 
             label
         }

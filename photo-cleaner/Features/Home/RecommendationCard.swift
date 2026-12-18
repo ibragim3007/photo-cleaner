@@ -58,7 +58,7 @@ struct RecommendationCard: View {
             .background { darkGlow }
             .dsSurface(radius: DS.Radius.l, fill: colorScheme == .dark ? DS.Palette.surfaceMuted : DS.Palette.surface)
             .overlay { darkRim }
-            .shadow(color: colorScheme == .dark ? mode.swatch.glow.opacity(0.22 * contentOpacity) : .clear, radius: 18, y: 6)
+            .dsGlow(color: colorScheme == .dark ? mode.swatch.glow.opacity(0.22 * contentOpacity) : .clear, radius: 18, y: 6)
         }
         .buttonStyle(PressTrackingButtonStyle(isPressed: $isPressed))
         .accessibilityElement(children: .ignore)
@@ -86,7 +86,7 @@ struct RecommendationCard: View {
         if colorScheme == .dark {
             shape.fill(
                 LinearGradient(
-                    colors: [mode.swatch.glow.opacity(0.16 * contentOpacity), mode.swatch.glow.opacity(0)],
+                    colors: [mode.swatch.halo.opacity(0.16 * contentOpacity), mode.swatch.halo.opacity(0)],
                     startPoint: .leading,
                     endPoint: UnitPoint(x: 0.7, y: 0.5)
                 )

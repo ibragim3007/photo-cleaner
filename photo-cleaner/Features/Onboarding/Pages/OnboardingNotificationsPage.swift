@@ -198,7 +198,7 @@ private struct RingingBell: View {
                 .fill(DS.Swatch.grape.gradient)
                 .overlay(Circle().fill(LinearGradient(colors: [.white.opacity(0.3), .clear], startPoint: .top, endPoint: .center)))
                 .overlay(Circle().strokeBorder(.white.opacity(0.5), lineWidth: 1))
-                .shadow(color: DS.Swatch.grape.glow.opacity(0.45), radius: 20, y: 12)
+                .dsGlow(color: DS.Swatch.grape.glow.opacity(0.45), radius: 20, y: 12)
 
             Image(systemName: "bell.fill")
                 .font(.system(size: 48, weight: .semibold))

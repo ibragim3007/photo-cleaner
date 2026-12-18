@@ -185,7 +185,7 @@ private struct SwipeCompass: View {
             .clipShape(shape)
             .overlay { shape.strokeBorder(style.swatch.gradient, lineWidth: 3) }
             .frame(width: cardSize.width, height: cardSize.height)
-            .shadow(color: style.swatch.glow.opacity(0.35), radius: 22)
+            .dsGlow(color: style.swatch.glow.opacity(0.35), radius: 22)
             .shadow(color: DS.Palette.shadow, radius: 16, y: 8)
             .rotationEffect(.degrees(Double(selected.sign) * 6), anchor: .bottom)
             .offset(x: selected.sign * nudge, y: selected.verticalSign * nudge)

@@ -207,7 +207,7 @@ struct DSSparkles: View {
                 .frame(width: size * 0.5, height: size * 0.5)
                 .offset(x: size * 0.62, y: size * 0.5)
         }
-        .shadow(color: .white.opacity(0.6), radius: size * 0.15)
+        .dsGlow(color: .white.opacity(0.6), radius: size * 0.15)
         .accessibilityHidden(true)
     }
 }

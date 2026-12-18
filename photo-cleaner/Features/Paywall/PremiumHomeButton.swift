@@ -122,7 +122,7 @@ struct PremiumHomeButton: View {
                 Text(hook.title)
                     .font(.system(.footnote, design: .rounded, weight: .bold))
                     .foregroundStyle(DS.Palette.textOnColor)
-                    .shadow(color: Self.swatch.glow.opacity(0.5), radius: 1, y: 0.5)
+                    .dsGlow(color: Self.swatch.glow.opacity(0.5), radius: 1, y: 0.5)
                     .lineLimit(1)
                     .id(hook)
                     .transition(.push(from: .bottom))
@@ -137,7 +137,7 @@ struct PremiumHomeButton: View {
 
     private var gem: some View {
         DSGlyphView(glyph: .gem, size: 17, weight: 0.1, color: DS.Palette.textOnColor)
-            .shadow(color: Self.swatch.glow.opacity(0.5), radius: 1, y: 0.5)
+            .dsGlow(color: Self.swatch.glow.opacity(0.5), radius: 1, y: 0.5)
             .keyframeAnimator(initialValue: GemPose(), trigger: twist) { view, pose in
                 view
                     .rotationEffect(.degrees(pose.angle))
@@ -189,7 +189,7 @@ struct PremiumHomeButton: View {
                                 .mask(peel.body)
                         }
                     }
-                    .shadow(
+                    .dsGlow(
                         color: Self.swatch.glow.opacity(hook.isUrgent ? 0.6 : 0.32),
                         radius: hook.isUrgent ? 16 : 10,
                         y: hook.isUrgent ? 4 : 6
@@ -197,7 +197,7 @@ struct PremiumHomeButton: View {
 
                     peel.body.stroke(
                         LinearGradient(
-                            colors: [.white.opacity(0.55), .white.opacity(0.08)],
+                            colors: [.dsSheen(0.55), .dsSheen(0.08)],
                             startPoint: UnitPoint(x: 0.5, y: 1 - (label.height + 30) / size.height),
                             endPoint: .bottom
                         ),
@@ -270,7 +270,7 @@ struct PremiumHomeButton: View {
         let eased = progress * progress * (3 - 2 * progress)
         return Rectangle()
             .fill(LinearGradient(
-                colors: [.white.opacity(0), .white.opacity(0.6), .white.opacity(0)],
+                colors: [.dsSheen(0), .dsSheen(0.6), .dsSheen(0)],
                 startPoint: .leading,
                 endPoint: .trailing
             ))

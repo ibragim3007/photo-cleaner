@@ -60,16 +60,41 @@ extension DS {
     }
 
     /// Glossy multi-stop gradient used for tiles, badges and illustrations.
+    ///
+    /// The light theme is flat: there every stop resolves to the swatch's key color, so
+    /// `gradient` paints one solid color and `halo` (glows) disappears. Dark keeps the gradient.
     struct Swatch: Hashable {
+        /// Stops as they read in the current theme — one repeated color in light.
         let colors: [Color]
+        /// The original stops, theme-independent. Identity of the swatch.
+        let stops: [Color]
+        /// Colored glow / tint color — the deepest stop, in both themes.
+        let glow: Color
+        /// Glow that only shows in the dark theme: shadows, blooms, soft colored fades.
+        let halo: Color
 
-        /// Diagonal fill.
+        /// `light`: the flat color for the light theme — a deeper, saturated tone than the
+        /// gradient's middle, which reads washed out on its own. Defaults to the middle stop.
+        init(colors stops: [Color], light: UInt32? = nil) {
+            let key = stops.isEmpty ? Color.clear : stops[stops.count / 2]
+            let lightKey = light.map { UIColor(hex: $0) } ?? UIColor(key)
+            self.stops = stops
+            self.colors = stops.map { Color(light: lightKey, dark: UIColor($0)) }
+            let last = UIColor(stops.last ?? .black)
+            self.glow = Color(light: lightKey, dark: last)
+            self.halo = Color(light: .clear, dark: last)
+        }
+
+        static func == (a: Swatch, b: Swatch) -> Bool { a.stops == b.stops }
+        func hash(into hasher: inout Hasher) { hasher.combine(stops) }
+
+        /// The one color of the swatch: a light-theme fill, a solid button.
+        var solid: Color { colors[colors.count / 2] }
+
+        /// Diagonal fill — flat in the light theme.
         var gradient: LinearGradient {
             LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
         }
-
-        /// Colored glow / shadow color.
-        var glow: Color { colors.last ?? .black }
 
         /// Text and icons on a solid fill of this swatch. White by default; the light ones
         /// (mint, gold) take a deep ink of their own hue — white on them barely reads.
@@ -82,17 +107,17 @@ extension DS {
         }
 
         /// Brand: sky blue → deep blue, the app icon's background.
-        static let ocean = Swatch(colors: [Color(hex: 0x0AA6FF), Color(hex: 0x0A72FF), Color(hex: 0x0A45FF)])
+        static let ocean = Swatch(colors: [Color(hex: 0x0AA6FF), Color(hex: 0x0A72FF), Color(hex: 0x0A45FF)], light: 0x0A6CFF)
         /// Warm coral → pink.
-        static let sunset = Swatch(colors: [Color(hex: 0xFFA25F), Color(hex: 0xFF5F7E), Color(hex: 0xF0479A)])
+        static let sunset = Swatch(colors: [Color(hex: 0xFFA25F), Color(hex: 0xFF5F7E), Color(hex: 0xF0479A)], light: 0xF23F6A)
         /// Mint → teal.
-        static let lagoon = Swatch(colors: [Color(hex: 0x52E5B9), Color(hex: 0x1DBFA4), Color(hex: 0x1294A8)])
+        static let lagoon = Swatch(colors: [Color(hex: 0x52E5B9), Color(hex: 0x1DBFA4), Color(hex: 0x1294A8)], light: 0x0FA88E)
         /// Light sky → blue.
-        static let sky = Swatch(colors: [Color(hex: 0x6EDBFF), Color(hex: 0x37A2FF), Color(hex: 0x2F6BFF)])
+        static let sky = Swatch(colors: [Color(hex: 0x6EDBFF), Color(hex: 0x37A2FF), Color(hex: 0x2F6BFF)], light: 0x1F8FFF)
         /// Violet → magenta.
-        static let grape = Swatch(colors: [Color(hex: 0xC07BFF), Color(hex: 0x8656FF), Color(hex: 0x5B45E8)])
+        static let grape = Swatch(colors: [Color(hex: 0xC07BFF), Color(hex: 0x8656FF), Color(hex: 0x5B45E8)], light: 0x7548F5)
         /// Honey → orange — «Мусорные фото».
-        static let amber = Swatch(colors: [Color(hex: 0xFFC54D), Color(hex: 0xFF9533), Color(hex: 0xF2632A)])
+        static let amber = Swatch(colors: [Color(hex: 0xFFC54D), Color(hex: 0xFF9533), Color(hex: 0xF2632A)], light: 0xFF8418)
         /// Badge red.
         static let delete = Swatch(colors: [Color(hex: 0xFF7A85), Color(hex: 0xFF3B57)])
         /// Badge green.
@@ -100,13 +125,18 @@ extension DS {
         /// Warm gold — «Лучшие моменты», things worth remembering.
         static let gold = Swatch(colors: [Color(hex: 0xFFD86B), Color(hex: 0xFFB53D), Color(hex: 0xFF8F3D)])
         /// Periwinkle → indigo — «Сейф», private things under lock.
-        static let vault = Swatch(colors: [Color(hex: 0xA3ACFF), Color(hex: 0x6872E0), Color(hex: 0x4A52C4)])
+        static let vault = Swatch(colors: [Color(hex: 0xA3ACFF), Color(hex: 0x6872E0), Color(hex: 0x4A52C4)], light: 0x535CD6)
     }
 }
 
 // MARK: - Helpers
 
 extension Color {
+    /// White highlight for glossy sheens and rims — dark theme only, the light theme is flat.
+    static func dsSheen(_ opacity: Double) -> Color {
+        Color(light: .clear, dark: UIColor(white: 1, alpha: opacity))
+    }
+
     init(hex: UInt32) {
         self.init(uiColor: UIColor(hex: hex))
     }

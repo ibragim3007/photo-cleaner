@@ -133,7 +133,7 @@ struct RecentlyDeletedCard: View {
         if colorScheme == .dark {
             shape.fill(
                 LinearGradient(
-                    colors: [swatch.glow.opacity(0.16), swatch.glow.opacity(0)],
+                    colors: [swatch.halo.opacity(0.16), swatch.halo.opacity(0)],
                     startPoint: .topLeading,
                     endPoint: UnitPoint(x: 0.7, y: 0.6)
                 )

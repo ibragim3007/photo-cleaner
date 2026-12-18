@@ -261,7 +261,7 @@ struct SwipeCardView<Media: View>: View {
             ZStack {
                 style[decision].swatch.glow.opacity(0.3)
                 DSGradientImage(
-                    colors: [style[decision].swatch.glow.opacity(0.35), style[decision].swatch.glow.opacity(0)],
+                    colors: [style[decision].swatch.halo.opacity(0.35), style[decision].swatch.halo.opacity(0)],
                     startPoint: decision.leadingEdge,
                     endPoint: decision.trailingEdge
                 )
