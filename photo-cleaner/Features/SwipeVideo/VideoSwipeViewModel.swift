@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 
 /// «Свайп видео»: heaviest videos first. Left queues a video for deletion,
-/// right keeps it, up keeps it and adds it to «Лучшие моменты», down queues it for compression.
+/// right keeps it, up keeps it and puts it in an album (picked in a sheet), down queues it for compression.
 /// Every action shows how much it frees.
 @MainActor
 @Observable
@@ -15,8 +15,13 @@ final class VideoSwipeViewModel {
         let video: LibraryVideo
         let direction: SwipeDirection
         /// Whether the swipe changed something undo must revert
-        /// (a queue on left / down, «Лучшие моменты» on up).
+        /// (a queue on left / down, an album on up).
         let didChange: Bool
+        /// Up: the album the video went into (a new one's ID arrives once it's created).
+        var albumID: String? = nil
+
+        /// A new album still being created (or that failed): undo has nothing to take back yet.
+        static let albumPending = ""
     }
 
     /// Compression strength the estimates assume; the compress flow opens with the same setting.
@@ -152,7 +157,9 @@ final class VideoSwipeViewModel {
             return []
         }
         history = saved.history.compactMap { step in
-            library[step.id].map { SwipeRecord(video: $0, direction: step.direction.swipe, didChange: step.didChange) }
+            library[step.id].map {
+                SwipeRecord(video: $0, direction: step.direction.swipe, didChange: step.didChange, albumID: step.album)
+            }
         }
         return history.map(\.video)
     }
@@ -167,7 +174,9 @@ final class VideoSwipeViewModel {
         progress.update(.init(
             delete: deleteQueue.map(\.id),
             compress: compressQueue.map(\.id),
-            history: history.map { .init(id: $0.video.id, direction: .init($0.direction), didChange: $0.didChange) }
+            history: history.map {
+                .init(id: $0.video.id, direction: .init($0.direction), didChange: $0.didChange, album: $0.albumID)
+            }
         ))
     }
 
@@ -222,8 +231,10 @@ final class VideoSwipeViewModel {
 
     // MARK: Swipes
 
-    func swipe(_ video: LibraryVideo, _ direction: SwipeDirection) {
+    /// `album` is the pick from the album sheet, for a swipe up.
+    func swipe(_ video: LibraryVideo, _ direction: SwipeDirection, album: AlbumChoice? = nil) {
         var didChange = false
+        var albumID: String?
         switch direction {
         case .left:
             didChange = enqueue(video, in: \.deleteQueue)
@@ -234,9 +245,9 @@ final class VideoSwipeViewModel {
         case .up:
             // Up keeps the video too — it won't come back either.
             kept.insert(video.id)
-            didChange = addToMoments(video)
+            (didChange, albumID) = file(video, into: album)
         }
-        history.append(SwipeRecord(video: video, direction: direction, didChange: didChange))
+        history.append(SwipeRecord(video: video, direction: direction, didChange: didChange, albumID: albumID))
         quota.consume()
         tour?.consume()
         currentIndex = min(currentIndex + 1, videos.count)
@@ -254,7 +265,7 @@ final class VideoSwipeViewModel {
             switch last.direction {
             case .left: remove(last.video, from: \.deleteQueue)
             case .down: remove(last.video, from: \.compressQueue)
-            case .up: removeFromMoments(last.video)
+            case .up: unfile(last)
             case .right: break
             }
         }
@@ -284,40 +295,40 @@ final class VideoSwipeViewModel {
         self[keyPath: queue].removeAll { $0.id == video.id }
     }
 
-    // MARK: «Лучшие моменты»
+    // MARK: Albums
 
-    private var momentsAlbum: PhotoAlbum? {
-        PhotoManager.shared.fetchUserAlbums().first(where: \.isMoments)
-    }
+    private var albums: AlbumShelf { .shared }
 
-    /// Adds the video to «Лучшие моменты» (creating the album on first use).
-    /// Returns false when it's already there — then there's nothing for undo to revert.
-    private func addToMoments(_ video: LibraryVideo) -> Bool {
-        let album = momentsAlbum
-        if let album, PhotoManager.shared.albumIDs(containing: video.asset).contains(album.id) {
+    /// Puts the video in the picked album. Returns whether undo has something to take back,
+    /// and the album's ID for it (pending for a new album until it's created).
+    private func file(_ video: LibraryVideo, into choice: AlbumChoice?) -> (Bool, String?) {
+        guard let choice else { return (false, nil) }
+        if case .album(let album) = choice, albums.albumIDs(containing: video.asset).contains(album.id) {
+            albums.markUsed(album.id)
             toast = .album(album, .alreadyThere)
-            return false
+            return (false, nil)
         }
         Task {
             do {
-                if let album {
-                    try await PhotoManager.shared.add(video.asset, toAlbumWithID: album.id)
-                } else {
-                    try await PhotoManager.shared.createAlbum(titled: PhotoManager.momentsAlbumTitle, adding: video.asset)
+                let album = try await albums.file(video.asset, into: choice)
+                if case .new = choice, let index = history.lastIndex(where: {
+                    $0.video.id == video.id && $0.albumID == SwipeRecord.albumPending
+                }) {
+                    history[index].albumID = album.id
                 }
-                if let saved = album ?? momentsAlbum {
-                    toast = .album(saved)
-                }
+                toast = .album(album, choice == .album(album) ? .added : .created)
             } catch {
-                toast = DSToastMessage(symbol: "exclamationmark", text: "Не удалось изменить альбом", swatch: .delete)
+                toast = DSToastMessage(symbol: "exclamationmark", text: "Не удалось добавить в альбом", swatch: .delete)
             }
         }
-        return true
+        if case .album(let album) = choice { return (true, album.id) }
+        return (true, SwipeRecord.albumPending)
     }
 
-    private func removeFromMoments(_ video: LibraryVideo) {
-        guard let album = momentsAlbum else { return }
-        Task { try? await PhotoManager.shared.remove(video.asset, fromAlbumWithID: album.id) }
+    private func unfile(_ record: SwipeRecord) {
+        // Steps saved before the album sheet always went to «Лучшие моменты».
+        guard let albumID = record.albumID ?? albums.momentsAlbumID(), albumID != SwipeRecord.albumPending else { return }
+        Task { await albums.unfile(record.video.asset, fromAlbumWithID: albumID) }
     }
 
     // MARK: Deleting

@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 import CoreTransferable
 
 /// A user album that photos can be added to.
-struct PhotoAlbum: Identifiable, Hashable {
+nonisolated struct PhotoAlbum: Identifiable, Hashable, Sendable {
     let id: String
     let title: String
 }
@@ -49,12 +49,16 @@ extension PhotoManager {
         }
     }
 
-    /// Creates a new album and puts the photo in it, in one change.
-    func createAlbum(titled title: String, adding asset: PHAsset) async throws {
+    /// Creates a new album and puts the photo in it, in one change. Returns the new album.
+    @discardableResult
+    func createAlbum(titled title: String, adding asset: PHAsset) async throws -> PhotoAlbum? {
+        let created = CreatedAlbumID()
         try await performChanges {
             let request = PHAssetCollectionChangeRequest.creationRequestForAssetCollection(withTitle: title)
             request.addAssets([asset] as NSArray)
+            created.value = request.placeholderForCreatedAssetCollection.localIdentifier
         }
+        return created.value.map { PhotoAlbum(id: $0, title: title) }
     }
 
     private func collection(withID id: String) throws -> PHAssetCollection {
@@ -77,6 +81,11 @@ extension PhotoManager {
             }
         }
     }
+}
+
+/// The new album's ID, handed out of PhotoKit's change block (which runs on its own queue).
+private nonisolated final class CreatedAlbumID: @unchecked Sendable {
+    var value: String?
 }
 
 // MARK: - Sharing

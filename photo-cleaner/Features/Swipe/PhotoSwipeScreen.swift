@@ -3,8 +3,8 @@ import Photos
 import UIKit
 
 /// "Свайп фото": swipe left to queue for deletion, right to keep,
-/// up to keep and add to «Лучшие моменты», down to queue for compression.
-/// Cards can also be shared or put in any album.
+/// up to keep and put it in an album (picked in a sheet), down to queue for compression.
+/// Cards can also be shared.
 ///
 /// Opened from onboarding with a `tour`, it deals only `OnboardingTour.cardCount` cards,
 /// then offers the usual cleanup and «Продолжить» on with onboarding; once the cleanup
@@ -15,8 +15,8 @@ struct PhotoSwipeScreen: View {
     @State private var tour: OnboardingTour?
     /// Space freed by «Удалить» on this screen.
     @State private var freedBytes: Int64 = 0
-    @State private var newAlbumAsset: PHAsset?
-    @State private var newAlbumTitle = ""
+    /// «В альбом»: the sheet a swipe up opens.
+    @State private var albumPicker = AlbumPicker()
     @State private var compressModel: PhotoCompressViewModel?
     @State private var showsCompress = false
     @State private var isPickerOpen = false
@@ -108,16 +108,12 @@ struct PhotoSwipeScreen: View {
             }
         }
         .swipeGuide(.photos, isEligible: !isRunningInPreviews && viewModel.authorization.isGranted && viewModel.hasMoreCards)
-        .alert("Новый альбом", isPresented: isCreatingAlbum) {
-            TextField("Название", text: $newAlbumTitle)
-            Button("Создать") { createAlbum() }
-            Button("Отмена", role: .cancel) { newAlbumTitle = "" }
-        } message: {
-            Text("Фото сразу окажется в нём")
-        }
+        .albumPicker(albumPicker)
         .task {
             guard !isRunningInPreviews else { return }
             await viewModel.onAppear()
+            // Albums ready before the first swipe up: the sheet opens with them in place.
+            await AlbumShelf.shared.refresh()
             // Warm up the period counts: the picker opens with them ready.
             await viewModel.refreshCatalog()
         }
@@ -144,21 +140,6 @@ struct PhotoSwipeScreen: View {
         } else {
             DSAuroraBackground()
         }
-    }
-
-    private var isCreatingAlbum: Binding<Bool> {
-        Binding(
-            get: { newAlbumAsset != nil },
-            set: { if !$0 { newAlbumAsset = nil } }
-        )
-    }
-
-    private func createAlbum() {
-        let title = newAlbumTitle
-        newAlbumTitle = ""
-        guard let asset = newAlbumAsset else { return }
-        DSHaptics.shared.play(.save)
-        Task { await viewModel.createAlbum(named: title, with: asset) }
     }
 
     // MARK: Content
@@ -198,17 +179,16 @@ struct PhotoSwipeScreen: View {
                         switch direction {
                         case .left: viewModel.swipeLeftDelete(item.asset)
                         case .right: viewModel.swipeRightKeep(item.asset)
-                        case .up: viewModel.swipeUpSave(item.asset)
+                        case .up: viewModel.swipeUp(item.asset, into: albumPicker.takeChoice(for: item.asset))
                         case .down: viewModel.swipeDownCompress(item.asset)
                         }
                     },
                     canUndo: viewModel.canUndo,
                     onUndo: { viewModel.undo() },
-                    vault: .asset { viewModel.forgetHidden($0.asset) }
+                    vault: .asset { viewModel.forgetHidden($0.asset) },
+                    confirm: albumPicker.swipeConfirm { $0.asset }
                 ) { item, content in
-                    SwipeCardActions(asset: item.asset, preview: content?.image, viewModel: viewModel) {
-                        newAlbumAsset = item.asset
-                    }
+                    SwipeCardActions(asset: item.asset, preview: content?.image)
                 }
                 // A new period deals a fresh pile.
                 .id(viewModel.period)

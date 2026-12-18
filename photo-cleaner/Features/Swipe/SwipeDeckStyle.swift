@@ -70,17 +70,18 @@ struct SwipeDeckStyle {
     private static let keep = SwipeActionStyle(
         swatch: .keep, icon: .symbol("heart.fill"), label: "Оставить", accessibilityLabel: "Оставить"
     )
+    /// Opens the album sheet first; the card goes once an album is picked.
     private static let moments = SwipeActionStyle(
         swatch: .gold,
-        icon: .symbol("star.fill"),
+        icon: .symbol("rectangle.stack.fill"),
         label: "В альбом",
-        accessibilityLabel: "В альбом «\(PhotoManager.momentsAlbumTitle)»"
+        accessibilityLabel: "В альбом"
     )
     private static let compress = SwipeActionStyle(
         swatch: .grape, icon: .glyph(.squeeze), label: "Сжать", accessibilityLabel: "Сжать"
     )
 
-    /// «Свайп фото»: up keeps the photo and adds it to «Лучшие моменты», down queues it for compression.
+    /// «Свайп фото»: up keeps the photo and puts it in an album, down queues it for compression.
     static let photos = SwipeDeckStyle(
         left: delete,
         right: keep,

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// «Свайп видео»: the heaviest videos first, playing right on the card.
-/// Left — delete, right — keep, up — «Лучшие моменты», down — compress. Each button shows how much it frees;
+/// Left — delete, right — keep, up — into an album (picked in a sheet), down — compress. Each button shows how much it frees;
 /// the toolbar keeps the running total, and the summary confirms everything at once.
 ///
 /// Opened from onboarding with a `tour`, it deals only `OnboardingTour.cardCount` cards,
@@ -15,6 +15,8 @@ struct VideoSwipeScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var paywall: PaywallSource?
     @State private var confirmsReset = false
+    /// «В альбом»: the sheet a swipe up opens.
+    @State private var albumPicker = AlbumPicker()
 
     init(tour: OnboardingTour? = nil) {
         _viewModel = State(initialValue: VideoSwipeViewModel(tourLimit: tour == nil ? nil : OnboardingTour.cardCount))
@@ -45,7 +47,12 @@ struct VideoSwipeScreen: View {
             .swipeGuide(.videos, isEligible: viewModel.libraryState == .ready && viewModel.hasMoreCards)
             .onAppear { VideoCardPlayback.configureAudio(muted: viewModel.isMuted) }
             .onDisappear { VideoCardPlayback.configureAudio(muted: true) }
-            .task { await viewModel.load() }
+            .albumPicker(albumPicker)
+            .task {
+                await viewModel.load()
+                // Albums ready before the first swipe up: the sheet opens with them in place.
+                await AlbumShelf.shared.refresh()
+            }
             .sheet(item: $paywall) { source in
                 PaywallView(source: source, unsortedCount: viewModel.remainingVideos.count)
             }
@@ -157,11 +164,15 @@ struct VideoSwipeScreen: View {
                 let pixels = CGSize(width: size.width * displayScale, height: size.height * displayScale)
                 return await viewModel.cardContent(for: video, targetSize: pixels)
             },
-            onSwipe: { video, direction in viewModel.swipe(video, direction) },
+            onSwipe: { video, direction in
+                let album = direction == .up ? albumPicker.takeChoice(for: video.asset) : nil
+                viewModel.swipe(video, direction, album: album)
+            },
             canUndo: viewModel.canUndo,
             onUndo: { viewModel.undo() },
             caption: { video, direction in viewModel.caption(for: video, direction) },
             vault: .asset { viewModel.forgetHidden($0.id) },
+            confirm: albumPicker.swipeConfirm { $0.asset },
             accessory: { video, content in
                 VideoCardActions(video: video, preview: content?.image, viewModel: viewModel)
             },

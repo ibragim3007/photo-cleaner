@@ -29,6 +29,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     let media: (Item, SwipeCardContent?, Bool) -> Media
     /// «Спрятать» on the top card: moves it into the vault and out of the pile.
     var vault: SwipeVaultAction<Item>?
+    /// A swipe that asks first (an album sheet): the card waits until the answer.
+    var confirm: SwipeConfirmAction<Item>?
 
     init(
         items: [Item],
@@ -39,6 +41,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         onUndo: @escaping () -> SwipeDirection? = { nil },
         caption: ((Item, SwipeDirection) -> String?)? = nil,
         vault: SwipeVaultAction<Item>? = nil,
+        confirm: SwipeConfirmAction<Item>? = nil,
         @ViewBuilder accessory: @escaping (Item, SwipeCardContent?) -> Accessory,
         @ViewBuilder media: @escaping (Item, SwipeCardContent?, Bool) -> Media
     ) {
@@ -52,6 +55,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         self.accessory = accessory
         self.media = media
         self.vault = vault
+        self.confirm = confirm
     }
 
     /// Baked cards for the visible pile plus the last couple thrown (instant undo).
@@ -78,6 +82,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     @State private var actionBarHeight: CGFloat = 0
     /// The card whose «Спрятать» is in progress (export, system prompt).
     @State private var hidingID: Item.ID?
+    /// The card waiting on `confirm` (its sheet is up).
+    @State private var askingID: Item.ID?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.displayScale) private var displayScale
@@ -266,7 +272,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             perspective: 0.45
         )
         .zIndex(Double(Self.depthCount - depth))
-        .allowsHitTesting(isTop && hidingID == nil)
+        .allowsHitTesting(isTop && hidingID == nil && askingID == nil)
         .gesture(dragGesture(for: item))
         .accessibilityHidden(!isTop)
     }
@@ -339,8 +345,34 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     }
 
     /// `direction` is where the card flies; the screen hears what it means (`style.intent`).
+    /// A swipe that asks first (`confirm`) waits for the answer instead.
     private func throwTop(_ direction: SwipeDirection, velocity: CGSize = .zero) {
-        guard let item = visible.first else { return }
+        guard let item = visible.first, askingID == nil else { return }
+        if let confirm, confirm.intent == style.intent(of: direction) {
+            ask(confirm, about: item, then: direction)
+        } else {
+            commitThrow(item, direction, velocity: velocity)
+        }
+    }
+
+    /// The card settles back to the middle while the screen asks (the sheet rises over the
+    /// pile); a yes throws it from there, a no leaves it on top as if nothing happened.
+    private func ask(_ confirm: SwipeConfirmAction<Item>, about item: Item, then direction: SwipeDirection) {
+        armed = nil
+        askingID = item.id
+        haptics.play(.tap)
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) {
+            drag = .zero
+        }
+        Task {
+            let confirmed = await confirm.ask(item)
+            askingID = nil
+            guard confirmed, visible.first?.id == item.id else { return }
+            commitThrow(item, direction, velocity: .zero)
+        }
+    }
+
+    private func commitThrow(_ item: Item, _ direction: SwipeDirection, velocity: CGSize) {
         armed = nil
         let intent = style.intent(of: direction)
         switch intent {
@@ -773,11 +805,13 @@ extension SwipeDeck where Media == EmptyView {
         onUndo: @escaping () -> SwipeDirection? = { nil },
         caption: ((Item, SwipeDirection) -> String?)? = nil,
         vault: SwipeVaultAction<Item>? = nil,
+        confirm: SwipeConfirmAction<Item>? = nil,
         @ViewBuilder accessory: @escaping (Item, SwipeCardContent?) -> Accessory
     ) {
         self.init(
             items: items, style: style, load: load, onSwipe: onSwipe,
-            canUndo: canUndo, onUndo: onUndo, caption: caption, vault: vault, accessory: accessory
+            canUndo: canUndo, onUndo: onUndo, caption: caption, vault: vault, confirm: confirm,
+            accessory: accessory
         ) { _, _, _ in EmptyView() }
     }
 }
@@ -795,6 +829,16 @@ extension SwipeDeck where Accessory == EmptyView, Media == EmptyView {
             EmptyView()
         }
     }
+}
+
+// MARK: - Confirm
+
+/// A swipe that asks before it counts — «В альбом» opens the album sheet. The card waits in
+/// the middle of the pile meanwhile; `ask` returns true to throw it, false to leave it on top.
+struct SwipeConfirmAction<Item> {
+    /// The screen's intent that asks (`.up` = album), wherever the user put it.
+    let intent: SwipeDirection
+    let ask: (Item) async -> Bool
 }
 
 // MARK: - Vault

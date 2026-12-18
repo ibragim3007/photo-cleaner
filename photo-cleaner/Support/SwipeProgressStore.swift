@@ -18,6 +18,8 @@ final class SwipeProgressStore {
         let direction: Direction
         /// The swipe changed something undo has to revert.
         let didChange: Bool
+        /// Up: the album it went into. Missing in steps saved before the album sheet.
+        var album: String? = nil
     }
 
     nonisolated struct Snapshot: Codable, Equatable, Sendable {

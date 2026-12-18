@@ -23,10 +23,6 @@ final class PhotoViewModel: ObservableObject {
     /// Swipe history for undo.
     @Published private(set) var history: [SwipeRecord] = [] { didSet { saveProgress() } }
 
-    /// User albums that accept photos.
-    @Published private(set) var albums: [PhotoAlbum] = []
-    /// Asset ID → IDs of albums that contain it.
-    @Published private(set) var albumMembership: [String: Set<String>] = [:]
     /// Short confirmation shown at the top of the screen.
     @Published var toast: DSToastMessage?
 
@@ -50,9 +46,14 @@ final class PhotoViewModel: ObservableObject {
         let asset: PHAsset
         let direction: SwipeDirection
         /// Whether the swipe changed anything that undo must revert
-        /// (queued for deletion on left, added to «Лучшие моменты» on up,
+        /// (queued for deletion on left, added to an album on up,
         /// queued for compression on down).
         let didChange: Bool
+        /// Up: the album the photo went into (a new one's ID arrives once it's created).
+        var albumID: String? = nil
+
+        /// A new album still being created (or that failed): undo has nothing to take back yet.
+        static let albumPending = ""
     }
 
     private let manager: PhotoManager
@@ -134,7 +135,6 @@ final class PhotoViewModel: ObservableObject {
         let handled = Set(swiped.map(\.localIdentifier))
         assets = swiped + fetchAssets(excluding: kept.ids.union(queuedIDs).union(handled))
         currentIndex = swiped.count
-        albums = manager.fetchUserAlbums()
         hasLoaded = true
     }
 
@@ -184,7 +184,9 @@ final class PhotoViewModel: ObservableObject {
             return []
         }
         let steps = saved.history.compactMap { step in
-            found[step.id].map { SwipeRecord(asset: $0, direction: step.direction.swipe, didChange: step.didChange) }
+            found[step.id].map {
+                SwipeRecord(asset: $0, direction: step.direction.swipe, didChange: step.didChange, albumID: step.album)
+            }
         }
         history = steps
         if !queued.isEmpty || !steps.isEmpty {
@@ -198,7 +200,9 @@ final class PhotoViewModel: ObservableObject {
         progress.update(.init(
             delete: deletionQueue.map(\.localIdentifier),
             compress: compressQueue.map(\.id),
-            history: history.map { .init(id: $0.asset.localIdentifier, direction: .init($0.direction), didChange: $0.didChange) }
+            history: history.map {
+                .init(id: $0.asset.localIdentifier, direction: .init($0.direction), didChange: $0.didChange, album: $0.albumID)
+            }
         ))
     }
 
@@ -228,12 +232,6 @@ final class PhotoViewModel: ObservableObject {
         if bytes > 0 {
             meta.append(DS.Format.bytes(bytes))
         }
-        // Publishing re-renders the whole screen, so only when something actually changed.
-        let albumIDs = manager.albumIDs(containing: asset)
-        if albumMembership[asset.localIdentifier] != albumIDs {
-            albumMembership[asset.localIdentifier] = albumIDs
-        }
-
         return SwipeCardContent(
             image: image,
             title: asset.creationDate.map(DS.Format.date),
@@ -260,19 +258,27 @@ final class PhotoViewModel: ObservableObject {
         advance()
     }
 
-    /// Swipe up: keep the photo and add it to «Лучшие моменты».
-    func swipeUpSave(_ asset: PHAsset) {
-        let alreadySaved = isInMoments(asset)
+    /// Swipe up: keep the photo and put it in the album picked in the sheet.
+    func swipeUp(_ asset: PHAsset, into choice: AlbumChoice?) {
         // Up keeps the photo too — it won't come back either.
         kept.insert(asset.localIdentifier)
-        history.append(SwipeRecord(asset: asset, direction: .up, didChange: !alreadySaved))
+        var record = SwipeRecord(asset: asset, direction: .up, didChange: false)
+        switch choice {
+        case .album(let album) where albums.albumIDs(containing: asset).contains(album.id):
+            albums.markUsed(album.id)
+            toast = .album(album, .alreadyThere)
+        case .album(let album):
+            record = SwipeRecord(asset: asset, direction: .up, didChange: true, albumID: album.id)
+            file(asset, into: .album(album))
+        case .new(let title):
+            record = SwipeRecord(asset: asset, direction: .up, didChange: true, albumID: SwipeRecord.albumPending)
+            file(asset, into: .new(title: title))
+        case nil:
+            break
+        }
+        history.append(record)
         quota.consume()
         advance()
-        if alreadySaved, let album = momentsAlbum {
-            toast = .album(album, .alreadyThere)
-        } else {
-            Task { await addToMoments(asset) }
-        }
     }
 
     /// Swipe down: queue the photo for compression. Photos that can't be replaced
@@ -308,8 +314,9 @@ final class PhotoViewModel: ObservableObject {
             case .left:
                 unqueueFromDeletion(last.asset)
             case .up:
-                if let album = momentsAlbum {
-                    Task { await remove(last.asset, from: album, quietly: true) }
+                // Steps saved before the album sheet always went to «Лучшие моменты».
+                if let albumID = last.albumID ?? albums.momentsAlbumID(), albumID != SwipeRecord.albumPending {
+                    Task { await albums.unfile(last.asset, fromAlbumWithID: albumID) }
                 }
             case .down:
                 compressQueue.removeAll { $0.id == last.asset.localIdentifier }
@@ -402,105 +409,27 @@ final class PhotoViewModel: ObservableObject {
 
     // MARK: Albums
 
-    var momentsAlbum: PhotoAlbum? {
-        albums.first { $0.title == PhotoManager.momentsAlbumTitle }
-    }
+    private var albums: AlbumShelf { .shared }
 
-    var otherAlbums: [PhotoAlbum] {
-        albums.filter { $0.title != PhotoManager.momentsAlbumTitle }
-    }
-
-    func isInMoments(_ asset: PHAsset) -> Bool {
-        guard let album = momentsAlbum else { return false }
-        return isIn(asset, album: album)
-    }
-
-    func isIn(_ asset: PHAsset, album: PhotoAlbum) -> Bool {
-        albumMembership[asset.localIdentifier]?.contains(album.id) == true
-    }
-
-    func toggleMoments(_ asset: PHAsset) async {
-        if let album = momentsAlbum, isIn(asset, album: album) {
-            await remove(asset, from: album)
-        } else {
-            await addToMoments(asset)
-        }
-    }
-
-    func toggle(_ asset: PHAsset, in album: PhotoAlbum) async {
-        if isIn(asset, album: album) {
-            await remove(asset, from: album)
-        } else {
-            await add(asset, to: album)
-        }
-    }
-
-    /// Adds to «Лучшие моменты», creating the album on first use.
-    func addToMoments(_ asset: PHAsset) async {
-        let title = PhotoManager.momentsAlbumTitle
-        do {
-            if let album = momentsAlbum {
-                try await manager.add(asset, toAlbumWithID: album.id)
-            } else {
-                try await manager.createAlbum(titled: title, adding: asset)
+    private func file(_ asset: PHAsset, into choice: AlbumChoice) {
+        Task {
+            do {
+                let album = try await albums.file(asset, into: choice)
+                // A brand-new album: undo now knows which one to take the photo out of.
+                if case .new = choice, let index = history.lastIndex(where: {
+                    $0.asset.localIdentifier == asset.localIdentifier && $0.albumID == SwipeRecord.albumPending
+                }) {
+                    history[index].albumID = album.id
+                }
+                toast = .album(album, choice == .album(album) ? .added : .created)
+            } catch {
+                showToast(symbol: "exclamationmark", text: "Не удалось добавить в альбом", swatch: .delete)
             }
-            refreshAlbums(for: asset)
-            if let album = momentsAlbum {
-                toast = .album(album)
-            }
-        } catch {
-            showError()
         }
-    }
-
-    func createAlbum(named rawTitle: String, with asset: PHAsset) async {
-        let title = rawTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { return }
-        do {
-            try await manager.createAlbum(titled: title, adding: asset)
-            refreshAlbums(for: asset)
-            // The newest album with this name is the one just made.
-            if let album = albums.last(where: { $0.title == title }) {
-                toast = .album(album, .created)
-            }
-        } catch {
-            showError()
-        }
-    }
-
-    private func add(_ asset: PHAsset, to album: PhotoAlbum) async {
-        do {
-            try await manager.add(asset, toAlbumWithID: album.id)
-            refreshAlbums(for: asset)
-            toast = .album(album)
-        } catch {
-            showError()
-        }
-    }
-
-    private func remove(_ asset: PHAsset, from album: PhotoAlbum, quietly: Bool = false) async {
-        do {
-            try await manager.remove(asset, fromAlbumWithID: album.id)
-            refreshAlbums(for: asset)
-            if !quietly {
-                showToast(symbol: "minus", text: "Убрано из «\(album.title)»", swatch: .sky)
-            }
-        } catch {
-            showError()
-        }
-    }
-
-    private func refreshAlbums(for asset: PHAsset) {
-        albums = manager.fetchUserAlbums()
-        albumMembership[asset.localIdentifier] = manager.albumIDs(containing: asset)
     }
 
     private func showToast(symbol: String, text: String, swatch: DS.Swatch) {
         toast = DSToastMessage(symbol: symbol, text: text, swatch: swatch)
-    }
-
-    private func showError() {
-        showToast(symbol: "exclamationmark", text: "Не удалось изменить альбом", swatch: .delete)
     }
 
     /// The photo went into the vault and is gone from the library: out of the pile, the queues
