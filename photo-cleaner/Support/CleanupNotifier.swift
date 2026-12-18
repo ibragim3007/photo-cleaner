@@ -83,6 +83,8 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
 
     /// Set when the user taps a notification; the root view consumes it.
     var pendingMode: AppMode?
+    /// A gift reminder was tapped: back to Home, where the gift is.
+    var pendingHome = false
 
     func install() {
         UNUserNotificationCenter.current().delegate = self
@@ -92,7 +94,12 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
-        guard let raw = response.notification.request.content.userInfo["mode"] as? String,
+        let userInfo = response.notification.request.content.userInfo
+        if userInfo["route"] as? String == "gift" {
+            await MainActor.run { pendingHome = true }
+            return
+        }
+        guard let raw = userInfo["mode"] as? String,
               let mode = AppMode(rawValue: raw) else { return }
         await MainActor.run { pendingMode = mode }
     }

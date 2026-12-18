@@ -93,7 +93,7 @@ struct SimilarGroupSection: View {
                 if selectedCount > 0 {
                     GroupHeaderButton(
                         title: "Удалить \(selectedCount)",
-                        systemImage: "trash.fill",
+                        systemImage: ProGate.isOpen ? "trash.fill" : "lock.fill",
                         tint: DS.Palette.Tint.delete,
                         isLoading: isDeleting,
                         action: onDelete

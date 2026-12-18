@@ -4,6 +4,16 @@ import SwiftUI
 /// The size card updates live as the settings change.
 struct PhotoCompressSetupView: View {
     @Bindable var viewModel: PhotoCompressViewModel
+    @State private var paywall: PaywallSource?
+    @State private var credits = CompressCredits.shared
+    @State private var premium = PremiumAccess.shared
+
+    /// Photos the run would replace.
+    private var runCount: Int {
+        viewModel.preset == .removeLive ? viewModel.selectedLiveCount : viewModel.selection.count
+    }
+
+    private var isLocked: Bool { !credits.allows(runCount) }
 
     var body: some View {
         ScrollView {
@@ -62,11 +72,18 @@ struct PhotoCompressSetupView: View {
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .bottom) {
+            VStack(spacing: DS.Spacing.s) {
+            if !premium.isPremium {
+                CompressCreditsBar(selected: runCount, swatch: .sky, onUpgrade: upgrade)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
             Button {
-                viewModel.start()
+                if isLocked { upgrade() } else { viewModel.start() }
             } label: {
                 HStack(spacing: DS.Spacing.xs) {
-                    DSGlyphView(glyph: viewModel.preset.glyph, size: 20, color: .white)
+                    ProActionIcon(isLocked: isLocked) {
+                        DSGlyphView(glyph: viewModel.preset.glyph, size: 20, color: .white)
+                    }
                     Text(viewModel.preset == .removeLive
                          ? "Убрать Live у \(viewModel.selectedLiveCount) фото"
                          : "Сжать \(viewModel.selection.count) фото")
@@ -75,15 +92,22 @@ struct PhotoCompressSetupView: View {
             }
             .buttonStyle(DSPrimaryButtonStyle())
             .disabled(viewModel.preset == .removeLive ? viewModel.selectedLiveCount == 0 : viewModel.selection.isEmpty)
+            }
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.bottom, DS.Spacing.xs)
         }
+        .sheet(item: $paywall) { source in PaywallView(source: source) }
         .task(id: PreviewKey(sample: viewModel.sample?.id, settings: viewModel.settings)) {
             // Debounce slider drags; a new key cancels the previous render.
             try? await Task.sleep(for: .milliseconds(220))
             guard !Task.isCancelled else { return }
             await viewModel.renderPreview()
         }
+    }
+
+    private func upgrade() {
+        DSHaptics.shared.play(.tap)
+        paywall = .compress
     }
 
     private struct PreviewKey: Hashable {

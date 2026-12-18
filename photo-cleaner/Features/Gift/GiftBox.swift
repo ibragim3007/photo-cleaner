@@ -219,7 +219,7 @@ struct GiftConfetti: View {
             let t = context.date.timeIntervalSince(start)
             Canvas { canvas, size in
                 guard t >= 0, t <= duration else { return }
-                let center = CGPoint(x: size.width / 2, y: size.height * 0.42)
+                let center = CGPoint(x: size.width / 2, y: size.height * 0.36)
                 let gravity = 900.0
                 let drag = 2.2
                 for particle in particles {

@@ -6,6 +6,7 @@ struct JunkScreen: View {
     @State private var viewModel = JunkViewModel.shared
     @State private var viewMode: DSViewMode = .grid
     @State private var swipeSession = SwipeReviewSession<JunkPhoto>()
+    @State private var paywall: PaywallSource?
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 3)
 
@@ -60,6 +61,9 @@ struct JunkScreen: View {
             }
             .swipeModeTip(isEligible: hasPhotos && viewMode == .grid, swatch: .amber, mode: viewMode)
             .dsToast($viewModel.toast)
+            .sheet(item: $paywall) { source in
+                PaywallView(source: source, unsortedCount: viewModel.selectedInTab.count)
+            }
             .task { await viewModel.load() }
             // The scan keeps going without the screen — the snackbar takes over.
             .showsBackgroundJob(viewModel)
@@ -196,12 +200,12 @@ struct JunkScreen: View {
             onGrid: { viewMode = .grid }
         ) {
             if !selected.isEmpty {
-                Button {
-                    Task { await viewModel.deleteSelected() }
-                } label: {
+                Button(action: deleteSelected) {
                     HStack(spacing: DS.Spacing.xs) {
                         if viewModel.isDeleting {
                             ProgressView().tint(.white)
+                        } else {
+                            ProActionIcon()
                         }
                         Text("Удалить \(selected.count) фото")
                     }
@@ -220,6 +224,13 @@ struct JunkScreen: View {
                 }
                 .buttonStyle(DSPrimaryButtonStyle())
             }
+        }
+    }
+
+    /// Free users see and pick everything; deleting it is Premium's.
+    private func deleteSelected() {
+        ProGate.run(.junkDelete, paywall: $paywall) {
+            Task { await viewModel.deleteSelected() }
         }
     }
 
@@ -350,15 +361,15 @@ struct JunkScreen: View {
 
             Spacer(minLength: DS.Spacing.xs)
 
-            Button {
-                Task { await viewModel.deleteSelected() }
-            } label: {
+            Button(action: deleteSelected) {
                 HStack(spacing: DS.Spacing.xs) {
                     if viewModel.isDeleting {
                         ProgressView().tint(.white)
                     } else {
-                        Image(systemName: "trash.fill")
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                        ProActionIcon {
+                            Image(systemName: "trash.fill")
+                                .font(.system(size: 15, weight: .bold, design: .rounded))
+                        }
                     }
                     Text("Удалить")
                 }

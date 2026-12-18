@@ -23,6 +23,8 @@ struct PhotoSwipeScreen: View {
     @State private var paywall: PaywallSource?
     @State private var premium = PremiumAccess.shared
     @State private var confirmsReset = false
+    /// Today's gift, being opened over the screen.
+    @State private var openedGift: SwipeGift?
     @Environment(\.displayScale) private var displayScale
     @Environment(\.scenePhase) private var scenePhase
 
@@ -93,6 +95,14 @@ struct PhotoSwipeScreen: View {
         .sheet(item: $paywall) { source in
             PaywallView(source: source, unsortedCount: viewModel.catalog?.all.remaining)
         }
+        .overlay {
+            if let openedGift {
+                SwipeGiftReveal(gift: openedGift, onStart: closeGift, onClose: closeGift)
+                    .transition(.opacity)
+                    .zIndex(1)
+            }
+        }
+        .toolbar(openedGift == nil ? .automatic : .hidden, for: .navigationBar)
         .sheet(isPresented: $confirmsReset) {
             SwipeResetSheet(summary: resetSummary, noun: "фото", swatch: .ocean, onConfirm: reset)
         }
@@ -198,6 +208,9 @@ struct PhotoSwipeScreen: View {
             } else if let tour {
                 tourFinish(tour)
                     .transition(.scale(scale: 0.94).combined(with: .opacity))
+            } else if viewModel.quota.isPaused, viewModel.quota.canCollectGift {
+                giftWaitingView
+                    .transition(.scale(scale: 0.92).combined(with: .opacity))
             } else if viewModel.quota.isPaused {
                 dailyDoneView
                     .transition(.scale(scale: 0.92).combined(with: .opacity))
@@ -494,7 +507,7 @@ struct PhotoSwipeScreen: View {
                         Text("Можно продолжить или вернуться завтра")
                     } else {
                         TimelineView(.periodic(from: .now, by: 30)) { context in
-                            Text("Новая порция из \(quota.nextLimit) фото — \(DS.Format.countdown(to: quota.renewsAt, from: context.date))")
+                            Text("Завтра подарок на \(quota.nextLimit) \(DS.Format.plural(quota.nextLimit, "свайп", "свайпа", "свайпов")) — \(DS.Format.countdown(to: quota.renewsAt, from: context.date))")
                         }
                     }
                 }
@@ -502,9 +515,14 @@ struct PhotoSwipeScreen: View {
                 .foregroundStyle(DS.Palette.textSecondary)
                 .multilineTextAlignment(.center)
 
-                if quota.streak > 0 {
-                    SwipeStreakChip(days: quota.streak)
-                        .padding(.top, DS.Spacing.xs)
+                if quota.isPremium {
+                    if quota.streak > 0 {
+                        SwipeStreakChip(days: quota.streak)
+                            .padding(.top, DS.Spacing.xs)
+                    }
+                } else {
+                    SwipeStreakLadder(today: quota.streakDay)
+                        .padding(.top, DS.Spacing.m)
                 }
             }
 
@@ -540,6 +558,67 @@ struct PhotoSwipeScreen: View {
         }
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.bottom, DS.Spacing.l)
+    }
+
+    // MARK: Gift
+
+    /// Free, out of swipes, and today's gift still closed: open it right here.
+    private var giftWaitingView: some View {
+        let gift = viewModel.quota.pendingGift
+        return VStack(spacing: DS.Spacing.xl) {
+            Spacer()
+
+            ZStack {
+                Circle()
+                    .fill(Color(hex: 0xFFB0CF).opacity(0.5))
+                    .frame(width: 190, height: 190)
+                    .blur(radius: 40)
+                TimelineView(.animation(minimumInterval: 1 / 60)) { context in
+                    let t = context.date.timeIntervalSinceReferenceDate
+                    let cycle = t.truncatingRemainder(dividingBy: 2.8)
+                    let wiggle = cycle < 0.6 ? sin(cycle * 30) * 8 * (1 - cycle / 0.6) : 0
+                    GiftBox(size: 170)
+                        .rotationEffect(.degrees(wiggle), anchor: .bottom)
+                        .offset(y: sin(t * 2) * 5)
+                        .shadow(color: Color(hex: 0xE9487F).opacity(0.35), radius: 20, y: 14)
+                }
+            }
+            .frame(height: 200)
+
+            VStack(spacing: DS.Spacing.xs) {
+                Text("Подарок ждёт")
+                    .dsFont(DS.Typography.display)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                Text(gift.map { "Внутри \($0.daily) \(DS.Format.plural($0.daily, "свайп", "свайпа", "свайпов")) на сегодня" } ?? "Внутри свайпы на сегодня")
+                    .dsFont(DS.Typography.callout)
+                    .foregroundStyle(DS.Palette.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
+
+            Spacer()
+
+            Button(action: openGift) {
+                HStack(spacing: DS.Spacing.xs) {
+                    DSSparkle().fill(.white).frame(width: 16, height: 16)
+                    Text("Открыть подарок")
+                }
+            }
+            .buttonStyle(DSPrimaryButtonStyle(swatch: SwipeGiftCard.swatch, shines: true))
+
+            queueActions
+        }
+        .padding(.horizontal, DS.Spacing.screen)
+        .padding(.bottom, DS.Spacing.l)
+    }
+
+    private func openGift() {
+        guard let gift = viewModel.quota.collectGift() else { return }
+        withAnimation(.easeOut(duration: 0.25)) { openedGift = gift }
+        SwipeGiftNotifier.rescheduleSoon()
+    }
+
+    private func closeGift() {
+        withAnimation(.easeOut(duration: 0.3)) { openedGift = nil }
     }
 
     private var continueLabel: some View {

@@ -187,6 +187,9 @@ final class DailySwipeQuota {
     /// Days in a row with at least one swipe, today included once swiped.
     var streak: Int { streakBeforeToday + (used > 0 ? 1 : 0) }
 
+    /// At least one swipe today — enough to keep the streak.
+    var hasSwipedToday: Bool { used > 0 }
+
     /// Today's day of the streak — what today's portion is sized by.
     var streakDay: Int { streakBeforeToday + 1 }
 

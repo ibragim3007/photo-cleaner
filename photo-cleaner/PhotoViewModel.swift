@@ -93,7 +93,7 @@ final class PhotoViewModel: ObservableObject {
     /// A card is on the table: the period has photos left, today's portion isn't used up
     /// (or Premium chose to keep going) and the onboarding try-out isn't over.
     var hasMoreCards: Bool {
-        hasMoreInPeriod && !quota.isPaused && tour?.isOver != true
+        hasMoreInPeriod && (tour != nil || !quota.isPaused) && tour?.isOver != true
     }
 
     var hasMoreInPeriod: Bool {
@@ -107,7 +107,7 @@ final class PhotoViewModel: ObservableObject {
 
     /// The pile shows no more cards than today's portion has left.
     var dealtAssets: ArraySlice<PHAsset> {
-        remainingAssets.prefix(min(4, quota.allowance, tour?.remaining ?? .max))
+        remainingAssets.prefix(min(4, tour == nil ? quota.allowance : .max, tour?.remaining ?? .max))
     }
 
     var canUndo: Bool { !history.isEmpty }
@@ -247,14 +247,14 @@ final class PhotoViewModel: ObservableObject {
             deletionQueueBytes += fileSize(of: asset)
         }
         history.append(SwipeRecord(asset: asset, direction: .left, didChange: !alreadyQueued))
-        quota.consume()
+        spendSwipe()
         advance()
     }
 
     func swipeRightKeep(_ asset: PHAsset) {
         kept.insert(asset.localIdentifier)
         history.append(SwipeRecord(asset: asset, direction: .right, didChange: false))
-        quota.consume()
+        spendSwipe()
         advance()
     }
 
@@ -277,7 +277,7 @@ final class PhotoViewModel: ObservableObject {
             break
         }
         history.append(record)
-        quota.consume()
+        spendSwipe()
         advance()
     }
 
@@ -297,14 +297,21 @@ final class PhotoViewModel: ObservableObject {
             }
         }
         history.append(SwipeRecord(asset: asset, direction: .down, didChange: didChange))
-        quota.consume()
+        spendSwipe()
         advance()
+    }
+
+    /// A swipe counts against today's swipes — except in the onboarding try-out,
+    /// which comes before the first gift.
+    private func spendSwipe() {
+        guard tour == nil else { return }
+        quota.consume()
     }
 
     /// Reverts the last swipe. Returns its direction so the card can fly back from that side.
     func undo() -> SwipeDirection? {
         guard let last = history.popLast() else { return nil }
-        quota.refund()
+        if tour == nil { quota.refund() }
         tour?.refund()
         if last.direction != .left {
             kept.remove(last.asset.localIdentifier)

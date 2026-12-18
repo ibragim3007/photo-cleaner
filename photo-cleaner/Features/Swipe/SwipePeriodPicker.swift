@@ -16,7 +16,8 @@ struct SwipePeriodButton: View {
 
     /// "12 из 50"; past Premium's goal just "62 фото".
     private var countText: String {
-        position > quota.limit ? "\(position) фото" : "\(position) из \(quota.limit)"
+        if quota.canCollectGift, quota.limit == 0 { return "подарок ждёт" }
+        return position > quota.limit ? "\(position) фото" : "\(position) из \(quota.limit)"
     }
 
     var body: some View {
@@ -206,14 +207,16 @@ struct SwipePeriodPanel: View {
                 Group {
                     if quota.isExhausted {
                         TimelineView(.periodic(from: .now, by: 30)) { context in
-                            Text("Новая порция \(DS.Format.countdown(to: quota.renewsAt, from: context.date))")
+                            Text("Новый подарок \(DS.Format.countdown(to: quota.renewsAt, from: context.date))")
                         }
                     } else if quota.isPremium {
                         Text(quota.isGoalReached ? "Цель на сегодня выполнена" : "Ещё \(quota.remaining) до цели")
-                    } else if quota.isWelcomeDay {
-                        Text("Ещё \(quota.remaining) фото · первый день — больше")
+                    } else if let gift = quota.pendingGift {
+                        Text("Подарок ждёт: ещё \(gift.daily) свайпов")
+                    } else if quota.reserve > 0 {
+                        Text("Ещё \(quota.remaining) · из них \(quota.reserve) бонусных")
                     } else {
-                        Text("Ещё \(quota.remaining) фото на сегодня")
+                        Text("Ещё \(quota.remaining) на сегодня")
                     }
                 }
                 .dsFont(DS.Typography.caption)
@@ -451,7 +454,7 @@ private struct MonthRow: View {
 
 // MARK: - Streak
 
-/// "🔥 3 дня подряд" — days in a row with the whole daily portion swiped.
+/// "🔥 3 дня подряд" — days in a row with at least one swipe.
 struct SwipeStreakChip: View {
     let days: Int
     var compact = false

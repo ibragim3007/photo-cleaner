@@ -126,7 +126,10 @@ struct PaywallView: View {
         case .videoDelete:
             return waiting.map { "Отмечено \($0) видео · удаление в Премиум" } ?? "Удаление доступно в Премиум"
         case .compress:
-            return "Сжатие доступно в Премиум"
+            let left = CompressCredits.shared.balance
+            return left > 0
+                ? "Бесплатно осталось \(left) · сжимайте сколько угодно с Премиум"
+                : "Бесплатные сжатия на сегодня кончились"
         case .home, .onboarding:
             return nil
         }

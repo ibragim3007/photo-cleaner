@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Free users see everything every mode finds — groups, junk, heavy videos — and swipe
-/// through it. Acting on it outside «Свайп фото» (deleting, compressing) is Premium's.
+/// through it. Deleting outside «Свайп фото» is Premium's; compressing is free while
+/// `CompressCredits` lasts.
 ///
 /// Gate the action, not the screen: `ProGate.run(.junkDelete, paywall: $paywall) { … }`,
 /// and give the button a `ProActionIcon` so the lock is seen before the tap.
@@ -23,27 +24,30 @@ enum ProGate {
 /// The leading icon of a Premium action: its own icon with Premium, a small gold lock without.
 struct ProActionIcon<Icon: View>: View {
     var size: CGFloat = 20
+    /// Overrides "locked without Premium" — e.g. free compressions still left.
+    var isLocked: Bool? = nil
     @ViewBuilder var icon: Icon
 
     @State private var premium = PremiumAccess.shared
 
     var body: some View {
         Group {
-            if premium.isPremium {
+            if !(isLocked ?? !premium.isPremium) {
                 icon
             } else {
                 PremiumLockBadge(size: size)
                     .transition(.scale.combined(with: .opacity))
             }
         }
-        .animation(DS.Motion.standard, value: premium.isPremium)
+        .animation(DS.Motion.standard, value: isLocked ?? !premium.isPremium)
     }
 }
 
 extension ProActionIcon where Icon == EmptyView {
     /// Just the lock without Premium, nothing with it.
-    init(size: CGFloat = 20) {
+    init(size: CGFloat = 20, isLocked: Bool? = nil) {
         self.size = size
+        self.isLocked = isLocked
         self.icon = EmptyView()
     }
 }

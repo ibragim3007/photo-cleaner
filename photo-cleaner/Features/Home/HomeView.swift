@@ -19,6 +19,9 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     private let advisor = HomeAdvisor.shared
     private let premium = PremiumAccess.shared
+    @State private var quota = DailySwipeQuota.photos
+    /// The gift being opened full screen.
+    @State private var openedGift: SwipeGift?
 
     var body: some View {
         ScrollView {
@@ -27,12 +30,14 @@ struct HomeView: View {
                     .dsAppear(index: 0)
 
                 VStack(spacing: DS.Spacing.l) {
+                    giftCard
                     recentlyDeletedNotice
                     recommendation
                     grid
                 }
                 .animation(DS.Motion.standard, value: advisor.isVisible)
                 .animation(DS.Motion.standard, value: recentlyDeleted?.bytes)
+                .animation(.spring(response: 0.5, dampingFraction: 0.8), value: quota.pendingGift)
             }
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.top, DS.Spacing.xs)
@@ -44,6 +49,17 @@ struct HomeView: View {
         .navigationDestination(isPresented: $showsSettings) { SettingsScreen().backgroundJobBar() }
         .task { storage = DeviceStorage.current() }
         .sheet(item: $paywall) { source in PaywallView(source: source) }
+        .overlay {
+            if let openedGift {
+                SwipeGiftReveal(
+                    gift: openedGift,
+                    onStart: { closeGift(thenSwipe: true) },
+                    onClose: { closeGift(thenSwipe: false) }
+                )
+                .transition(.opacity)
+                .zIndex(1)
+            }
+        }
         .sheet(isPresented: $changesVaultCode) { VaultChangeCodeSheet() }
         .sheet(isPresented: $confirmsVaultHide) { VaultHideSheet(onConfirm: hideVault) }
         .onAppear {
@@ -64,6 +80,42 @@ struct HomeView: View {
         .onChange(of: showsSettings) { _, shows in
             if !shows { storage = DeviceStorage.current() }
         }
+    }
+
+    // MARK: Gift
+
+    /// Today's swipes, waiting to be opened — free users only.
+    @ViewBuilder
+    private var giftCard: some View {
+        if let gift = quota.pendingGift {
+            SwipeGiftCard(gift: gift, action: openGift)
+                .transition(.asymmetric(
+                    insertion: .opacity.combined(with: .scale(scale: 0.9, anchor: .top)),
+                    removal: .opacity.combined(with: .scale(scale: 1.08))
+                ))
+                .dsAppear(index: 1)
+        }
+    }
+
+    private func openGift() {
+        guard let gift = quota.collectGift() else { return }
+        withAnimation(.easeOut(duration: 0.25)) { openedGift = gift }
+        SwipeGiftNotifier.rescheduleSoon()
+    }
+
+    private func closeGift(thenSwipe: Bool) {
+        withAnimation(.easeOut(duration: 0.3)) { openedGift = nil }
+        guard thenSwipe else { return }
+        Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            open(.swipePhotos)
+        }
+    }
+
+    /// The hero tile's swipe count — free users, once today's gift is opened.
+    private var swipeBalance: ModeTile.SwipeBalance? {
+        guard !premium.isPremium, quota.pendingGift == nil else { return nil }
+        return ModeTile.SwipeBalance(remaining: quota.remaining, streak: quota.streak)
     }
 
     // MARK: «Недавно удалённые»
@@ -239,7 +291,8 @@ struct HomeView: View {
 
         return VStack(spacing: gap) {
             HStack(spacing: gap) {
-                tileView(.swipePhotos, style: .hero, index: 1)
+                ModeTile(mode: .swipePhotos, style: .hero, swipeBalance: swipeBalance) { open(.swipePhotos) }
+                    .dsAppear(index: 1)
                     .frame(height: tile * 2 + gap)
 
                 VStack(spacing: gap) {

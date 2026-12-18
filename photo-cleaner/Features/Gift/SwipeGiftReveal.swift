@@ -41,17 +41,6 @@ struct SwipeGiftReveal: View {
             backdrop
                 .onTapGesture { if showsDetails { onClose() } }
 
-            GiftRays(color: Color(hex: 0xFFE7A0).opacity(0.22))
-                .frame(width: 640, height: 640)
-                .scaleEffect(raysOn ? 1 : 0.3)
-                .opacity(raysOn ? 1 : 0)
-                .offset(y: -150)
-
-            if let burstStart {
-                GiftConfetti(start: burstStart)
-                    .ignoresSafeArea()
-            }
-
             VStack(spacing: 0) {
                 Spacer(minLength: DS.Spacing.xxl)
 
@@ -97,14 +86,31 @@ struct SwipeGiftReveal: View {
 
     // MARK: Stage
 
+    /// The dark stage, with the rays and confetti laid over it — overlays, so their
+    /// oversized frames never push the content around.
     private var backdrop: some View {
-        ZStack {
-            Color(hex: 0x0C0618).opacity(0.94)
-            RadialGradient(
-                colors: [Color(hex: 0xFF4F8B).opacity(0.55), Color(hex: 0x7B4DFF).opacity(0.3), .clear],
-                center: .init(x: 0.5, y: 0.3), startRadius: 0, endRadius: 420
-            )
-            .scaleEffect(raysOn ? 1.1 : 0.7)
+        GeometryReader { geo in
+            ZStack {
+                Color(hex: 0x0C0618)
+                RadialGradient(
+                    colors: [Color(hex: 0xFF4F8B).opacity(0.55), Color(hex: 0x7B4DFF).opacity(0.3), .clear],
+                    center: .init(x: 0.5, y: 0.3), startRadius: 0, endRadius: 420
+                )
+                .scaleEffect(raysOn ? 1.1 : 0.7)
+            }
+            .overlay {
+                GiftRays(color: Color(hex: 0xFFE7A0).opacity(0.22))
+                    .frame(width: 700, height: 700)
+                    .scaleEffect(raysOn ? 1 : 0.3)
+                    .opacity(raysOn ? 1 : 0)
+                    .position(x: geo.size.width / 2, y: geo.size.height * 0.36)
+            }
+            .overlay {
+                if let burstStart {
+                    GiftConfetti(start: burstStart)
+                }
+            }
+            .clipped()
         }
         .ignoresSafeArea()
     }

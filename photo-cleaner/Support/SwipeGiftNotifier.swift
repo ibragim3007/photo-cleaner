@@ -1,0 +1,100 @@
+import Foundation
+import UserNotifications
+
+/// Reminds free users that a new gift of swipes is waiting — the reason to come back daily.
+///
+/// - **this morning, 10:00** — if the app was last opened past midnight and the gift is still closed;
+/// - **Tomorrow, 10:00** — the next gift, sized by the streak it would continue;
+/// - **the day after, 10:00** — a softer nudge, in case tomorrow was missed;
+/// - **today, 19:00** — only with a streak at stake and no swipe yet today.
+///
+/// Replaced every time the app goes to the background or a gift is opened, so they always
+/// match the real numbers. Tapping one opens Home, where the gift is.
+@MainActor
+enum SwipeGiftNotifier {
+    private static let prefix = "swipeGift."
+    static let route = "gift"
+    private static let morningHour = 10
+    private static let eveningHour = 19
+
+    /// After a gift is opened: the reminders move on to tomorrow.
+    static func rescheduleSoon() {
+        Task { await reschedule() }
+    }
+
+    static func reschedule() async {
+        let center = UNUserNotificationCenter.current()
+        let pending = await center.pendingNotificationRequests()
+        center.removePendingNotificationRequests(withIdentifiers: pending.map(\.identifier).filter { $0.hasPrefix(prefix) })
+
+        let settings = await center.notificationSettings()
+        guard [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus) else { return }
+
+        let quota = DailySwipeQuota.photos
+        quota.rollOverIfNeeded()
+        guard !quota.isPremium else { return }
+
+        let limits = SwipeLimits.shared
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let swipedToday = quota.hasSwipedToday
+
+        // Today's gift still closed (the app was opened past midnight): this morning too.
+        if let gift = quota.pendingGift, let date = at(morningHour, on: today), date > .now {
+            await add("today", title: "🎁 \(gift.daily) свайпов на сегодня", body: "Подарок уже ждёт — откройте его в CleanMe", at: date, center: center)
+        }
+
+        // Tomorrow: the streak goes on only if today had a swipe.
+        let tomorrowDay = swipedToday ? quota.streak + 1 : 1
+        let tomorrowPortion = limits.dailyPortion(streakDay: tomorrowDay)
+        if let date = calendar.date(byAdding: .day, value: 1, to: today).flatMap({ at(morningHour, on: $0) }) {
+            let title = tomorrowDay > 1 ? "🔥 День \(tomorrowDay) — \(tomorrowPortion) свайпов" : "🎁 \(tomorrowPortion) свайпов на сегодня"
+            let body = tomorrowDay > 1
+                ? "Серия растёт — подарок уже ждёт. Откройте его в CleanMe"
+                : "Новый подарок уже ждёт. Откройте его и почистите галерею"
+            await add("tomorrow", title: title, body: body, at: date, center: center)
+        }
+
+        if let date = calendar.date(byAdding: .day, value: 2, to: today).flatMap({ at(morningHour, on: $0) }) {
+            await add(
+                "dayAfter",
+                title: "🎁 Свайпы ждут",
+                body: "\(limits.freeDaily) свайпов на сегодня — откройте подарок и продолжите разбор",
+                at: date,
+                center: center
+            )
+        }
+
+        // Tonight: a streak is at stake and nothing was swiped yet today.
+        if !swipedToday, quota.streakDay > 1, let date = at(eveningHour, on: today), date > .now {
+            let streak = quota.streakDay - 1
+            let next = limits.dailyPortion(streakDay: quota.streakDay + 1)
+            await add(
+                "evening",
+                title: "🔥 Серия \(streak) \(DS.Format.plural(streak, "день", "дня", "дней")) сгорит в полночь",
+                body: "Один свайп — и завтра будет \(next) свайпов",
+                at: date,
+                center: center
+            )
+        }
+    }
+
+    private static func at(_ hour: Int, on day: Date) -> Date? {
+        Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: day)
+    }
+
+    private static func add(_ id: String, title: String, body: String, at date: Date, center: UNUserNotificationCenter) async {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        content.userInfo = ["route": route]
+        let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        let request = UNNotificationRequest(
+            identifier: prefix + id,
+            content: content,
+            trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        )
+        try? await center.add(request)
+    }
+}

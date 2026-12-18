@@ -8,7 +8,14 @@ struct ModeTile: View {
     var style: Style = .regular
     /// Space the mode can free, from its last scan — a quiet pill above the title.
     var savings: Int64? = nil
+    /// Free swipes left today — the hero tile of «Свайп фото».
+    var swipeBalance: SwipeBalance? = nil
     let action: () -> Void
+
+    struct SwipeBalance: Equatable {
+        let remaining: Int
+        let streak: Int
+    }
 
     var body: some View {
         Button(action: action) {
@@ -17,6 +24,10 @@ struct ModeTile: View {
                     illustration(in: geo.size)
 
                     VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                        if let swipeBalance {
+                            balancePill(swipeBalance)
+                                .transition(.opacity.combined(with: .scale(scale: 0.85, anchor: .bottomLeading)))
+                        }
                         if style == .hero {
                             swipeHint
                         }
@@ -33,6 +44,7 @@ struct ModeTile: View {
                     }
                     .padding(DS.Spacing.m)
                     .animation(DS.Motion.standard, value: savings)
+                    .animation(.spring(response: 0.5, dampingFraction: 0.7), value: swipeBalance)
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
             }
@@ -41,9 +53,63 @@ struct ModeTile: View {
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.96))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(mode.title)
-        .accessibilityValue(savings.map { "Можно освободить \(DS.Format.bytes($0))" } ?? "")
+        .accessibilityValue(accessibilityValue)
         .accessibilityHint(mode.accessibilityHint)
         .accessibilityAddTraits(.isButton)
+    }
+
+    private var accessibilityValue: String {
+        if let swipeBalance {
+            return swipeBalance.remaining > 0
+                ? "Осталось \(swipeBalance.remaining) \(DS.Format.plural(swipeBalance.remaining, "свайп", "свайпа", "свайпов"))"
+                : "Новые свайпы завтра"
+        }
+        return savings.map { "Можно освободить \(DS.Format.bytes($0))" } ?? ""
+    }
+
+    /// "🃏 150 свайпов  🔥 2" — what's left today, and the streak.
+    private func balancePill(_ balance: SwipeBalance) -> some View {
+        // The word gives way first when the streak needs the room.
+        ViewThatFits(in: .horizontal) {
+            balancePill(balance, showsNoun: true)
+            balancePill(balance, showsNoun: false)
+        }
+    }
+
+    private func balancePill(_ balance: SwipeBalance, showsNoun: Bool) -> some View {
+        HStack(spacing: 5) {
+            DSGlyphView(glyph: .cards, size: 13, weight: 0.12, style: Color.white)
+            if balance.remaining > 0 {
+                Text("\(balance.remaining)")
+                    .font(.system(size: 14, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(balance.remaining)))
+                if showsNoun {
+                    Text(DS.Format.plural(balance.remaining, "свайп", "свайпа", "свайпов"))
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .opacity(0.85)
+                }
+            } else {
+                Text("Новые завтра")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+            }
+            if balance.streak > 0, balance.remaining > 0 {
+                Capsule().fill(.white.opacity(0.35)).frame(width: 1, height: 12)
+                Image(systemName: "flame.fill")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(GiftBox.ribbon.gradient)
+                Text("\(balance.streak)")
+                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+            }
+        }
+        .foregroundStyle(.white)
+        .lineLimit(1)
+        .fixedSize()
+        .padding(.horizontal, DS.Spacing.xs + 2)
+        .padding(.vertical, 5)
+        .background(Capsule().fill(.white.opacity(0.2)))
+        .overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1))
     }
 
     /// "← ✕   ♥ →" — shows the swipe directions without words.

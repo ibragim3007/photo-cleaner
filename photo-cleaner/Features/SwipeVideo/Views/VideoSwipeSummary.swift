@@ -8,6 +8,7 @@ struct VideoSwipeSummary: View {
 
     @State private var compressModel: VideoCompressViewModel?
     @State private var showsCompress = false
+    @State private var paywall: PaywallSource?
 
     var body: some View {
         VStack(spacing: DS.Spacing.l) {
@@ -114,11 +115,15 @@ struct VideoSwipeSummary: View {
             note: "Видео попадут в «Недавно удалённые» — их можно вернуть в течение 30 дней."
         ) {
             Button {
-                Task { await viewModel.deleteQueued() }
+                ProGate.run(.videoDelete, paywall: $paywall) {
+                    Task { await viewModel.deleteQueued() }
+                }
             } label: {
                 HStack(spacing: DS.Spacing.xs) {
                     if viewModel.isDeleting {
                         ProgressView().tint(.white)
+                    } else {
+                        ProActionIcon()
                     }
                     Text("Удалить \(viewModel.deleteQueue.count) видео")
                         .contentTransition(.numericText())

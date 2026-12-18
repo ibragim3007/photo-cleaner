@@ -4,6 +4,11 @@ import SwiftUI
 /// The size card above updates live as the settings change.
 struct CompressSetupView: View {
     @Bindable var viewModel: VideoCompressViewModel
+    @State private var paywall: PaywallSource?
+    @State private var credits = CompressCredits.shared
+    @State private var premium = PremiumAccess.shared
+
+    private var isLocked: Bool { !credits.allows(viewModel.selection.count) }
 
     var body: some View {
         ScrollView {
@@ -56,21 +61,35 @@ struct CompressSetupView: View {
         }
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .bottom) {
+            VStack(spacing: DS.Spacing.s) {
+            if !premium.isPremium {
+                CompressCreditsBar(selected: viewModel.selection.count, swatch: .grape, onUpgrade: upgrade)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
             Button {
-                viewModel.start()
+                if isLocked { upgrade() } else { viewModel.start() }
             } label: {
                 HStack(spacing: DS.Spacing.xs) {
-                    DSGlyphView(glyph: viewModel.quality.glyph, size: 20, color: .white)
+                    ProActionIcon(isLocked: isLocked) {
+                        DSGlyphView(glyph: viewModel.quality.glyph, size: 20, color: .white)
+                    }
                     Text("Сжать \(viewModel.selection.count) видео")
                         .contentTransition(.numericText())
                 }
             }
             .buttonStyle(DSPrimaryButtonStyle())
             .disabled(viewModel.selection.isEmpty)
+            }
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.bottom, DS.Spacing.xs)
         }
+        .sheet(item: $paywall) { source in PaywallView(source: source) }
         .task { await viewModel.loadProbes() }
+    }
+
+    private func upgrade() {
+        DSHaptics.shared.play(.tap)
+        paywall = .compress
     }
 
     // MARK: Lossless

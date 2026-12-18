@@ -73,9 +73,15 @@ struct AppRootView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 CleanupNotifier.rescheduleInBackground()
+                Task { await SwipeGiftNotifier.reschedule() }
                 // Leaving the app locks the vault: coming back asks for the code / Face ID again.
                 lockVault()
             }
+        }
+        .onChange(of: router.pendingHome) { _, isPending in
+            guard isPending, onboardingCompleted else { return }
+            path = []
+            router.pendingHome = false
         }
         .onChange(of: router.pendingMode) { _, mode in
             guard let mode, onboardingCompleted else { return }

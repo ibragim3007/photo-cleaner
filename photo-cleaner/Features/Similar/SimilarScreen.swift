@@ -107,7 +107,10 @@ struct SimilarScreen: View {
                 .presentationDragIndicator(.visible)
             }
             .sheet(item: $paywall) { source in
-                PaywallView(source: source, unsortedCount: viewModel.lockedSummary(for: viewModel.tab).photos)
+                PaywallView(
+                    source: source,
+                    unsortedCount: source == .similarDelete ? viewModel.deletablePhotos.count : viewModel.lockedSummary(for: viewModel.tab).photos
+                )
             }
             // The day's last free group just got cleaned while more wait behind the lock.
             .onChange(of: viewModel.quota.isExhausted) { wasExhausted, isExhausted in
@@ -300,11 +303,13 @@ struct SimilarScreen: View {
         ) {
             if !photos.isEmpty {
                 Button {
-                    Task { await viewModel.deleteSelected() }
+                    deleteSelected()
                 } label: {
                     HStack(spacing: DS.Spacing.xs) {
                         if viewModel.deletingID != nil {
                             ProgressView().tint(.white)
+                        } else {
+                            ProActionIcon()
                         }
                         Text("Удалить \(photos.count) фото")
                     }
@@ -334,6 +339,13 @@ struct SimilarScreen: View {
         }
     }
 
+    /// Free users see every group and pick freely; deleting is Premium's.
+    private func deleteSelected() {
+        ProGate.run(.similarDelete, paywall: $paywall) {
+            Task { await viewModel.deleteSelected() }
+        }
+    }
+
     /// The finish screen's «Вернуть последнее»: the card comes back on top.
     private func undoLastSwipe() {
         guard let step = swipeSession.popLast() else { return }
@@ -358,7 +370,11 @@ struct SimilarScreen: View {
             onSelectSuggested: { withAnimation(DS.Motion.standard) { viewModel.selectSuggested(in: group) } },
             onKeepAll: { withAnimation(DS.Motion.standard) { viewModel.keepAll(group) } },
             onMakeBest: { photo in withAnimation(DS.Motion.standard) { viewModel.makeBest(photo, in: group) } },
-            onDelete: { Task { await viewModel.delete(group) } }
+            onDelete: {
+                ProGate.run(.similarDelete, paywall: $paywall) {
+                    Task { await viewModel.delete(group) }
+                }
+            }
         )
     }
 
@@ -496,14 +512,16 @@ struct SimilarScreen: View {
             Spacer(minLength: DS.Spacing.xs)
 
             Button {
-                Task { await viewModel.deleteSelected() }
+                deleteSelected()
             } label: {
                 HStack(spacing: DS.Spacing.xs) {
                     if isDeleting {
                         ProgressView().tint(.white)
                     } else {
-                        Image(systemName: "trash.fill")
-                            .font(.system(size: 15, weight: .bold, design: .rounded))
+                        ProActionIcon {
+                            Image(systemName: "trash.fill")
+                                .font(.system(size: 15, weight: .bold, design: .rounded))
+                        }
                     }
                     Text("Удалить")
                 }

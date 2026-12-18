@@ -576,6 +576,8 @@ final class PhotoCompressViewModel {
                 if case .ready(let bytes) = jobs[i].state { jobs[i].state = .replaced(newBytes: bytes) }
             }
             cleanUpFiles()
+            // Free compressions pay only for photos that really got replaced.
+            CompressCredits.shared.spend(replacedJobs.count)
         }
         DSHaptics.shared.play(result == .replaced && savedBytes > 0 ? .save : .tap)
         runTask = nil

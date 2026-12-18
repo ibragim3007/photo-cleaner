@@ -325,6 +325,8 @@ final class VideoCompressViewModel {
 
         keepAlive.end()
         runTask = nil
+        // Free compressions pay only for videos saved lighter — a cancelled run keeps the rest.
+        CompressCredits.shared.spend(doneJobs.count)
         DSHaptics.shared.play(savedBytes > 0 ? .save : .tap)
         withAnimation(DS.Motion.entrance) { phase = .finished }
     }
