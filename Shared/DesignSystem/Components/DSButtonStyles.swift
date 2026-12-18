@@ -22,7 +22,13 @@ struct DSPrimaryButtonStyle: ButtonStyle {
     var swatch: DS.Swatch = .ocean
     /// A light sweep runs across the button now and then — for hero calls to action.
     var shines = false
+    /// One flat color instead of the gradient — for quiet confirm sheets.
+    var solid = false
     @Environment(\.isEnabled) private var isEnabled
+
+    private var fill: AnyShapeStyle {
+        solid ? AnyShapeStyle(swatch.colors[swatch.colors.count / 2]) : AnyShapeStyle(swatch.gradient)
+    }
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -32,7 +38,7 @@ struct DSPrimaryButtonStyle: ButtonStyle {
             .padding(.horizontal, DS.Spacing.l)
             .background {
                 Capsule()
-                    .fill(swatch.gradient)
+                    .fill(fill)
                     .overlay {
                         if shines && isEnabled {
                             DSShine().clipShape(Capsule())
@@ -77,6 +83,7 @@ extension ButtonStyle where Self == DSPressableButtonStyle {
 extension ButtonStyle where Self == DSPrimaryButtonStyle {
     static var dsPrimary: DSPrimaryButtonStyle { .init() }
     static var dsDestructive: DSPrimaryButtonStyle { .init(swatch: .delete) }
+    static var dsDestructiveSolid: DSPrimaryButtonStyle { .init(swatch: .delete, solid: true) }
 }
 
 extension ButtonStyle where Self == DSSecondaryButtonStyle {

@@ -99,7 +99,8 @@ struct SwipeResetSheet: View {
                     }
                 }
                 .padding(.vertical, DS.Spacing.xxs)
-                .dsSurface(radius: DS.Radius.l)
+                .background(DS.Palette.surfaceMuted, in: RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous).strokeBorder(DS.Palette.hairline))
             }
 
             VStack(spacing: DS.Spacing.s) {
@@ -109,7 +110,7 @@ struct SwipeResetSheet: View {
                 }
                 .buttonStyle(.dsPrimary)
                 Button("Отмена") { dismiss() }
-                    .buttonStyle(.dsSecondary)
+                    .buttonStyle(.dsPlain)
             }
             .padding(.top, DS.Spacing.xs)
         }

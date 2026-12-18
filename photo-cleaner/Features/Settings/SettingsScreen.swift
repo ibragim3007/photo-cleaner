@@ -308,9 +308,9 @@ private struct DeleteAccountSheet: View {
 
             VStack(spacing: DS.Spacing.s) {
                 Button("Удалить", action: onConfirm)
-                    .buttonStyle(.dsDestructive)
+                    .buttonStyle(.dsDestructiveSolid)
                 Button("Отмена") { dismiss() }
-                    .buttonStyle(.dsSecondary)
+                    .buttonStyle(.dsPlain)
             }
             .padding(.top, DS.Spacing.xs)
         }
