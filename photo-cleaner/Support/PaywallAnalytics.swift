@@ -21,6 +21,13 @@ enum PaywallSource: String, Identifiable {
     case home
     /// The end of onboarding, right after the try-out swipes.
     case onboarding
+    /// «Удалить» in a mode that shows everything for free but deletes with Premium:
+    /// «Похожие», «Мусорные фото», «Свайп видео».
+    case similarDelete = "similar_delete"
+    case junkDelete = "junk_delete"
+    case videoDelete = "video_delete"
+    /// «Сжать» — compressing is Premium's.
+    case compress
 
     var id: String { rawValue }
 }
@@ -37,6 +44,15 @@ enum PaywallAnalytics {
             "mode": mode,
             "limit": quota.limit,
             "welcome_day": quota.kind == .photos && quota.isWelcomeDay ? 1 : 0,
+        ])
+    }
+
+    /// Today's gift was opened on Home or in «Свайп фото».
+    static func giftCollected(_ gift: SwipeGift) {
+        log("swipe_gift_collected", [
+            "total": gift.total,
+            "streak_day": gift.streakDay,
+            "welcome": gift.isWelcome ? 1 : 0,
         ])
     }
 

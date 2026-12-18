@@ -37,8 +37,7 @@ enum PremiumHook: String, CaseIterable {
 
     @MainActor
     static func current(visit: Int) -> PremiumHook {
-        if DailySwipeQuota.photos.isExhausted || DailySwipeQuota.videos.isExhausted { return .limit }
-        if DailySwipeQuota.similarGroups.isExhausted { return .similarLimit }
+        if DailySwipeQuota.photos.isExhausted { return .limit }
         if visit < introVisits { return .premium }
         return rotation[(visit - introVisits) % rotation.count]
     }

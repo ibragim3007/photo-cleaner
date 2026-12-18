@@ -121,6 +121,12 @@ struct PaywallView: View {
             return waiting.map { "Ещё \($0) похожих фото закрыты" } ?? "Остальные группы закрыты"
         case .period:
             return "Периоды доступны в Премиум"
+        case .similarDelete, .junkDelete:
+            return waiting.map { "Отмечено \($0) фото · удаление в Премиум" } ?? "Удаление доступно в Премиум"
+        case .videoDelete:
+            return waiting.map { "Отмечено \($0) видео · удаление в Премиум" } ?? "Удаление доступно в Премиум"
+        case .compress:
+            return "Сжатие доступно в Премиум"
         case .home, .onboarding:
             return nil
         }
