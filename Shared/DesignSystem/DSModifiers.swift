@@ -139,7 +139,7 @@ struct DSAuroraBackground: View {
                         .frame(width: w * 0.9)
                         .offset(x: -w * 0.35, y: -w * 0.45)
                     Circle()
-                        .fill(Color(hex: 0x9A63FF))
+                        .fill(Color(hex: 0x2E8BFF))
                         .frame(width: w * 0.85)
                         .offset(x: w * 0.4, y: -w * 0.35)
                     Circle()

@@ -254,7 +254,8 @@ struct HomeView: View {
             .frame(minWidth: 34, minHeight: 34)
             // Stays on one line; the title gives way first.
             .fixedSize()
-            .glassEffect(.regular.interactive(), in: .capsule)
+            // A neutral dark tint keeps the purple of the backdrop out of the glass.
+            .glassEffect(.regular.tint(.black.opacity(0.35)).interactive(), in: .capsule)
             // The whole pill takes the tap, not just the glyphs.
             .contentShape(.capsule)
         }

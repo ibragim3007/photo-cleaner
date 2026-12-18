@@ -308,7 +308,8 @@ struct LibraryInsightsCard: View {
             Text(stat.value)
                 .dsFont(DS.Typography.cardTitle)
                 .monospacedDigit()
-                .foregroundStyle(stat.swatch.gradient)
+                // Solid: the swatch's middle color, no gradient on text.
+                .foregroundStyle(stat.swatch.colors[stat.swatch.colors.count / 2])
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(stat.title)

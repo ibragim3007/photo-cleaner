@@ -112,7 +112,8 @@ struct StorageReadout: View {
         switch mode {
         case .free:
             return Text(storage.freeFormatted).foregroundStyle(DS.Palette.textPrimary)
-                + Text(" свободно").foregroundStyle(DS.Palette.textSecondary)
+                // Neutral white, not the cool gray: reads clearly on the glass over Home's gradient.
+                + Text(" свободно").foregroundStyle(DS.Palette.textPrimary.opacity(0.78))
         case .alarm where storage.isLow:
             return Text("Осталось ").foregroundStyle(DS.Palette.textSecondary)
                 + Text(storage.freeFormatted).fontWeight(.bold).foregroundStyle(alarmRed)

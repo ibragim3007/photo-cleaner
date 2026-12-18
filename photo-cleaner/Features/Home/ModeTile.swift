@@ -28,9 +28,6 @@ struct ModeTile: View {
                             balancePill(swipeBalance)
                                 .transition(.opacity.combined(with: .scale(scale: 0.85, anchor: .bottomLeading)))
                         }
-                        if style == .hero {
-                            swipeHint
-                        }
                         if let savings {
                             savingsPill(savings)
                                 .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .bottomLeading)))
@@ -67,7 +64,7 @@ struct ModeTile: View {
         return savings.map { "Можно освободить \(DS.Format.bytes($0))" } ?? ""
     }
 
-    /// "🃏 150 свайпов  🔥 2" — what's left today, and the streak.
+    /// "150 свайпов  🔥 2" — what's left today, and the streak.
     private func balancePill(_ balance: SwipeBalance) -> some View {
         // The word gives way first when the streak needs the room.
         ViewThatFits(in: .horizontal) {
@@ -78,7 +75,6 @@ struct ModeTile: View {
 
     private func balancePill(_ balance: SwipeBalance, showsNoun: Bool) -> some View {
         HStack(spacing: 5) {
-            DSGlyphView(glyph: .cards, size: 13, weight: 0.12, style: Color.white)
             if balance.remaining > 0 {
                 Text("\(balance.remaining)")
                     .font(.system(size: 14, weight: .heavy, design: .rounded))
@@ -112,14 +108,6 @@ struct ModeTile: View {
         .overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1))
     }
 
-    /// "← ✕   ♥ →" — shows the swipe directions without words.
-    private var swipeHint: some View {
-        HStack(spacing: DS.Spacing.xs) {
-            hintPill(symbols: ["arrow.left", "xmark"])
-            hintPill(symbols: ["heart.fill", "arrow.right"])
-        }
-    }
-
     /// "🪶 1,4 ГБ можно освободить" — the figure carries it, the words stay soft.
     private func savingsPill(_ bytes: Int64) -> some View {
         HStack(spacing: 5) {
@@ -135,18 +123,6 @@ struct ModeTile: View {
         .foregroundStyle(.white)
         .lineLimit(1)
         .padding(.horizontal, DS.Spacing.xs + 2)
-        .padding(.vertical, 5)
-        .background(Capsule().fill(.white.opacity(0.2)))
-        .overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1))
-    }
-
-    private func hintPill(symbols: [String]) -> some View {
-        HStack(spacing: DS.Spacing.xxs) {
-            ForEach(symbols, id: \.self) { Image(systemName: $0) }
-        }
-        .font(.system(size: 11, weight: .heavy, design: .rounded))
-        .foregroundStyle(.white)
-        .padding(.horizontal, DS.Spacing.xs)
         .padding(.vertical, 5)
         .background(Capsule().fill(.white.opacity(0.2)))
         .overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1))
