@@ -56,7 +56,7 @@ struct CompressProgressView: View {
             .frame(width: 204, height: 204)
 
             VStack(spacing: DS.Spacing.xs) {
-                Text(viewModel.isCancelling ? "Останавливаем…" : "Сжимаем видео")
+                Text(viewModel.isCancelling ? "Останавливаем…" : viewModel.waitingBehind != nil ? "В очереди" : "Сжимаем видео")
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
                     .contentTransition(.opacity)
@@ -118,7 +118,9 @@ struct CompressProgressView: View {
     }
 
     private func statusLine(for job: CompressJob?) -> String {
-        switch job?.state {
+        // Two heavy jobs at once would overheat the phone: this one starts after the other.
+        if let waiting = viewModel.waitingBehind { return "Начнём после \(waiting) — так телефон не перегреется" }
+        return switch job?.state {
         case .downloading(let p) where p > 0: "Загружаем из iCloud · \(Int(p * 100))%"
         case .downloading: "Готовим видео…"
         case .saving: "Сохраняем в медиатеку…"

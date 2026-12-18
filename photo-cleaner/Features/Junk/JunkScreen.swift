@@ -75,7 +75,7 @@ struct JunkScreen: View {
     private var content: some View {
         switch viewModel.libraryState {
         case .loading:
-            JunkScanningView(progress: viewModel.progress)
+            JunkScanningView(progress: viewModel.progress, waitingBehind: viewModel.waitingBehind)
 
         case .denied:
             DSEmptyState(
@@ -380,9 +380,12 @@ struct JunkScreen: View {
 
 struct JunkScanningView: View {
     let progress: JunkScanProgress
+    /// Still in line behind a compression or another scan: what it waits for, in the genitive.
+    var waitingBehind: String? = nil
 
     private var title: String {
-        switch progress.phase {
+        if waitingBehind != nil { return "В очереди" }
+        return switch progress.phase {
         case .reading: "Читаем медиатеку"
         case .analyzing: "Ищем неудачные кадры"
         case .checking: "Перепроверяем размытые"
@@ -390,6 +393,7 @@ struct JunkScanningView: View {
     }
 
     private var detail: String {
+        if let waitingBehind { return "Начнём после \(waitingBehind)" }
         let locale = DS.Format.locale
         // Before a phase knows its size, show the overall share — still a real number.
         guard progress.total > 0 else { return progress.overall.formatted(.percent.precision(.fractionLength(0)).locale(locale)) }

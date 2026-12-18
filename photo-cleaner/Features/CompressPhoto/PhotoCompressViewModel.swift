@@ -286,6 +286,10 @@ final class PhotoCompressViewModel {
     private(set) var isCancelling = false
     /// The current / last run only drops Live Photo motion.
     private(set) var runRemovesLive = false
+    /// What this run does, in the genitive — for whoever waits behind it.
+    private var runTitle: String { runRemovesLive ? "обработки Live-фото" : "сжатия фото" }
+    /// Still in line behind another heavy job: what it waits for («сжатия видео»).
+    var waitingBehind: String? { HeavyWork.shared.waitingBehind(self) }
     var toast: DSToastMessage?
 
     private var runTask: Task<Void, Never>?
@@ -440,9 +444,13 @@ final class PhotoCompressViewModel {
     private func run(settings: PhotoCompressionSettings, in directory: URL) async {
         defer { keepAlive.end() }
 
-        for index in jobs.indices {
-            if Task.isCancelled { break }
-            await process(index, settings: settings, in: directory)
+        // Another compression or a scan may be running: this one waits its turn.
+        // The library swap below only shows a system prompt — it doesn't need the turn.
+        await HeavyWork.shared.perform(.job, for: self, title: runTitle) { [self] in
+            for index in jobs.indices {
+                if Task.isCancelled { break }
+                await process(index, settings: settings, in: directory)
+            }
         }
 
         if Task.isCancelled || isCancelling {
@@ -617,6 +625,13 @@ extension PhotoCompressViewModel: BackgroundJob {
         case .setup:
             return nil
         case .running:
+            if !isCancelling, let waitingBehind {
+                return BackgroundJobStatus(
+                    title: runRemovesLive ? "Фото без Live — в очереди" : "Сжатие фото в очереди",
+                    detail: "Начнём после \(waitingBehind)",
+                    progress: 0
+                )
+            }
             let saved = savedBytes > 0 ? " · −\(DS.Format.bytes(savedBytes))" : ""
             let title = runRemovesLive ? "Убираем Live" : "Сжимаем фото"
             return BackgroundJobStatus(

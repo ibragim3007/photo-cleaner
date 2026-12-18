@@ -148,6 +148,8 @@ final class VideoCompressViewModel {
     var toast: DSToastMessage?
 
     private var runTask: Task<Void, Never>?
+    /// Still in line behind another heavy job: what it waits for («сжатия фото»).
+    var waitingBehind: String? { HeavyWork.shared.waitingBehind(self) }
     /// Screen on, background time, and a "come back" reminder while the run lasts.
     @ObservationIgnored private let keepAlive = ForegroundWork(name: "Compress videos")
     /// False when the videos were handed over by another screen (see `prepare(with:reduction:)`).
@@ -303,19 +305,23 @@ final class VideoCompressViewModel {
     // MARK: - Pipeline
 
     private func run(mode: CompressionMode) async {
-        let transcoder = VideoTranscoder()
-
-        for index in jobs.indices {
-            if Task.isCancelled {
-                markCancelled(from: index)
-                break
-            }
-            await process(index, mode: mode, transcoder: transcoder)
-            if Task.isCancelled {
-                markCancelled(from: index)
-                break
+        // Another compression or a scan may be running: this one waits its turn.
+        await HeavyWork.shared.perform(.job, for: self, title: "сжатия видео") { [self] in
+            let transcoder = VideoTranscoder()
+            for index in jobs.indices {
+                if Task.isCancelled {
+                    markCancelled(from: index)
+                    break
+                }
+                await process(index, mode: mode, transcoder: transcoder)
+                if Task.isCancelled {
+                    markCancelled(from: index)
+                    break
+                }
             }
         }
+        // Cancelled while still in line: nothing started.
+        if Task.isCancelled { markCancelled(from: 0) }
 
         keepAlive.end()
         runTask = nil
@@ -404,6 +410,13 @@ extension VideoCompressViewModel: BackgroundJob {
         case .setup:
             return nil
         case .running:
+            if !isCancelling, let waitingBehind {
+                return BackgroundJobStatus(
+                    title: "Сжатие видео в очереди",
+                    detail: "Начнём после \(waitingBehind)",
+                    progress: 0
+                )
+            }
             let saved = savedBytes > 0 ? " · −\(DS.Format.bytes(savedBytes))" : ""
             return BackgroundJobStatus(
                 title: isCancelling ? "Останавливаем…" : "Сжимаем видео",

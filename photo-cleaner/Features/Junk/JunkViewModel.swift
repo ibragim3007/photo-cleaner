@@ -130,18 +130,23 @@ final class JunkViewModel {
         scanTask?.cancel()
         let kept = JunkKept.load()
         let started = LibraryStamp.now
-        let task = Task.detached(priority: inBackground ? .utility : .userInitiated) { [self] in
-            JunkScanner.scan(kept: kept) { progress in
-                Task { @MainActor in self.progress = progress }
+        // A compression or another scan may be running: this one waits its turn. A quiet
+        // rescan also steps aside for a compression started meanwhile, then starts over.
+        let scanned = await HeavyWork.shared.perform(inBackground ? .refresh : .job, for: self, title: "поиска мусора") { [self] () -> [JunkPhoto]? in
+            let task = Task.detached(priority: inBackground ? .utility : .userInitiated) { [self] in
+                JunkScanner.scan(kept: kept) { progress in
+                    Task { @MainActor in self.progress = progress }
+                }
             }
+            scanTask = task
+            let result = await withTaskCancellationHandler {
+                await task.value
+            } onCancel: {
+                task.cancel()
+            }
+            return task.isCancelled ? nil : result
         }
-        scanTask = task
-        let result = await withTaskCancellationHandler {
-            await task.value
-        } onCancel: {
-            task.cancel()
-        }
-        guard !Task.isCancelled else { return }
+        guard let result = scanned, !Task.isCancelled else { return }
 
         show(result, firstTime: !inBackground)
         libraryState = .ready
@@ -265,6 +270,9 @@ extension JunkViewModel: BackgroundJob {
     var jobStatus: BackgroundJobStatus? {
         switch libraryState {
         case .loading where scanRun != nil:
+            if let waitingBehind {
+                return BackgroundJobStatus(title: "Поиск мусора в очереди", detail: "Начнём после \(waitingBehind)", progress: 0)
+            }
             return BackgroundJobStatus(title: "Ищем мусорные фото", detail: progress.snackbarDetail, progress: progress.overall)
         case .ready where scanRun == nil:
             guard !photos.isEmpty else {
@@ -282,6 +290,9 @@ extension JunkViewModel: BackgroundJob {
     }
 
     func cancelJob() { cancel() }
+
+    /// The scan's progress screen is still in line behind a compression or another scan.
+    var waitingBehind: String? { HeavyWork.shared.waitingBehind(self) }
 }
 
 private extension JunkScanProgress {

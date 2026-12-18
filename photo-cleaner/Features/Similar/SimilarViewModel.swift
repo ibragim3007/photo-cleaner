@@ -244,19 +244,24 @@ final class SimilarViewModel {
         let start = scannedScope.start()
         // Taken before the scan, so photos added while it runs are picked up next time.
         let token = PHPhotoLibrary.shared().currentChangeToken
-        let task = Task.detached(priority: inBackground ? .utility : .userInitiated) { [self] in
-            SimilarScanner.scan(since: start) { progress in
-                Task { @MainActor in self.progress = progress }
+        // A compression or another scan may be running: this one waits its turn. A quiet
+        // rescan also steps aside for a compression started meanwhile, then starts over.
+        let scanned = await HeavyWork.shared.perform(inBackground ? .refresh : .job, for: self, title: "поиска похожих") { [self] () -> SimilarScanResult? in
+            let task = Task.detached(priority: inBackground ? .utility : .userInitiated) { [self] in
+                SimilarScanner.scan(since: start) { progress in
+                    Task { @MainActor in self.progress = progress }
+                }
             }
-        }
-        scanTask = task
-        let result = await withTaskCancellationHandler {
-            await task.value
-        } onCancel: {
-            task.cancel()
+            scanTask = task
+            let result = await withTaskCancellationHandler {
+                await task.value
+            } onCancel: {
+                task.cancel()
+            }
+            return task.isCancelled ? nil : result
         }
         // Left the screen, or a newer scan (another scope) took over.
-        guard !Task.isCancelled, !task.isCancelled, generation == scanGeneration else { return }
+        guard let result = scanned, !Task.isCancelled, generation == scanGeneration else { return }
 
         SimilarScopeStore.markScanned(from: start)
         // The stamp goes in after the snapshot: a stamp must never vouch for an older result.
@@ -599,6 +604,9 @@ extension SimilarViewModel: BackgroundJob {
     var jobStatus: BackgroundJobStatus? {
         switch libraryState {
         case .loading where scanRun != nil:
+            if let waitingBehind {
+                return BackgroundJobStatus(title: "Поиск похожих в очереди", detail: "Начнём после \(waitingBehind)", progress: 0)
+            }
             return BackgroundJobStatus(title: "Ищем похожие", detail: progress.snackbarDetail, progress: progress.overall)
         case .ready where scanRun == nil:
             let groups = duplicates.count + similar.count
@@ -617,6 +625,9 @@ extension SimilarViewModel: BackgroundJob {
     }
 
     func cancelJob() { cancel() }
+
+    /// The scan's progress screen is still in line behind a compression or another scan.
+    var waitingBehind: String? { HeavyWork.shared.waitingBehind(self) }
 }
 
 private extension SimilarScanProgress {

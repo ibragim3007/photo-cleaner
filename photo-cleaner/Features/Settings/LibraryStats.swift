@@ -121,10 +121,13 @@ final class LibraryStats {
         }
 
         if breakdown == nil { state = .scanning(0) }
-        let (result, token) = await Self.scan(keeping: Self.heaviestCount) { progress in
-            Task { @MainActor in LibraryStats.shared.report(progress) }
+        // A quiet refresh: waits for a compression or a scan, and steps aside for one started meanwhile.
+        let scanned = await HeavyWork.shared.perform(.refresh, for: self, title: "подсчёта медиатеки") {
+            await Self.scan(keeping: Self.heaviestCount) { progress in
+                Task { @MainActor in LibraryStats.shared.report(progress) }
+            }
         }
-        guard !Task.isCancelled else { return }
+        guard let (result, token) = scanned, !Task.isCancelled else { return }
         checkedAt = .now
         self.token = token
         state = .ready(result)
@@ -167,12 +170,14 @@ final class LibraryStats {
 
     /// Reads every asset's resource sizes, split across cores — on big libraries
     /// it's the slow part, so sizes come from `AssetIndex` for anything already seen.
-    /// Also returns where the library stood when the scan started.
+    /// Also returns where the library stood when the scan started; `nil` once cancelled.
     private nonisolated static func scan(
         keeping heaviestCount: Int,
         progress: @escaping @Sendable (Double) -> Void
-    ) async -> (MediaBreakdown, PHPersistentChangeToken) {
-        await Task.detached(priority: .userInitiated) {
+    ) async -> (MediaBreakdown, PHPersistentChangeToken)? {
+        // Worker threads can't see the task's cancellation: they check this instead.
+        let stop = OSAllocatedUnfairLock(initialState: false)
+        let task = Task.detached(priority: .userInitiated) { () -> (MediaBreakdown, PHPersistentChangeToken)? in
             let token = LibraryStamp.now
             let result = PHAsset.fetchAssets(with: PHFetchOptions())
             let total = result.count
@@ -200,6 +205,7 @@ final class LibraryStats {
                 partial.sizes.reserveCapacity(range.count)
 
                 for index in range {
+                    if index % 200 == 0, stop.withLock({ $0 }) { break }
                     let asset = result.object(at: index)
                     guard let kind = kind(of: asset) else { continue }
                     let bytes = AssetIndex.shared.bytes(of: asset)
@@ -224,6 +230,9 @@ final class LibraryStats {
                 let finished = partial
                 partials.withLock { $0.append(finished) }
             }
+
+            // Stopped half way: a partial count must not prune the index below.
+            guard !stop.withLock({ $0 }) else { return nil }
 
             var breakdown = MediaBreakdown()
             var sizes: [(index: Int, bytes: Int64)] = []
@@ -252,7 +261,12 @@ final class LibraryStats {
             AssetIndex.shared.save()
             progress(1)
             return (breakdown, token)
-        }.value
+        }
+        return await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            stop.withLock { $0 = true }
+        }
     }
 
     private nonisolated static func kind(of asset: PHAsset) -> MediaBreakdown.Kind? {

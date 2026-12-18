@@ -135,6 +135,7 @@ struct PhotoCompressProgressView: View {
     private func title(isReplacing: Bool) -> String {
         if viewModel.isCancelling { return "Останавливаем…" }
         if isReplacing { return "Ставим на место" }
+        if viewModel.waitingBehind != nil { return "В очереди" }
         return viewModel.runRemovesLive ? "Убираем Live" : "Сжимаем фото"
     }
 
@@ -143,6 +144,8 @@ struct PhotoCompressProgressView: View {
             let copies = viewModel.runRemovesLive ? "фото без Live" : "сжатые фото"
             return "Подтвердите замену — оригиналы уйдут в «Недавно удалённые», а \(copies) займут их место"
         }
+        // Two heavy jobs at once would overheat the phone: this one starts after the other.
+        if let waiting = viewModel.waitingBehind { return "Начнём после \(waiting) — так телефон не перегреется" }
         switch job?.state {
         case .downloading(let p) where p > 0: return "Загружаем из iCloud · \(Int(p * 100))%"
         case .downloading: return "Готовим фото…"
