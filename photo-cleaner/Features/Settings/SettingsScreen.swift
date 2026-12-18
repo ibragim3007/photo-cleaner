@@ -320,6 +320,7 @@ private struct DeleteAccountSheet: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .presentationDetents([.height(height)])
         .presentationDragIndicator(.visible)
+        .presentationBackground(DS.Palette.surface)
     }
 }
 
