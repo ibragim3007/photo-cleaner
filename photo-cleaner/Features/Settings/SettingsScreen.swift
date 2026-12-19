@@ -1,7 +1,7 @@
 import StoreKit
 import SwiftUI
 
-/// Settings: what the photo library is made of, its stats, the heaviest media, legal links,
+/// Settings: what the photo library is made of, its stats, legal links,
 /// rating and account deletion. Quiet and list-like — nothing competes with the storage card.
 struct SettingsScreen: View {
     @State private var stats = LibraryStats.shared
@@ -30,8 +30,6 @@ struct SettingsScreen: View {
                         .transition(.opacity)
                 }
 
-                heaviest
-
                 group {
                     row("hand.draw.fill", swatch: .ocean, title: "Свайпы") { showsSwipes = true }
                     divider
@@ -39,9 +37,10 @@ struct SettingsScreen: View {
                 }
                 .dsAppear(index: 2)
 
+                rateCard
+                    .dsAppear(index: 3)
+
                 group {
-                    row("star.fill", swatch: .gold, title: "Оценить приложение", action: rate)
-                    divider
                     row("hand.raised.fill", swatch: .lagoon, title: "Конфиденциальность", trailing: .external) {
                         open(AppLinks.privacy)
                     }
@@ -50,17 +49,17 @@ struct SettingsScreen: View {
                         open(AppLinks.terms)
                     }
                 }
-                .dsAppear(index: 3)
+                .dsAppear(index: 4)
 
                 group {
                     row("trash.fill", swatch: .delete, title: "Удалить аккаунт", isDestructive: true, trailing: .none) {
                         confirmsDeletion = true
                     }
                 }
-                .dsAppear(index: 4)
+                .dsAppear(index: 5)
 
                 footer
-                    .dsAppear(index: 5)
+                    .dsAppear(index: 6)
             }
             .padding(.top, DS.Spacing.xs)
             .padding(.bottom, DS.Spacing.xxl)
@@ -94,20 +93,6 @@ struct SettingsScreen: View {
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             stats.refresh()
-        }
-    }
-
-    // MARK: Heaviest
-
-    @ViewBuilder
-    private var heaviest: some View {
-        if let items = stats.breakdown?.heaviest, !items.isEmpty {
-            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                DSSectionHeader(title: "Больше всего места", subtitle: "Самые тяжёлые фото и видео в медиатеке")
-                    .padding(.horizontal, DS.Spacing.screen)
-                HeaviestMediaStrip(items: items)
-            }
-            .transition(.opacity)
         }
     }
 
@@ -172,6 +157,42 @@ struct SettingsScreen: View {
             withAnimation(.spring(response: 0.34, dampingFraction: 0.68)) { vaultLock.reveal() }
             toast = DSToastMessage(symbol: "lock.fill", text: "Сейф снова на главном", swatch: .vault)
         }
+    }
+
+    // MARK: Rate
+
+    /// «Оценить приложение» — the one accent on the screen: solid gold with a sweeping shine.
+    private var rateCard: some View {
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
+        return Button {
+            DSHaptics.shared.play(.tap)
+            rate()
+        } label: {
+            HStack(spacing: DS.Spacing.s) {
+                DSIconBadge(systemName: "star.fill", tint: .white)
+
+                Text("Оценить приложение")
+                    .dsFont(DS.Typography.body)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.white)
+
+                Spacer(minLength: DS.Spacing.xs)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(.white)
+            }
+            .padding(.horizontal, DS.Spacing.m)
+            .padding(.vertical, DS.Spacing.xs)
+            .frame(minHeight: 60)
+            .background(shape.fill(DS.Swatch.gold.fill))
+            .overlay { DSShine(sweep: 1.2, rest: 2.4).clipShape(shape) }
+            .contentShape(shape)
+        }
+        .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
+        .padding(.horizontal, DS.Spacing.screen)
+        .accessibilityLabel("Оценить приложение")
+        .accessibilityAddTraits(.isButton)
     }
 
     // MARK: Rows

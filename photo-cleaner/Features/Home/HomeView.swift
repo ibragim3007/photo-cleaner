@@ -39,6 +39,7 @@ struct HomeView: View {
                 .animation(DS.Motion.standard, value: recentlyDeleted?.bytes)
                 .animation(.spring(response: 0.5, dampingFraction: 0.8), value: quota.pendingGift)
             }
+            .animation(DS.Motion.standard, value: focusesGift)
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.top, DS.Spacing.xs)
             .padding(.bottom, DS.Spacing.xxl)
@@ -112,6 +113,12 @@ struct HomeView: View {
         }
     }
 
+    /// First launch with the welcome gift waiting: it's the only accent on Home.
+    /// The hero tile, the Premium pill and the vault go neutral, the recommendation steps aside.
+    private var focusesGift: Bool {
+        quota.pendingGift?.isWelcome == true
+    }
+
     /// The hero tile's swipe count — free users, once today's gift is opened.
     private var swipeBalance: ModeTile.SwipeBalance? {
         guard !premium.isPremium, quota.pendingGift == nil else { return nil }
@@ -162,7 +169,7 @@ struct HomeView: View {
 
     @ViewBuilder
     private var recommendation: some View {
-        if advisor.isVisible {
+        if advisor.isVisible, !focusesGift {
             RecommendationDeck(advisor: advisor, onOpen: open)
                 .transition(.asymmetric(
                     insertion: .opacity.combined(with: .scale(scale: 0.97, anchor: .top)),
@@ -192,11 +199,16 @@ struct HomeView: View {
             .animation(DS.Motion.standard, value: storage)
             .animation(DS.Motion.standard, value: premium.isPremium)
 
-            Text("Что чистим?")
-                .dsFont(DS.Typography.display)
-                .foregroundStyle(DS.Palette.textPrimary)
-                .accessibilityAddTraits(.isHeader)
+            // While a gift waits, the gift card stands in for the title.
+            if quota.pendingGift == nil {
+                Text("Что чистим?")
+                    .dsFont(DS.Typography.display)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                    .transition(.opacity)
+            }
         }
+        .animation(DS.Motion.standard, value: quota.pendingGift == nil)
     }
 
     /// Free users: the gold pill to the paywall (just the gem if the row is tight).
@@ -208,8 +220,8 @@ struct HomeView: View {
                 .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
         } else {
             ViewThatFits(in: .horizontal) {
-                PremiumHomeButton(hook: premiumHook, action: openPaywall)
-                PremiumHomeButton(hook: premiumHook, isCompact: true, action: openPaywall)
+                PremiumHomeButton(hook: premiumHook, isMuted: focusesGift, action: openPaywall)
+                PremiumHomeButton(hook: premiumHook, isCompact: true, isMuted: focusesGift, action: openPaywall)
             }
             .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
         }
@@ -292,7 +304,7 @@ struct HomeView: View {
 
         return VStack(spacing: gap) {
             HStack(spacing: gap) {
-                ModeTile(mode: .swipePhotos, style: .hero, swipeBalance: swipeBalance) { open(.swipePhotos) }
+                ModeTile(mode: .swipePhotos, style: .hero, swipeBalance: swipeBalance, isMuted: focusesGift) { open(.swipePhotos) }
                     .dsAppear(index: 1)
                     .frame(height: tile * 2 + gap)
 
@@ -320,7 +332,8 @@ struct HomeView: View {
                         VaultLibrary.shared.isPresented = true
                     },
                     onChangeCode: { changesVaultCode = true },
-                    onHide: { confirmsVaultHide = true }
+                    onHide: { confirmsVaultHide = true },
+                    isMuted: focusesGift
                 )
                 .dsAppear(index: 7)
                 .transition(.vaultTuck)

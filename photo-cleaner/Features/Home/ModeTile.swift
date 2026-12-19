@@ -11,13 +11,18 @@ struct ModeTile: View {
     var savings: Int64? = nil
     /// Free swipes left today — the hero tile of «Свайп фото».
     var swipeBalance: SwipeBalance? = nil
+    /// Steps back while something else on Home has the spotlight: the hero keeps
+    /// its size and layout, but on a neutral card instead of the solid color.
+    var isMuted = false
     let action: () -> Void
 
     private var isHero: Bool { style == .hero }
+    /// The hero in its solid color.
+    private var isSolid: Bool { isHero && !isMuted }
 
     /// Pills: a solid surface chip on the blue hero, a muted chip inside a neutral card.
     private var pillFill: Color {
-        isHero ? DS.Palette.surface : DS.Palette.surfaceMuted
+        isSolid ? DS.Palette.surface : DS.Palette.surfaceMuted
     }
 
     struct SwipeBalance: Equatable {
@@ -42,7 +47,7 @@ struct ModeTile: View {
                         }
                         Text(mode.title)
                             .dsFont(style == .hero ? DS.Typography.title : DS.Typography.cardTitle)
-                            .foregroundStyle(isHero ? mode.swatch.onFill : DS.Palette.textPrimary)
+                            .foregroundStyle(isSolid ? mode.swatch.onFill : DS.Palette.textPrimary)
                             .lineLimit(2)
                             .minimumScaleFactor(0.8)
                     }
@@ -52,7 +57,8 @@ struct ModeTile: View {
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
             }
-            .modifier(TileGround(isHero: isHero, swatch: mode.swatch))
+            .modifier(TileGround(isSolid: isSolid, swatch: mode.swatch))
+            .animation(DS.Motion.standard, value: isMuted)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.96))
         .accessibilityElement(children: .ignore)
@@ -138,7 +144,7 @@ struct ModeTile: View {
         switch style {
         case .hero:
             let side = min(size.width * 0.95, size.height * 0.62)
-            ModeIllustration(mode: mode, size: side)
+            ModeIllustration(mode: mode, size: side, ground: isMuted ? .surface : .fill)
                 .position(x: size.width / 2, y: size.height * 0.4)
         case .regular:
             let side = min(size.width * 0.62, size.height * 0.72)
@@ -148,13 +154,13 @@ struct ModeTile: View {
     }
 }
 
-/// Hero: the solid swatch tile. Regular: a neutral card with a hairline.
+/// Hero: the solid swatch tile. Regular (or a muted hero): a neutral card with a hairline.
 private struct TileGround: ViewModifier {
-    let isHero: Bool
+    let isSolid: Bool
     let swatch: DS.Swatch
 
     func body(content: Content) -> some View {
-        if isHero {
+        if isSolid {
             content.dsTile(swatch)
         } else {
             content

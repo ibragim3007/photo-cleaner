@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The card on top of Home while today's gift waits: a calm surface card with a flat gift
-/// box that bobs and now and then wiggles. A tap opens it (`SwipeGiftReveal`).
+/// The card on top of Home while today's gift waits: the one solid-color card on the screen,
+/// with a sweeping shine and a flat gift box that bobs and now and then wiggles. A tap opens it (`SwipeGiftReveal`).
 struct SwipeGiftCard: View {
     let gift: SwipeGift
     let action: () -> Void
@@ -11,6 +11,8 @@ struct SwipeGiftCard: View {
     /// The gift's color.
     static let swatch = DS.Swatch.sunset
 
+    private let shape = RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
+
     var body: some View {
         Button(action: action) {
             HStack(spacing: DS.Spacing.m) {
@@ -19,12 +21,12 @@ struct SwipeGiftCard: View {
 
                     Text(title)
                         .dsFont(DS.Typography.cardTitle)
-                        .foregroundStyle(DS.Palette.textPrimary)
+                        .foregroundStyle(Self.swatch.onFill)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text(subtitle)
                         .dsFont(DS.Typography.callout)
-                        .foregroundStyle(DS.Palette.textSecondary)
+                        .foregroundStyle(Self.swatch.onFill.opacity(0.85))
                         .fixedSize(horizontal: false, vertical: true)
 
                     openPill
@@ -37,7 +39,9 @@ struct SwipeGiftCard: View {
             }
             .padding(DS.Spacing.l)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .dsSurface(radius: DS.Radius.xl)
+            .background(shape.fill(Self.swatch.fill))
+            .overlay { DSShine(sweep: 1.1, rest: 2.4).clipShape(shape) }
+            .contentShape(shape)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
         .accessibilityElement(children: .ignore)
@@ -69,7 +73,7 @@ struct SwipeGiftCard: View {
             Text(gift.streakDay > 1 ? "День \(gift.streakDay)" : "Подарок")
         }
         .dsFont(DS.Typography.overline)
-        .foregroundStyle(Self.swatch.ink)
+        .foregroundStyle(Self.swatch.onFill.opacity(0.85))
     }
 
     private var openPill: some View {
@@ -79,10 +83,10 @@ struct SwipeGiftCard: View {
                 .font(.system(size: 13, weight: .heavy))
         }
         .font(.system(size: 15, weight: .bold, design: .rounded))
-        .foregroundStyle(Self.swatch.onFill)
+        .foregroundStyle(Self.swatch.ink)
         .padding(.horizontal, DS.Spacing.m)
         .padding(.vertical, DS.Spacing.xs)
-        .background(Capsule().fill(Self.swatch.fill))
+        .background(Capsule().fill(.white))
     }
 
     /// The box bobs; every few seconds it gives an impatient wiggle.
@@ -101,7 +105,7 @@ struct SwipeGiftCard: View {
         .frame(width: 104, height: 104)
         .background {
             RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
-                .fill(Self.swatch.soft)
+                .fill(.white)
         }
     }
 }
