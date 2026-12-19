@@ -1,8 +1,8 @@
 import Photos
 import SwiftUI
 
-/// The photo library at a glance: a 3D pie of how much each kind of media weighs
-/// and a legend that picks slices. Only the library — no apps, system or free space.
+/// The photo library at a glance: a flat stacked bar of how much each kind of media weighs
+/// and a legend that picks segments. Only the library — no apps, system or free space.
 struct StorageBreakdownCard: View {
     let state: LibraryStats.State
     var onRequestAccess: () -> Void = {}
@@ -49,45 +49,57 @@ struct StorageBreakdownCard: View {
         "\(count.formatted(.number.locale(DS.Format.locale))) \(DS.Format.plural(count, "файл", "файла", "файлов"))"
     }
 
-    // MARK: Pie
+    // MARK: Bar
 
-    private func slices(_ breakdown: MediaBreakdown) -> [DSPie3D.Slice] {
-        breakdown.kinds.map { kind in
-            let bytes = breakdown.bucket(kind).bytes
-            return DSPie3D.Slice(id: "\(kind)", value: Double(bytes), colors: kind.swatch.colors, label: share(bytes, of: breakdown))
-        }
-    }
-
+    /// One flat stacked bar: each kind of media is a solid segment sized by its weight.
     @ViewBuilder
     private var pie: some View {
         if state != .noAccess {
-            VStack(spacing: DS.Spacing.s) {
+            VStack(alignment: .leading, spacing: DS.Spacing.s) {
                 if let breakdown, breakdown.totalBytes > 0 {
-                    DSPie3D(slices: slices(breakdown), selection: $selection)
+                    segmentBar(breakdown)
                         .transition(.opacity)
                     focusCaption(breakdown)
-                        .frame(maxWidth: .infinity)
                 } else {
-                    placeholderPie
+                    Capsule()
+                        .fill(DS.Palette.surfaceMuted)
+                        .frame(height: Self.barHeight)
                 }
             }
-            .frame(height: 260, alignment: .top)
         }
     }
 
-    private var placeholderPie: some View {
-        GeometryReader { geo in
-            let width = min(geo.size.width - 28, 276)
-            Ellipse()
-                .fill(DS.Palette.surfaceMuted)
-                .overlay {
-                    if case .scanning = state { DSShine(sweep: 1.2, rest: 0.6).clipShape(Ellipse()) }
+    private static let barHeight: CGFloat = 14
+
+    private func segmentBar(_ breakdown: MediaBreakdown) -> some View {
+        let kinds = breakdown.kinds.filter { breakdown.bucket($0).bytes > 0 }
+        let total = Double(max(1, kinds.reduce(Int64(0)) { $0 + breakdown.bucket($1).bytes }))
+        let gap: CGFloat = 2
+        return GeometryReader { geo in
+            let usable = max(0, geo.size.width - gap * CGFloat(max(0, kinds.count - 1)))
+            HStack(spacing: gap) {
+                ForEach(kinds, id: \.self) { kind in
+                    let id = "\(kind)"
+                    let isDimmed = selection != nil && selection != id
+                    Rectangle()
+                        .fill(kind.swatch.fill)
+                        .opacity(isDimmed ? DS.Opacity.disabled : 1)
+                        .frame(width: max(3, usable * CGFloat(breakdown.bucket(kind).bytes) / CGFloat(total)))
+                        .contentShape(Rectangle())
+                        .onTapGesture { toggle(id) }
                 }
-                .frame(width: width, height: width * 0.5)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 18)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
-        .frame(height: 224)
+        .frame(height: Self.barHeight)
+        .clipShape(Capsule())
+        .animation(DS.Motion.standard, value: selection)
+        .accessibilityHidden(true)
+    }
+
+    private func toggle(_ id: String) {
+        DSHaptics.shared.play(.tap)
+        withAnimation(DS.Motion.standard) { selection = selection == id ? nil : id }
     }
 
     private func focusCaption(_ breakdown: MediaBreakdown) -> some View {
@@ -106,6 +118,7 @@ struct StorageBreakdownCard: View {
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentTransition(.opacity)
             .animation(DS.Motion.standard, value: selection)
     }
@@ -120,7 +133,7 @@ struct StorageBreakdownCard: View {
         case .idle, .scanning:
             VStack(spacing: DS.Spacing.xxs) {
                 ForEach(MediaBreakdown.Kind.allCases, id: \.self) { kind in
-                    row(id: nil, colors: kind.swatch.colors, title: kind.title, detail: "Считаем…", value: "—")
+                    row(id: nil, color: kind.swatch.fill, title: kind.title, detail: "Считаем…", value: "—")
                         .redacted(reason: .placeholder)
                 }
                 scanningNote
@@ -130,7 +143,7 @@ struct StorageBreakdownCard: View {
                 ForEach(breakdown.kinds, id: \.self) { kind in
                     row(
                         id: "\(kind)",
-                        colors: kind.swatch.colors,
+                        color: kind.swatch.fill,
                         title: kind.title,
                         detail: kind.countText(breakdown.bucket(kind).count),
                         value: DS.Format.bytes(breakdown.bucket(kind).bytes)
@@ -141,19 +154,16 @@ struct StorageBreakdownCard: View {
         }
     }
 
-    private func row(id: String?, colors: [Color], title: String, detail: String?, value: String) -> some View {
+    private func row(id: String?, color: Color, title: String, detail: String?, value: String) -> some View {
         let isSelected = id != nil && id == selection
         return Button {
             guard let id else { return }
-            DSHaptics.shared.play(.tap)
-            withAnimation(DS.Motion.standard) { selection = selection == id ? nil : id }
+            toggle(id)
         } label: {
             HStack(spacing: DS.Spacing.s) {
-                Circle()
-                    .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .overlay(Circle().strokeBorder(DS.Palette.hairline, lineWidth: 1))
+                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    .fill(color)
                     .frame(width: 10, height: 10)
-                    .scaleEffect(isSelected ? 1.3 : 1)
 
                 Text(title)
                     .dsFont(DS.Typography.callout)
@@ -178,8 +188,8 @@ struct StorageBreakdownCard: View {
             .padding(.horizontal, DS.Spacing.xs)
             .padding(.vertical, 7)
             .background(
-                RoundedRectangle(cornerRadius: DS.Radius.s + 2, style: .continuous)
-                    .fill(DS.Palette.surfaceMuted.opacity(isSelected ? 1 : 0))
+                RoundedRectangle(cornerRadius: DS.Radius.s, style: .continuous)
+                    .fill(isSelected ? DS.Palette.surfaceMuted : Color.clear)
             )
             .contentShape(Rectangle())
         }
@@ -219,7 +229,7 @@ struct StorageBreakdownCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             Button("Разрешить доступ", action: onRequestAccess)
                 .dsFont(DS.Typography.button)
-                .foregroundStyle(DS.Palette.accent)
+                .foregroundStyle(DS.Palette.accentInk)
         }
     }
 }
@@ -308,8 +318,7 @@ struct LibraryInsightsCard: View {
             Text(stat.value)
                 .dsFont(DS.Typography.cardTitle)
                 .monospacedDigit()
-                // Solid: the swatch's middle color, no gradient on text.
-                .foregroundStyle(stat.swatch.colors[stat.swatch.colors.count / 2])
+                .foregroundStyle(stat.swatch.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(stat.title)
@@ -322,7 +331,7 @@ struct LibraryInsightsCard: View {
         .padding(DS.Spacing.s)
         .background(
             RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
-                .fill(DS.Palette.surfaceMuted.opacity(0.6))
+                .fill(DS.Palette.surfaceMuted)
         )
         .accessibilityElement(children: .combine)
     }
@@ -356,13 +365,15 @@ struct LibraryInsightsCard: View {
                 .frame(width: 52, alignment: .leading)
 
             GeometryReader { geo in
-                Capsule()
-                    .fill(DS.Swatch.ocean.gradient)
-                    .frame(width: revealed ? max(6, geo.size.width * Double(row.bucket.bytes) / maxBytes) : 6)
-                    .frame(maxHeight: .infinity)
-                    .animation(DS.Motion.entrance.delay(Double(index) * DS.Motion.stagger), value: revealed)
+                ZStack(alignment: .leading) {
+                    Capsule().fill(DS.Palette.surfaceMuted)
+                    Capsule()
+                        .fill(DS.Palette.accent)
+                        .frame(width: revealed ? max(6, geo.size.width * Double(row.bucket.bytes) / maxBytes) : 6)
+                }
+                .animation(DS.Motion.entrance.delay(Double(index) * DS.Motion.stagger), value: revealed)
             }
-            .frame(height: 10)
+            .frame(height: 8)
 
             Text(DS.Format.bytes(row.bucket.bytes))
                 .dsFont(DS.Typography.caption)
@@ -422,32 +433,31 @@ struct HeaviestMediaStrip: View {
         let shape = RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
         return VideoThumbnail(asset: item.asset, pixelSide: 300)
             .frame(width: 104, height: 136)
-            .overlay(alignment: .bottom) {
-                LinearGradient(colors: [.black.opacity(0), .black.opacity(0.55)], startPoint: .center, endPoint: .bottom)
-            }
             .overlay(alignment: .bottomLeading) {
                 Text(DS.Format.bytes(item.bytes))
                     .dsFont(DS.Typography.caption)
                     .fontWeight(.semibold)
                     .monospacedDigit()
-                    .foregroundStyle(.white)
-                    .padding(DS.Spacing.xs)
+                    .foregroundStyle(DS.Palette.textOnColor)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(DS.Palette.scrim))
+                    .padding(6)
             }
             .overlay(alignment: .topTrailing) {
                 if item.isVideo {
                     Text(DS.Format.duration(item.asset.duration))
                         .font(.system(size: 11, weight: .semibold, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(.white)
+                        .foregroundStyle(DS.Palette.textOnColor)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 3)
-                        .background(Capsule().fill(.black.opacity(0.35)))
+                        .background(Capsule().fill(DS.Palette.scrim))
                         .padding(6)
                 }
             }
             .clipShape(shape)
             .overlay(shape.strokeBorder(DS.Palette.hairline, lineWidth: 1))
-            .shadow(color: DS.Palette.shadow, radius: 10, y: 4)
             .accessibilityElement()
             .accessibilityLabel("\(item.isVideo ? "Видео" : "Фото"), \(DS.Format.bytes(item.bytes))")
     }

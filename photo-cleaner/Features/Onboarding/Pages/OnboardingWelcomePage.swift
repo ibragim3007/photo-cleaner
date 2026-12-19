@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Step 1: what the app is, in one line — opened by the launch intro.
 ///
-/// The intro (`CleanseHeroView`) plays big in the middle of the screen: a glass box crammed
-/// with photos, a beam that turns the junk to dust, the keepers settling into half the box.
+/// The intro (`CleanseHeroView`) plays big in the middle of the screen: a flat box crammed
+/// with photos, a brand-blue line that turns the junk to specks, the keepers settling into half the box.
 /// Then the box glides into its place as the hero and the welcome copy rises in around it.
 /// A tap fast-forwards; Reduce Motion and VoiceOver open the settled screen straight away.
 struct OnboardingWelcomePage: View {
@@ -55,7 +55,7 @@ struct OnboardingWelcomePage: View {
 
             VStack(alignment: .leading, spacing: DS.Spacing.m) {
                 Text("Освободите память iPhone")
-                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .font(.system(size: 40, weight: .heavy, design: .rounded))
                     .tracking(-0.8)
                     .foregroundStyle(DS.Palette.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -63,7 +63,7 @@ struct OnboardingWelcomePage: View {
                     .introReveal(isRevealed, order: 1)
 
                 HStack(spacing: DS.Spacing.xs) {
-                    DSGlyphView(glyph: .shield, size: 16, weight: 0.11, style: DS.Swatch.ocean.gradient)
+                    DSGlyphView(glyph: .shield, size: 16, weight: 0.11, style: DS.Palette.accentInk)
                     Text("Фото в безопасности — доступ есть только у вас")
                         .dsFont(DS.Typography.caption)
                         .foregroundStyle(DS.Palette.textSecondary)
@@ -102,7 +102,6 @@ struct OnboardingWelcomePage: View {
                 }
         }
         .frame(width: box.width, height: box.height)
-        .modifier(CleanseIdleFloat(isActive: isSettled))
         .scaleEffect(isRevealed ? slotScale : introScale)
         .position(isRevealed ? slotCenter : introCenter)
         .animation(.spring(response: 0.95, dampingFraction: 0.86), value: isRevealed)
@@ -155,27 +154,7 @@ private extension View {
     func introReveal(_ isRevealed: Bool, order: Int) -> some View {
         opacity(isRevealed ? 1 : 0)
             .offset(y: isRevealed ? 0 : 26)
-            .blur(radius: isRevealed ? 0 : 8)
             .animation(DS.Motion.entrance.delay(0.3 + Double(order) * 0.08), value: isRevealed)
-    }
-}
-
-/// The settled hero hovers gently. Off with Reduce Motion.
-private struct CleanseIdleFloat: ViewModifier {
-    let isActive: Bool
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isUp = false
-
-    func body(content: Content) -> some View {
-        content
-            .offset(y: isUp ? -6 : 0)
-            .onChange(of: isActive, initial: true) { _, active in
-                guard active, !reduceMotion, !isUp else { return }
-                withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true).delay(1.2)) {
-                    isUp = true
-                }
-            }
     }
 }
 

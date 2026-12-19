@@ -77,7 +77,7 @@ struct VaultCodeCheck: View {
 
 // MARK: - Sheet chrome
 
-/// The glass ✕ in a code sheet's top-leading corner.
+/// The flat round ✕ in a code sheet's top-leading corner.
 struct VaultSheetCloseButton: View {
     let action: () -> Void
 
@@ -90,7 +90,7 @@ struct VaultSheetCloseButton: View {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(DS.Palette.textPrimary)
                 .frame(width: 40, height: 40)
-                .glassEffect(.regular.interactive(), in: .circle)
+                .background(Circle().fill(DS.Palette.surfaceMuted))
                 .contentShape(.circle)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
@@ -140,7 +140,7 @@ struct VaultRevealSheet: View {
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.top, DS.Spacing.m)
         .padding(.bottom, DS.Spacing.m)
-        .background(DSAuroraBackground())
+        .dsScreenBackground()
         .animation(DS.Motion.standard, value: isOpen)
         .interactiveDismissDisabled(isOpen)
     }
@@ -202,7 +202,7 @@ struct VaultHideSheet: View {
         .presentationDetents([.height(height)])
         .presentationDragIndicator(.visible)
         // Solid, not glass: the home tiles bleeding through compete with the guide.
-        .presentationBackground(DS.Palette.surface)
+        .presentationBackground(DS.Palette.sheet)
     }
 
     /// The vault's padlock with a small «eye crossed out» seal on its corner.
@@ -211,11 +211,10 @@ struct VaultHideSheet: View {
             .overlay(alignment: .bottomTrailing) {
                 Image(systemName: "eye.slash.fill")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(DS.Swatch.vault.gradient)
+                    .foregroundStyle(DS.Swatch.vault.ink)
                     .frame(width: 30, height: 30)
-                    .background(Circle().fill(DS.Palette.background))
-                    .overlay(Circle().strokeBorder(DS.Palette.hairline, lineWidth: 1))
-                    .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
+                    .background(Circle().fill(DS.Palette.surface))
+                    .overlay(Circle().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
                     .offset(x: 8, y: 8)
             }
             .accessibilityHidden(true)
@@ -240,7 +239,7 @@ struct VaultReturnGuide: View {
             }
 
             HStack(spacing: DS.Spacing.s) {
-                DSGlyphBadge(glyph: .lock, swatch: .vault, size: 32)
+                VaultGlyphBadge(glyph: .lock, size: 32)
                 Text("Сейф на главном")
                     .dsFont(DS.Typography.body)
                     .foregroundStyle(DS.Palette.textPrimary)
@@ -250,16 +249,13 @@ struct VaultReturnGuide: View {
             }
             .padding(.horizontal, DS.Spacing.s)
             .padding(.vertical, DS.Spacing.xs)
-            .background(
-                RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
-                    .fill(DS.Palette.background)
-            )
+            .dsSurface(radius: DS.Radius.m)
 
             if needsCode {
                 HStack(spacing: 6) {
                     Image(systemName: "key.fill")
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(DS.Swatch.vault.gradient)
+                        .foregroundStyle(DS.Swatch.vault.ink)
                     Text("Включите и введите код сейфа")
                         .dsFont(DS.Typography.caption)
                         .foregroundStyle(DS.Palette.textSecondary)
@@ -270,7 +266,7 @@ struct VaultReturnGuide: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
-                .fill(DS.Palette.surfaceMuted)
+                .fill(DS.Palette.background)
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(needsCode
@@ -287,7 +283,7 @@ struct VaultReturnGuide: View {
 // MARK: - Transition
 
 extension AnyTransition {
-    /// The vault tile folding out of sight: shrinks, blurs and fades — and back the same way.
+    /// The vault tile folding out of sight: shrinks and fades — and back the same way.
     static var vaultTuck: AnyTransition {
         .modifier(
             active: VaultTuckModifier(progress: 1),
@@ -302,7 +298,6 @@ private struct VaultTuckModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .scaleEffect(1 - 0.12 * progress, anchor: .top)
-            .blur(radius: 10 * progress)
             .opacity(1 - progress)
     }
 }

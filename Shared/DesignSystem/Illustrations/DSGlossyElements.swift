@@ -1,12 +1,17 @@
 import SwiftUI
 
-/// Glossy white "photo frame" — the core brand glyph (see app icon).
-/// Scales from a single `width`; height is 0.8 × width.
+/// Flat white "photo frame" — the core brand glyph, like the app icon: a solid white frame
+/// around a simple flat picture. Scales from a single `width`; height is 0.8 × width.
+///
+/// It is white in both themes because it sits on colored tiles. Where two cards overlap
+/// on the same color, pass `outline` (usually the tile's color) to keep their edges apart.
 struct DSMediaCard: View {
     enum Kind { case photo, video }
 
     let kind: Kind
     var width: CGFloat
+    /// Optional edge, drawn outside the frame, that separates overlapping cards.
+    var outline: Color? = nil
 
     var body: some View {
         let height = width * 0.8
@@ -15,22 +20,21 @@ struct DSMediaCard: View {
         let frame = RoundedRectangle(cornerRadius: radius, style: .continuous)
 
         ZStack {
-            frame.fill(
-                LinearGradient(
-                    colors: [.white, Color(hex: 0xE2E8FF)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
+            frame.fill(DS.Palette.textOnColor)
 
             content
                 .clipShape(RoundedRectangle(cornerRadius: radius - inset * 0.7, style: .continuous))
                 .padding(inset)
-
-            frame.strokeBorder(.white, lineWidth: max(1, width * 0.012))
         }
         .frame(width: width, height: height)
-        .shadow(color: Color(hex: 0x14184A).opacity(0.28), radius: width * 0.09, x: 0, y: width * 0.06)
+        .background {
+            if let outline {
+                let edge = max(1.5, width * 0.03)
+                RoundedRectangle(cornerRadius: radius + edge, style: .continuous)
+                    .fill(outline)
+                    .padding(-edge)
+            }
+        }
     }
 
     @ViewBuilder
@@ -41,94 +45,60 @@ struct DSMediaCard: View {
         }
     }
 
+    /// Sky, sun and two mountains — three flat colors.
     private var photo: some View {
         GeometryReader { geo in
             let w = geo.size.width
             let h = geo.size.height
             ZStack {
-                LinearGradient(
-                    colors: [Color(hex: 0xE3F1FF), Color(hex: 0xA6D0FF)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+                Self.sky
 
                 Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: [Color(hex: 0xFFE680), Color(hex: 0xFFAE2B)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                    .fill(DS.Swatch.gold.fill)
                     .frame(width: w * 0.24, height: w * 0.24)
                     .position(x: w * 0.75, y: h * 0.3)
 
                 DSMountain(peak: CGPoint(x: 0.7, y: 0.5), spread: 0.42)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color(hex: 0x8CCBFF), Color(hex: 0x4E9BFF)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
+                    .fill(DS.Swatch.sky.fill)
 
                 DSMountain(peak: CGPoint(x: 0.34, y: 0.38), spread: 0.52)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color(hex: 0x5AA8FF), Color(hex: 0x2563F5)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
+                    .fill(DS.Swatch.ocean.fill)
             }
         }
     }
 
+    /// A white play disc on a solid violet frame.
     private var video: some View {
         GeometryReader { geo in
             let w = geo.size.width
-            let h = geo.size.height
             ZStack {
-                LinearGradient(
-                    colors: [Color(hex: 0x6A58F0), Color(hex: 0x2C2470)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-
-                // Film perforation.
-                VStack {
-                    perforation(width: w)
-                    Spacer()
-                    perforation(width: w)
-                }
-                .padding(.vertical, h * 0.07)
+                DS.Swatch.grape.fill
 
                 Circle()
-                    .fill(.white)
+                    .fill(DS.Palette.textOnColor)
                     .frame(width: w * 0.34, height: w * 0.34)
-                    .shadow(color: .black.opacity(0.25), radius: w * 0.04, y: w * 0.02)
 
                 Image(systemName: "play.fill")
                     .font(.system(size: w * 0.15, weight: .black))
-                    .foregroundStyle(Color(hex: 0x5B4BD6))
+                    .foregroundStyle(DS.Swatch.grape.fill)
                     .offset(x: w * 0.012)
             }
+            .frame(width: geo.size.width, height: geo.size.height)
         }
     }
 
-    private func perforation(width w: CGFloat) -> some View {
-        HStack(spacing: w * 0.07) {
-            ForEach(0..<6, id: \.self) { _ in
-                RoundedRectangle(cornerRadius: w * 0.015, style: .continuous)
-                    .fill(.white.opacity(0.35))
-                    .frame(width: w * 0.08, height: w * 0.045)
-            }
+    /// Pale sky: the brand blue's quiet ground, laid over the white frame.
+    private static var sky: some View {
+        ZStack {
+            DS.Palette.textOnColor
+            DS.Swatch.sky.soft
         }
     }
 }
 
-/// Round glossy badge with an SF Symbol or a custom `DSGlyph`.
-/// `.filled` uses the swatch gradient, `.light` is white with a tinted icon.
+/// Round flat badge with an SF Symbol or a custom `DSGlyph`.
+/// `.filled` is a solid swatch disc with a white ring and a white icon (a sticker that
+/// reads on colored tiles and photos); `.light` is a quiet tinted disc with an `ink` icon.
 struct DSGlossyBadge: View {
     enum Style { case filled, light }
     enum Icon: Hashable {
@@ -156,26 +126,22 @@ struct DSGlossyBadge: View {
         self.init(icon: .glyph(glyph), swatch: swatch, style: style, size: size)
     }
 
-    private var iconStyle: AnyShapeStyle {
-        style == .filled ? AnyShapeStyle(.white) : AnyShapeStyle(swatch.gradient)
+    private var iconColor: Color {
+        style == .filled ? swatch.onFill : swatch.ink
     }
 
     var body: some View {
         iconView
             .frame(width: size, height: size)
             .background {
-                // Baked: badges grow and shrink with the swipe, and a gradient-filled shape
-                // would be repainted on the CPU at every new scale.
                 if style == .filled {
-                    swatch.bakedGradient.clipShape(Circle())
+                    Circle()
+                        .fill(swatch.fill)
+                        .overlay(Circle().strokeBorder(DS.Palette.textOnColor, lineWidth: size * 0.07))
                 } else {
-                    Circle().fill(.white)
+                    Circle().fill(swatch.soft)
                 }
             }
-            .overlay {
-                Circle().strokeBorder(.white, lineWidth: size * 0.08)
-            }
-            .shadow(color: (style == .filled ? swatch.glow : .black).opacity(0.3), radius: size * 0.22, x: 0, y: size * 0.1)
             .accessibilityHidden(true)
     }
 
@@ -184,30 +150,42 @@ struct DSGlossyBadge: View {
         switch icon {
         case .symbol(let name):
             Image(systemName: name)
-                .font(.system(size: size * 0.44, weight: .heavy, design: .rounded))
-                .foregroundStyle(iconStyle)
+                .font(.system(size: size * 0.42, weight: .heavy, design: .rounded))
+                .foregroundStyle(iconColor)
         case .glyph(let glyph):
             // Heavier stroke so glyphs sit next to heavy SF Symbols.
-            DSGlyphView(glyph: glyph, size: size * 0.5, weight: 0.13, style: iconStyle)
+            DSGlyphView(glyph: glyph, size: size * 0.5, weight: 0.13, color: iconColor)
         }
     }
 }
 
-/// Cluster of white sparkles for decoration.
+/// Two flat white sparkles, as on the app icon. No glow.
 struct DSSparkles: View {
     var size: CGFloat
 
     var body: some View {
         ZStack {
             DSSparkle()
-                .fill(.white)
+                .fill(DS.Palette.textOnColor)
                 .frame(width: size, height: size)
             DSSparkle()
-                .fill(.white.opacity(0.85))
+                .fill(DS.Palette.textOnColor)
                 .frame(width: size * 0.5, height: size * 0.5)
                 .offset(x: size * 0.62, y: size * 0.5)
         }
-        .dsGlow(color: .white.opacity(0.6), radius: size * 0.15)
         .accessibilityHidden(true)
     }
+}
+
+#Preview {
+    HStack(spacing: DS.Spacing.m) {
+        DSMediaCard(kind: .photo, width: 96)
+        DSMediaCard(kind: .video, width: 96)
+        DSGlossyBadge(systemName: "xmark", swatch: .delete, size: 40)
+        DSGlossyBadge(systemName: "heart.fill", swatch: .keep, style: .light, size: 40)
+        DSSparkles(size: 20)
+    }
+    .padding(DS.Spacing.l)
+    .dsTile(.ocean)
+    .padding()
 }

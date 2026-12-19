@@ -24,10 +24,10 @@ struct CompressSetupView: View {
                     DSSegmentedPicker(
                         selection: $viewModel.quality,
                         options: VideoCompressViewModel.Quality.allCases,
-                        swatch: .grape
+                        swatch: .ocean
                     ) { quality, isSelected in
                         HStack(spacing: DS.Spacing.xs) {
-                            DSGlyphView(glyph: quality.glyph, size: 18, color: isSelected ? .white : DS.Palette.textSecondary)
+                            DSGlyphView(glyph: quality.glyph, size: 18, color: isSelected ? DS.Swatch.ocean.onFill : DS.Palette.textSecondary)
                             Text(quality.title)
                                 .dsFont(DS.Typography.button)
                         }
@@ -63,7 +63,7 @@ struct CompressSetupView: View {
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: DS.Spacing.s) {
             if !premium.isPremium {
-                CompressCreditsBar(selected: viewModel.selection.count, swatch: .grape, onUpgrade: upgrade)
+                CompressCreditsBar(selected: viewModel.selection.count, swatch: .ocean, onUpgrade: upgrade)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
             Button {
@@ -71,7 +71,7 @@ struct CompressSetupView: View {
             } label: {
                 HStack(spacing: DS.Spacing.xs) {
                     ProActionIcon(isLocked: isLocked) {
-                        DSGlyphView(glyph: viewModel.quality.glyph, size: 20, color: .white)
+                        DSGlyphView(glyph: viewModel.quality.glyph, size: 20, color: DS.Palette.onAccent)
                     }
                     Text("Сжать \(viewModel.selection.count) видео")
                         .contentTransition(.numericText())
@@ -135,7 +135,7 @@ struct CompressSetupView: View {
 
     private func skipBanner(_ text: String) -> some View {
         HStack(alignment: .top, spacing: DS.Spacing.s) {
-            DSGlyphView(glyph: .sparkle, size: 18, style: DS.Swatch.gold.gradient)
+            DSGlyphView(glyph: .sparkle, size: 18, color: DS.Swatch.gold.ink)
             Text(text)
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.textPrimary)
@@ -145,7 +145,7 @@ struct CompressSetupView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
-                .fill(DS.Palette.Tint.sun.opacity(0.14))
+                .fill(DS.Swatch.gold.soft)
         }
     }
 
@@ -164,7 +164,7 @@ struct CompressSetupView: View {
                     .dsFont(DS.Typography.title)
                     .monospacedDigit()
                     .contentTransition(.numericText(value: viewModel.reduction))
-                    .foregroundStyle(DS.Swatch.grape.gradient)
+                    .foregroundStyle(DS.Palette.accentInk)
                     .animation(.snappy, value: viewModel.reduction)
             }
 
@@ -173,7 +173,7 @@ struct CompressSetupView: View {
                     value: $viewModel.reduction,
                     range: VideoCompressViewModel.reductionRange,
                     step: 0.05,
-                    swatch: .grape,
+                    swatch: .ocean,
                     marks: [0.1, 0.3, 0.5, 0.7, 0.9],
                     accessibilityLabel: "Степень сжатия",
                     valueText: DS.Format.reduction
@@ -256,7 +256,7 @@ struct CompressSetupView: View {
 
     private var safetyNote: some View {
         HStack(alignment: .top, spacing: DS.Spacing.s) {
-            DSGlyphView(glyph: .shield, size: 20, style: DS.Swatch.keep.gradient)
+            DSGlyphView(glyph: .shield, size: 20, color: DS.Swatch.keep.ink)
             Text("Сжатые копии появятся в медиатеке с той же датой и в тех же альбомах. Оригиналы удалите сами, когда проверите результат.")
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.textSecondary)

@@ -33,14 +33,14 @@ struct VideoCompressScreen: View {
                                 position: swipeSession.done + 1,
                                 total: swipeSession.total,
                                 done: swipeSession.done,
-                                swatch: .grape,
+                                swatch: .ocean,
                                 accessibilityPrefix: "Видео "
                             )
                         }
                     }
                     if !viewModel.selection.isEmpty {
                         ToolbarItem(placement: .topBarTrailing) {
-                            SwipeCompressCounter(count: viewModel.selection.count, noun: "видео", swatch: .grape, tint: DS.Palette.Tint.grape, action: openSetup)
+                            SwipeCompressCounter(count: viewModel.selection.count, noun: "видео", swatch: .ocean, tint: DS.Palette.accentInk, action: openSetup)
                         }
                         ToolbarSpacer(.fixed, placement: .topBarTrailing)
                     }
@@ -50,13 +50,13 @@ struct VideoCompressScreen: View {
                             withAnimation(DS.Motion.standard) { viewModel.toggleSelectAll() }
                         }
                         .fontWeight(.semibold)
-                        .foregroundStyle(DS.Palette.Tint.grape)
+                        .foregroundStyle(DS.Palette.accentInk)
                         .contentTransition(.interpolate)
                     }
                 }
                 if viewModel.libraryState == .ready {
                     ToolbarItem(placement: .topBarTrailing) {
-                        DSViewModeToggle(mode: $viewMode, swatch: .grape)
+                        DSViewModeToggle(mode: $viewMode, swatch: .ocean)
                     }
                 }
             }
@@ -72,7 +72,7 @@ struct VideoCompressScreen: View {
             .sensoryFeedback(.selection, trigger: isSwiping ? nil : viewModel.selection) { old, new in
                 old != nil && new != nil
             }
-            .swipeModeTip(isEligible: viewModel.libraryState == .ready && viewMode == .grid, swatch: .grape, mode: viewMode)
+            .swipeModeTip(isEligible: viewModel.libraryState == .ready && viewMode == .grid, swatch: .ocean, mode: viewMode)
             .navigationDestination(isPresented: $showsSetup) {
                 CompressFlowScreen(viewModel: viewModel)
             }
@@ -90,7 +90,7 @@ struct VideoCompressScreen: View {
         case .denied:
             DSEmptyState(
                 systemName: "video.badge.exclamationmark",
-                tint: DS.Palette.Tint.grape,
+                tint: AppMode.compressVideos.tint,
                 title: "Нужен доступ к видео",
                 message: "Разрешите доступ к медиатеке в настройках, чтобы сжимать видео"
             ) {
@@ -101,7 +101,7 @@ struct VideoCompressScreen: View {
         case .empty:
             DSEmptyState(
                 systemName: "video.slash",
-                tint: DS.Palette.Tint.grape,
+                tint: AppMode.compressVideos.tint,
                 title: "Видео нет",
                 message: "Когда в медиатеке появятся видео, их можно будет сжать здесь"
             )
@@ -159,7 +159,7 @@ struct VideoCompressScreen: View {
             source: swipeSource,
             items: { viewModel.videos },
             // The timeline runs along the bottom edge, under the date.
-            style: .compress(.grape, noun: "видео", captionLift: 18),
+            style: .compress(.ocean, noun: "видео", captionLift: 18),
             picks: .right,
             isSelected: { viewModel.selection.contains($0.id) },
             setSelected: { video, isOn in
@@ -198,7 +198,7 @@ struct VideoCompressScreen: View {
             if count > 0 {
                 Button(action: openSetup) {
                     HStack(spacing: DS.Spacing.xs) {
-                        DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: .white)
+                        DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: DS.Palette.onAccent)
                         Text("Сжать \(count) видео")
                     }
                 }
@@ -215,29 +215,28 @@ struct VideoCompressScreen: View {
 
     // MARK: Header
 
+    private var heroSwatch: DS.Swatch { AppMode.compressVideos.swatch }
+
     private var header: some View {
         HStack(alignment: .center, spacing: DS.Spacing.s) {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 Text("Видео занимают")
                     .dsFont(DS.Typography.overline)
-                    .foregroundStyle(.white.opacity(0.8))
                 Text(DS.Format.bytes(viewModel.totalBytes))
                     .dsFont(DS.Typography.display)
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(viewModel.totalBytes)))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
                 Text("\(viewModel.videos.count) видео · тяжёлые сверху")
                     .dsFont(DS.Typography.caption)
-                    .foregroundStyle(.white.opacity(0.85))
             }
+            .foregroundStyle(heroSwatch.onFill)
             Spacer(minLength: 0)
-            ModeIllustration(mode: .compressVideos, size: 104, showsSparkles: true)
+            ModeIllustration(mode: .compressVideos, size: 104)
         }
         .padding(.leading, DS.Spacing.l)
         .padding(.trailing, DS.Spacing.s)
         .padding(.vertical, DS.Spacing.m)
-        .dsGlossy(.grape, radius: DS.Radius.xl)
+        .dsTile(heroSwatch, radius: DS.Radius.xl)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Видео занимают \(DS.Format.bytes(viewModel.totalBytes)), \(viewModel.videos.count) видео")
     }
@@ -275,7 +274,8 @@ struct VideoCompressScreen: View {
         .padding(.leading, DS.Spacing.l)
         .padding(.trailing, 6)
         .padding(.vertical, 6)
-        .glassEffect(.regular, in: .capsule)
+        .background(Capsule().fill(DS.Palette.surface))
+        .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.bottom, DS.Spacing.xs)
     }
@@ -295,21 +295,15 @@ struct VideoGridCell: View {
             .overlay(alignment: .bottom) { footer }
             .overlay(alignment: .topLeading) { badge }
             .overlay(alignment: .topTrailing) {
-                DSSelectionCheck(isOn: isSelected, swatch: .grape, size: 24)
+                DSSelectionCheck(isOn: isSelected, swatch: .ocean, size: 24)
                     .padding(6)
-            }
-            .overlay {
-                // Selected tint.
-                DS.Swatch.grape.gradient
-                    .opacity(isSelected ? 0.18 : 0)
             }
             .clipShape(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
-                    .strokeBorder(DS.Swatch.grape.gradient, lineWidth: 3)
+                    .strokeBorder(DS.Palette.accent, lineWidth: 3)
                     .opacity(isSelected ? 1 : 0)
             }
-            .dsGlow(color: DS.Swatch.grape.glow.opacity(isSelected ? 0.35 : 0), radius: 8, y: 4)
             .scaleEffect(isSelected ? 0.94 : 1)
             .animation(.spring(response: 0.3, dampingFraction: 0.68), value: isSelected)
             .contentShape(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
@@ -328,13 +322,11 @@ struct VideoGridCell: View {
         .monospacedDigit()
         .lineLimit(1)
         .minimumScaleFactor(0.8)
-        .foregroundStyle(.white)
+        .foregroundStyle(DS.Palette.textOnColor)
         .padding(.horizontal, DS.Spacing.xs)
-        .padding(.top, DS.Spacing.l)
-        .padding(.bottom, 6)
-        .background {
-            LinearGradient(colors: [.black.opacity(0), .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
-        }
+        .padding(.vertical, 5)
+        // Flat band keeps the numbers readable over any frame.
+        .background(DS.Palette.scrim)
     }
 
     @ViewBuilder
@@ -344,11 +336,10 @@ struct VideoGridCell: View {
             Text(video.asset.mediaSubtypes.contains(.videoHighFrameRate) ? "SLO-MO" : DS.Format.resolution(shortSide: short))
                 .font(.system(size: 9, weight: .heavy, design: .rounded))
                 .tracking(0.4)
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Palette.textOnColor)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 3)
-                .background(Capsule().fill(.black.opacity(0.35)))
-                .background(.ultraThinMaterial, in: Capsule())
+                .background(Capsule().fill(DS.Palette.scrim))
                 .padding(6)
         }
     }

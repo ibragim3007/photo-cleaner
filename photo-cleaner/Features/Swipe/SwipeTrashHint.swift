@@ -38,7 +38,7 @@ struct SwipeTrashHint {
     }
 }
 
-/// Glass card that floats just above the deck's buttons.
+/// Flat card that floats just above the deck's buttons.
 /// Its trash icon matches the queue; the inline ↶ matches the undo button pulsing below.
 struct SwipeTrashHintView: View {
     let hint: SwipeTrashHint
@@ -67,11 +67,7 @@ struct SwipeTrashHintView: View {
         .padding(.leading, DS.Spacing.s)
         .padding(.trailing, DS.Spacing.xs)
         .padding(.vertical, DS.Spacing.s)
-        .glassEffect(
-            .regular.tint(DS.Palette.background.opacity(0.6)),
-            in: RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
-        )
-        .shadow(color: .black.opacity(0.18), radius: 20, y: 8)
+        .dsSurface(radius: DS.Radius.l)
     }
 
     /// The undo button's own symbol, so the words point at the button.
@@ -82,14 +78,12 @@ struct SwipeTrashHintView: View {
     }
 
     private var icon: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(hint.swatch.gradient.opacity(0.14))
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(hint.swatch.glow.opacity(0.16), lineWidth: 1)
-            DSGlyphView(glyph: .trash, size: 20, weight: 0.1, style: hint.swatch.gradient)
-        }
-        .frame(width: 38, height: 38)
+        DSGlyphView(glyph: .trash, size: 20, weight: 0.1, color: hint.swatch.ink)
+            .frame(width: 38, height: 38)
+            .background(
+                RoundedRectangle(cornerRadius: DS.Radius.s + 2, style: .continuous)
+                    .fill(hint.swatch.soft)
+            )
         .accessibilityHidden(true)
     }
 
@@ -99,7 +93,7 @@ struct SwipeTrashHintView: View {
                 .font(.system(size: 11, weight: .heavy, design: .rounded))
                 .foregroundStyle(DS.Palette.textSecondary)
                 .frame(width: 26, height: 26)
-                .background(Circle().fill(DS.Palette.textPrimary.opacity(0.07)))
+                .background(Circle().fill(DS.Palette.surfaceMuted))
                 .padding(4)
                 .contentShape(.circle)
         }
@@ -108,7 +102,7 @@ struct SwipeTrashHintView: View {
     }
 }
 
-/// Soft rings rippling out of the undo button while the hint points at it.
+/// A flat ring rippling out of the undo button while the hint points at it.
 struct SwipeUndoPulse: View {
     let swatch: DS.Swatch
 
@@ -117,24 +111,21 @@ struct SwipeUndoPulse: View {
     var body: some View {
         if reduceMotion {
             Circle()
-                .strokeBorder(swatch.gradient, lineWidth: 2)
+                .strokeBorder(swatch.ink, lineWidth: DS.Line.emphasis)
                 .padding(-3)
         } else {
             TimelineView(.animation) { context in
                 let t = context.date.timeIntervalSinceReferenceDate
-                ZStack {
-                    ring(phase: (t / 1.6).truncatingRemainder(dividingBy: 1))
-                    ring(phase: (t / 1.6 + 0.5).truncatingRemainder(dividingBy: 1))
-                }
+                ring(phase: (t / 1.6).truncatingRemainder(dividingBy: 1))
             }
         }
     }
 
     private func ring(phase: Double) -> some View {
         Circle()
-            .strokeBorder(swatch.gradient, lineWidth: 2)
-            .scaleEffect(1 + 0.55 * phase)
-            .opacity(0.9 * (1 - phase))
+            .strokeBorder(swatch.ink, lineWidth: DS.Line.emphasis)
+            .scaleEffect(1 + 0.5 * phase)
+            .opacity(1 - phase)
     }
 }
 
@@ -145,7 +136,7 @@ struct SwipeUndoPulse: View {
         Image(systemName: "arrow.uturn.backward")
             .font(.system(size: 18, weight: .bold, design: .rounded))
             .frame(width: 40, height: 40)
-            .glassEffect(.regular, in: .circle)
+            .background(Circle().fill(DS.Palette.surface))
             .overlay { SwipeUndoPulse(swatch: .ocean).allowsHitTesting(false) }
     }
     .padding(DS.Spacing.l)

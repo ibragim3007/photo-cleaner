@@ -11,8 +11,9 @@ struct SwipeWhileWaitingCard: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: DS.Spacing.s) {
-                ModeIllustration(mode: mode, size: 46)
-                    .frame(width: 46, height: 46)
+                ModeIllustration(mode: mode, size: 38)
+                    .frame(width: 48, height: 48)
+                    .dsTile(mode.swatch, radius: DS.Radius.m)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Посвайпайте, пока ждёте")
@@ -28,16 +29,14 @@ struct SwipeWhileWaitingCard: View {
 
                 Image(systemName: "arrow.right")
                     .font(.system(size: 15, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(mode.swatch.onFill)
                     .frame(width: 36, height: 36)
-                    .background(Circle().fill(mode.swatch.gradient))
-                    .dsGlow(color: mode.swatch.glow.opacity(0.45), radius: 8, y: 3)
+                    .background(Circle().fill(mode.swatch.fill))
             }
             .padding(.leading, DS.Spacing.xs)
             .padding(.trailing, DS.Spacing.s)
             .padding(.vertical, DS.Spacing.xs)
-            .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous))
+            .dsSurface(radius: DS.Radius.l)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
         .accessibilityElement(children: .combine)

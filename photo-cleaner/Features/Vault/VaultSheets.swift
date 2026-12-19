@@ -62,7 +62,7 @@ struct VaultAlbumSheet: View {
         HStack(spacing: DS.Spacing.s) {
             icon()
                 .frame(width: 44, height: 44)
-                .background(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous).fill(DS.Palette.Tint.vault.opacity(0.12)))
+                .background(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous).fill(DS.Swatch.vault.soft))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .dsFont(DS.Typography.headline)
@@ -99,7 +99,7 @@ struct VaultCompressSheet: View {
     var body: some View {
         let estimate = library.estimate(items, level: level)
         VStack(spacing: DS.Spacing.l) {
-            Capsule().fill(DS.Palette.hairline).frame(width: 36, height: 5).padding(.top, DS.Spacing.xs)
+            Capsule().fill(DS.Palette.stroke).frame(width: 36, height: 5).padding(.top, DS.Spacing.xs)
 
             if let progress = library.compressProgress {
                 Spacer()
@@ -156,7 +156,7 @@ struct VaultCompressSheet: View {
                     }
                 } label: {
                     HStack(spacing: DS.Spacing.xs) {
-                        DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: .white)
+                        DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: DS.Palette.onAccent)
                         Text("Сжать")
                     }
                 }
@@ -242,7 +242,7 @@ struct VaultChangeCodeSheet: View {
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.top, DS.Spacing.m)
         .padding(.bottom, DS.Spacing.m)
-        .background(DSAuroraBackground())
+        .dsScreenBackground()
         .animation(.spring(response: 0.45, dampingFraction: 0.86), value: step)
         .animation(DS.Motion.standard, value: isDone)
     }

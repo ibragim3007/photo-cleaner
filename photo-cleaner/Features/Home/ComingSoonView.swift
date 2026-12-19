@@ -9,9 +9,9 @@ struct ComingSoonView: View {
         VStack(spacing: DS.Spacing.xl) {
             Spacer()
 
-            ModeIllustration(mode: mode, size: 170, showsSparkles: true)
+            ModeIllustration(mode: mode, size: 170)
                 .padding(DS.Spacing.xl)
-                .dsGlossy(mode.swatch, radius: 48)
+                .dsTile(mode.swatch, radius: DS.Radius.xl)
                 .dsAppear(index: 0)
 
             VStack(spacing: DS.Spacing.xs) {

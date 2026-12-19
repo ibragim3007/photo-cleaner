@@ -9,7 +9,7 @@ struct PhotoCompareCard: View {
     let originalBytes: Int64
     let compressedBytes: Int64?
     let isRendering: Bool
-    var swatch: DS.Swatch = .sky
+    var swatch: DS.Swatch = .ocean
 
     @State private var split: CGFloat = 0.5
     @State private var zoom: CGFloat = 1
@@ -25,12 +25,9 @@ struct PhotoCompareCard: View {
 
             ZStack(alignment: .leading) {
                 layer(compressed ?? original, size: size)
-                    .overlay {
-                        // Soft shimmer while the new settings are being encoded.
-                        if isRendering && compressed != nil {
-                            Color.white.opacity(0.08).transition(.opacity)
-                        }
-                    }
+                    // Slightly dimmed while the new settings are being encoded.
+                    .opacity(isRendering && compressed != nil ? 0.8 : 1)
+                    .animation(.easeOut(duration: 0.2), value: isRendering)
 
                 layer(original, size: size)
                     .mask(alignment: .leading) {
@@ -77,8 +74,7 @@ struct PhotoCompareCard: View {
         }
         .background(DS.Palette.surfaceMuted)
         .clipShape(shape)
-        .overlay(shape.strokeBorder(.white.opacity(0.5), lineWidth: 1))
-        .shadow(color: Color(hex: 0x14184A).opacity(0.22), radius: 18, y: 10)
+        .overlay(shape.strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
         .overlay {
             if original == nil { ProgressView() }
         }
@@ -108,21 +104,23 @@ struct PhotoCompareCard: View {
 
     private var divider: some View {
         ZStack {
+            // A thin scrim edge keeps the white line visible on bright photos.
             Rectangle()
-                .fill(.white)
+                .fill(DS.Palette.scrim)
+                .frame(width: 4.5)
+            Rectangle()
+                .fill(DS.Palette.textOnColor)
                 .frame(width: 2.5)
-                .shadow(color: .black.opacity(0.35), radius: 4)
 
             HStack(spacing: 2) {
                 Image(systemName: "chevron.left")
                 Image(systemName: "chevron.right")
             }
             .font(.system(size: 12, weight: .heavy, design: .rounded))
-            .foregroundStyle(.white)
+            .foregroundStyle(swatch.onFill)
             .frame(width: 44, height: 44)
-            .background(Circle().fill(swatch.gradient))
-            .overlay(Circle().strokeBorder(.white, lineWidth: 2.5))
-            .dsGlow(color: swatch.glow.opacity(0.5), radius: 10, y: 4)
+            .background(Circle().fill(swatch.fill))
+            .overlay(Circle().strokeBorder(DS.Palette.textOnColor, lineWidth: 2.5))
             .scaleEffect(isDragging ? 1.12 : 1)
             .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isDragging)
         }
@@ -148,7 +146,7 @@ struct PhotoCompareCard: View {
             if isLoading {
                 ProgressView()
                     .controlSize(.mini)
-                    .tint(.white)
+                    .tint(isAccent ? swatch.onFill : DS.Palette.textOnColor)
             } else {
                 Text(value)
                     .fontWeight(.bold)
@@ -157,18 +155,10 @@ struct PhotoCompareCard: View {
         }
         .font(.system(size: 13, weight: .semibold, design: .rounded))
         .monospacedDigit()
-        .foregroundStyle(.white)
+        .foregroundStyle(isAccent ? swatch.onFill : DS.Palette.textOnColor)
         .padding(.horizontal, DS.Spacing.s)
         .padding(.vertical, 6)
-        .background {
-            if isAccent {
-                Capsule().fill(swatch.gradient.opacity(0.85))
-            } else {
-                Capsule().fill(.black.opacity(0.3))
-            }
-        }
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1))
+        .background(Capsule().fill(isAccent ? swatch.fill : DS.Palette.scrim))
         .animation(.snappy, value: isLoading)
     }
 }

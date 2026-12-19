@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// SF Symbol on a soft tinted rounded square.
+/// SF Symbol on a soft tinted rounded square. Pass a swatch's `ink` as the tint.
 struct DSIconBadge: View {
     enum Size {
         case regular, large
@@ -33,7 +33,7 @@ struct DSIconBadge: View {
 
     var body: some View {
         Image(systemName: systemName)
-            .font(.system(size: size.symbolSize, weight: .medium))
+            .font(.system(size: size.symbolSize, weight: .semibold))
             .symbolRenderingMode(.monochrome)
             .foregroundStyle(tint)
             .frame(width: size.side, height: size.side)

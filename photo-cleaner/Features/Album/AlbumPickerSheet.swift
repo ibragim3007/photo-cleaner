@@ -54,7 +54,7 @@ struct AlbumPickerSheet: View {
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { sheetHeight = $0 }
         .presentationDetents([.height(sheetHeight)])
         .presentationDragIndicator(.visible)
-        .presentationBackground(DS.Palette.surface)
+        .presentationBackground(DS.Palette.sheet)
         .task { await load() }
     }
 
@@ -338,7 +338,7 @@ struct AlbumTileView: View {
     private var artwork: some View {
         ZStack {
             RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
-                .fill(isSuggestion ? AnyShapeStyle(DS.Swatch.gold.gradient) : AnyShapeStyle(DS.Palette.surfaceMuted))
+                .fill(isSuggestion ? DS.Swatch.gold.fill : DS.Palette.surfaceMuted)
 
             if let image {
                 Image(uiImage: image)
@@ -348,7 +348,7 @@ struct AlbumTileView: View {
             } else if isSuggestion {
                 Image(systemName: "star.fill")
                     .font(.system(size: 34, weight: .bold))
-                    .foregroundStyle(DS.Swatch.gold.onFill.opacity(0.85))
+                    .foregroundStyle(DS.Swatch.gold.onFill)
             } else if cover == nil {
                 Image(systemName: "rectangle.stack")
                     .font(.system(size: 28, weight: .semibold))

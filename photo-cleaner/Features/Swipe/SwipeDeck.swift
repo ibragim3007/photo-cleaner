@@ -2,11 +2,10 @@ import Photos
 import SwiftUI
 import UIKit
 
-/// Interactive photo pile + action bar + living background.
+/// Interactive photo pile + action bar on the plain screen background.
 ///
 /// - Cards behind lie in a loose, slightly rotated pile and straighten up as they rise.
-/// - Drag left / right / up / down: 3D tilt, glare, full-card tint, stamp; the background
-///   blends toward the next photo's colors in step with your finger, so it never jumps.
+/// - Drag left / right / up / down: the card turns, takes a flat tint and a stamp.
 /// - Release past the threshold (or flick) to throw; buttons throw programmatically;
 ///   undo brings the last card back from the side it left.
 /// - `style` sets what each direction means; `caption` adds a line under each button
@@ -64,8 +63,6 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     @State private var failed: Set<Item.ID> = []
     /// Most recently thrown cards, kept in `contents` so undo doesn't reload them.
     @State private var recentlyLeft: [Item.ID] = []
-    /// Background mesh pose; steps forward with every card.
-    @State private var meshPhase: Double = 0
     @State private var drag: CGSize = .zero
     @State private var deckSize: CGSize = .zero
     /// Thrown cards still on their way off screen. They're already out of `visible`, so the next
@@ -74,7 +71,6 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     @State private var isDragging = false
     @State private var pendingReturn: SwipeDirection?
     @State private var armed: SwipeDirection?
-    @State private var bursts: [SwipeBurst] = []
     @State private var dealt = false
     /// The one-time "not deleted yet" snackbar, while it's up.
     @State private var trashHint: SwipeTrashHint?
@@ -101,7 +97,6 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     private var verticalThreshold: CGFloat { max(110, deckSize.height * 0.22) }
     private var dragDirection: SwipeDirection? { direction(for: drag) }
     private var progress: CGFloat { progress(for: drag) }
-    private var tilt: CGFloat { max(-1, min(1, drag.width / horizontalThreshold)) }
     /// Every card has the same frame: the deck minus room for the pile peeking above.
     private var cardSize: CGSize {
         CGSize(width: deckSize.width, height: max(0, deckSize.height - peek * 2))
@@ -123,17 +118,6 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         case .left, .right: min(1, abs(translation.width) / horizontalThreshold)
         case nil: 0
         }
-    }
-
-    /// Top photo's colors, blending into the next photo's as the top card leaves.
-    private var ambientPalette: AmbientPalette {
-        let top = visible.first.flatMap { contents[$0.id]?.palette } ?? .fallback
-        let next = visible.dropFirst().first.flatMap { contents[$0.id]?.palette } ?? top
-        let mix = max(abs(drag.width) / max(1, deckSize.width), abs(drag.height) / max(1, deckSize.height))
-        // Quantized: the full-screen mesh redraws only when the color visibly changes,
-        // not on every touch sample.
-        let steps = 40.0
-        return top.mixed(with: next, by: (min(1, Double(mix)) * steps).rounded() / steps)
     }
 
     var body: some View {
@@ -160,15 +144,6 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
-                .overlay {
-                    ForEach(bursts) { burst in
-                        SwipeBurstView(burst: burst)
-                            .offset(
-                                x: burst.direction.sign * geo.size.width * 0.34,
-                                y: burst.direction.verticalSign * geo.size.height * 0.32
-                            )
-                    }
-                }
                 .onAppear { deckSize = geo.size }
                 .onChange(of: geo.size) { _, size in deckSize = size }
                 // The guide just went away: deal now if the top card is ready, else on load.
@@ -187,12 +162,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         .overlay(alignment: .bottom) { trashHintLayer }
         .padding(.horizontal, DS.Spacing.l)
         .padding(.vertical, DS.Spacing.s)
-        .background { SwipeAmbientMesh(palette: ambientPalette, phase: meshPhase) }
         .onChange(of: visible.first?.id) { _, _ in
             flyBackIfNeeded()
-            if !reduceMotion {
-                withAnimation(.easeInOut(duration: 1.4)) { meshPhase += 1 }
-            }
         }
         .onChange(of: visible.map(\.id)) { old, new in pruneContents(old: old, new: new) }
     }
@@ -219,11 +190,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             decisionDetail: decision.flatMap { caption?(item, style.intent(of: $0)) },
             progress: isTop ? progress : 0,
             isArmed: isTop && armed != nil,
-            tilt: isTop && !reduceMotion ? tilt : 0,
             // Plain overlay instead of `.brightness`, which is a live color filter.
-            dimming: 0.07 * level,
-            // Cards deeper in the pile are covered — their shadows would never show.
-            showsShadow: depth <= 1,
+            dimming: 0.16 * level,
             isUnavailable: failed.contains(item.id)
         ) {
             media(item, contents[item.id], isTop)
@@ -239,8 +207,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            // Glass samples the photo under it every frame, and inside the card's 3D tilt that's
-            // an offscreen pass per frame — so it leaves the moment the card moves, not halfway.
+            // Corner controls leave the moment the card moves, not halfway.
             if isTop && drag == .zero {
                 accessory(item, contents[item.id])
                     .padding(DS.Spacing.s)
@@ -380,9 +347,6 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         case .right: haptics.play(.swipeKeep)
         case .up, .down: haptics.play(.swipeSave)
         }
-        if !reduceMotion {
-            spawnBurst(direction)
-        }
 
         var target = offscreen(direction, scale: 1.5)
         switch direction {
@@ -471,7 +435,6 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     /// Same look and motion as the top card being dragged, frozen on its decision.
     private func flyingCard(_ card: FlyingCard) -> some View {
         let offset = card.offset
-        let tilt = card.intoVault ? 0 : max(-1, min(1, offset.width / horizontalThreshold))
         return SwipeCardView(
             content: card.content,
             style: style,
@@ -479,7 +442,6 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             decisionDetail: card.intoVault ? nil : card.detail,
             progress: card.intoVault ? 0 : progress(for: offset),
             isArmed: false,
-            tilt: reduceMotion ? 0 : tilt,
             isUnavailable: card.content == nil
         ) {
             media(card.item, card.content, false)
@@ -489,7 +451,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
                 // The padlock closes over the photo as it sinks into the vault.
                 ZStack {
                     RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
-                        .fill(DS.Swatch.vault.gradient.opacity(card.launched ? 0.85 : 0))
+                        .fill(DS.Swatch.vault.fill)
+                        .opacity(card.launched ? 1 : 0)
                     VaultEmblem(size: 96)
                         .scaleEffect(card.launched ? 1.6 : 0.6)
                         .opacity(card.launched ? 1 : 0)
@@ -537,15 +500,6 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             withAnimation(.spring(response: 0.6, dampingFraction: 0.75)) {
                 drag = .zero
             }
-        }
-    }
-
-    private func spawnBurst(_ direction: SwipeDirection) {
-        let burst = SwipeBurst(direction: direction, swatch: style[direction].swatch)
-        bursts.append(burst)
-        Task {
-            try? await Task.sleep(for: .seconds(0.9))
-            bursts.removeAll { $0.id == burst.id }
         }
     }
 
@@ -727,14 +681,16 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     private var undoButton: some View {
         Button(action: undo) {
             Image(systemName: "arrow.uturn.backward")
-                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .font(.system(size: 17, weight: .bold, design: .rounded))
                 .foregroundStyle(DS.Palette.textPrimary)
                 .frame(width: undoSize, height: undoSize)
+                .background(Circle().fill(DS.Palette.surface))
+                .overlay(Circle().strokeBorder(DS.Palette.hairline, lineWidth: 1))
+                .contentShape(Circle())
         }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
+        .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
         .disabled(!canUndo)
-        .opacity(canUndo ? 1 : 0.4)
+        .opacity(canUndo ? 1 : DS.Opacity.disabled)
         // The hint above talks about this button: it ripples while the hint is up.
         .background {
             if let hint = trashHint {
@@ -756,10 +712,10 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             Button {
                 throwTop(direction)
             } label: {
-                DSGlossyBadge(icon: action.icon, swatch: action.swatch, size: size)
+                SwipeActionBadge(icon: action.icon, swatch: action.swatch, size: size, fill: boost)
             }
             .buttonStyle(DSPressableButtonStyle(pressedScale: 0.86))
-            .scaleEffect(1 + 0.2 * boost)
+            .scaleEffect(1 + 0.12 * boost)
             .disabled(visible.isEmpty)
             .accessibilityLabel(action.accessibilityLabel)
             .accessibilityValue(captionText(for: intent) ?? "")
@@ -786,7 +742,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .fixedSize()
-                    .foregroundStyle(intent.map { AnyShapeStyle(style[style.direction(for: $0)].swatch.gradient) } ?? AnyShapeStyle(.clear))
+                    .foregroundStyle(intent.map { style[style.direction(for: $0)].swatch.ink } ?? .clear)
                     .contentTransition(.numericText())
                     .animation(.snappy, value: intent.flatMap(captionText))
                     .accessibilityHidden(true)
@@ -867,7 +823,7 @@ protocol SwipeVaultHideable {
     var vaultAsset: PHAsset { get }
 }
 
-/// The glass capsule in the card's top-leading corner: padlock + «Спрятать». Says exactly what it does.
+/// The scrim capsule in the card's top-leading corner: padlock + «Спрятать». Says exactly what it does.
 struct SwipeHideButton: View {
     let isBusy: Bool
     let action: () -> Void
@@ -880,8 +836,6 @@ struct SwipeHideButton: View {
         .disabled(isBusy)
         .accessibilityLabel("Спрятать в сейф")
         .accessibilityHint("Фото зашифруется в сейфе и уйдёт из галереи")
-        // Dark glass keeps the label readable on any photo.
-        .environment(\.colorScheme, .dark)
     }
 }
 
@@ -893,21 +847,21 @@ struct SwipeHideLabel: View {
         HStack(spacing: compact ? 4 : 6) {
             ZStack {
                 if isBusy {
-                    ProgressView().controlSize(.mini).tint(.white)
+                    ProgressView().controlSize(.mini).tint(DS.Palette.textOnColor)
                 } else {
-                    DSGlyphView(glyph: .lock, size: compact ? 12 : 16, weight: 0.13, color: .white)
+                    DSGlyphView(glyph: .lock, size: compact ? 12 : 16, weight: 0.13, color: DS.Palette.textOnColor)
                 }
             }
             .frame(width: compact ? 12 : 16, height: compact ? 12 : 16)
             Text(isBusy ? "Прячем…" : "Спрятать")
                 .font(.system(size: compact ? 10 : 15, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Palette.textOnColor)
                 .contentTransition(.opacity)
         }
         .padding(.horizontal, compact ? 8 : 12)
         .frame(height: compact ? 22 : 40)
-        // A dark tint keeps the white label readable over bright photos and light backdrops.
-        .glassEffect(.regular.tint(.black.opacity(0.28)).interactive(), in: .capsule)
+        // A solid scrim keeps the white label readable over bright photos and light backdrops.
+        .background(Capsule().fill(DS.Palette.scrim))
         .contentShape(.capsule)
         .animation(.smooth(duration: 0.2), value: isBusy)
     }

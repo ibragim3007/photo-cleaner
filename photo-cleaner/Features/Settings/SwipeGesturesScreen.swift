@@ -52,7 +52,7 @@ struct SwipeGesturesScreen: View {
             HStack(spacing: DS.Spacing.xs) {
                 Image(systemName: selected.arrowSymbol)
                     .font(.system(size: 13, weight: .heavy, design: .rounded))
-                    .foregroundStyle(selectedAction.style.swatch.gradient)
+                    .foregroundStyle(selectedAction.style.swatch.ink)
                     .contentTransition(.symbolEffect(.replace))
                 Text("Свайп \(selected.phrase)")
                     .dsFont(DS.Typography.headline)
@@ -81,8 +81,7 @@ struct SwipeGesturesScreen: View {
             assign(action)
         } label: {
             VStack(spacing: DS.Spacing.xs) {
-                DSGlossyBadge(icon: style.icon, swatch: style.swatch, style: isOn ? .filled : .light, size: 44)
-                    .scaleEffect(isOn ? 1 : 0.9)
+                ActionBadge(icon: style.icon, swatch: style.swatch, isFilled: isOn, size: 44)
                 Text(style.label)
                     .dsFont(DS.Typography.caption)
                     .fontWeight(.semibold)
@@ -93,10 +92,7 @@ struct SwipeGesturesScreen: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, DS.Spacing.s)
             .background {
-                shape.fill(style.swatch.gradient.opacity(isOn ? 0.12 : 0))
-            }
-            .overlay {
-                shape.strokeBorder(style.swatch.gradient, lineWidth: 1.5).opacity(isOn ? 0.55 : 0)
+                shape.fill(isOn ? style.swatch.soft : Color.clear)
             }
             .contentShape(shape)
         }
@@ -132,7 +128,7 @@ struct SwipeGesturesScreen: View {
 // MARK: - Compass
 
 /// The card with the four actions around it. The card leans toward the chosen direction
-/// and takes its color; when two actions trade places their badges glide across.
+/// and takes its color as a flat border; when two actions trade places their badges glide across.
 private struct SwipeCompass: View {
     let map: SwipeGestureMap
     let selected: SwipeDirection
@@ -170,23 +166,20 @@ private struct SwipeCompass: View {
     private func card(_ action: SwipeAction) -> some View {
         let style = action.style
         let shape = RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
-        return Color.black
+        return DS.Palette.surfaceMuted
             .overlay {
                 Image("story-canoe")
                     .resizable()
                     .scaledToFill()
             }
-            .overlay { style.swatch.glow.opacity(0.28) }
             .overlay {
-                DSGlossyBadge(icon: style.icon, swatch: style.swatch, size: 46)
+                ActionBadge(icon: style.icon, swatch: style.swatch, isFilled: true, size: 46)
                     .id(action)
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
             }
             .clipShape(shape)
-            .overlay { shape.strokeBorder(style.swatch.gradient, lineWidth: 3) }
+            .overlay { shape.strokeBorder(style.swatch.fill, lineWidth: 3) }
             .frame(width: cardSize.width, height: cardSize.height)
-            .dsGlow(color: style.swatch.glow.opacity(0.35), radius: 22)
-            .shadow(color: DS.Palette.shadow, radius: 16, y: 8)
             .rotationEffect(.degrees(Double(selected.sign) * 6), anchor: .bottom)
             .offset(x: selected.sign * nudge, y: selected.verticalSign * nudge)
             .accessibilityHidden(true)
@@ -212,8 +205,7 @@ private struct SwipeCompass: View {
         let y = cardSize.height / 2 + gap / 2 + 2 + push
         return Image(systemName: direction.chevronSymbol)
             .font(.system(size: 14, weight: .heavy, design: .rounded))
-            .foregroundStyle(isOn ? AnyShapeStyle(style.swatch.gradient) : AnyShapeStyle(DS.Palette.textTertiary))
-            .opacity(isOn ? 1 : 0.6)
+            .foregroundStyle(isOn ? style.swatch.ink : DS.Palette.textTertiary)
             .offset(x: direction.sign * x, y: direction.verticalSign * y)
             .accessibilityHidden(true)
     }
@@ -225,11 +217,11 @@ private struct SwipeCompass: View {
             onSelect(direction)
         } label: {
             VStack(spacing: 6) {
-                DSGlossyBadge(icon: style.icon, swatch: style.swatch, size: badgeSize)
+                ActionBadge(icon: style.icon, swatch: style.swatch, isFilled: true, size: badgeSize)
                     .background {
                         Circle()
-                            .strokeBorder(style.swatch.gradient, lineWidth: 2.5)
-                            .padding(-6)
+                            .strokeBorder(style.swatch.ink, lineWidth: DS.Line.emphasis)
+                            .padding(-5)
                             .opacity(isOn ? 1 : 0)
                             .scaleEffect(isOn ? 1 : 0.8)
                     }
@@ -245,11 +237,38 @@ private struct SwipeCompass: View {
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
         .scaleEffect(isOn ? 1.06 : 1)
-        .opacity(isOn ? 1 : 0.7)
         .offset(center(of: direction))
         .accessibilityLabel("Свайп \(direction.phrase)")
         .accessibilityValue(style.label)
         .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+// MARK: - Badge
+
+/// Flat round action badge: a solid swatch circle with a white icon, or — when not
+/// filled — the swatch's soft ground with the icon in its ink.
+private struct ActionBadge: View {
+    let icon: DSGlossyBadge.Icon
+    let swatch: DS.Swatch
+    var isFilled: Bool
+    let size: CGFloat
+
+    var body: some View {
+        let tint = isFilled ? swatch.onFill : swatch.ink
+        Group {
+            switch icon {
+            case .symbol(let name):
+                Image(systemName: name)
+                    .font(.system(size: size * 0.42, weight: .heavy, design: .rounded))
+                    .foregroundStyle(tint)
+            case .glyph(let glyph):
+                DSGlyphView(glyph: glyph, size: size * 0.48, weight: 0.13, color: tint)
+            }
+        }
+        .frame(width: size, height: size)
+        .background(Circle().fill(isFilled ? swatch.fill : swatch.soft))
+        .accessibilityHidden(true)
     }
 }
 

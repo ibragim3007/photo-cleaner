@@ -69,10 +69,9 @@ struct BackgroundJobBar: View {
         .padding(.leading, 10)
         .padding(.trailing, status.isFinished || status.canCancel ? 8 : DS.Spacing.m)
         .padding(.vertical, 8)
-        // Floats over bright tiles and photos: a near-solid fill keeps the text readable.
-        .background(Capsule().fill(DS.Palette.background.opacity(0.72)))
-        .glassEffect(.regular.interactive(), in: .capsule)
-        .dsGlow(color: mode.swatch.glow.opacity(0.18), radius: 14, y: 6)
+        // Floats over tiles and photos: a solid surface and a firm outline keep it apart.
+        .background(Capsule().fill(DS.Palette.surface))
+        .overlay(Capsule().strokeBorder(DS.Palette.stroke, lineWidth: DS.Line.hairline))
         .contentShape(.capsule)
         .onTapGesture(perform: open)
         .padding(.horizontal, DS.Spacing.screen)
@@ -117,7 +116,7 @@ struct BackgroundJobBar: View {
                 .font(.system(size: 12, weight: .heavy, design: .rounded))
                 .foregroundStyle(DS.Palette.textSecondary)
                 .frame(width: 30, height: 30)
-                .background(Circle().fill(DS.Palette.textTertiary.opacity(0.16)))
+                .background(Circle().fill(DS.Palette.surfaceMuted))
                 .contentShape(.circle)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.88))
@@ -179,7 +178,7 @@ struct ReopenedJobScreen: View {
                     }
                 }
         }
-        .tint(DS.Palette.accent)
+        .tint(DS.Palette.accentInk)
     }
 
     @ViewBuilder

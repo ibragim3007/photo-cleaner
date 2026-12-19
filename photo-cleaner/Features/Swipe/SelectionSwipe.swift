@@ -147,9 +147,9 @@ struct SwipeReviewFinish<Actions: View>: View {
         VStack(spacing: DS.Spacing.xl) {
             Spacer()
 
-            ModeIllustration(mode: mode, size: 132, showsSparkles: true)
+            ModeIllustration(mode: mode, size: 132)
                 .padding(DS.Spacing.xl)
-                .dsGlossy(mode.swatch, radius: 42)
+                .dsTile(mode.swatch, radius: DS.Radius.xl)
 
             VStack(spacing: DS.Spacing.xs) {
                 Text(title)
@@ -218,7 +218,7 @@ struct SwipeCompressCounter: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                DSGlyphView(glyph: .squeeze, size: 17, weight: 0.11, style: AnyShapeStyle(swatch.gradient))
+                DSGlyphView(glyph: .squeeze, size: 17, weight: 0.11, color: swatch.ink)
                 Text("\(count)")
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(count)))
@@ -235,15 +235,8 @@ struct SwipeCompressCounter: View {
 // MARK: - Screen helpers
 
 extension View {
-    /// While cards are up, the deck's own full-screen mesh covers everything — skip the aurora
-    /// behind it, whose blur the GPU would otherwise keep recompositing.
+    /// The flat screen background, swiping or not. `isSwiping` is kept for call sites.
     func swipeReviewBackground(_ isSwiping: Bool) -> some View {
-        background {
-            if isSwiping {
-                DS.Palette.background.ignoresSafeArea()
-            } else {
-                DSAuroraBackground()
-            }
-        }
+        background(DS.Palette.background.ignoresSafeArea())
     }
 }

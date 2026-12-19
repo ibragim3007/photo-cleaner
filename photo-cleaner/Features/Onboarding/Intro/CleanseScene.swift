@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-// The launch intro: a glass "storage" box crammed with photos. A beam of light sweeps it,
-// the junk crumbles into glittering dust, and the keepers drop into neat rows that fill
+// The launch intro: a flat "storage" box crammed with photos. A brand-blue line sweeps it,
+// the junk crumbles into specks, and the keepers drop into neat rows that fill
 // only half of the box — the other half is free space.
 //
 // Every frame is a pure function of the script time `t`, so the intro can be fast-forwarded

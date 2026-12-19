@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Glossy slider: gradient fill with sheen, glass thumb with a glowing core,
+/// Flat slider: muted track, solid swatch fill, white thumb with a thin edge,
 /// step dots inside the track, a value bubble while dragging, rubber-band
 /// stretch past the ends and a haptic tick on every step.
 ///
@@ -20,7 +20,7 @@ struct DSSlider: View {
     @State private var overshoot: CGFloat = 0
     @Environment(\.isEnabled) private var isEnabled
 
-    private let trackHeight: CGFloat = 14
+    private let trackHeight: CGFloat = 10
     private let thumbSize: CGFloat = 30
     private let height: CGFloat = 44
 
@@ -50,7 +50,7 @@ struct DSSlider: View {
             .gesture(drag(width: width, usable: usable))
         }
         .frame(height: height)
-        .opacity(isEnabled ? 1 : 0.4)
+        .opacity(isEnabled ? 1 : DS.Opacity.disabled)
         .sensoryFeedback(.selection, trigger: value)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isDragging)
         .accessibilityRepresentation {
@@ -64,55 +64,33 @@ struct DSSlider: View {
     private var track: some View {
         Capsule()
             .fill(DS.Palette.surfaceMuted)
-            .overlay {
-                // Inner shade on the top edge for a recessed feel.
-                Capsule()
-                    .stroke(
-                        LinearGradient(colors: [.black.opacity(0.10), .clear], startPoint: .top, endPoint: .bottom),
-                        lineWidth: 1.5
-                    )
-            }
             .frame(height: trackHeight)
     }
 
     private func fill(to x: CGFloat) -> some View {
         Capsule()
-            .fill(swatch.gradient)
-            .overlay {
-                Capsule()
-                    .fill(LinearGradient(colors: [.dsSheen(0.45), .dsSheen(0)], startPoint: .top, endPoint: .center))
-                    .padding(.horizontal, 3)
-                    .padding(.top, 1.5)
-                    .padding(.bottom, trackHeight * 0.45)
-            }
+            .fill(swatch.fill)
             .frame(width: max(trackHeight, x + trackHeight / 2), height: trackHeight)
-            .dsGlow(color: swatch.glow.opacity(isDragging ? 0.55 : 0.35), radius: isDragging ? 10 : 6, y: 3)
     }
 
     private func dots(usable: CGFloat, thumbX: CGFloat) -> some View {
         ForEach(marks, id: \.self) { mark in
             let x = thumbSize / 2 + usable * fraction(of: mark)
             Circle()
-                .fill(x <= thumbX ? Color.white.opacity(0.75) : DS.Palette.textTertiary.opacity(0.6))
+                .fill(x <= thumbX ? swatch.onFill : DS.Palette.textTertiary)
                 .frame(width: 4, height: 4)
                 .position(x: x, y: height / 2)
         }
     }
 
+    /// White in both themes, like the system thumb; the `stroke` edge keeps it
+    /// visible on a white card.
     private var thumb: some View {
-        ZStack {
-            Circle()
-                .fill(LinearGradient(colors: [.white, Color(hex: 0xE6E9F5)], startPoint: .top, endPoint: .bottom))
-            Circle()
-                .strokeBorder(.white, lineWidth: 1)
-            Circle()
-                .fill(swatch.gradient)
-                .frame(width: isDragging ? 14 : 10, height: isDragging ? 14 : 10)
-                .dsGlow(color: swatch.glow.opacity(0.6), radius: 4)
-        }
-        .frame(width: thumbSize, height: thumbSize)
-        .shadow(color: Color(hex: 0x14184A).opacity(0.25), radius: isDragging ? 10 : 6, y: isDragging ? 5 : 3)
-        .scaleEffect(isDragging ? 1.12 : 1)
+        Circle()
+            .fill(DS.Palette.textOnColor)
+            .overlay(Circle().strokeBorder(DS.Palette.stroke, lineWidth: 1))
+            .frame(width: thumbSize, height: thumbSize)
+            .scaleEffect(isDragging ? 1.1 : 1)
     }
 
     private var bubble: some View {
@@ -121,15 +99,10 @@ struct DSSlider: View {
             .fontWeight(.bold)
             .monospacedDigit()
             .contentTransition(.numericText(value: value))
-            .foregroundStyle(.white)
+            .foregroundStyle(swatch.onFill)
             .padding(.horizontal, DS.Spacing.s)
             .padding(.vertical, 6)
-            .background {
-                Capsule()
-                    .fill(swatch.gradient)
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.4), lineWidth: 1))
-                    .dsGlow(color: swatch.glow.opacity(0.45), radius: 8, y: 4)
-            }
+            .background(Capsule().fill(swatch.fill))
             .fixedSize()
             .animation(.snappy(duration: 0.18), value: value)
     }

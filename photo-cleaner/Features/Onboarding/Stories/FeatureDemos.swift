@@ -18,7 +18,7 @@ struct FeatureDemo: View {
 
 // MARK: - Building blocks
 
-/// Photo filling a rounded card with the glass rim of the real swipe deck.
+/// Photo filling a rounded card with a hairline edge, like the real swipe deck.
 /// `motion` plays over the picture, under the rim — a video clip, say.
 private struct DemoPhoto<Motion: View>: View {
     let name: String
@@ -33,7 +33,7 @@ private struct DemoPhoto<Motion: View>: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        Color.black
+        DS.Palette.surfaceMuted
             .overlay {
                 Image(name)
                     .resizable()
@@ -42,15 +42,12 @@ private struct DemoPhoto<Motion: View>: View {
             .overlay { motion }
             .clipShape(shape)
             .overlay {
-                shape.strokeBorder(
-                    LinearGradient(colors: [.white.opacity(0.5), .white.opacity(0.06)], startPoint: .top, endPoint: .bottom),
-                    lineWidth: 1
-                )
+                shape.strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline)
             }
     }
 }
 
-/// Glass capsule with a glossy badge: counters and verdicts above the demo.
+/// Flat surface capsule with a tinted icon: counters and verdicts above the demo.
 private struct DemoChip: View {
     let icon: DSGlossyBadge.Icon
     let swatch: DS.Swatch
@@ -58,7 +55,9 @@ private struct DemoChip: View {
 
     var body: some View {
         HStack(spacing: DS.Spacing.xs) {
-            DSGlossyBadge(icon: icon, swatch: swatch, size: 22)
+            DemoIcon(icon: icon, size: 14, color: swatch.ink)
+                .frame(width: 22, height: 22)
+                .background(Circle().fill(swatch.soft))
             Text(text)
                 .dsFont(DS.Typography.caption)
                 .fontWeight(.semibold)
@@ -69,7 +68,8 @@ private struct DemoChip: View {
         .padding(.leading, DS.Spacing.xxs + 1)
         .padding(.trailing, DS.Spacing.s)
         .padding(.vertical, DS.Spacing.xxs + 1)
-        .glassEffect(.regular, in: .capsule)
+        .background(Capsule().fill(DS.Palette.surface))
+        .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
         .fixedSize()
         .animation(.snappy, value: text)
         .accessibilityElement(children: .ignore)
@@ -77,8 +77,8 @@ private struct DemoChip: View {
     }
 }
 
-/// The demo's main action: a filled, glowing capsule in the action's colors with a light
-/// sweeping across it now and then — reads as «tap me», unlike the glass info chips.
+/// The demo's main action: a solid capsule in the action's color — reads as «tap me»,
+/// unlike the neutral info chips.
 /// Coming alive (disabled → enabled) it swells for a moment, so the change is seen;
 /// with `nudgeAfter` it does the same once that long after it shows up, ready from the start.
 private struct DemoActionButton: View {
@@ -102,25 +102,15 @@ private struct DemoActionButton: View {
                     .monospacedDigit()
                     .contentTransition(.numericText())
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(swatch.onFill)
             .padding(.horizontal, DS.Spacing.l)
             .frame(minHeight: 52)
-            .background {
-                Capsule()
-                    .fill(swatch.gradient)
-                    .overlay {
-                        if isEnabled {
-                            DSShine().clipShape(Capsule())
-                        }
-                    }
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1))
-                    .dsGlow(color: swatch.glow.opacity(isEnabled ? 0.5 : 0), radius: 16, y: 8)
-            }
+            .background(Capsule().fill(swatch.fill))
             .contentShape(.capsule)
             .fixedSize()
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))
-        .opacity(isEnabled ? 1 : 0.45)
+        .opacity(isEnabled ? 1 : DS.Opacity.disabled)
         .keyframeAnimator(initialValue: 1.0, trigger: wakes) { content, scale in
             content.scaleEffect(scale)
         } keyframes: { _ in
@@ -146,14 +136,25 @@ private struct DemoActionButton: View {
         wakes += 1
     }
 
-    @ViewBuilder
     private var iconView: some View {
+        DemoIcon(icon: icon, size: 17, color: swatch.onFill)
+    }
+}
+
+/// An SF Symbol or a custom glyph in one color.
+private struct DemoIcon: View {
+    let icon: DSGlossyBadge.Icon
+    let size: CGFloat
+    let color: Color
+
+    var body: some View {
         switch icon {
         case .symbol(let name):
             Image(systemName: name)
-                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .font(.system(size: size, weight: .bold, design: .rounded))
+                .foregroundStyle(color)
         case .glyph(let glyph):
-            DSGlyphView(glyph: glyph, size: 20, weight: 0.12, color: .white)
+            DSGlyphView(glyph: glyph, size: size * 1.18, weight: 0.12, color: color)
         }
     }
 }
@@ -164,15 +165,16 @@ private struct Fingertip: View {
 
     var body: some View {
         Circle()
-            .fill(.white.opacity(0.92))
+            .fill(DS.Palette.textOnColor)
+            .overlay(Circle().strokeBorder(DS.Palette.stroke, lineWidth: DS.Line.hairline))
             .frame(width: 34, height: 34)
             .overlay {
+                // The press ring.
                 Circle()
-                    .strokeBorder(.white, lineWidth: 2)
+                    .strokeBorder(DS.Palette.textOnColor, lineWidth: DS.Line.emphasis)
                     .scaleEffect(1.5 - 0.3 * pressed)
-                    .opacity(0.5 * pressed)
+                    .opacity(0.6 * pressed)
             }
-            .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
             .scaleEffect(1.15 - 0.15 * pressed)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -339,8 +341,8 @@ private struct SwipeDemo: View {
             progress: isTop ? decisionProgress : 0
         )
         .frame(width: cardSize.width, height: cardSize.height)
-        .overlay { Color.black.opacity(0.3 * Double(min(level, 1))).clipShape(shape) }
-        .shadow(color: .black.opacity(isTop ? 0.35 : 0.18), radius: isTop ? 20 : 10, y: isTop ? 12 : 6)
+        // Cards behind are dimmed by their depth.
+        .overlay { DS.Palette.scrim.opacity(0.6 * Double(min(level, 1))).clipShape(shape) }
         .scaleEffect(1 - 0.06 * level, anchor: .top)
         .offset(y: -peek * level)
         .rotationEffect(.degrees(isTop ? Double(offset.width / cardSize.width) * 16 : 0), anchor: .bottom)
@@ -399,7 +401,7 @@ private struct SwipeDemo: View {
         return Button {
             throwTop(direction)
         } label: {
-            DSGlossyBadge(icon: action.icon, swatch: action.swatch, size: 60)
+            SwipeActionBadge(icon: action.icon, swatch: action.swatch, size: 60)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.86))
         .scaleEffect(1 + 0.18 * boost)
@@ -411,8 +413,7 @@ private struct SwipeDemo: View {
 
     private var summary: some View {
         VStack(spacing: DS.Spacing.l) {
-            DSGlossyBadge(icon: .symbol(freed > 0 ? "checkmark" : "heart.fill"), swatch: .keep, size: 76)
-                .dsGlow(color: DS.Swatch.keep.glow.opacity(0.45), radius: 22)
+            SwipeActionBadge(icon: .symbol(freed > 0 ? "checkmark" : "heart.fill"), swatch: .keep, size: 76)
 
             VStack(spacing: DS.Spacing.xxs) {
                 Text(freed > 0 ? "Освобождено \(DS.Format.bytes(freed))" : "Всё оставили")
@@ -509,7 +510,6 @@ private struct FlyingDemoCardView: View {
             progress: min(1, abs(offset.width) / threshold)
         )
         .frame(width: size.width, height: size.height)
-        .shadow(color: .black.opacity(0.35), radius: 20, y: 12)
         .rotationEffect(.degrees(Double(offset.width / size.width) * 16), anchor: .bottom)
         .offset(offset)
         .allowsHitTesting(false)
@@ -540,9 +540,10 @@ private struct SwipeDemoFace: View {
             .overlay {
                 if let decision {
                     let swatch = SwipeDeckStyle.photos[decision].swatch
+                    // A flat scrim keeps the stamp readable; the edge takes the action's color.
                     ZStack {
-                        swatch.glow.opacity(0.3)
-                        shape.strokeBorder(swatch.gradient, lineWidth: 3)
+                        DS.Palette.scrim
+                        shape.strokeBorder(swatch.fill, lineWidth: 3)
                     }
                     .clipShape(shape)
                     .opacity(Double(progress))
@@ -555,7 +556,7 @@ private struct SwipeDemoFace: View {
     private func stamp(_ decision: SwipeDirection) -> some View {
         let style = SwipeDeckStyle.photos[decision]
         return VStack(spacing: DS.Spacing.xs) {
-            DSGlossyBadge(icon: style.icon, swatch: style.swatch, size: 62)
+            SwipeActionBadge(icon: style.icon, swatch: style.swatch, size: 62)
             Text(style.label)
                 .dsFont(DS.Typography.cardTitle)
             if decision == .left {
@@ -565,8 +566,7 @@ private struct SwipeDemoFace: View {
                     .opacity(0.9)
             }
         }
-        .foregroundStyle(.white)
-        .shadow(color: .black.opacity(0.35), radius: 8, y: 2)
+        .foregroundStyle(DS.Palette.textOnColor)
         .scaleEffect(0.55 + 0.45 * progress)
         .rotationEffect(.degrees(Double(decision.sign) * -14 * Double(1 - progress)))
         .opacity(Double(progress))
@@ -578,10 +578,10 @@ private struct SwipeDemoFace: View {
             .dsFont(DS.Typography.caption)
             .fontWeight(.semibold)
             .monospacedDigit()
-            .foregroundStyle(.white)
+            .foregroundStyle(DS.Palette.textOnColor)
             .padding(.horizontal, DS.Spacing.s)
             .padding(.vertical, DS.Spacing.xxs + 1)
-            .background(Capsule().fill(.black.opacity(0.35)))
+            .background(Capsule().fill(DS.Palette.scrim))
             .padding(DS.Spacing.s)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
     }
@@ -700,15 +700,15 @@ private struct SimilarDemo: View {
         return DemoPhoto(name: shots[index].image, radius: radius)
             .saturation(judged && !isKeeper ? 0.35 : 1)
             .overlay {
-                Color.black.opacity(judged && !isKeeper ? 0.35 : 0).clipShape(shape)
+                DS.Palette.scrim.opacity(judged && !isKeeper ? 0.8 : 0).clipShape(shape)
             }
             .overlay {
-                shape.strokeBorder(DS.Swatch.keep.gradient, lineWidth: 3)
+                shape.strokeBorder(DS.Swatch.keep.fill, lineWidth: 3)
                     .opacity(scanned && isKeeper ? 1 : 0)
             }
             .overlay(alignment: .topTrailing) {
-                DSGlossyBadge(
-                    systemName: isKeeper ? "checkmark" : "xmark",
+                SwipeActionBadge(
+                    icon: .symbol(isKeeper ? "checkmark" : "xmark"),
                     swatch: isKeeper ? .keep : .delete,
                     size: isKeeper ? 30 : 26
                 )
@@ -720,16 +720,15 @@ private struct SimilarDemo: View {
                 Text(shots[index].note)
                     .dsFont(DS.Typography.caption)
                     .fontWeight(.semibold)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(DS.Palette.textOnColor)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .padding(.horizontal, DS.Spacing.xs)
                     .padding(.vertical, 3)
-                    .background(Capsule().fill(.black.opacity(0.45)))
+                    .background(Capsule().fill(DS.Palette.scrim))
                     .padding(.bottom, DS.Spacing.xs)
                     .opacity(judged ? 1 : 0)
             }
-            .shadow(color: scanned && isKeeper ? DS.Swatch.keep.glow.opacity(0.45) : .black.opacity(0.25), radius: 16, y: 6)
     }
 
     // MARK: Actions
@@ -768,21 +767,17 @@ private struct SimilarDemo: View {
     }
 }
 
-/// Bright line sweeping across the photos while they're compared.
+/// A flat line sweeping across the photos while they're compared, a tinted band behind it.
 private struct ScanBar: View {
     let progress: CGFloat
     let width: CGFloat
     let height: CGFloat
 
     var body: some View {
-        LinearGradient(
-            colors: [DS.Swatch.lagoon.colors[0].opacity(0), DS.Swatch.lagoon.colors[0].opacity(0.45)],
-            startPoint: .leading,
-            endPoint: .trailing
-        )
+        DS.Swatch.lagoon.soft
         .frame(width: 46, height: height + 16)
         .overlay(alignment: .trailing) {
-            Capsule().fill(.white).frame(width: 2).dsGlow(color: DS.Swatch.lagoon.glow, radius: 6)
+            Capsule().fill(DS.Swatch.lagoon.fill).frame(width: 3)
         }
         .offset(x: -width / 2 - 23 + (width + 46) * progress)
         .frame(width: width, height: height + 16)
@@ -846,9 +841,8 @@ private struct VideoCompressDemo: View {
                     }
 
                     CornerBrackets(length: 26)
-                        .stroke(.white, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+                        .stroke(swatch.fill, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
                         .frame(width: card.width + (squeezed ? -16 : 28), height: card.height + (squeezed ? -16 : 28))
-                        .dsGlow(color: swatch.glow, radius: 8)
                         .opacity(squeezed ? 1 : 0)
                         .allowsHitTesting(false)
                 }
@@ -882,12 +876,11 @@ private struct VideoCompressDemo: View {
                 RollingBytes(value: bytes)
                     .padding(.horizontal, DS.Spacing.m)
                     .padding(.vertical, DS.Spacing.xs)
-                    .glassEffect(.regular.tint(.black.opacity(0.3)), in: .capsule)
+                    .background(Capsule().fill(DS.Palette.scrim))
                     // Above the scrubber.
                     .padding(.bottom, DS.Spacing.xl)
             }
             .frame(width: card.width, height: card.height)
-            .shadow(color: .black.opacity(0.35), radius: 20, y: 12)
             .scaleEffect(squeezed ? 0.92 : 1)
             .contentShape(Rectangle())
             .onTapGesture { if phase == .idle { clip.toggle() } }
@@ -952,18 +945,18 @@ private struct DemoVideoChrome: View {
                         .dsFont(DS.Typography.caption)
                         .fontWeight(.semibold)
                         .monospacedDigit()
-                        .foregroundStyle(.white)
+                        .foregroundStyle(DS.Palette.textOnColor)
                         .padding(.horizontal, DS.Spacing.xs)
                         .padding(.vertical, DS.Spacing.xxs)
-                        .background(Capsule().fill(.black.opacity(0.35)))
+                        .background(Capsule().fill(DS.Palette.scrim))
                 }
                 Spacer()
-                Capsule().fill(.white.opacity(0.3))
+                Capsule().fill(DS.Palette.scrim)
                     .frame(height: 3)
                     .overlay(alignment: .leading) {
                         GeometryReader { geo in
                             // Sits at 30 % until the clip has been started.
-                            Capsule().fill(.white).frame(width: geo.size.width * (clip.player == nil ? 0.3 : clip.progress))
+                            Capsule().fill(DS.Palette.textOnColor).frame(width: geo.size.width * (clip.player == nil ? 0.3 : clip.progress))
                         }
                     }
             }
@@ -971,9 +964,9 @@ private struct DemoVideoChrome: View {
 
             Image(systemName: "play.fill")
                 .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Palette.textOnColor)
                 .frame(width: 52, height: 52)
-                .glassEffect(.regular, in: .circle)
+                .background(Circle().fill(DS.Palette.scrim))
                 .opacity(clip.isPlaying ? 0 : 1)
                 .scaleEffect(clip.isPlaying ? 0.8 : 1)
                 .animation(DS.Motion.standard, value: clip.isPlaying)
@@ -1080,7 +1073,7 @@ private struct RollingBytes: View, Animatable {
         Text(DS.Format.bytes(Int64(value)))
             .dsFont(DS.Typography.cardTitle)
             .monospacedDigit()
-            .foregroundStyle(.white)
+            .foregroundStyle(DS.Palette.textOnColor)
     }
 }
 

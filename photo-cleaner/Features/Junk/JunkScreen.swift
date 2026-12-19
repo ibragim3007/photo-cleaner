@@ -203,7 +203,7 @@ struct JunkScreen: View {
                 Button(action: deleteSelected) {
                     HStack(spacing: DS.Spacing.xs) {
                         if viewModel.isDeleting {
-                            ProgressView().tint(.white)
+                            ProgressView().tint(DS.Swatch.delete.onFill)
                         } else {
                             ProActionIcon()
                         }
@@ -267,13 +267,12 @@ struct JunkScreen: View {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 Text("Можно освободить")
                     .dsFont(DS.Typography.overline)
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(DS.Swatch.amber.onFill)
                 Text(DS.Format.bytes(bytes))
                     .dsFont(DS.Typography.display)
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(bytes)))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
+                    .foregroundStyle(DS.Swatch.amber.onFill)
                 HStack(spacing: DS.Spacing.xs) {
                     Text("\(count) \(DS.Format.plural(count, "неудачный снимок", "неудачных снимка", "неудачных снимков"))")
                         .monospacedDigit()
@@ -281,20 +280,20 @@ struct JunkScreen: View {
                     if viewModel.isRefreshing {
                         ProgressView()
                             .controlSize(.mini)
-                            .tint(.white)
+                            .tint(DS.Swatch.amber.onFill)
                     }
                 }
                 .dsFont(DS.Typography.caption)
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(DS.Swatch.amber.onFill)
             }
             .animation(.snappy, value: bytes)
             Spacer(minLength: 0)
-            ModeIllustration(mode: .junkPhotos, size: 92, showsSparkles: true)
+            ModeIllustration(mode: .junkPhotos, size: 92)
         }
         .padding(.leading, DS.Spacing.l)
         .padding(.trailing, DS.Spacing.s)
         .padding(.vertical, DS.Spacing.m)
-        .dsGlossy(.amber, radius: DS.Radius.xl)
+        .dsTile(.amber, radius: DS.Radius.xl)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Можно освободить \(DS.Format.bytes(bytes)), \(count) неудачных снимков")
     }
@@ -310,18 +309,22 @@ struct JunkScreen: View {
                     .font(.system(size: 12, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText())
+                    .foregroundStyle(isSelected ? DS.Swatch.amber.ink : DS.Palette.textSecondary)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background {
-                        Capsule().fill(isSelected ? Color.white.opacity(0.25) : DS.Palette.textTertiary.opacity(0.18))
-                    }
+                    .background(Capsule().fill(DS.Palette.surface))
             }
         }
     }
 
     private var tabNote: some View {
         HStack(alignment: .top, spacing: DS.Spacing.s) {
-            DSGlyphBadge(glyph: glyph(for: viewModel.tab), swatch: .amber, size: 36)
+            DSGlyphView(glyph: glyph(for: viewModel.tab), size: 18, weight: 0.1, color: DS.Swatch.amber.ink)
+                .frame(width: 36, height: 36)
+                .background(
+                    RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
+                        .fill(DS.Swatch.amber.soft)
+                )
             Text(viewModel.tab.note)
                 .dsFont(DS.Typography.callout)
                 .foregroundStyle(DS.Palette.textSecondary)
@@ -364,7 +367,7 @@ struct JunkScreen: View {
             Button(action: deleteSelected) {
                 HStack(spacing: DS.Spacing.xs) {
                     if viewModel.isDeleting {
-                        ProgressView().tint(.white)
+                        ProgressView().tint(DS.Swatch.delete.onFill)
                     } else {
                         ProActionIcon {
                             Image(systemName: "trash.fill")
@@ -381,7 +384,8 @@ struct JunkScreen: View {
         .padding(.leading, DS.Spacing.l)
         .padding(.trailing, 6)
         .padding(.vertical, 6)
-        .glassEffect(.regular, in: .capsule)
+        .background(Capsule().fill(DS.Palette.surface))
+        .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.bottom, DS.Spacing.xs)
     }
@@ -414,7 +418,7 @@ struct JunkScanningView: View {
     var body: some View {
         VStack(spacing: DS.Spacing.l) {
             DSProgressRing(progress: progress.overall, swatch: .amber, lineWidth: 10) {
-                ModeIllustration(mode: .junkPhotos, size: 72)
+                ModeIllustration(mode: .junkPhotos, size: 72, ground: .surface)
             }
             .frame(width: 128, height: 128)
 
@@ -439,7 +443,7 @@ struct JunkScanningView: View {
             }
             .padding(.horizontal, DS.Spacing.s)
             .padding(.vertical, 6)
-            .background(Capsule().fill(DS.Palette.surfaceMuted.opacity(0.7)))
+            .background(Capsule().fill(DS.Palette.surfaceMuted))
             .padding(.top, DS.Spacing.xs)
         }
         .accessibilityElement(children: .combine)

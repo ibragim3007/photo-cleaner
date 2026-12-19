@@ -54,7 +54,6 @@ struct OnboardingNotificationsPage: View {
 
             OnboardingFooter(
                 title: canAsk || status == nil ? "Включить уведомления" : "Продолжить",
-                swatch: .grape,
                 isBusy: isRequesting,
                 action: enable
             ) {
@@ -148,8 +147,7 @@ struct OnboardingNotificationsPage: View {
         }
         .padding(.horizontal, DS.Spacing.s + 2)
         .padding(.vertical, DS.Spacing.s)
-        .glassEffect(.regular, in: .rect(cornerRadius: DS.Radius.l))
-        .shadow(color: DS.Palette.shadow, radius: 16, y: 8)
+        .dsSurface(radius: DS.Radius.l)
     }
 
     // MARK: Actions
@@ -174,49 +172,33 @@ struct OnboardingNotificationsPage: View {
     }
 }
 
-/// Glossy bell that rings every few seconds, with pulse rings and a badge.
+/// Flat brand-blue bell that rings every few seconds, with a red count badge.
 private struct RingingBell: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var pulses = false
 
     private let side: CGFloat = 112
 
     var body: some View {
         ZStack {
-            ForEach(0..<2, id: \.self) { index in
-                Circle()
-                    .fill(DS.Swatch.grape.glow.opacity(0.3))
-                    .scaleEffect(pulses ? 1.65 : 0.85)
-                    .opacity(pulses ? 0 : 0.7)
-                    .animation(
-                        reduceMotion ? nil : .easeOut(duration: 2.4).repeatForever(autoreverses: false).delay(Double(index) * 1.2),
-                        value: pulses
-                    )
-            }
-
             Circle()
-                .fill(DS.Swatch.grape.gradient)
-                .overlay(Circle().fill(LinearGradient(colors: [.white.opacity(0.3), .clear], startPoint: .top, endPoint: .center)))
-                .overlay(Circle().strokeBorder(.white.opacity(0.5), lineWidth: 1))
-                .dsGlow(color: DS.Swatch.grape.glow.opacity(0.45), radius: 20, y: 12)
+                .fill(DS.Palette.accent)
 
             Image(systemName: "bell.fill")
                 .font(.system(size: 48, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Palette.onAccent)
                 .symbolEffect(.wiggle.byLayer, options: reduceMotion ? .nonRepeating : .repeat(.periodic(delay: 1.6)))
-                .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
 
             Text("2")
                 .font(.system(size: 15, weight: .heavy, design: .rounded))
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Swatch.delete.onFill)
                 .frame(width: 32, height: 32)
-                .background(Circle().fill(DS.Swatch.delete.gradient))
-                .overlay(Circle().strokeBorder(.white, lineWidth: 3))
+                .background(Circle().fill(DS.Swatch.delete.fill))
+                // A ring in the screen color cuts the badge out of the bell, like the system's.
+                .overlay(Circle().strokeBorder(DS.Palette.background, lineWidth: 3))
                 .offset(x: side * 0.36, y: -side * 0.36)
                 .onboardingPop(delay: 0.6)
         }
         .frame(width: side, height: side)
-        .onAppear { pulses = true }
     }
 }
 

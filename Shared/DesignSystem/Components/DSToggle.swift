@@ -1,7 +1,10 @@
 import SwiftUI
 
-/// Glossy switch: gradient track with sheen when on, a glass knob that
-/// stretches while pressed and springs across, and a selection tick.
+/// Flat switch: a muted track that fills with the swatch color when on, and a white
+/// knob with a hairline edge that stretches while pressed and springs across.
+///
+/// The knob is white in both themes (like the system switch) so it reads on the dark
+/// muted track as well as on the colored one.
 ///
 /// VoiceOver sees a standard toggle.
 struct DSToggle: View {
@@ -11,10 +14,11 @@ struct DSToggle: View {
 
     @State private var isPressed = false
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.displayScale) private var displayScale
 
-    private let width: CGFloat = 54
+    private let width: CGFloat = 52
     private let height: CGFloat = 32
-    private let inset: CGFloat = 3
+    private let inset: CGFloat = 2.5
 
     var body: some View {
         let knob = height - inset * 2
@@ -22,38 +26,27 @@ struct DSToggle: View {
 
         ZStack(alignment: isOn ? .trailing : .leading) {
             Capsule()
-                .fill(DS.Palette.surfaceMuted)
-                .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: 1))
+                .fill(isOn ? swatch.fill : DS.Palette.surfaceMuted)
 
             Capsule()
-                .fill(swatch.gradient)
-                .overlay {
-                    Capsule().fill(LinearGradient(colors: [.dsSheen(0.3), .dsSheen(0)], startPoint: .top, endPoint: .center))
-                }
-                .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1))
-                .dsGlow(color: swatch.glow.opacity(0.35), radius: 8, y: 3)
-                .opacity(isOn ? 1 : 0)
-
-            Capsule()
-                .fill(.white)
-                .overlay(Capsule().fill(LinearGradient(colors: [.white, Color(hex: 0xE6EBFA)], startPoint: .top, endPoint: .bottom)))
-                .shadow(color: .black.opacity(0.18), radius: 3, y: 2)
+                .fill(DS.Palette.textOnColor)
+                .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: 1 / displayScale))
                 .frame(width: knob + stretch, height: knob)
                 .padding(inset)
         }
         .frame(width: width, height: height)
-        .opacity(isEnabled ? 1 : 0.4)
+        .opacity(isEnabled ? 1 : DS.Opacity.disabled)
         .contentShape(Capsule())
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { _ in
                     guard !isPressed else { return }
-                    withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) { isPressed = true }
+                    withAnimation(DS.Motion.press) { isPressed = true }
                 }
                 .onEnded { value in
                     // A flick toward a side sets that side; a tap flips.
                     let target = abs(value.translation.width) > 8 ? value.translation.width > 0 : !isOn
-                    withAnimation(.spring(response: 0.34, dampingFraction: 0.68)) {
+                    withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) {
                         isPressed = false
                         isOn = target
                     }
@@ -68,9 +61,10 @@ struct DSToggle: View {
 
 #Preview {
     @Previewable @State var isOn = true
-    VStack(spacing: 24) {
+    VStack(spacing: DS.Spacing.xl) {
         DSToggle(isOn: $isOn, swatch: .sky)
         DSToggle(isOn: .constant(false), swatch: .grape)
     }
     .padding(40)
+    .dsScreenBackground()
 }

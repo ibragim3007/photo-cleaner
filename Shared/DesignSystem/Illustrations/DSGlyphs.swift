@@ -76,22 +76,18 @@ extension DSGlyphView where Style == Color {
     }
 }
 
-/// Glyph on a soft tinted rounded square — the custom-icon twin of `DSIconBadge`.
+/// Glyph in the swatch's `ink` on its `soft` rounded square — the custom-icon twin of `DSIconBadge`.
 struct DSGlyphBadge: View {
     let glyph: DSGlyph
     var swatch: DS.Swatch = .ocean
     var size: CGFloat = DS.Size.iconBadge
 
     var body: some View {
-        DSGlyphView(glyph: glyph, size: size * 0.5, style: swatch.gradient)
+        DSGlyphView(glyph: glyph, size: size * 0.5, color: swatch.ink)
             .frame(width: size, height: size)
             .background {
                 RoundedRectangle(cornerRadius: size * 0.32, style: .continuous)
-                    .fill(swatch.gradient.opacity(0.14))
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: size * 0.32, style: .continuous)
-                    .strokeBorder(swatch.glow.opacity(0.14), lineWidth: 1)
+                    .fill(swatch.soft)
             }
     }
 }

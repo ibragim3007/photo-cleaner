@@ -6,7 +6,7 @@ enum DSViewMode: Hashable {
 }
 
 /// Compact two-icon switch for the navigation bar: grid ⇄ swipe cards.
-/// The active icon sits on a glossy pill of the mode's swatch that glides between them.
+/// The active icon sits on a solid pill of the mode's swatch that glides between them.
 struct DSViewModeToggle: View {
     @Binding var mode: DSViewMode
     var swatch: DS.Swatch = .ocean
@@ -28,7 +28,7 @@ struct DSViewModeToggle: View {
             guard !isOn else { return }
             withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) { mode = value }
         } label: {
-            DSGlyphView(glyph: glyph, size: 18, weight: 0.1, color: isOn ? DS.Palette.textOnColor : DS.Palette.textSecondary)
+            DSGlyphView(glyph: glyph, size: 18, weight: 0.1, color: isOn ? swatch.onFill : DS.Palette.textSecondary)
                 .frame(width: 34, height: 30)
                 .background {
                     if isOn { indicator }
@@ -42,12 +42,7 @@ struct DSViewModeToggle: View {
 
     private var indicator: some View {
         Capsule()
-            .fill(swatch.gradient)
-            .overlay {
-                Capsule().fill(LinearGradient(colors: [.dsSheen(0.3), .dsSheen(0)], startPoint: .top, endPoint: .center))
-            }
-            .overlay(Capsule().strokeBorder(.white.opacity(0.4), lineWidth: 1))
-            // No glow: the bar's glass clips it to the segment's square bounds.
+            .fill(swatch.fill)
             .matchedGeometryEffect(id: "indicator", in: namespace)
     }
 }
@@ -103,28 +98,27 @@ private struct SwipeModeTipBubble: View {
     var body: some View {
         Button(action: onDismiss) {
             HStack(spacing: DS.Spacing.xs) {
-                DSGlyphView(glyph: .cards, size: 20, weight: 0.1, style: swatch.gradient)
+                DSGlyphView(glyph: .cards, size: 20, weight: 0.1, color: swatch.onFill)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Можно свайпами")
                         .dsFont(DS.Typography.headline)
-                        .foregroundStyle(DS.Palette.textPrimary)
                     Text("Влево и вправо — по одному фото")
                         .dsFont(DS.Typography.caption)
-                        .foregroundStyle(DS.Palette.textSecondary)
                 }
+                .foregroundStyle(swatch.onFill)
             }
             .padding(.horizontal, DS.Spacing.m)
             .padding(.vertical, DS.Spacing.s)
+            // A solid swatch bubble: stands out from any ground without a shadow.
             .background {
                 RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
-                    .fill(DS.Palette.surface)
+                    .fill(swatch.fill)
                     .overlay(alignment: .topTrailing) {
                         TipArrow()
-                            .fill(DS.Palette.surface)
+                            .fill(swatch.fill)
                             .frame(width: 18, height: 8)
                             .offset(x: -(arrowInset - 9), y: -7)
                     }
-                    .shadow(color: DS.Palette.shadow, radius: 18, y: 8)
             }
             .padding(.top, 7)
         }
@@ -153,11 +147,12 @@ extension View {
 
 #Preview {
     @Previewable @State var mode = DSViewMode.grid
-    VStack(spacing: 24) {
+    VStack(spacing: DS.Spacing.xl) {
         DSViewModeToggle(mode: $mode, swatch: .amber)
-            .glassEffect(.regular, in: .capsule)
+            .background(Capsule().fill(DS.Palette.surface))
         DSViewModeToggle(mode: $mode, swatch: .lagoon)
-            .glassEffect(.regular, in: .capsule)
+            .background(Capsule().fill(DS.Palette.surface))
     }
     .padding()
+    .dsScreenBackground()
 }

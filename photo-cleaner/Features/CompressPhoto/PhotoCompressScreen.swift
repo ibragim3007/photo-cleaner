@@ -50,13 +50,13 @@ struct PhotoCompressScreen: View {
                             withAnimation(DS.Motion.standard) { viewModel.toggleSelectAll() }
                         }
                         .fontWeight(.semibold)
-                        .foregroundStyle(DS.Palette.Tint.sky)
+                        .foregroundStyle(DS.Palette.accentInk)
                         .contentTransition(.interpolate)
                     }
                 }
                 if viewModel.libraryState == .ready {
                     ToolbarItem(placement: .topBarTrailing) {
-                        DSViewModeToggle(mode: $viewMode, swatch: .sky)
+                        DSViewModeToggle(mode: $viewMode)
                     }
                 }
             }
@@ -214,7 +214,7 @@ struct PhotoCompressScreen: View {
             if count > 0 {
                 Button(action: openSetup) {
                     HStack(spacing: DS.Spacing.xs) {
-                        DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: .white)
+                        DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: DS.Palette.onAccent)
                         Text("Сжать \(count) фото")
                     }
                 }
@@ -237,7 +237,7 @@ struct PhotoCompressScreen: View {
 
         return VStack(spacing: DS.Spacing.l) {
             DSProgressRing(progress: share, swatch: .sky, lineWidth: 10) {
-                ModeIllustration(mode: .compressPhotos, size: 72)
+                ModeIllustration(mode: .compressPhotos, size: 72, ground: .surface)
             }
             .frame(width: 128, height: 128)
 
@@ -265,24 +265,23 @@ struct PhotoCompressScreen: View {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 Text("Фото занимают")
                     .dsFont(DS.Typography.overline)
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(DS.Swatch.sky.onFill.opacity(0.85))
                 Text(DS.Format.bytes(viewModel.totalBytes))
                     .dsFont(DS.Typography.display)
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(viewModel.totalBytes)))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
+                    .foregroundStyle(DS.Swatch.sky.onFill)
                 Text("\(viewModel.photos.count.formatted(.number.locale(DS.Format.locale))) фото · тяжёлые сверху")
                     .dsFont(DS.Typography.caption)
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(DS.Swatch.sky.onFill.opacity(0.85))
             }
             Spacer(minLength: 0)
-            ModeIllustration(mode: .compressPhotos, size: 104, showsSparkles: true)
+            ModeIllustration(mode: .compressPhotos, size: 104)
         }
         .padding(.leading, DS.Spacing.l)
         .padding(.trailing, DS.Spacing.s)
         .padding(.vertical, DS.Spacing.m)
-        .dsGlossy(.sky, radius: DS.Radius.xl)
+        .dsTile(.sky, radius: DS.Radius.xl)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Фото занимают \(DS.Format.bytes(viewModel.totalBytes)), \(viewModel.photos.count) фото")
     }
@@ -320,7 +319,8 @@ struct PhotoCompressScreen: View {
         .padding(.leading, DS.Spacing.l)
         .padding(.trailing, 6)
         .padding(.vertical, 6)
-        .glassEffect(.regular, in: .capsule)
+        .background(Capsule().fill(DS.Palette.surface))
+        .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.bottom, DS.Spacing.xs)
     }
@@ -340,20 +340,15 @@ struct PhotoGridCell: View {
             .overlay(alignment: .bottom) { footer }
             .overlay(alignment: .topLeading) { badge }
             .overlay(alignment: .topTrailing) {
-                DSSelectionCheck(isOn: isSelected, swatch: .sky, size: 24)
+                DSSelectionCheck(isOn: isSelected, size: 24)
                     .padding(6)
-            }
-            .overlay {
-                DS.Swatch.sky.gradient
-                    .opacity(isSelected ? 0.18 : 0)
             }
             .clipShape(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
-                    .strokeBorder(DS.Swatch.sky.gradient, lineWidth: 3)
+                    .strokeBorder(DS.Palette.accent, lineWidth: 3)
                     .opacity(isSelected ? 1 : 0)
             }
-            .dsGlow(color: DS.Swatch.sky.glow.opacity(isSelected ? 0.35 : 0), radius: 8, y: 4)
             .scaleEffect(isSelected ? 0.94 : 1)
             .animation(.spring(response: 0.3, dampingFraction: 0.68), value: isSelected)
             .contentShape(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
@@ -371,13 +366,10 @@ struct PhotoGridCell: View {
         .monospacedDigit()
         .lineLimit(1)
         .minimumScaleFactor(0.8)
-        .foregroundStyle(.white)
+        .foregroundStyle(DS.Palette.textOnColor)
         .padding(.horizontal, DS.Spacing.xs)
-        .padding(.top, DS.Spacing.l)
-        .padding(.bottom, 6)
-        .background {
-            LinearGradient(colors: [.black.opacity(0), .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
-        }
+        .padding(.vertical, 5)
+        .background(DS.Palette.scrim)
     }
 
     @ViewBuilder
@@ -385,17 +377,16 @@ struct PhotoGridCell: View {
         if photo.isLive || photo.format.badge != nil {
             HStack(spacing: 3) {
                 if photo.isLive {
-                    DSGlyphView(glyph: .live, size: 11, weight: 0.12, color: .white)
+                    DSGlyphView(glyph: .live, size: 11, weight: 0.12, color: DS.Palette.textOnColor)
                 }
                 Text(photo.isLive ? "LIVE" : photo.format.badge ?? "")
             }
             .font(.system(size: 9, weight: .heavy, design: .rounded))
             .tracking(0.4)
-            .foregroundStyle(.white)
+            .foregroundStyle(DS.Palette.textOnColor)
             .padding(.horizontal, 5)
             .padding(.vertical, 3)
-            .background(Capsule().fill(.black.opacity(0.35)))
-            .background(.ultraThinMaterial, in: Capsule())
+            .background(Capsule().fill(DS.Palette.scrim))
             .padding(6)
         }
     }

@@ -60,12 +60,12 @@ struct VideoFan: View {
                     .dsFont(DS.Typography.headline)
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                    .foregroundStyle(.white)
+                    .foregroundStyle(DS.Palette.onAccent)
                     .frame(minWidth: 36, minHeight: 36)
                     .padding(.horizontal, videos.count > 9 ? 6 : 0)
-                    .background(Capsule().fill(DS.Swatch.grape.gradient))
-                    .overlay(Capsule().strokeBorder(.white, lineWidth: 3))
-                    .dsGlow(color: DS.Swatch.grape.glow.opacity(0.45), radius: 8, y: 4)
+                    .background(Capsule().fill(DS.Palette.accent))
+                    // A ring in the screen color cuts the badge out of the cards behind it.
+                    .overlay(Capsule().strokeBorder(DS.Palette.background, lineWidth: 3))
                     .offset(x: cardSize.width / 2 + 4, y: cardSize.height / 2 - 6)
                     .zIndex(10)
             }
@@ -83,16 +83,18 @@ struct VideoFan: View {
                     .dsFont(DS.Typography.caption)
                     .fontWeight(.semibold)
                     .monospacedDigit()
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.4), radius: 3)
+                    .foregroundStyle(DS.Palette.textOnColor)
+                    .padding(.horizontal, DS.Spacing.xs)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(DS.Palette.scrim))
                     .padding(DS.Spacing.xs)
             }
             .clipShape(RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous))
+            // A ring in the screen color keeps the fanned cards apart — no shadow needed.
             .overlay {
                 RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
-                    .strokeBorder(.white, lineWidth: 3)
+                    .strokeBorder(DS.Palette.background, lineWidth: 3)
             }
-            .shadow(color: Color(hex: 0x14184A).opacity(0.25), radius: 14, y: 8)
     }
 }
 
@@ -103,7 +105,7 @@ struct SizeComparisonCard: View {
     let before: Int64
     let after: Int64
     var isEstimate = true
-    var swatch: DS.Swatch = .grape
+    var swatch: DS.Swatch = .ocean
 
     private var saved: Int64 { max(0, before - after) }
     private var share: Double { before > 0 ? Double(saved) / Double(before) : 0 }
@@ -119,7 +121,7 @@ struct SizeComparisonCard: View {
                         .dsFont(DS.Typography.display)
                         .monospacedDigit()
                         .contentTransition(.numericText(value: Double(saved)))
-                        .foregroundStyle(saved > 0 ? AnyShapeStyle(swatch.gradient) : AnyShapeStyle(DS.Palette.textTertiary))
+                        .foregroundStyle(saved > 0 ? swatch.ink : DS.Palette.textTertiary)
                 }
                 Spacer(minLength: DS.Spacing.s)
                 if share >= 0.01 {
@@ -127,22 +129,21 @@ struct SizeComparisonCard: View {
                         .dsFont(DS.Typography.headline)
                         .monospacedDigit()
                         .contentTransition(.numericText(value: share))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(DS.Swatch.keep.ink)
                         .padding(.horizontal, DS.Spacing.s)
                         .padding(.vertical, 6)
-                        .background(Capsule().fill(DS.Swatch.keep.gradient))
-                        .dsGlow(color: DS.Swatch.keep.glow.opacity(0.35), radius: 6, y: 3)
+                        .background(Capsule().fill(DS.Swatch.keep.soft))
                         .transition(.scale.combined(with: .opacity))
                 }
             }
 
             VStack(spacing: DS.Spacing.s) {
-                bar(title: "Сейчас", bytes: before, fraction: 1, style: AnyShapeStyle(DS.Palette.textTertiary.opacity(0.55)))
+                bar(title: "Сейчас", bytes: before, fraction: 1, color: DS.Palette.textTertiary)
                 bar(
                     title: "После",
                     bytes: after,
                     fraction: before > 0 ? Double(after) / Double(before) : 1,
-                    style: AnyShapeStyle(swatch.gradient)
+                    color: swatch.fill
                 )
             }
         }
@@ -153,7 +154,7 @@ struct SizeComparisonCard: View {
         .accessibilityLabel("Сейчас \(DS.Format.bytes(before)), после \(DS.Format.bytes(after)), освободится \(DS.Format.bytes(saved))")
     }
 
-    private func bar(title: String, bytes: Int64, fraction: Double, style: AnyShapeStyle) -> some View {
+    private func bar(title: String, bytes: Int64, fraction: Double, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(title)
@@ -172,7 +173,7 @@ struct SizeComparisonCard: View {
                     .fill(DS.Palette.surfaceMuted)
                     .overlay(alignment: .leading) {
                         Capsule()
-                            .fill(style)
+                            .fill(color)
                             .frame(width: max(10, geo.size.width * min(max(fraction, 0), 1)))
                     }
             }
@@ -188,7 +189,7 @@ struct CompressFeatureRow: View {
     let glyph: DSGlyph
     let title: String
     let detail: String
-    var swatch: DS.Swatch = .grape
+    var swatch: DS.Swatch = .ocean
     var trailing: String? = nil
 
     var body: some View {
@@ -283,10 +284,10 @@ struct CompressJobRow: View {
                 .dsFont(DS.Typography.caption)
                 .fontWeight(.bold)
                 .monospacedDigit()
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Swatch.keep.ink)
                 .padding(.horizontal, DS.Spacing.xs)
                 .padding(.vertical, DS.Spacing.xxs)
-                .background(Capsule().fill(DS.Swatch.keep.gradient))
+                .background(Capsule().fill(DS.Swatch.keep.soft))
         case .skipped:
             DSGlyphView(glyph: .sparkle, size: 20, color: DS.Palette.textTertiary)
         case .failed:
@@ -311,25 +312,15 @@ struct VideoCompareTeaser: View {
         VStack(spacing: 0) {
             ZStack {
                 VideoThumbnail(asset: job.video.asset, pixelSide: 600)
-                    .overlay(alignment: .trailing) {
-                        // The copy's half gets a faint tint, so the split reads at a glance.
-                        GeometryReader { geo in
-                            DS.Swatch.grape.gradient.opacity(0.18)
-                                .frame(width: geo.size.width / 2)
-                                .frame(maxWidth: .infinity, alignment: .trailing)
-                        }
-                    }
 
                 Rectangle()
-                    .fill(.white)
-                    .frame(width: 2.5)
-                    .shadow(color: .black.opacity(0.35), radius: 3)
+                    .fill(DS.Palette.textOnColor)
+                    .frame(width: 2)
 
-                DSGlyphView(glyph: .compare, size: 20, weight: 0.1, color: .white)
-                    .frame(width: 42, height: 42)
-                    .background(Circle().fill(DS.Swatch.grape.gradient))
-                    .overlay(Circle().strokeBorder(.white, lineWidth: 2.5))
-                    .dsGlow(color: DS.Swatch.grape.glow.opacity(0.5), radius: 10, y: 4)
+                DSGlyphView(glyph: .compare, size: 20, weight: 0.1, color: DS.Palette.onAccent)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(DS.Palette.accent))
+                    .overlay(Circle().strokeBorder(DS.Palette.textOnColor, lineWidth: 2))
             }
             .overlay(alignment: .topLeading) { tag("До", accent: false) }
             .overlay(alignment: .topTrailing) { tag("После", accent: true) }
@@ -351,10 +342,9 @@ struct VideoCompareTeaser: View {
                 Spacer(minLength: DS.Spacing.xs)
                 Image(systemName: "play.fill")
                     .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(DS.Palette.onAccent)
                     .frame(width: 36, height: 36)
-                    .background(Circle().fill(DS.Swatch.grape.gradient))
-                    .dsGlow(color: DS.Swatch.grape.glow.opacity(0.4), radius: 6, y: 3)
+                    .background(Circle().fill(DS.Palette.accent))
             }
             .padding(DS.Spacing.m)
         }
@@ -367,17 +357,10 @@ struct VideoCompareTeaser: View {
     private func tag(_ title: String, accent: Bool) -> some View {
         Text(title)
             .font(.system(size: 12, weight: .bold, design: .rounded))
-            .foregroundStyle(.white)
+            .foregroundStyle(accent ? DS.Palette.onAccent : DS.Palette.textOnColor)
             .padding(.horizontal, DS.Spacing.xs)
             .padding(.vertical, 4)
-            .background {
-                if accent {
-                    Capsule().fill(DS.Swatch.grape.gradient.opacity(0.85))
-                } else {
-                    Capsule().fill(.black.opacity(0.35))
-                }
-            }
-            .background(.ultraThinMaterial, in: Capsule())
+            .background(Capsule().fill(accent ? DS.Palette.accent : DS.Palette.scrim))
             .padding(DS.Spacing.xs)
     }
 }

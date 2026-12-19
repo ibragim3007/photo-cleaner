@@ -23,11 +23,9 @@ struct RecommendationCard: View {
     /// VoiceOver's swipe up / down: the next or previous suggestion.
     var onStep: ((Int) -> Void)?
 
-    @Environment(\.colorScheme) private var colorScheme
     @State private var isPressed = false
 
     private var mode: AppMode { recommendation.mode }
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous) }
 
     var body: some View {
         Button(action: onOpen) {
@@ -55,10 +53,7 @@ struct RecommendationCard: View {
             }
             .opacity(contentOpacity)
             .recommendationCardPadding()
-            .background { darkGlow }
-            .dsSurface(radius: DS.Radius.l, fill: colorScheme == .dark ? DS.Palette.surfaceMuted : DS.Palette.surface)
-            .overlay { darkRim }
-            .dsGlow(color: colorScheme == .dark ? mode.swatch.glow.opacity(0.22 * contentOpacity) : .clear, radius: 18, y: 6)
+            .dsSurface(radius: DS.Radius.l)
         }
         .buttonStyle(PressTrackingButtonStyle(isPressed: $isPressed))
         .accessibilityElement(children: .ignore)
@@ -75,47 +70,13 @@ struct RecommendationCard: View {
         .animation(DS.Motion.press, value: isPressed)
     }
 
-    // MARK: Dark theme lift
-    //
-    // On the near-black background a neutral card sinks. In dark mode it gets
-    // a rim lit in the mode's color from the leading edge, and the same color
-    // washing in softly behind the thumbnail — so it reads as the first step.
-
-    @ViewBuilder
-    private var darkGlow: some View {
-        if colorScheme == .dark {
-            shape.fill(
-                LinearGradient(
-                    colors: [mode.swatch.halo.opacity(0.16 * contentOpacity), mode.swatch.halo.opacity(0)],
-                    startPoint: .leading,
-                    endPoint: UnitPoint(x: 0.7, y: 0.5)
-                )
-            )
-        }
-    }
-
-    @ViewBuilder
-    private var darkRim: some View {
-        if colorScheme == .dark {
-            shape.strokeBorder(
-                LinearGradient(
-                    colors: [mode.tint.opacity(0.25 + 0.45 * contentOpacity), .white.opacity(0.14), .white.opacity(0.06)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                lineWidth: 1
-            )
-            .allowsHitTesting(false)
-        }
-    }
-
     // MARK: Parts
 
-    /// The mode's own illustration on its glossy swatch — the same picture as its tile below.
+    /// The mode's own illustration on its solid swatch.
     private var thumbnail: some View {
         ModeIllustration(mode: mode, size: 46)
             .frame(width: 60, height: 60)
-            .dsGlossy(mode.swatch, radius: DS.Radius.m + 2)
+            .dsTile(mode.swatch, radius: DS.Radius.m)
     }
 
     private var eyebrowRow: some View {
@@ -146,7 +107,7 @@ struct RecommendationCard: View {
         } else {
             Text("С чего начать")
                 .dsFont(DS.Typography.overline)
-                .foregroundStyle(colorScheme == .dark ? DS.Palette.textSecondary : DS.Palette.textTertiary)
+                .foregroundStyle(DS.Palette.textSecondary)
         }
     }
 
@@ -166,9 +127,9 @@ struct RecommendationCard: View {
     private var arrow: some View {
         Image(systemName: "arrow.right")
             .font(.system(size: 14, weight: .bold, design: .rounded))
-            .foregroundStyle(mode.tint)
+            .foregroundStyle(mode.swatch.ink)
             .frame(width: 34, height: 34)
-            .background(Circle().fill(mode.tint.opacity(0.12)))
+            .background(Circle().fill(mode.swatch.soft))
             .accessibilityHidden(true)
     }
 
@@ -182,9 +143,7 @@ struct RecommendationCard: View {
                     .foregroundStyle(DS.Palette.textSecondary)
                     .padding(.horizontal, 10)
                     .frame(height: RecommendationCardMetrics.eyebrowHeight)
-                    .background(
-                        Capsule().fill(DS.Palette.textPrimary.opacity(colorScheme == .dark ? 0.08 : 0.05))
-                    )
+                    .background(Capsule().fill(DS.Palette.surfaceMuted))
                     .contentShape(Rectangle().inset(by: -10))
             }
             .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
@@ -220,7 +179,6 @@ struct RecommendationSkippedCard: View {
     let window: Duration
     let onUndo: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
     @State private var drained = false
 
     private var mode: AppMode { skipped.recommendation.mode }
@@ -263,23 +221,23 @@ struct RecommendationSkippedCard: View {
         }
         .recommendationCardPadding()
         .overlay(alignment: .bottom) { countdown }
-        .dsSurface(radius: DS.Radius.l, fill: colorScheme == .dark ? DS.Palette.surfaceMuted : DS.Palette.surface)
+        .dsSurface(radius: DS.Radius.l)
     }
 
     /// The suggestion's own picture, asleep: faded, with a moon on it.
     private var sleepingThumbnail: some View {
         ModeIllustration(mode: mode, size: 46)
             .frame(width: 60, height: 60)
-            .dsGlossy(mode.swatch, radius: DS.Radius.m + 2)
+            .dsTile(mode.swatch, radius: DS.Radius.m)
             .saturation(0.2)
             .opacity(0.5)
             .overlay(alignment: .bottomTrailing) {
                 Image(systemName: "moon.zzz.fill")
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(mode.tint)
+                    .foregroundStyle(mode.swatch.ink)
                     .frame(width: 24, height: 24)
-                    .background(Circle().fill(colorScheme == .dark ? DS.Palette.surfaceMuted : DS.Palette.surface))
-                    .overlay(Circle().strokeBorder(DS.Palette.hairline, lineWidth: 1))
+                    .background(Circle().fill(DS.Palette.surface))
+                    .overlay(Circle().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
                     .offset(x: 5, y: 5)
             }
             .accessibilityHidden(true)
@@ -293,10 +251,10 @@ struct RecommendationSkippedCard: View {
                 Text("Вернуть")
             }
             .font(.system(size: 14, weight: .semibold, design: .rounded))
-            .foregroundStyle(mode.tint)
+            .foregroundStyle(mode.swatch.ink)
             .padding(.horizontal, 12)
             .frame(height: 34)
-            .background(Capsule().fill(mode.tint.opacity(0.12)))
+            .background(Capsule().fill(mode.swatch.soft))
             .contentShape(Capsule())
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.92))
@@ -307,7 +265,7 @@ struct RecommendationSkippedCard: View {
     private var countdown: some View {
         GeometryReader { geo in
             Capsule()
-                .fill(mode.tint.opacity(0.5))
+                .fill(mode.swatch.ink)
                 .frame(width: geo.size.width * (drained ? 0 : 1), height: 2)
         }
         .frame(height: 2)

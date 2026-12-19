@@ -9,26 +9,24 @@ struct DSSelectionCheck: View {
 
     var body: some View {
         ZStack {
+            // Functional scrim: keeps the empty ring readable over bright photos.
             Circle()
-                .fill(.black.opacity(0.18))
-                .background(.ultraThinMaterial, in: Circle())
+                .fill(DS.Palette.scrim)
                 .opacity(isOn ? 0 : 1)
 
             Circle()
-                .fill(swatch.gradient)
-                .dsGlow(color: swatch.glow.opacity(0.5), radius: 6, y: 2)
+                .fill(swatch.fill)
                 .scaleEffect(isOn ? 1 : 0.3)
                 .opacity(isOn ? 1 : 0)
 
             Circle()
-                .strokeBorder(.white, lineWidth: max(1.5, size * 0.08))
+                .strokeBorder(DS.Palette.textOnColor, lineWidth: max(1.5, size * 0.08))
 
             DSCheckmarkShape()
                 .trim(from: 0, to: isOn ? 1 : 0)
-                .stroke(.white, style: StrokeStyle(lineWidth: size * 0.12, lineCap: .round, lineJoin: .round))
+                .stroke(swatch.onFill, style: StrokeStyle(lineWidth: size * 0.12, lineCap: .round, lineJoin: .round))
         }
         .frame(width: size, height: size)
-        .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
         .scaleEffect(isOn ? 1.06 : 1)
         .animation(.spring(response: 0.32, dampingFraction: 0.58), value: isOn)
         .accessibilityHidden(true)
@@ -50,6 +48,6 @@ struct DSCheckmarkShape: Shape {
     @Previewable @State var isOn = false
     DSSelectionCheck(isOn: isOn, swatch: .grape, size: 44)
         .padding(40)
-        .background(DS.Swatch.sunset.gradient)
+        .background(DS.Swatch.sky.fill)
         .onTapGesture { isOn.toggle() }
 }

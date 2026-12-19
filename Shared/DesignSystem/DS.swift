@@ -2,17 +2,16 @@ import SwiftUI
 
 /// CleanMe Design System.
 ///
-/// Single source of truth for every visual decision in the app.
-/// Never hardcode colors, fonts, paddings or radii in feature code —
-/// use the tokens below instead:
+/// Every token — colors, type, spacing, radii, sizes, motion — lives in one file:
+/// `DSTheme.swift`. Never hardcode colors, fonts, paddings or radii in feature code.
 ///
 /// - `DS.Palette`    — semantic colors (light / dark aware)
+/// - `DS.Swatch`     — flat feature colors: `fill`, `ink`, `soft`, `onFill`
 /// - `DS.Typography` — text styles, applied via `.dsFont(_:)`
 /// - `DS.Spacing`    — 4pt spacing grid
 /// - `DS.Radius`     — corner radii (always `.continuous`)
-/// - `DS.Size`       — fixed component sizes
-/// - `DS.Motion`     — animation curves
+/// - `DS.Size`, `DS.Line`, `DS.Opacity`, `DS.Motion`
 ///
+/// The style is flat, after the app icon: no gradients, glows, shadows, blur or sheens.
 /// Components live in `DesignSystem/Components` and are prefixed with `DS`.
-/// A live catalog of everything is available in the `DSCatalog` preview.
 enum DS {}

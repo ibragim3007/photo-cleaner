@@ -119,19 +119,18 @@ extension View {
     }
 }
 
-/// One progress segment: a faint track and a solid fill in the text color, so it reads
-/// clearly on any of the onboarding glows, in light and dark.
+/// One progress segment: a neutral track and a solid brand-blue fill.
 struct OnboardingSegment: View {
     /// 0…1.
     let fill: CGFloat
 
     var body: some View {
         Capsule()
-            .fill(DS.Palette.textPrimary.opacity(0.16))
+            .fill(DS.Palette.stroke)
             .overlay(alignment: .leading) {
                 GeometryReader { geo in
                     Capsule()
-                        .fill(DS.Palette.textPrimary)
+                        .fill(DS.Palette.accent)
                         .frame(width: geo.size.width * min(1, max(0, fill)))
                 }
             }
@@ -178,13 +177,12 @@ private struct OnboardingPageModifier: ViewModifier {
         content
             .offset(x: isActive ? offset : 0)
             .opacity(isActive ? 0 : 1)
-            .blur(radius: isActive ? 10 : 0)
             .scaleEffect(isActive ? 0.97 : 1)
     }
 }
 
 extension AnyTransition {
-    /// Soft slide with blur. Forward pushes from the trailing edge, back from the leading one.
+    /// Soft slide and fade. Forward pushes from the trailing edge, back from the leading one.
     static func onboardingPage(forward: Bool) -> AnyTransition {
         let distance: CGFloat = 90
         return .asymmetric(

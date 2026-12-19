@@ -34,9 +34,9 @@ struct OnboardingPhotosPage: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 } else {
                     VStack(spacing: DS.Spacing.s) {
-                        OnboardingPoint(icon: .glyph(.shield), swatch: .sky, text: "Анализ идёт только на iPhone")
+                        OnboardingPoint(icon: .glyph(.shield), swatch: .ocean, text: "Анализ идёт только на iPhone")
                             .dsAppear(index: 2)
-                        OnboardingPoint(icon: .symbol("checkmark"), swatch: .sky, text: "Удаляем только после вашего «да»")
+                        OnboardingPoint(icon: .symbol("checkmark"), swatch: .ocean, text: "Удаляем только после вашего «да»")
                             .dsAppear(index: 3)
                     }
                     .transition(.opacity)
@@ -47,7 +47,6 @@ struct OnboardingPhotosPage: View {
 
             OnboardingFooter(
                 title: status.isGranted ? "Продолжить" : "Дать доступ",
-                swatch: .sky,
                 isBusy: isRequesting,
                 action: primaryAction
             ) {
@@ -84,33 +83,25 @@ struct OnboardingPhotosPage: View {
 
     private var hero: some View {
         ZStack {
-            Circle()
-                .fill(RadialGradient(colors: [DS.Swatch.sky.halo.opacity(0.35), .clear], center: .center, startRadius: 0, endRadius: 150))
-                .frame(width: 300, height: 300)
-
             grid
                 .padding(DS.Spacing.s)
                 .dsSurface(radius: DS.Radius.xl)
-                .onboardingFloat(amplitude: 6, period: 5)
                 .onboardingPop(delay: 0.05, from: 0.85)
 
             badge(text: "Дубликаты", icon: .glyph(.copies), swatch: .lagoon)
-                .onboardingFloat(amplitude: 5, period: 4.2, delay: 0.3)
                 .offset(x: -112, y: -118)
                 .onboardingPop(delay: 0.5)
 
             badge(text: "Тяжёлые видео", icon: .symbol("play.fill"), swatch: .sunset)
-                .onboardingFloat(amplitude: 5, period: 4.6, delay: 0.9)
                 .offset(x: 104, y: -8)
                 .onboardingPop(delay: 0.75)
 
-            DSGlossyBadge(glyph: .shield, swatch: .sky, size: 58)
-                .onboardingFloat(amplitude: 4, period: 3.8, delay: 0.5)
+            OnboardingIconBadge(icon: .glyph(.shield), swatch: .ocean, filled: true, size: 58)
                 .offset(x: -104, y: 126)
                 .onboardingPop(delay: 1.0)
 
             if revealsBadges {
-                DSGlossyBadge(systemName: "checkmark", swatch: .keep, size: 54)
+                OnboardingIconBadge(icon: .symbol("checkmark"), swatch: .keep, filled: true, size: 54)
                     .offset(x: 110, y: 120)
                     .transition(.scale(scale: 0.3).combined(with: .opacity))
             }
@@ -119,15 +110,15 @@ struct OnboardingPhotosPage: View {
 
     private var grid: some View {
         let columns = Array(repeating: GridItem(.fixed(Self.cell), spacing: 6), count: 3)
-        let swatches: [DS.Swatch] = [.ocean, .sunset, .lagoon, .grape, .sky, .gold, .lagoon, .sunset, .ocean]
         return LazyVGrid(columns: columns, spacing: 6) {
             ForEach(0..<Self.gridCount, id: \.self) { index in
                 ZStack {
+                    // Flat placeholder photo: a soft blue tile with a deeper blue hill.
                     RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
-                        .fill(swatches[index].gradient)
+                        .fill(DS.Palette.accentSoft)
                         .overlay {
                             DSMountain(peak: CGPoint(x: 0.35, y: 0.55), spread: 0.6)
-                                .fill(.white.opacity(0.22))
+                                .fill(DS.Palette.accentSoft)
                         }
 
                     if index < thumbnails.count {
@@ -148,7 +139,7 @@ struct OnboardingPhotosPage: View {
 
     private func badge(text: String, icon: DSGlossyBadge.Icon, swatch: DS.Swatch) -> some View {
         HStack(spacing: DS.Spacing.xs) {
-            DSGlossyBadge(icon: icon, swatch: swatch, size: 26)
+            OnboardingIconBadge(icon: icon, swatch: swatch, size: 26)
             Text(text)
                 .dsFont(DS.Typography.caption)
                 .fontWeight(.semibold)
@@ -157,7 +148,8 @@ struct OnboardingPhotosPage: View {
         .padding(.leading, DS.Spacing.xxs + 2)
         .padding(.trailing, DS.Spacing.s)
         .padding(.vertical, DS.Spacing.xxs + 2)
-        .glassEffect(.regular, in: .capsule)
+        .background(Capsule().fill(DS.Palette.surface))
+        .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
     }
 
     // MARK: Actions
@@ -241,15 +233,15 @@ private struct SettingsGuide: View {
 
     private let steps: [Step] = [
         Step(id: 1, symbol: "gearshape.fill", swatch: .ocean, text: Self.bold("Нажмите", "«Дать доступ»", "— откроются Настройки")),
-        Step(id: 2, symbol: "photo.on.rectangle.angled", swatch: .sunset, text: Self.bold("Выберите раздел", "«Фото»", "")),
-        Step(id: 3, symbol: "checkmark", swatch: .keep, text: Self.bold("Отметьте", "«Полный доступ»", "и вернитесь сюда")),
+        Step(id: 2, symbol: "photo.on.rectangle.angled", swatch: .ocean, text: Self.bold("Выберите раздел", "«Фото»", "")),
+        Step(id: 3, symbol: "checkmark", swatch: .ocean, text: Self.bold("Отметьте", "«Полный доступ»", "и вернитесь сюда")),
     ]
 
     var body: some View {
         VStack(spacing: 0) {
             ForEach(steps) { step in
                 HStack(spacing: DS.Spacing.s) {
-                    DSGlossyBadge(systemName: step.symbol, swatch: step.swatch, size: 32)
+                    OnboardingIconBadge(icon: .symbol(step.symbol), swatch: step.swatch, size: 32)
                     Text(step.text)
                         .dsFont(DS.Typography.callout)
                         .foregroundStyle(DS.Palette.textPrimary)
@@ -274,7 +266,7 @@ private struct SettingsGuide: View {
             }
         }
         .padding(.vertical, DS.Spacing.xxs)
-        .glassEffect(.regular, in: .rect(cornerRadius: DS.Radius.l))
+        .dsSurface(radius: DS.Radius.l)
     }
 
     private static func bold(_ before: String, _ key: String, _ after: String) -> AttributedString {
@@ -287,7 +279,7 @@ private struct SettingsGuide: View {
     }
 }
 
-/// Light band that sweeps down the grid while we "look" at the library.
+/// A brand-blue line that sweeps down the grid while we "look" at the library.
 private struct ScanBeam: View {
     let isActive: Bool
 
@@ -296,16 +288,10 @@ private struct ScanBeam: View {
 
     var body: some View {
         GeometryReader { geo in
-            LinearGradient(
-                colors: [DS.Swatch.sky.colors[1].opacity(0), DS.Swatch.sky.colors[1].opacity(0.5)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .frame(height: 44)
-            .overlay(alignment: .bottom) {
-                Capsule().fill(.white).frame(height: 2).dsGlow(color: DS.Swatch.sky.glow, radius: 6)
-            }
-            .offset(y: isDown ? geo.size.height : -44)
+            Capsule()
+                .fill(DS.Palette.accent)
+                .frame(height: 3)
+                .offset(y: isDown ? geo.size.height : -3)
         }
         .opacity(isActive && !reduceMotion ? 1 : 0)
         .animation(.easeOut(duration: 0.4), value: isActive)

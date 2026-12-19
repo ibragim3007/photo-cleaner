@@ -114,10 +114,10 @@ private struct SwipeGuideView: View {
             VStack(spacing: DS.Spacing.xs) {
                 Text("Тяните в\u{00A0}любую сторону")
                     .dsFont(DS.Typography.title)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(DS.Palette.textPrimary)
                 Text("У\u{00A0}каждого направления своё действие")
                     .dsFont(DS.Typography.callout)
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(DS.Palette.textSecondary)
             }
             .multilineTextAlignment(.center)
             .padding(.horizontal, DS.Spacing.xl)
@@ -131,18 +131,12 @@ private struct SwipeGuideView: View {
             Spacer(minLength: DS.Spacing.l)
 
             Button("Я понял", action: dismiss)
-                .buttonStyle(DSPrimaryButtonStyle(shines: true))
+                .buttonStyle(.dsPrimary)
                 .padding(.horizontal, DS.Spacing.screen)
                 .padding(.bottom, DS.Spacing.s)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
-            Rectangle()
-                .fill(.ultraThinMaterial)
-                .overlay(Color.black.opacity(0.55))
-                .ignoresSafeArea()
-        }
-        .environment(\.colorScheme, .dark)
+        .background { DS.Palette.background.ignoresSafeArea() }
         .opacity(isVisible ? 1 : 0)
         .onAppear {
             start = .now
@@ -194,10 +188,11 @@ private struct SwipeGuideView: View {
                 .rotationEffect(.degrees(Double(active.sign) * 9 * Double(drag)), anchor: .bottom)
 
             if !reduceMotion {
+                // The fingertip: a flat translucent dot with a crisp edge.
                 Circle()
-                    .fill(.white.opacity(0.92))
+                    .fill(DS.Palette.stroke)
+                    .overlay(Circle().strokeBorder(DS.Palette.textSecondary, lineWidth: DS.Line.emphasis))
                     .frame(width: 34, height: 34)
-                    .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
                     .scaleEffect(1.15 - 0.15 * press)
                     .opacity(Double(press))
                     .offset(x: offset.width, y: offset.height + cardSize.height * 0.36)
@@ -220,22 +215,21 @@ private struct SwipeGuideView: View {
     private func label(_ direction: SwipeDirection, isActive: Bool, boost: CGFloat) -> some View {
         let action = kind.style[direction]
         return VStack(spacing: 6) {
-            DSGlossyBadge(icon: action.icon, swatch: action.swatch, size: 44)
+            SwipeActionBadge(icon: action.icon, swatch: action.swatch, size: 44, fill: isActive ? 1 : 0)
             Text(action.label)
                 .dsFont(DS.Typography.caption)
                 .fontWeight(.semibold)
-                .foregroundStyle(.white)
+                .foregroundStyle(isActive ? DS.Palette.textPrimary : DS.Palette.textTertiary)
                 .fixedSize()
         }
-        .scaleEffect(1 + 0.18 * boost)
-        .opacity(isActive ? 1 : 0.35)
+        .scaleEffect(1 + 0.12 * boost)
         .animation(.easeOut(duration: 0.25), value: isActive)
     }
 
     private func card(direction: SwipeDirection, drag: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
         let action = kind.style[direction]
-        return Color.black
+        return DS.Palette.surfaceMuted
             .overlay {
                 Image(kind.image)
                     .resizable()
@@ -245,32 +239,25 @@ private struct SwipeGuideView: View {
                 if kind == .videos {
                     Image(systemName: "play.fill")
                         .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(DS.Palette.textOnColor)
                         .frame(width: 46, height: 46)
-                        .glassEffect(.regular, in: .circle)
+                        .background(Circle().fill(DS.Palette.scrim))
                         .opacity(Double(1 - drag))
                 }
             }
-            .overlay { action.swatch.glow.opacity(0.35 * Double(drag)) }
+            .overlay { action.swatch.fill.opacity(0.32 * Double(drag)) }
             // Badge only: the label around the card already names the action.
             .overlay {
-                DSGlossyBadge(icon: action.icon, swatch: action.swatch, size: 52)
+                SwipeActionBadge(icon: action.icon, swatch: action.swatch, size: 52)
                     .scaleEffect(0.6 + 0.4 * drag)
                     .opacity(Double(drag))
             }
             .clipShape(shape)
+            .overlay { shape.strokeBorder(DS.Palette.hairline, lineWidth: 1) }
             .overlay {
-                shape.strokeBorder(action.swatch.gradient, lineWidth: 3).opacity(Double(drag))
-            }
-            .overlay {
-                shape.strokeBorder(
-                    LinearGradient(colors: [.dsSheen(0.5), .dsSheen(0.06)], startPoint: .top, endPoint: .bottom),
-                    lineWidth: 1
-                )
+                shape.strokeBorder(action.swatch.fill, lineWidth: 3).opacity(Double(drag))
             }
             .frame(width: cardSize.width, height: cardSize.height)
-            .dsGlow(color: action.swatch.glow.opacity(0.5 * Double(drag)), radius: 24)
-            .shadow(color: .black.opacity(0.4), radius: 18, y: 10)
     }
 }
 

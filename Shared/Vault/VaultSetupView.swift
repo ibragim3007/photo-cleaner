@@ -26,7 +26,7 @@ struct VaultSetupView: View {
         .overlay(alignment: .topLeading) { closeButton }
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.bottom, DS.Spacing.l)
-        .background(DSAuroraBackground())
+        .dsScreenBackground()
         .animation(.spring(response: 0.45, dampingFraction: 0.86), value: step)
     }
 
@@ -52,7 +52,7 @@ struct VaultSetupView: View {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(DS.Palette.textPrimary)
                 .frame(width: 40, height: 40)
-                .glassEffect(.regular.interactive(), in: .circle)
+                .background(Circle().fill(DS.Palette.surfaceMuted))
                 .contentShape(.circle)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
@@ -103,7 +103,7 @@ struct VaultSetupView: View {
 
     private func point(_ glyph: DSGlyph, _ title: String, _ detail: String) -> some View {
         HStack(alignment: .top, spacing: DS.Spacing.s) {
-            DSGlyphBadge(glyph: glyph, swatch: .vault, size: 40)
+            VaultGlyphBadge(glyph: glyph)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .dsFont(DS.Typography.headline)
@@ -167,9 +167,9 @@ struct VaultSetupView: View {
             Spacer()
             Image(systemName: lock.biometry.symbol)
                 .font(.system(size: 54, weight: .regular))
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Swatch.vault.onFill)
                 .frame(width: 104, height: 104)
-                .dsGlossy(.vault, radius: 32)
+                .dsTile(.vault, radius: 104 * 0.3)
             VStack(spacing: DS.Spacing.xs) {
                 Text("Открывать по \(lock.biometry.title)?")
                     .dsFont(DS.Typography.title)

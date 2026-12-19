@@ -28,7 +28,7 @@ struct SwipeTourCount: Equatable {
 
 // MARK: - Header
 
-/// «3 из 10» over a thin bar in the mode's colors — the deck's place in the toolbar.
+/// «3 из 10» over a thin bar in the mode's color — the deck's place in the toolbar.
 struct SwipeCountHeader: View {
     let position: Int
     let total: Int
@@ -49,11 +49,11 @@ struct SwipeCountHeader: View {
                 .foregroundStyle(DS.Palette.textPrimary)
 
             Capsule()
-                .fill(DS.Palette.textTertiary.opacity(0.3))
+                .fill(DS.Palette.stroke)
                 .frame(width: barWidth, height: 4)
                 .overlay(alignment: .leading) {
                     Capsule()
-                        .fill(swatch.gradient)
+                        .fill(swatch.fill)
                         .frame(width: max(4, barWidth * min(1, fraction)), height: 4)
                 }
         }
@@ -136,9 +136,9 @@ struct SwipeTourFinish<Actions: View>: View {
             .frame(width: 164, height: 164)
             .accessibilityElement(children: .combine)
         } else {
-            ModeIllustration(mode: mode, size: 132, showsSparkles: true)
+            ModeIllustration(mode: mode, size: 132)
                 .padding(DS.Spacing.l)
-                .dsGlossy(mode.swatch, radius: 40)
+                .dsTile(mode.swatch, radius: DS.Radius.xl + DS.Spacing.xs)
                 .accessibilityHidden(true)
         }
     }
@@ -195,7 +195,7 @@ struct SwipeTourFinish<Actions: View>: View {
                     .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
                 } else {
                     Button(action: finish) { continueLabel }
-                        .buttonStyle(DSPrimaryButtonStyle(shines: true))
+                        .buttonStyle(DSPrimaryButtonStyle())
                 }
             }
         }
@@ -248,7 +248,7 @@ struct TourContinueButton: View {
                     Image(systemName: "arrow.right")
                 }
             }
-            .buttonStyle(DSPrimaryButtonStyle(shines: true))
+            .buttonStyle(DSPrimaryButtonStyle())
         }
     }
 
@@ -263,12 +263,12 @@ struct TourContinueButton: View {
         Button("Удалить 4 фото") {}
             .buttonStyle(.dsDestructive)
     }
-    .background(DSAuroraBackground())
+    .dsScreenBackground()
 }
 
 #Preview("Finish — freed") {
     SwipeTourFinish(mode: .swipeVideos, swiped: 10, noun: "видео", hasQueue: false, freed: 1_400_000_000, onContinue: {}) {
         EmptyView()
     }
-    .background(DSAuroraBackground())
+    .dsScreenBackground()
 }

@@ -124,7 +124,7 @@ struct VideoSwipeScreen: View {
                 message: "Когда в медиатеке появятся видео, их можно будет разобрать здесь"
             ) {
                 if let tour {
-                    TourContinueButton(swatch: .sunset, action: tour.onFinish)
+                    TourContinueButton(swatch: .ocean, action: tour.onFinish)
                 }
             }
 
@@ -145,15 +145,8 @@ struct VideoSwipeScreen: View {
         }
     }
 
-    /// While the deck is up, its own full-screen mesh covers everything — skip the aurora
-    /// behind it, whose 90pt blur the GPU would otherwise keep recompositing.
-    @ViewBuilder
     private var background: some View {
-        if viewModel.libraryState == .ready && viewModel.hasMoreCards {
-            DS.Palette.background.ignoresSafeArea()
-        } else {
-            DSAuroraBackground()
-        }
+        DS.Palette.background.ignoresSafeArea()
     }
 
     private var deck: some View {
@@ -184,12 +177,9 @@ struct VideoSwipeScreen: View {
 
     private var loadingView: some View {
         VStack(spacing: DS.Spacing.l) {
-            ModeIllustration(mode: .swipeVideos, size: 120, showsSparkles: true)
+            ModeIllustration(mode: .swipeVideos, size: 120)
                 .padding(DS.Spacing.l)
-                .dsGlossy(.sunset, radius: 40)
-                .phaseAnimator([false, true]) { view, phase in
-                    view.scaleEffect(phase ? 1.03 : 0.97)
-                } animation: { _ in .easeInOut(duration: 1.1) }
+                .dsTile(AppMode.swipeVideos.swatch, radius: DS.Radius.xl)
 
             VStack(spacing: DS.Spacing.xxs) {
                 Text("Ищем тяжёлые видео")
@@ -212,7 +202,7 @@ struct VideoSwipeScreen: View {
     @ViewBuilder
     private var progressHeader: some View {
         if let count = viewModel.tour {
-            SwipeCountHeader(position: count.position, total: count.limit, done: count.used, swatch: .sunset, accessibilityPrefix: "Видео ")
+            SwipeCountHeader(position: count.position, total: count.limit, done: count.used, swatch: .ocean, accessibilityPrefix: "Видео ")
         } else {
             let quota = viewModel.quota
             let isDaily = !quota.isUnlimited
@@ -222,7 +212,7 @@ struct VideoSwipeScreen: View {
                 position: min(done + 1, total),
                 total: total,
                 done: done,
-                swatch: .sunset,
+                swatch: .ocean,
                 accessibilityPrefix: isDaily ? "Сегодня видео " : "Видео "
             )
         }
@@ -241,13 +231,13 @@ struct VideoSwipeScreen: View {
                     glyph: .feather,
                     size: 17,
                     weight: 0.11,
-                    style: hasQueue ? AnyShapeStyle(DS.Swatch.sunset.gradient) : AnyShapeStyle(DS.Palette.textTertiary)
+                    color: hasQueue ? DS.Palette.accentInk : DS.Palette.textTertiary
                 )
                 if hasQueue {
                     Text((approximate ? "≈ " : "") + DS.Format.bytes(viewModel.freedBytes))
                         .monospacedDigit()
                         .contentTransition(.numericText(value: Double(viewModel.freedBytes)))
-                        .foregroundStyle(DS.Palette.Tint.sunset)
+                        .foregroundStyle(DS.Palette.accentInk)
                         .transition(.opacity.combined(with: .scale(scale: 0.8)))
                 }
             }
@@ -286,7 +276,7 @@ struct VideoSwipeScreen: View {
 
         return ScrollView {
             VStack(spacing: DS.Spacing.xl) {
-                DSProgressRing(progress: 1, swatch: .sunset, lineWidth: 16) {
+                DSProgressRing(progress: 1, swatch: .ocean, lineWidth: 16) {
                     VStack(spacing: 0) {
                         Text("\(quota.used)")
                             .font(.system(size: 48, weight: .heavy, design: .rounded))
@@ -368,9 +358,9 @@ struct VideoSwipeScreen: View {
             VStack(spacing: DS.Spacing.xl) {
                 Spacer()
 
-                ModeIllustration(mode: .swipeVideos, size: 150, showsSparkles: true)
+                ModeIllustration(mode: .swipeVideos, size: 150)
                     .padding(DS.Spacing.xl)
-                    .dsGlossy(.sunset, radius: 44)
+                    .dsTile(AppMode.swipeVideos.swatch, radius: DS.Radius.xl)
                     .dsAppear(index: 0)
 
                 VStack(spacing: DS.Spacing.xs) {
@@ -410,7 +400,7 @@ extension VideoSwipeScreen {
             try? await Task.sleep(for: .milliseconds(300))
             DSHaptics.shared.play(.deal)
             await viewModel.resetProgress()
-            viewModel.toast = DSToastMessage(symbol: "arrow.counterclockwise", text: "Начинаем заново", swatch: .sunset)
+            viewModel.toast = DSToastMessage(symbol: "arrow.counterclockwise", text: "Начинаем заново", swatch: .ocean)
         }
     }
 }

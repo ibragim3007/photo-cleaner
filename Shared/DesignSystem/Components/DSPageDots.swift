@@ -8,11 +8,11 @@ struct DSPageDots: View {
     var tint: Color = DS.Palette.accent
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: DS.Spacing.xxs) {
             ForEach(0..<count, id: \.self) { page in
                 Capsule()
-                    .fill(page == index ? AnyShapeStyle(tint) : AnyShapeStyle(DS.Palette.textTertiary.opacity(0.55)))
-                    .frame(width: page == index ? 12 : 5, height: 5)
+                    .fill(page == index ? tint : DS.Palette.stroke)
+                    .frame(width: page == index ? 14 : 6, height: 6)
             }
         }
         .animation(DS.Motion.standard, value: index)

@@ -16,7 +16,7 @@ struct CompressProgressView: View {
         VStack(spacing: DS.Spacing.l) {
             DSKeepOpenNotice(
                 message: "Сжатие идёт, только пока приложение открыто. Экран не погаснет сам",
-                swatch: .grape,
+                swatch: .ocean,
                 isActive: !viewModel.isCancelling,
                 nudge: returns
             )
@@ -27,14 +27,15 @@ struct CompressProgressView: View {
 
             Spacer(minLength: 0)
 
-            DSProgressRing(progress: progress, swatch: .grape, lineWidth: 16, isActive: !viewModel.isCancelling) {
+            DSProgressRing(progress: progress, swatch: .ocean, lineWidth: 16, isActive: !viewModel.isCancelling) {
                 ZStack {
                     if let current {
                         VideoThumbnail(asset: current.video.asset, pixelSide: 500)
                             .id(current.id)
                             .transition(.opacity.combined(with: .scale(scale: 1.1)))
                     }
-                    Circle().fill(.black.opacity(0.38))
+                    // Flat scrim keeps the percentage readable over any frame.
+                    Circle().fill(DS.Palette.scrim)
 
                     VStack(spacing: 2) {
                         Text("\(Int((progress * 100).rounded(.down)))%")
@@ -47,8 +48,7 @@ struct CompressProgressView: View {
                             .contentTransition(.numericText())
                             .opacity(0.85)
                     }
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.3), radius: 6)
+                    .foregroundStyle(DS.Palette.textOnColor)
                 }
                 .clipShape(Circle())
                 .animation(DS.Motion.standard, value: current?.id)
@@ -70,7 +70,7 @@ struct CompressProgressView: View {
             .animation(.easeInOut(duration: 0.2), value: statusLine(for: current))
 
             HStack(spacing: DS.Spacing.xs) {
-                DSGlyphView(glyph: .feather, size: 16, style: DS.Swatch.keep.gradient)
+                DSGlyphView(glyph: .feather, size: 16, color: DS.Swatch.keep.ink)
                 Text("Уже сэкономлено ")
                     .foregroundStyle(DS.Palette.textSecondary)
                 + Text(DS.Format.bytes(viewModel.savedBytes))
@@ -81,7 +81,8 @@ struct CompressProgressView: View {
                 .monospacedDigit()
                 .padding(.horizontal, DS.Spacing.m)
                 .padding(.vertical, DS.Spacing.xs)
-                .glassEffect(.regular, in: .capsule)
+                .background(Capsule().fill(DS.Palette.surface))
+                .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
                 // Space stays reserved so the ring doesn't jump when the pill appears.
                 .opacity(viewModel.savedBytes > 0 ? 1 : 0)
                 .scaleEffect(viewModel.savedBytes > 0 ? 1 : 0.8)
@@ -168,7 +169,7 @@ private struct JobChip: View {
             .clipShape(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
-                    .strokeBorder(DS.Swatch.grape.gradient, lineWidth: 2.5)
+                    .strokeBorder(DS.Palette.accent, lineWidth: DS.Line.emphasis)
                     .opacity(job.isActive ? 1 : 0)
             }
             .scaleEffect(job.isActive ? 1.06 : 1)
@@ -179,40 +180,47 @@ private struct JobChip: View {
     private var overlay: some View {
         switch job.state {
         case .waiting:
-            Color.black.opacity(0.35)
+            DS.Palette.scrim
         case .downloading, .compressing, .saving:
             ZStack {
-                Color.black.opacity(0.3)
+                DS.Palette.scrim
                 Circle()
-                    .stroke(.white.opacity(0.3), lineWidth: 3)
+                    .stroke(DS.Palette.stroke, lineWidth: 3)
                     .frame(width: 26, height: 26)
                 Circle()
                     .trim(from: 0, to: max(0.02, job.progress))
-                    .stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .stroke(DS.Palette.textOnColor, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .frame(width: 26, height: 26)
                     .animation(.smooth, value: job.progress)
             }
         case .done:
             ZStack {
-                DS.Swatch.keep.gradient.opacity(0.35)
+                DS.Palette.scrim
                 DSSelectionCheck(isOn: true, swatch: .keep, size: 24)
             }
             .transition(.opacity)
         case .skipped:
             ZStack {
-                Color.black.opacity(0.4)
-                DSGlyphView(glyph: .sparkle, size: 20, color: .white)
+                DS.Palette.scrim
+                DSGlyphView(glyph: .sparkle, size: 20, color: DS.Palette.textOnColor)
             }
         case .failed:
             ZStack {
-                DS.Swatch.delete.gradient.opacity(0.5)
+                DS.Palette.scrim
                 Image(systemName: "exclamationmark")
-                    .font(.system(size: 16, weight: .heavy))
-                    .foregroundStyle(.white)
+                    .font(.system(size: 13, weight: .heavy))
+                    .foregroundStyle(DS.Swatch.delete.onFill)
+                    .frame(width: 24, height: 24)
+                    .background(Circle().fill(DS.Swatch.delete.fill))
             }
         case .cancelled:
-            Color.black.opacity(0.55)
+            ZStack {
+                DS.Palette.scrim
+                Image(systemName: "xmark")
+                    .font(.system(size: 14, weight: .heavy))
+                    .foregroundStyle(DS.Palette.textOnColor)
+            }
         }
     }
 }

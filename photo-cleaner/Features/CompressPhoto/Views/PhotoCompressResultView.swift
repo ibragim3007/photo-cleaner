@@ -12,9 +12,9 @@ struct PhotoCompressResultView: View {
 
         ScrollView {
             VStack(spacing: DS.Spacing.xl) {
-                ModeIllustration(mode: .compressPhotos, size: 132, showsSparkles: saved > 0)
+                ModeIllustration(mode: .compressPhotos, size: 132)
                     .padding(DS.Spacing.l)
-                    .dsGlossy(.sky, radius: 40)
+                    .dsTile(.sky, radius: DS.Radius.xl)
                     .padding(.top, DS.Spacing.l)
                     .dsAppear(index: 0)
 
@@ -22,7 +22,7 @@ struct PhotoCompressResultView: View {
                     Text(title(saved: saved))
                         .dsFont(DS.Typography.display)
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(saved > 0 ? AnyShapeStyle(DS.Swatch.sky.gradient) : AnyShapeStyle(DS.Palette.textPrimary))
+                        .foregroundStyle(saved > 0 ? DS.Palette.accentInk : DS.Palette.textPrimary)
                         .contentTransition(.numericText())
                     Text(summary)
                         .dsFont(DS.Typography.callout)
@@ -44,7 +44,7 @@ struct PhotoCompressResultView: View {
 
                 if let note {
                     HStack(alignment: .top, spacing: DS.Spacing.s) {
-                        DSGlyphView(glyph: isReplaced ? .gridSpot : .shield, size: 20, style: DS.Swatch.keep.gradient)
+                        DSGlyphView(glyph: isReplaced ? .gridSpot : .shield, size: 20, color: DS.Swatch.keep.ink)
                         Text(note)
                             .dsFont(DS.Typography.caption)
                             .foregroundStyle(DS.Palette.textSecondary)
@@ -73,7 +73,7 @@ struct PhotoCompressResultView: View {
                     viewModel.retryReplace()
                 } label: {
                     HStack(spacing: DS.Spacing.xs) {
-                        DSGlyphView(glyph: .gridSpot, size: 20, color: .white)
+                        DSGlyphView(glyph: .gridSpot, size: 20, color: DS.Palette.onAccent)
                         Text("Заменить \(viewModel.readyJobs.count) фото")
                     }
                 }
@@ -202,12 +202,12 @@ private struct PhotoJobRow: View {
                 .dsFont(DS.Typography.caption)
                 .fontWeight(.bold)
                 .monospacedDigit()
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Swatch.keep.ink)
                 .padding(.horizontal, DS.Spacing.xs)
                 .padding(.vertical, DS.Spacing.xxs)
-                .background(Capsule().fill(DS.Swatch.keep.gradient))
+                .background(Capsule().fill(DS.Swatch.keep.soft))
         case .skipped:
-            DSGlyphView(glyph: .sparkle, size: 20, color: DS.Palette.textTertiary)
+            DSGlyphView(glyph: .feather, size: 20, color: DS.Palette.textTertiary)
         case .failed:
             Image(systemName: "exclamationmark.circle.fill")
                 .font(.system(size: 20, weight: .semibold))

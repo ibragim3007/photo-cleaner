@@ -49,7 +49,7 @@ struct ShareFlowView: View {
         .transition(.opacity)
         .animation(.spring(response: 0.42, dampingFraction: 0.88), value: step)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(DSAuroraBackground())
+        .dsScreenBackground()
         .task { await load() }
         .sheet(isPresented: Binding(get: { shareURLs != nil }, set: { if !$0 { shareURLs = nil } })) {
             if let shareURLs { ActivitySheet(items: shareURLs).presentationDetents([.medium, .large]) }
@@ -146,7 +146,7 @@ struct ShareFlowView: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(DS.Palette.textPrimary)
                     .frame(width: 40, height: 40)
-                    .glassEffect(.regular.interactive(), in: .circle)
+                    .background(Circle().fill(DS.Palette.surfaceMuted))
                     .contentShape(.circle)
             }
             .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
@@ -162,28 +162,27 @@ struct ShareFlowView: View {
             action()
         } label: {
             HStack(spacing: DS.Spacing.m) {
-                DSGlyphView(glyph: glyph, size: 28, weight: 0.12, color: .white)
+                DSGlyphView(glyph: glyph, size: 28, weight: 0.12, color: swatch.onFill)
                     .frame(width: 56, height: 56)
-                    .background(Circle().fill(.white.opacity(0.18)))
-                    .overlay(Circle().strokeBorder(.white.opacity(0.3), lineWidth: 1))
+                    .dsTile(swatch, radius: DS.Radius.l)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
                         .dsFont(DS.Typography.cardTitle)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(DS.Palette.textPrimary)
                     Text(detail)
-                        .font(.system(size: 14, weight: .medium, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.85))
+                        .dsFont(DS.Typography.callout)
+                        .foregroundStyle(DS.Palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(DS.Palette.textTertiary)
             }
             .padding(DS.Spacing.m)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .dsGlossy(swatch, radius: DS.Radius.xl)
+            .dsSurface(radius: DS.Radius.xl)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
     }
@@ -270,7 +269,7 @@ struct ShareFlowView: View {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(DS.Palette.textPrimary)
                         .frame(width: 40, height: 40)
-                        .glassEffect(.regular.interactive(), in: .circle)
+                        .background(Circle().fill(DS.Palette.surfaceMuted))
                         .contentShape(.circle)
                 }
                 .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
@@ -279,9 +278,9 @@ struct ShareFlowView: View {
             }
             .padding(.top, DS.Spacing.s)
 
-            DSGlyphView(glyph: .squeeze, size: 44, weight: 0.11, color: .white)
+            DSGlyphView(glyph: .squeeze, size: 44, weight: 0.11, color: DS.Swatch.grape.onFill)
                 .frame(width: 88, height: 88)
-                .dsGlossy(.grape, radius: 28)
+                .dsTile(.grape, radius: DS.Radius.xl)
 
             VStack(spacing: DS.Spacing.xxs) {
                 Text("Сжать \(countText)")
@@ -315,7 +314,7 @@ struct ShareFlowView: View {
                 Task { await compress() }
             } label: {
                 HStack(spacing: DS.Spacing.xs) {
-                    DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: .white)
+                    DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: DS.Palette.onAccent)
                     Text("Сжать")
                 }
             }
@@ -368,7 +367,7 @@ struct ShareFlowView: View {
         return Group {
             if results.isEmpty {
                 result(
-                    emblem: DSGlyphView(glyph: .sparkle, size: 44, weight: 0.11, color: .white).frame(width: 96, height: 96).dsGlossy(.grape, radius: 30),
+                    emblem: DSGlyphView(glyph: .sparkle, size: 44, weight: 0.11, color: DS.Swatch.grape.onFill).frame(width: 96, height: 96).dsTile(.grape, radius: DS.Radius.xl),
                     title: "Уже лёгкие",
                     detail: "Сжать сильнее без потери качества не выйдет — оставили как есть"
                 ) {
@@ -376,7 +375,7 @@ struct ShareFlowView: View {
                 }
             } else {
                 result(
-                    emblem: DSGlyphView(glyph: .squeeze, size: 44, weight: 0.11, color: .white).frame(width: 96, height: 96).dsGlossy(.grape, radius: 30),
+                    emblem: DSGlyphView(glyph: .squeeze, size: 44, weight: 0.11, color: DS.Swatch.grape.onFill).frame(width: 96, height: 96).dsTile(.grape, radius: DS.Radius.xl),
                     title: "−\(DS.Format.bytes(before - after))",
                     detail: savedToLibrary
                         ? (results.count == 1
@@ -448,10 +447,11 @@ struct ShareFlowView: View {
                 .overlay(alignment: .bottomTrailing) {
                     Image(systemName: "checkmark")
                         .font(.system(size: 15, weight: .heavy))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(DS.Swatch.keep.onFill)
                         .frame(width: 32, height: 32)
-                        .background(Circle().fill(DS.Swatch.keep.gradient))
-                        .overlay(Circle().strokeBorder(.white, lineWidth: 2.5))
+                        .background(Circle().fill(DS.Swatch.keep.fill))
+                        // A ring of the screen's own ground cuts the check out of the emblem.
+                        .overlay(Circle().strokeBorder(DS.Palette.background, lineWidth: 3))
                         .offset(x: 8, y: 8)
                 }
                 .dsAppear(index: 0)
@@ -494,9 +494,9 @@ private struct ThumbnailFan: View {
                     .resizable()
                     .scaledToFill()
                     .frame(width: 110, height: 140)
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white, lineWidth: 3))
-                    .shadow(color: .black.opacity(0.18), radius: 10, y: 6)
+                    .clipShape(RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous))
+                    // Flat border in the card color keeps the stacked photos apart without a shadow.
+                    .overlay(RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous).strokeBorder(DS.Palette.surface, lineWidth: 3))
                     .rotationEffect(.degrees(Double(index) * (index.isMultiple(of: 2) ? 8 : -8)))
                     .offset(x: CGFloat(index) * (index.isMultiple(of: 2) ? 22 : -22), y: CGFloat(index) * 4)
             }

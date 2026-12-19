@@ -26,7 +26,7 @@ struct DSToastMessage: Identifiable, Equatable {
     var presentationID: String { key ?? id.uuidString }
 }
 
-/// Glass capsule that slides in from the top, then hides itself.
+/// Flat surface capsule that slides in from the top, then hides itself.
 /// With an action it's a slim single line: small glyph, text, a quiet tinted «Открыть».
 struct DSToast: View {
     let message: DSToastMessage
@@ -46,17 +46,16 @@ struct DSToast: View {
         HStack(spacing: DS.Spacing.s) {
             Image(systemName: message.symbol)
                 .font(.system(size: 13, weight: .heavy, design: .rounded))
-                .foregroundStyle(.white)
+                .foregroundStyle(message.swatch.onFill)
                 .frame(width: 28, height: 28)
-                .background(Circle().fill(message.swatch.gradient))
-                .dsGlow(color: message.swatch.glow.opacity(0.4), radius: 6, y: 2)
+                .background(Circle().fill(message.swatch.fill))
 
             label
         }
         .padding(.leading, DS.Spacing.xs)
         .padding(.trailing, DS.Spacing.m)
         .padding(.vertical, DS.Spacing.xs)
-        .glassEffect(Self.glass, in: .capsule)
+        .background(ToastBackground())
         .padding(.horizontal, DS.Spacing.screen)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isStaticText)
@@ -69,7 +68,7 @@ struct DSToast: View {
             HStack(spacing: DS.Spacing.xs) {
                 Image(systemName: message.symbol)
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(message.swatch.gradient)
+                    .foregroundStyle(message.swatch.ink)
                 label
             }
             .accessibilityElement(children: .combine)
@@ -83,7 +82,7 @@ struct DSToast: View {
             Button(action: onAction) {
                 Text(action.title)
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
-                    .foregroundStyle(message.swatch.glow)
+                    .foregroundStyle(message.swatch.ink)
                     .padding(.vertical, DS.Spacing.xs)
                     .contentShape(.rect)
             }
@@ -91,7 +90,7 @@ struct DSToast: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 2)
-        .glassEffect(Self.glass, in: .capsule)
+        .background(ToastBackground())
         .padding(.horizontal, DS.Spacing.screen)
     }
 
@@ -104,9 +103,18 @@ struct DSToast: View {
             .minimumScaleFactor(0.85)
             .contentTransition(.opacity)
     }
+}
 
-    /// Tinted with the screen color so the text stays readable over bright photos.
-    private static var glass: Glass { .regular.tint(DS.Palette.background.opacity(0.6)) }
+/// Opaque surface capsule with a `stroke` edge: readable over photos, and the edge
+/// separates it from a same-colored list underneath without a shadow.
+private struct ToastBackground: View {
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        Capsule()
+            .fill(DS.Palette.surface)
+            .overlay(Capsule().strokeBorder(DS.Palette.stroke, lineWidth: 1 / displayScale))
+    }
 }
 
 extension View {

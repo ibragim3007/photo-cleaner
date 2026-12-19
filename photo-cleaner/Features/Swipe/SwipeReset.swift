@@ -120,7 +120,7 @@ struct SwipeResetSheet: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .presentationDetents([.height(height)])
         .presentationDragIndicator(.visible)
-        .presentationBackground(DS.Palette.surface)
+        .presentationBackground(DS.Palette.sheet)
     }
 
     fileprivate struct Row {
@@ -163,13 +163,13 @@ private struct ResetRow: View {
                 case .symbol(let name):
                     Image(systemName: name)
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(row.swatch.gradient)
+                        .foregroundStyle(row.swatch.ink)
                 case .glyph(let glyph):
-                    DSGlyphView(glyph: glyph, size: 17, weight: 0.11, style: row.swatch.gradient)
+                    DSGlyphView(glyph: glyph, size: 17, weight: 0.11, color: row.swatch.ink)
                 }
             }
             .frame(width: 32, height: 32)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(row.swatch.gradient.opacity(0.14)))
+            .background(RoundedRectangle(cornerRadius: DS.Radius.s, style: .continuous).fill(row.swatch.soft))
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(row.title)

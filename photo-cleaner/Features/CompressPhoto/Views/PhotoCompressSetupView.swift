@@ -21,17 +21,17 @@ struct PhotoCompressSetupView: View {
                 preview
                     .dsAppear(index: 0)
 
-                SizeComparisonCard(before: viewModel.selectedBytes, after: viewModel.estimatedBytes, swatch: .sky)
+                SizeComparisonCard(before: viewModel.selectedBytes, after: viewModel.estimatedBytes, swatch: .ocean)
                     .dsAppear(index: 1)
 
                 VStack(spacing: DS.Spacing.s) {
                     DSSegmentedPicker(
                         selection: $viewModel.preset,
                         options: viewModel.availablePresets,
-                        swatch: .sky
+                        swatch: .ocean
                     ) { preset, isSelected in
                         HStack(spacing: DS.Spacing.xxs) {
-                            DSGlyphView(glyph: preset.glyph, size: 18, color: isSelected ? .white : DS.Palette.textSecondary)
+                            DSGlyphView(glyph: preset.glyph, size: 18, color: isSelected ? DS.Swatch.ocean.onFill : DS.Palette.textSecondary)
                             Text(preset.title)
                                 .dsFont(DS.Typography.button)
                                 .lineLimit(1)
@@ -74,7 +74,7 @@ struct PhotoCompressSetupView: View {
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: DS.Spacing.s) {
             if !premium.isPremium {
-                CompressCreditsBar(selected: runCount, swatch: .sky, onUpgrade: upgrade)
+                CompressCreditsBar(selected: runCount, swatch: .ocean, onUpgrade: upgrade)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
             Button {
@@ -82,7 +82,7 @@ struct PhotoCompressSetupView: View {
             } label: {
                 HStack(spacing: DS.Spacing.xs) {
                     ProActionIcon(isLocked: isLocked) {
-                        DSGlyphView(glyph: viewModel.preset.glyph, size: 20, color: .white)
+                        DSGlyphView(glyph: viewModel.preset.glyph, size: 20, color: DS.Palette.onAccent)
                     }
                     Text(viewModel.preset == .removeLive
                          ? "Убрать Live у \(viewModel.selectedLiveCount) фото"
@@ -169,10 +169,10 @@ struct PhotoCompressSetupView: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 13, weight: .heavy, design: .rounded))
-                .foregroundStyle(DS.Palette.Tint.sky)
+                .foregroundStyle(DS.Palette.accentInk)
                 .frame(width: 32, height: 32)
                 .background(Circle().fill(DS.Palette.surface))
-                .overlay(Circle().strokeBorder(DS.Palette.hairline, lineWidth: 1))
+                .overlay(Circle().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
         .accessibilityLabel(label)
@@ -186,20 +186,20 @@ struct PhotoCompressSetupView: View {
                 glyph: .frame,
                 title: "Исходное разрешение",
                 detail: "Каждый пиксель на месте",
-                swatch: .sky,
+                swatch: .ocean,
                 trailing: viewModel.resolutionChange?.from
             )
             CompressFeatureRow(
                 glyph: .chip,
                 title: "Формат HEIC",
                 detail: "Современное сжатие: снимок тот же, места меньше",
-                swatch: .sky
+                swatch: .ocean
             )
             CompressFeatureRow(
                 glyph: .gem,
                 title: "Без компромиссов",
                 detail: "Метаданные, HDR и глубина сохранятся. Уже лёгкие фото пропустим",
-                swatch: .sky
+                swatch: .ocean
             )
 
             if let note = skipNote {
@@ -225,7 +225,7 @@ struct PhotoCompressSetupView: View {
 
     private func skipBanner(_ text: String) -> some View {
         HStack(alignment: .top, spacing: DS.Spacing.s) {
-            DSGlyphView(glyph: .sparkle, size: 18, style: DS.Swatch.gold.gradient)
+            DSGlyphView(glyph: .sparkle, size: 18, color: DS.Swatch.gold.ink)
             Text(text)
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.textPrimary)
@@ -235,7 +235,7 @@ struct PhotoCompressSetupView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
-                .fill(DS.Palette.Tint.sun.opacity(0.14))
+                .fill(DS.Swatch.gold.soft)
         }
     }
 
@@ -254,7 +254,7 @@ struct PhotoCompressSetupView: View {
                     .dsFont(DS.Typography.title)
                     .monospacedDigit()
                     .contentTransition(.numericText(value: viewModel.strength))
-                    .foregroundStyle(DS.Swatch.sky.gradient)
+                    .foregroundStyle(DS.Palette.accentInk)
                     .animation(.snappy, value: viewModel.strength)
             }
 
@@ -263,7 +263,7 @@ struct PhotoCompressSetupView: View {
                     value: $viewModel.strength,
                     range: PhotoCompressViewModel.strengthRange,
                     step: 0.05,
-                    swatch: .sky,
+                    swatch: .ocean,
                     marks: [0.1, 0.3, 0.5, 0.7, 0.9],
                     accessibilityLabel: "Степень сжатия",
                     valueText: { "\(Int(($0 * 100).rounded()))%" }
@@ -281,7 +281,7 @@ struct PhotoCompressSetupView: View {
                 .fill(DS.Palette.hairline)
                 .frame(height: 1)
 
-            CompressFeatureRow(glyph: zone.glyph, title: zone.title, detail: zone.detail, swatch: .sky)
+            CompressFeatureRow(glyph: zone.glyph, title: zone.title, detail: zone.detail, swatch: .ocean)
                 .id(zone)
                 .transition(.opacity)
                 .animation(.easeInOut(duration: 0.2), value: zone)
@@ -291,7 +291,7 @@ struct PhotoCompressSetupView: View {
                     glyph: .frame,
                     title: "Разрешение",
                     detail: change.from == change.to ? "Остаётся исходным" : "Для экрана телефона хватит с запасом",
-                    swatch: .sky,
+                    swatch: .ocean,
                     trailing: change.from == change.to ? change.from : "\(change.from) → \(change.to)"
                 )
                 .animation(.snappy, value: change.to)
@@ -353,14 +353,14 @@ struct PhotoCompressSetupView: View {
                 glyph: .live,
                 title: "Только движение",
                 detail: "Уберём видео из Live Photo — останется обычное фото",
-                swatch: .sky,
+                swatch: .ocean,
                 trailing: "\(viewModel.selectedLiveCount) Live"
             )
             CompressFeatureRow(
                 glyph: .gem,
                 title: "Снимок без изменений",
                 detail: "Тот же файл: качество, разрешение, формат и метаданные не тронем",
-                swatch: .sky
+                swatch: .ocean
             )
 
             if plain > 0 {
@@ -376,7 +376,7 @@ struct PhotoCompressSetupView: View {
 
     private var liveCard: some View {
         HStack(spacing: DS.Spacing.s) {
-            DSGlyphBadge(glyph: .live, swatch: .sky, size: 40)
+            DSGlyphBadge(glyph: .live, swatch: .ocean, size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Сохранить Live Photo")
                     .dsFont(DS.Typography.callout)
@@ -391,7 +391,7 @@ struct PhotoCompressSetupView: View {
                     .contentTransition(.opacity)
             }
             Spacer(minLength: DS.Spacing.xs)
-            DSToggle(isOn: $viewModel.keepsLive, swatch: .sky, accessibilityLabel: "Сохранить Live Photo")
+            DSToggle(isOn: $viewModel.keepsLive, swatch: .ocean, accessibilityLabel: "Сохранить Live Photo")
         }
         .padding(DS.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -403,7 +403,7 @@ struct PhotoCompressSetupView: View {
 
     private var safetyNote: some View {
         HStack(alignment: .top, spacing: DS.Spacing.s) {
-            DSGlyphView(glyph: .gridSpot, size: 20, style: DS.Swatch.keep.gradient)
+            DSGlyphView(glyph: .gridSpot, size: 20, color: DS.Swatch.keep.ink)
             Text("\(viewModel.preset == .removeLive ? "Фото без Live" : "Сжатые фото") встанут на место оригиналов: та же дата, геопозиция, избранное и альбомы. Оригиналы 30 дней хранятся в «Недавно удалённых».")
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.textSecondary)

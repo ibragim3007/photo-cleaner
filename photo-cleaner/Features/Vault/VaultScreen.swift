@@ -43,11 +43,12 @@ struct VaultScreen: View {
     }
 }
 
-/// Covers the screen while the app is in the background.
+/// Covers the screen while the app is in the background: an opaque ground, so nothing
+/// of the gallery shows through in the app switcher.
 struct VaultPrivacyShield: View {
     var body: some View {
         ZStack {
-            Rectangle().fill(.ultraThinMaterial)
+            Rectangle().fill(DS.Palette.background)
             VaultEmblem(size: 72)
         }
         .ignoresSafeArea()
@@ -72,7 +73,7 @@ struct VaultLockView: View {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(DS.Palette.textPrimary)
                         .frame(width: 40, height: 40)
-                        .glassEffect(.regular.interactive(), in: .circle)
+                        .background(Circle().fill(DS.Palette.surfaceMuted))
                         .contentShape(.circle)
                 }
                 .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
@@ -113,6 +114,6 @@ struct VaultLockView: View {
         }
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.bottom, DS.Spacing.m)
-        .background(DSAuroraBackground())
+        .dsScreenBackground()
     }
 }

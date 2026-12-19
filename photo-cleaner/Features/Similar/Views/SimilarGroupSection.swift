@@ -67,7 +67,7 @@ struct SimilarGroupSection: View {
                     if isReviewed {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 14, weight: .bold))
-                            .foregroundStyle(DS.Swatch.keep.gradient)
+                            .foregroundStyle(DS.Swatch.keep.ink)
                             .transition(.scale.combined(with: .opacity))
                             .accessibilityLabel("Проверено")
                     }
@@ -87,21 +87,21 @@ struct SimilarGroupSection: View {
             Spacer(minLength: DS.Spacing.xs)
 
             HStack(spacing: DS.Spacing.xs) {
-                GroupHeaderButton(title: "Оставить все", systemImage: "checkmark", tint: DS.Palette.Tint.keep, action: onKeepAll)
+                GroupHeaderButton(title: "Оставить все", systemImage: "checkmark", swatch: .keep, action: onKeepAll)
                     .accessibilityHint("Ничего из группы не будет удалено, группа уйдёт из списка")
 
                 if selectedCount > 0 {
                     GroupHeaderButton(
                         title: "Удалить \(selectedCount)",
                         systemImage: ProGate.isOpen ? "trash.fill" : "lock.fill",
-                        tint: DS.Palette.Tint.delete,
+                        swatch: .delete,
                         isLoading: isDeleting,
                         action: onDelete
                     )
                     .accessibilityHint("Удаляет отмеченные фото, остальные из группы останутся")
                     .transition(.scale(scale: 0.85).combined(with: .opacity))
                 } else {
-                    GroupHeaderButton(title: "Выбрать", tint: DS.Palette.Tint.lagoon, action: onSelectSuggested)
+                    GroupHeaderButton(title: "Выбрать", swatch: .ocean, action: onSelectSuggested)
                         .transition(.scale(scale: 0.85).combined(with: .opacity))
                 }
             }
@@ -164,11 +164,8 @@ struct SimilarPhotoCard: View {
             .aspectRatio(3 / 4, contentMode: .fit)
             .overlay { VideoThumbnail(asset: photo.asset, pixelSide: 560) }
             .overlay {
-                // Selected photos dim and blush red, so the keeper visibly stands out.
-                ZStack {
-                    Color.black.opacity(isSelected ? 0.18 : 0)
-                    DS.Swatch.delete.gradient.opacity(isSelected ? 0.16 : 0)
-                }
+                // Selected photos dim, so the keeper visibly stands out.
+                DS.Palette.scrim.opacity(isSelected ? 0.5 : 0)
             }
             .overlay(alignment: .topLeading) {
                 if let best { BestBadge(reason: best).padding(DS.Spacing.xs) }
@@ -181,18 +178,14 @@ struct SimilarPhotoCard: View {
             .clipShape(shape)
             .overlay {
                 shape
-                    .strokeBorder(DS.Swatch.delete.gradient, lineWidth: 3)
+                    .strokeBorder(DS.Swatch.delete.fill, lineWidth: 3)
                     .opacity(isSelected ? 1 : 0)
             }
             .overlay {
                 shape
-                    .strokeBorder(DS.Swatch.keep.gradient, lineWidth: 3)
+                    .strokeBorder(DS.Swatch.keep.fill, lineWidth: 3)
                     .opacity(best != nil && !isSelected ? 1 : 0)
             }
-            .dsGlow(
-                color: (isSelected ? DS.Swatch.delete.glow : DS.Swatch.keep.glow).opacity(isSelected || best != nil ? 0.28 : 0),
-                radius: 10, y: 5
-            )
             .scaleEffect(isSelected ? 0.95 : 1)
             .animation(.spring(response: 0.3, dampingFraction: 0.68), value: isSelected)
             .contentShape(shape)
@@ -202,29 +195,28 @@ struct SimilarPhotoCard: View {
         Text(DS.Format.bytes(photo.bytes))
             .font(.system(size: 11, weight: .bold, design: .rounded))
             .monospacedDigit()
-            .foregroundStyle(.white)
+            .foregroundStyle(DS.Palette.textOnColor)
             .padding(.horizontal, 7)
             .padding(.vertical, 4)
-            .background(Capsule().fill(.black.opacity(0.35)))
-            .background(.ultraThinMaterial, in: Capsule())
+            .background(Capsule().fill(DS.Palette.scrim))
             .padding(DS.Spacing.xs)
     }
 }
 
-/// Dark glass capsule on the keeper: sparkle, «Лучшее» and the reason it won.
+/// Flat scrim capsule on the keeper: sparkle, «Лучшее» and the reason it won.
 struct BestBadge: View {
     let reason: BestReason
 
     var body: some View {
         HStack(spacing: 6) {
-            DSGlyphView(glyph: .sparkle, size: 16, weight: 0.12, style: DS.Swatch.keep.gradient)
+            DSGlyphView(glyph: .sparkle, size: 16, weight: 0.12, color: DS.Swatch.keep.fill)
             VStack(alignment: .leading, spacing: 0) {
                 Text("Лучшее")
                     .font(.system(size: 12, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(DS.Palette.textOnColor)
                 Text(reason.title)
                     .font(.system(size: 10, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(DS.Palette.textOnColor.opacity(0.85))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
@@ -233,9 +225,7 @@ struct BestBadge: View {
         .padding(.trailing, 10)
         .padding(.vertical, 5)
         // Same dark scrim as the size chip: readable on any photo, in both themes.
-        .background(Capsule().fill(.black.opacity(0.38)))
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1))
+        .background(Capsule().fill(DS.Palette.scrim))
         .transition(.scale(scale: 0.7).combined(with: .opacity))
     }
 }
@@ -244,7 +234,7 @@ struct BestBadge: View {
 struct GroupHeaderButton: View {
     let title: String
     var systemImage: String? = nil
-    let tint: Color
+    let swatch: DS.Swatch
     var isLoading = false
     let action: () -> Void
 
@@ -254,7 +244,7 @@ struct GroupHeaderButton: View {
                 if isLoading {
                     ProgressView()
                         .controlSize(.mini)
-                        .tint(tint)
+                        .tint(swatch.ink)
                 } else if let systemImage {
                     Image(systemName: systemImage)
                         .font(.system(size: 10, weight: .black, design: .rounded))
@@ -265,12 +255,11 @@ struct GroupHeaderButton: View {
             }
             .dsFont(DS.Typography.caption)
             .fontWeight(.semibold)
-            .foregroundStyle(tint)
+            .foregroundStyle(swatch.ink)
             .lineLimit(1)
             .padding(.horizontal, 10)
             .padding(.vertical, DS.Spacing.xs)
-            .background(Capsule().fill(tint.opacity(0.12)))
-            .overlay(Capsule().strokeBorder(tint.opacity(0.18), lineWidth: 1))
+            .background(Capsule().fill(swatch.soft))
             .animation(.snappy, value: title)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))

@@ -230,7 +230,7 @@ struct HomeView: View {
         premiumHook = PremiumHook.current(visit: visit)
     }
 
-    /// Free space and the settings gear in one glass pill — a single button,
+    /// Free space and the settings gear in one flat pill — a single button,
     /// since both lead to settings: that's where the space breakdown lives.
     private var headerControls: some View {
         Button(action: openSettings) {
@@ -240,7 +240,7 @@ struct HomeView: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .trailing)))
 
                     Capsule()
-                        .fill(DS.Palette.hairline)
+                        .fill(DS.Palette.stroke)
                         .frame(width: 1, height: 16)
                         .transition(.opacity)
                 }
@@ -254,8 +254,8 @@ struct HomeView: View {
             .frame(minWidth: 34, minHeight: 34)
             // Stays on one line; the title gives way first.
             .fixedSize()
-            // A neutral dark tint keeps the purple of the backdrop out of the glass.
-            .glassEffect(.regular.tint(.black.opacity(0.35)).interactive(), in: .capsule)
+            .background(Capsule().fill(DS.Palette.surface))
+            .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
             // The whole pill takes the tap, not just the glyphs.
             .contentShape(.capsule)
         }

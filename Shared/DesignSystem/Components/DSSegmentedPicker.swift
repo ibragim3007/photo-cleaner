@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Segmented control with a glossy gradient indicator that glides between options.
+/// Segmented control: a muted capsule track with a solid swatch indicator that glides between options.
 struct DSSegmentedPicker<Value: Hashable, Label: View>: View {
     @Binding var selection: Value
     let options: [Value]
@@ -15,10 +15,10 @@ struct DSSegmentedPicker<Value: Hashable, Label: View>: View {
                 let isSelected = option == selection
                 Button {
                     guard !isSelected else { return }
-                    withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) { selection = option }
+                    withAnimation(DS.Motion.standard) { selection = option }
                 } label: {
                     label(option, isSelected)
-                        .foregroundStyle(isSelected ? DS.Palette.textOnColor : DS.Palette.textSecondary)
+                        .foregroundStyle(isSelected ? swatch.onFill : DS.Palette.textSecondary)
                         .frame(maxWidth: .infinity, minHeight: 48)
                         .background {
                             if isSelected { indicator }
@@ -30,22 +30,13 @@ struct DSSegmentedPicker<Value: Hashable, Label: View>: View {
             }
         }
         .padding(DS.Spacing.xxs)
-        .background {
-            Capsule()
-                .fill(DS.Palette.surfaceMuted)
-                .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: 1))
-        }
+        .background(Capsule().fill(DS.Palette.surfaceMuted))
         .sensoryFeedback(.selection, trigger: selection)
     }
 
     private var indicator: some View {
         Capsule()
-            .fill(swatch.gradient)
-            .overlay {
-                Capsule().fill(LinearGradient(colors: [.dsSheen(0.28), .dsSheen(0)], startPoint: .top, endPoint: .center))
-            }
-            .overlay(Capsule().strokeBorder(.white.opacity(0.4), lineWidth: 1))
-            .dsGlow(color: swatch.glow.opacity(0.35), radius: 10, y: 5)
+            .fill(swatch.fill)
             .matchedGeometryEffect(id: "indicator", in: namespace)
     }
 }

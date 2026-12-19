@@ -136,7 +136,8 @@ struct VaultViewer: View {
         }
         .padding(.vertical, DS.Spacing.xs)
         .padding(.horizontal, DS.Spacing.xxs)
-        .glassEffect(.regular, in: .capsule)
+        .background(Capsule().fill(DS.Palette.surface))
+        .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
     }
 
     private func barButton(_ title: String, systemImage: String, tint: Color = DS.Palette.textPrimary, action: @escaping () -> Void) -> some View {
@@ -194,6 +195,7 @@ private struct VaultPage: View {
                 } else if let image {
                     ZoomableImage(image: image, onTap: onTap)
                 } else if let thumb = library.cachedThumbnail(for: item.id) {
+                    // Soft while the full image decrypts: hides the small thumbnail's pixels.
                     Image(uiImage: thumb).resizable().scaledToFit().blur(radius: 6)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .onTapGesture(perform: onTap)
@@ -215,7 +217,7 @@ private struct VaultPage: View {
             .foregroundStyle(DS.Palette.textPrimary)
             .padding(.horizontal, DS.Spacing.xs)
             .padding(.vertical, 4)
-            .glassEffect(.regular, in: .capsule)
+            .background(Capsule().fill(DS.Palette.surface))
             .accessibilityLabel("Live Photo: нажмите и удерживайте")
     }
 

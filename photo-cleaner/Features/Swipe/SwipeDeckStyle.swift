@@ -138,5 +138,45 @@ struct SwipeDeckStyle {
 
 extension DS.Swatch {
     /// Soft slate — "leave as it is", a no that isn't a delete.
-    static let pass = DS.Swatch(colors: [Color(hex: 0xB9BFD0), Color(hex: 0x8B92AA)])
+    static let pass = DS.Swatch.neutral
+}
+
+/// Flat round badge for a swipe action: the stamp on a card, the deck's buttons, the guide.
+/// `fill` 1 is a solid swatch circle with an `onFill` icon; 0 is a neutral surface circle
+/// with the icon in the swatch's `ink`. In between it cross-fades (buttons light up as a
+/// card is dragged toward them). Flat colors only: cheap to redraw at every scale.
+struct SwipeActionBadge: View {
+    let icon: DSGlossyBadge.Icon
+    let swatch: DS.Swatch
+    var size: CGFloat
+    var fill: CGFloat = 1
+
+    var body: some View {
+        ZStack {
+            Circle().fill(DS.Palette.surface)
+            Circle().strokeBorder(DS.Palette.hairline, lineWidth: 1)
+            glyph(color: swatch.ink)
+            if fill > 0.001 {
+                ZStack {
+                    Circle().fill(swatch.fill)
+                    glyph(color: swatch.onFill)
+                }
+                .opacity(Double(min(1, fill)))
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func glyph(color: Color) -> some View {
+        switch icon {
+        case .symbol(let name):
+            Image(systemName: name)
+                .font(.system(size: size * 0.4, weight: .heavy, design: .rounded))
+                .foregroundStyle(color)
+        case .glyph(let glyph):
+            DSGlyphView(glyph: glyph, size: size * 0.46, weight: 0.13, color: color)
+        }
+    }
 }

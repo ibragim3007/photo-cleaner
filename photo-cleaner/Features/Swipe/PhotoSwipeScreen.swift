@@ -140,16 +140,9 @@ struct PhotoSwipeScreen: View {
         }
     }
 
-    /// While the deck is up, its own full-screen mesh covers everything — skip the aurora
-    /// behind it, whose 90pt blur the GPU would otherwise keep recompositing.
-    @ViewBuilder
+    /// The flat screen background, with the deck up or not.
     private var background: some View {
-        let showsDeck = isRunningInPreviews || (viewModel.authorization.isGranted && viewModel.hasMoreCards)
-        if showsDeck {
-            DS.Palette.background.ignoresSafeArea()
-        } else {
-            DSAuroraBackground()
-        }
+        DS.Palette.background.ignoresSafeArea()
     }
 
     // MARK: Content
@@ -277,7 +270,7 @@ struct PhotoSwipeScreen: View {
             ZStack(alignment: .top) {
                 if isPickerOpen {
                     Rectangle()
-                        .fill(.black.opacity(0.32))
+                        .fill(DS.Palette.scrim)
                         .ignoresSafeArea(edges: .bottom)
                         .onTapGesture { setPicker(open: false) }
                         .transition(.opacity)
@@ -326,7 +319,7 @@ struct PhotoSwipeScreen: View {
         let count = viewModel.compressQueue.count
         return Button(action: openCompress) {
             HStack(spacing: 6) {
-                DSGlyphView(glyph: .squeeze, size: 17, weight: 0.11, style: AnyShapeStyle(DS.Swatch.grape.gradient))
+                DSGlyphView(glyph: .squeeze, size: 17, weight: 0.11, color: DS.Palette.Tint.grape)
                 Text("\(count)")
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(count)))
@@ -422,9 +415,9 @@ struct PhotoSwipeScreen: View {
         return VStack(spacing: DS.Spacing.xl) {
             Spacer()
 
-            ModeIllustration(mode: .swipePhotos, size: next == nil ? 150 : 104, showsSparkles: true)
+            ModeIllustration(mode: .swipePhotos, size: next == nil ? 150 : 104)
                 .padding(next == nil ? DS.Spacing.xl : DS.Spacing.l)
-                .dsGlossy(.ocean, radius: next == nil ? 44 : 34)
+                .dsTile(.ocean, radius: DS.Radius.xl)
 
             VStack(spacing: DS.Spacing.xs) {
                 Text(hasQueue ? "Готово" : isEmpty ? "Здесь пусто" : "Всё чисто")
@@ -569,10 +562,6 @@ struct PhotoSwipeScreen: View {
             Spacer()
 
             ZStack {
-                Circle()
-                    .fill(Color(hex: 0xFFB0CF).opacity(0.5))
-                    .frame(width: 190, height: 190)
-                    .blur(radius: 40)
                 TimelineView(.animation(minimumInterval: 1 / 60)) { context in
                     let t = context.date.timeIntervalSinceReferenceDate
                     let cycle = t.truncatingRemainder(dividingBy: 2.8)
@@ -580,7 +569,6 @@ struct PhotoSwipeScreen: View {
                     GiftBox(size: 170)
                         .rotationEffect(.degrees(wiggle), anchor: .bottom)
                         .offset(y: sin(t * 2) * 5)
-                        .dsGlow(color: Color(hex: 0xE9487F).opacity(0.35), radius: 20, y: 14)
                 }
             }
             .frame(height: 200)
@@ -598,12 +586,9 @@ struct PhotoSwipeScreen: View {
             Spacer()
 
             Button(action: openGift) {
-                HStack(spacing: DS.Spacing.xs) {
-                    DSSparkle().fill(.white).frame(width: 16, height: 16)
-                    Text("Открыть подарок")
-                }
+                Text("Открыть подарок")
             }
-            .buttonStyle(DSPrimaryButtonStyle(swatch: SwipeGiftCard.swatch, shines: true))
+            .buttonStyle(DSPrimaryButtonStyle(swatch: SwipeGiftCard.swatch))
 
             queueActions
         }
@@ -664,7 +649,7 @@ struct PhotoSwipeScreen: View {
                 if compressCount > 0 {
                     Button(action: openCompress) {
                         HStack(spacing: DS.Spacing.xs) {
-                            DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: .white)
+                            DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: DS.Palette.onAccent)
                             Text("Сжать \(compressCount) фото")
                                 .contentTransition(.numericText())
                         }
@@ -776,7 +761,7 @@ private struct QueueThumbStrip: View {
             }
             if more > 0 {
                 RoundedRectangle(cornerRadius: DS.Radius.s, style: .continuous)
-                    .fill(DS.Palette.textTertiary.opacity(0.18))
+                    .fill(DS.Palette.surfaceMuted)
                     .frame(width: side, height: side)
                     .overlay {
                         Text("+\(more)")
@@ -804,7 +789,7 @@ private struct QueueThumb: View {
         let shape = RoundedRectangle(cornerRadius: DS.Radius.s, style: .continuous)
         Color.clear
             .frame(width: side, height: side)
-            .background(DS.Palette.textTertiary.opacity(0.18))
+            .background(DS.Palette.surfaceMuted)
             .overlay {
                 if let image {
                     Image(uiImage: image)

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Wide midnight tile under the modes: the way into the vault. Says how much is inside,
+/// Wide flat indigo tile under the modes: the way into the vault. Says how much is inside,
 /// never what — that needs the code.
 ///
 /// A long press offers «Сменить код» and «Скрыть сейф» — the tile leaves the home screen
@@ -16,18 +16,16 @@ struct VaultHomeCard: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: DS.Spacing.m) {
-                DSGlyphView(glyph: .lock, size: 30, weight: 0.12, color: .white)
-                    .frame(width: 56, height: 56)
-                    .background(Circle().fill(.white.opacity(0.16)))
-                    .overlay(Circle().strokeBorder(.white.opacity(0.28), lineWidth: 1))
+                DSGlyphView(glyph: .lock, size: 30, weight: 0.12, color: DS.Swatch.vault.onFill)
+                    .frame(width: DS.Size.iconBadge, height: DS.Size.iconBadge)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Сейф")
                         .dsFont(DS.Typography.cardTitle)
-                        .foregroundStyle(DS.Palette.textOnColor)
+                        .foregroundStyle(DS.Swatch.vault.onFill)
                     Text(subtitle)
                         .font(.system(size: 14, weight: .medium, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(DS.Swatch.vault.onFill)
                         .contentTransition(.numericText())
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
@@ -37,11 +35,11 @@ struct VaultHomeCard: View {
 
                 Image(systemName: "chevron.right")
                     .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(DS.Swatch.vault.onFill)
             }
             .padding(DS.Spacing.m)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .dsGlossy(.vault, radius: DS.Radius.xl)
+            .dsTile(.vault, radius: DS.Radius.xl)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
         // The lifted preview keeps the tile's own rounded corners.

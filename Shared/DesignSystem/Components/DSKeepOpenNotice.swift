@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Glass card asking to keep the app open while a long job runs (compressing photos or videos).
+/// Flat card asking to keep the app open while a long job runs (compressing photos or videos).
 ///
 /// The phone icon has the work spinning inside it, so the card reads as "this is happening
-/// right now on your phone". Bump `nudge` to shake the card and light up its border — used when
-/// the person comes back from the background mid-job.
+/// right now on your phone". Bump `nudge` to shake the card and outline it in the swatch
+/// color — used when the person comes back from the background mid-job.
 struct DSKeepOpenNotice: View {
     var title = "Не сворачивайте приложение"
     let message: String
@@ -36,16 +36,12 @@ struct DSKeepOpenNotice: View {
         .padding(.leading, DS.Spacing.s)
         .padding(.trailing, DS.Spacing.m)
         .padding(.vertical, DS.Spacing.s)
-        .glassEffect(
-            .regular.tint(swatch.glow.opacity(isLit ? 0.28 : 0)),
-            in: RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
-        )
+        .dsSurface(radius: DS.Radius.l)
         .overlay {
             RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
-                .strokeBorder(swatch.gradient, lineWidth: 2)
+                .strokeBorder(swatch.ink, lineWidth: DS.Line.emphasis)
                 .opacity(isLit ? 1 : 0)
         }
-        .dsGlow(color: swatch.glow.opacity(isLit ? 0.55 : 0), radius: 18, y: 6)
         .modifier(DSShakeEffect(shakes: shakes))
         .onChange(of: nudge) { _, _ in highlight() }
         .accessibilityElement(children: .combine)
@@ -55,19 +51,17 @@ struct DSKeepOpenNotice: View {
 
     private var icon: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: DS.Size.iconBadge * 0.32, style: .continuous)
-                .fill(swatch.gradient.opacity(0.14))
-            RoundedRectangle(cornerRadius: DS.Size.iconBadge * 0.32, style: .continuous)
-                .strokeBorder(swatch.glow.opacity(0.14), lineWidth: 1)
+            RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
+                .fill(swatch.soft)
 
-            DSGlyphView(glyph: .phone, size: 30, weight: 0.075, style: swatch.gradient)
+            DSGlyphView(glyph: .phone, size: 30, weight: 0.075, color: swatch.ink)
 
             // Work in progress, inside the phone's screen.
             TimelineView(.animation(paused: !isActive || reduceMotion)) { context in
                 let turns = context.date.timeIntervalSinceReferenceDate / 1.1
                 Circle()
                     .trim(from: 0, to: 0.68)
-                    .stroke(swatch.gradient, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .stroke(swatch.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                     .frame(width: 9, height: 9)
                     .rotationEffect(.degrees(isActive && !reduceMotion ? turns.truncatingRemainder(dividingBy: 1) * 360 : -90))
             }

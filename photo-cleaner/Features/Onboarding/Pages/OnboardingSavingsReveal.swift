@@ -3,8 +3,8 @@ import SwiftUI
 /// The moment between the look-through and the report: one big number.
 ///
 /// «Можно освободить» — then the gigabytes run up from zero, slow down and land with a thud,
-/// a ring of light rolls out from them, and right under them the same space in new photos.
-/// Everything is driven by one clock, so the number, the glow and the haptics stay in step.
+/// and right under them the same space in new photos.
+/// Everything is driven by one clock, so the number and the haptics stay in step.
 /// A tap jumps to the end; Reduce Motion and VoiceOver open it settled.
 struct OnboardingSavingsReveal: View {
     let bytes: Int64
@@ -58,14 +58,9 @@ struct OnboardingSavingsReveal: View {
                 .offset(y: 14 * (1 - Self.fade(t, from: 0, over: 0.5)))
                 .accessibilityAddTraits(.isHeader)
 
-            ZStack {
-                glow(progress: counted, landed: landed)
-                shockwave(landed: landed)
-                sparkles(landed: landed)
-                amount(progress: counted, landed: landed)
-                    .opacity(Self.fade(t, from: Script.countStart, over: 0.2))
-            }
-            .frame(height: 170)
+            amount(progress: counted, landed: landed)
+                .opacity(Self.fade(t, from: Script.countStart, over: 0.2))
+                .frame(height: 170)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Примерно \(DS.Format.bytes(bytes))")
 
@@ -88,71 +83,10 @@ struct OnboardingSavingsReveal: View {
                 .tracking(-0.8)
         }
         .monospacedDigit()
-        .foregroundStyle(DS.Swatch.keep.gradient)
-        .dsGlow(color: DS.Swatch.keep.glow.opacity(0.35 * progress), radius: 24, y: 10)
+        .foregroundStyle(DS.Palette.accentInk)
         .lineLimit(1)
         .minimumScaleFactor(0.5)
         .scaleEffect(0.82 + 0.18 * progress + punch)
-    }
-
-    /// A soft green bloom behind the number that fills in as it grows and flares on landing.
-    private func glow(progress: Double, landed: Double) -> some View {
-        let flare = landed > 0 ? exp(-3 * landed) : 0
-        return Circle()
-            .fill(
-                RadialGradient(
-                    colors: [DS.Swatch.keep.colors[0].opacity(0.55), DS.Swatch.keep.halo.opacity(0)],
-                    center: .center,
-                    startRadius: 0,
-                    endRadius: 170
-                )
-            )
-            .frame(width: 340, height: 340)
-            .scaleEffect(0.6 + 0.4 * progress + 0.15 * flare)
-            .opacity(0.35 * progress + 0.4 * flare)
-            .blur(radius: 18)
-            .allowsHitTesting(false)
-    }
-
-    /// Two soft rings of light rolling out from the number when it lands, fading as they go.
-    private func shockwave(landed: Double) -> some View {
-        ZStack {
-            ForEach(0..<2, id: \.self) { index in
-                let x = (landed - Double(index) * 0.12) / 0.9
-                if x > 0 && x < 1 {
-                    let eased = 1 - pow(1 - x, 3)
-                    Circle()
-                        .stroke(DS.Swatch.keep.colors[0], lineWidth: 6 * (1 - x) + 1)
-                        .frame(width: 150, height: 150)
-                        .blur(radius: 2 + 6 * x)
-                        .scaleEffect(0.6 + 1.5 * eased)
-                        .opacity(0.5 * pow(1 - x, 2))
-                }
-            }
-        }
-        .allowsHitTesting(false)
-    }
-
-    /// A few sparkles that pop around the number on landing, then twinkle out.
-    private func sparkles(landed: Double) -> some View {
-        ZStack {
-            ForEach(Self.sparkleSpots.indices, id: \.self) { index in
-                let spot = Self.sparkleSpots[index]
-                let x = (landed - spot.delay) / 1.2
-                if x > 0 && x < 1 {
-                    let pop = x < 0.25 ? x / 0.25 : 1 - (x - 0.25) / 0.75
-                    SparkleStar()
-                        .fill(DS.Swatch.keep.gradient)
-                        .frame(width: spot.size, height: spot.size)
-                        .dsGlow(color: DS.Swatch.keep.colors[0].opacity(0.8), radius: 6)
-                        .scaleEffect(0.3 + 0.7 * pop)
-                        .rotationEffect(.degrees(40 * x))
-                        .opacity(pop)
-                        .offset(x: spot.x, y: spot.y - 10 * x)
-                }
-            }
-        }
-        .allowsHitTesting(false)
     }
 
     /// The same space, as new photos — the number counts up too, a beat after the gigabytes.
@@ -163,11 +97,11 @@ struct OnboardingSavingsReveal: View {
 
         return VStack(spacing: DS.Spacing.xs) {
             HStack(spacing: DS.Spacing.s) {
-                Capsule().fill(DS.Palette.hairline).frame(width: 28, height: 1.5)
+                Capsule().fill(DS.Palette.stroke).frame(width: 28, height: 1.5)
                 Text("это место для")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
-                Capsule().fill(DS.Palette.hairline).frame(width: 28, height: 1.5)
+                Capsule().fill(DS.Palette.stroke).frame(width: 28, height: 1.5)
             }
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -185,16 +119,15 @@ struct OnboardingSavingsReveal: View {
 
             Text("Это \(share) всей медиатеки")
                 .dsFont(DS.Typography.caption)
-                .foregroundStyle(DS.Swatch.keep.colors[1])
+                .foregroundStyle(DS.Palette.accentInk)
                 .padding(.horizontal, DS.Spacing.s)
                 .padding(.vertical, 5)
-                .background(Capsule().fill(DS.Swatch.keep.colors[1].opacity(0.12)))
+                .background(Capsule().fill(DS.Palette.accentSoft))
                 .padding(.top, DS.Spacing.xs)
                 .opacity(Self.fade(t, from: Script.photos + 0.35, over: 0.4))
         }
         .opacity(shown)
         .offset(y: 18 * (1 - shown))
-        .blur(radius: 6 * (1 - shown))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Это место для \(photos.formatted(.number.locale(DS.Format.locale))) новых фото. Это \(share) всей медиатеки")
     }
@@ -307,42 +240,6 @@ struct OnboardingSavingsReveal: View {
     private static func roundedCount(_ value: Double, final: Int) -> Int {
         let step = final >= 1_000 ? 10 : 1
         return value >= Double(final) ? final : Int(value) / step * step
-    }
-
-    private struct Sparkle {
-        let x: CGFloat
-        let y: CGFloat
-        let size: CGFloat
-        let delay: Double
-    }
-
-    private static let sparkleSpots: [Sparkle] = [
-        Sparkle(x: -138, y: -54, size: 22, delay: 0.02),
-        Sparkle(x: 132, y: -62, size: 16, delay: 0.1),
-        Sparkle(x: 150, y: 34, size: 24, delay: 0.05),
-        Sparkle(x: -122, y: 52, size: 14, delay: 0.16),
-        Sparkle(x: 34, y: -84, size: 12, delay: 0.22),
-    ]
-}
-
-/// A filled four-point star with soft, concave sides.
-private struct SparkleStar: Shape {
-    func path(in rect: CGRect) -> Path {
-        let c = CGPoint(x: rect.midX, y: rect.midY)
-        let r = min(rect.width, rect.height) / 2
-        let points = [CGPoint(x: c.x, y: c.y - r), CGPoint(x: c.x + r, y: c.y),
-                      CGPoint(x: c.x, y: c.y + r), CGPoint(x: c.x - r, y: c.y)]
-        var path = Path()
-        path.move(to: points[0])
-        for i in 1...4 {
-            let from = points[i - 1], to = points[i % 4]
-            // Pulled toward the center, but not all the way: a plump star, not a cross.
-            let control = CGPoint(x: c.x + (from.x + to.x - 2 * c.x) * 0.14,
-                                  y: c.y + (from.y + to.y - 2 * c.y) * 0.14)
-            path.addQuadCurve(to: to, control: control)
-        }
-        path.closeSubpath()
-        return path
     }
 }
 

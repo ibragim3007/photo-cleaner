@@ -31,7 +31,7 @@ struct DeviceStorage: Equatable {
     }
 }
 
-/// Compact glass capsule: usage ring + free or used space.
+/// Compact flat capsule: usage ring + free or used space.
 struct StorageChip: View {
     enum Mode {
         /// Blue ring, «… свободно» (Home).
@@ -43,42 +43,29 @@ struct StorageChip: View {
     let storage: DeviceStorage
     var mode: Mode = .free
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var pulses = false
-
     private var isAlarm: Bool { mode == .alarm }
-    private var isLow: Bool { isAlarm && storage.isLow }
-    private var alarmRed: Color { DS.Palette.Tint.delete }
 
     var body: some View {
-        StorageReadout(storage: storage, mode: mode, pulses: pulses)
+        StorageReadout(storage: storage, mode: mode)
             .padding(.horizontal, DS.Spacing.s)
             .padding(.vertical, DS.Spacing.xs)
-            .glassEffect(isAlarm ? .regular.tint(alarmRed.opacity(isLow ? 0.28 : 0.14)) : .regular, in: .capsule)
-            .overlay {
-                if isAlarm {
-                    Capsule()
-                        .strokeBorder(alarmRed.opacity(pulses ? (isLow ? 0.75 : 0.45) : 0.18), lineWidth: 1)
-                }
-            }
-            .dsGlow(color: isAlarm ? alarmRed.opacity(pulses ? (isLow ? 0.55 : 0.35) : 0.08) : .clear, radius: pulses ? 14 : 6)
-            .onAppear {
-                guard isAlarm, !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: isLow ? 0.7 : 1.4).repeatForever(autoreverses: true)) { pulses = true }
-            }
+            .background(Capsule().fill(isAlarm ? DS.Swatch.delete.soft : DS.Palette.surface))
+            .overlay(
+                Capsule().strokeBorder(isAlarm ? DS.Palette.Tint.delete : DS.Palette.hairline, lineWidth: DS.Line.hairline)
+            )
     }
 }
 
 /// The chip's content without its capsule: usage ring + text.
-/// Home puts it into its own glass pill next to the settings gear.
+/// Home puts it into its own pill next to the settings gear.
 struct StorageReadout: View {
     let storage: DeviceStorage
     var mode: StorageChip.Mode = .free
-    /// Alarm glow phase, driven by `StorageChip`.
+    /// Kept for call-site compatibility; the flat style doesn't pulse.
     var pulses = false
 
     private var isAlarm: Bool { mode == .alarm }
-    private var ringColors: [Color] { isAlarm ? DS.Swatch.delete.colors : DS.Swatch.ocean.colors }
+    private var ringColor: Color { isAlarm ? DS.Palette.Tint.delete : DS.Palette.accentInk }
     private var alarmRed: Color { DS.Palette.Tint.delete }
 
     var body: some View {
@@ -95,15 +82,11 @@ struct StorageReadout: View {
     private var ring: some View {
         ZStack {
             Circle()
-                .stroke(DS.Palette.textTertiary.opacity(0.35), lineWidth: 3)
+                .stroke(DS.Palette.surfacePressed, lineWidth: 3)
             Circle()
                 .trim(from: 0, to: storage.usedFraction)
-                .stroke(
-                    AngularGradient(colors: ringColors, center: .center),
-                    style: StrokeStyle(lineWidth: 3, lineCap: .round)
-                )
+                .stroke(ringColor, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .dsGlow(color: isAlarm ? alarmRed.opacity(pulses ? 0.9 : 0.3) : .clear, radius: pulses ? 4 : 1)
         }
         .frame(width: 16, height: 16)
     }
@@ -112,8 +95,7 @@ struct StorageReadout: View {
         switch mode {
         case .free:
             return Text(storage.freeFormatted).foregroundStyle(DS.Palette.textPrimary)
-                // Neutral white, not the cool gray: reads clearly on the glass over Home's gradient.
-                + Text(" свободно").foregroundStyle(DS.Palette.textPrimary.opacity(0.78))
+                + Text(" свободно").foregroundStyle(DS.Palette.textSecondary)
         case .alarm where storage.isLow:
             return Text("Осталось ").foregroundStyle(DS.Palette.textSecondary)
                 + Text(storage.freeFormatted).fontWeight(.bold).foregroundStyle(alarmRed)

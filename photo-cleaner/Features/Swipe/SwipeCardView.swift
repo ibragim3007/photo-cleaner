@@ -76,8 +76,7 @@ struct SwipeCardContent {
     }
 }
 
-/// A single photo card: blurred bleed, feathered full photo, caption,
-/// a glare that follows the drag, and the delete / keep treatment.
+/// A single photo card: the baked photo, a caption, and the flat delete / keep treatment.
 /// `media` is layered right above the photo (e.g. a playing video) and under everything else.
 /// Media layered on a card can ask it to tuck the caption away, e.g. while a video is scrubbed.
 struct SwipeCardCaptionHiddenKey: PreferenceKey {
@@ -109,25 +108,22 @@ struct SwipeCardView<Media: View>: View {
     var progress: CGFloat = 0
     /// Drag is past the threshold — the stamp "clicks" in.
     var isArmed: Bool = false
-    /// -1…1 — horizontal tilt, drives the glare.
-    var tilt: CGFloat = 0
-    /// 0…1 — darkening for cards lower in the pile (a plain overlay, not a color filter).
+    /// 0…1 — dimming for cards lower in the pile (a plain overlay, not a color filter).
     var dimming: CGFloat = 0
-    /// Only the cards that can actually be seen casting one get the soft drop shadow.
-    var showsShadow: Bool = true
     /// Loading failed: show a still placeholder instead of a spinner that never stops.
     var isUnavailable: Bool = false
     @ViewBuilder var media: () -> Media
 
     /// Media asked to keep the bottom clear (e.g. a video is being scrubbed).
     @State private var isCaptionHidden = false
+    @Environment(\.displayScale) private var displayScale
 
     private let shape = RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
 
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                Color(hex: 0x101017)
+                DS.Palette.surfaceMuted
 
                 if let content {
                     photo(content, size: geo.size)
@@ -135,10 +131,10 @@ struct SwipeCardView<Media: View>: View {
                 } else if isUnavailable {
                     Image(systemName: "photo")
                         .font(.system(size: 34, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.35))
+                        .foregroundStyle(DS.Palette.textTertiary)
                 } else {
                     ProgressView()
-                        .tint(.white)
+                        .tint(DS.Palette.textSecondary)
                 }
 
                 media()
@@ -157,23 +153,16 @@ struct SwipeCardView<Media: View>: View {
             .overlayPreferenceValue(SwipeCardChromeKey.self, alignment: .bottom) { chrome in
                 chrome.opacity(1 - Double(progress))
             }
-            .overlay {
-                // Blend modes force an offscreen pass, so the glare only exists while tilting.
-                if abs(tilt) > 0.01 {
-                    Color.clear.overlay { glare(size: geo.size) }
-                }
-            }
             .overlay { tint }
             .overlay {
                 if dimming > 0.001 {
-                    Color.black.opacity(Double(dimming)).allowsHitTesting(false)
+                    DS.Palette.scrim.opacity(Double(min(1, dimming))).allowsHitTesting(false)
                 }
             }
             .overlay { stamp }
         }
         .clipShape(shape)
         .overlay { rim }
-        .background { halo }
         .animation(.easeOut(duration: 0.3), value: content?.image)
     }
 
@@ -196,138 +185,100 @@ struct SwipeCardView<Media: View>: View {
 
     // MARK: Caption
 
+    /// Date and place on a solid scrim plate, so they read on any photo.
     @ViewBuilder
     private var caption: some View {
-        if let content, content.title != nil || content.subtitle != nil {
-            HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 2) {
-                    if let title = content.title {
-                        Text(title)
-                            .dsFont(DS.Typography.headline)
-                            .foregroundStyle(.white)
+        if let content, content.title != nil || content.subtitle != nil || content.isFavorite {
+            HStack(alignment: .bottom, spacing: DS.Spacing.xs) {
+                if content.title != nil || content.subtitle != nil {
+                    VStack(alignment: .leading, spacing: 2) {
+                        if let title = content.title {
+                            Text(title)
+                                .dsFont(DS.Typography.headline)
+                        }
+                        if let subtitle = content.subtitle {
+                            Text(subtitle)
+                                .dsFont(DS.Typography.caption)
+                        }
                     }
-                    if let subtitle = content.subtitle {
-                        Text(subtitle)
-                            .dsFont(DS.Typography.caption)
-                            .foregroundStyle(.white.opacity(0.75))
-                    }
+                    .foregroundStyle(DS.Palette.textOnColor)
+                    .lineLimit(1)
+                    .padding(.horizontal, DS.Spacing.s)
+                    .padding(.vertical, DS.Spacing.xs)
+                    .background(
+                        RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
+                            .fill(DS.Palette.scrim)
+                    )
                 }
-                Spacer()
+                Spacer(minLength: 0)
                 if content.isFavorite {
                     Image(systemName: "heart.fill")
                         .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(.white)
-                        .padding(DS.Spacing.xs)
-                        .background(Circle().fill(.white.opacity(0.18)))
+                        .foregroundStyle(DS.Palette.textOnColor)
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(DS.Palette.scrim))
                 }
             }
-            .shadow(color: .black.opacity(0.3), radius: 6, y: 1)
-            .padding(DS.Spacing.l)
+            .padding(DS.Spacing.m)
             .padding(.bottom, style.captionLift)
-            .padding(.top, DS.Spacing.xxxl)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                DSGradientImage(colors: [.clear, .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
-            }
         }
-    }
-
-    // MARK: Glare
-
-    /// Soft diagonal light that slides across the card as it tilts.
-    private func glare(size: CGSize) -> some View {
-        DSGradientImage(
-            stops: [
-                .init(color: .white.opacity(0), location: 0.35),
-                .init(color: .white.opacity(0.28), location: 0.5),
-                .init(color: .white.opacity(0), location: 0.65),
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-        .frame(width: size.width * 2.4, height: size.height * 2.4)
-        .offset(x: tilt * size.width * 0.5, y: tilt * size.height * 0.15)
-        .blendMode(.softLight)
-        .opacity(Double(min(1, abs(tilt) * 1.3)))
-        .allowsHitTesting(false)
     }
 
     // MARK: Decision treatment
 
-    /// Color wash over the WHOLE card, a touch stronger on the side it's heading to.
+    /// Flat color wash over the whole card.
     @ViewBuilder
     private var tint: some View {
         if let decision {
-            ZStack {
-                style[decision].swatch.glow.opacity(0.3)
-                DSGradientImage(
-                    colors: [style[decision].swatch.halo.opacity(0.35), style[decision].swatch.halo.opacity(0)],
-                    startPoint: decision.leadingEdge,
-                    endPoint: decision.trailingEdge
-                )
-            }
-            .opacity(Double(progress))
-            .allowsHitTesting(false)
+            style[decision].swatch.fill
+                .opacity(0.32 * Double(progress))
+                .allowsHitTesting(false)
         }
     }
 
     @ViewBuilder
     private var stamp: some View {
         if let decision {
+            let action = style[decision]
             VStack(spacing: DS.Spacing.s) {
-                DSGlossyBadge(icon: style[decision].icon, swatch: style[decision].swatch, size: 96)
+                SwipeActionBadge(icon: action.icon, swatch: action.swatch, size: 88)
                 VStack(spacing: 2) {
-                    Text(style[decision].label)
+                    Text(action.label)
                         .dsFont(DS.Typography.title)
-                    if let decisionDetail, decisionDetail != style[decision].label {
+                    if let decisionDetail, decisionDetail != action.label {
                         Text(decisionDetail)
                             .dsFont(DS.Typography.headline)
                             .monospacedDigit()
-                            .opacity(0.9)
                     }
                 }
-                .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.35), radius: 8, y: 2)
+                .foregroundStyle(action.swatch.onFill)
+                .padding(.horizontal, DS.Spacing.l)
+                .padding(.vertical, DS.Spacing.xs)
+                .background(
+                    RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
+                        .fill(action.swatch.fill)
+                )
             }
-            .scaleEffect((0.55 + 0.45 * progress) * (isArmed ? 1.12 : 1))
+            .scaleEffect((0.55 + 0.45 * progress) * (isArmed ? 1.1 : 1))
             .rotationEffect(.degrees(Double(decision.sign) * -14 * Double(1 - progress)))
             .opacity(Double(progress))
-            .animation(.spring(response: 0.28, dampingFraction: 0.45), value: isArmed)
+            .animation(.spring(response: 0.28, dampingFraction: 0.5), value: isArmed)
             .allowsHitTesting(false)
         }
     }
 
-    /// Hairline glass rim; turns into a colored border while deciding.
-    /// Baked gradients cut out by a plain stroke: a gradient-*stroked* shape is repainted on the
-    /// CPU whenever the card's scale changes, which is every frame of a drag.
+    /// Hairline edge; turns into a solid colored border while deciding.
+    /// Plain colors only: a gradient-stroked shape is repainted on the CPU at every scale.
     private var rim: some View {
         ZStack {
-            DSGradientImage(colors: [.white.opacity(0.5), .white.opacity(0.06)], startPoint: .top, endPoint: .bottom)
-                .mask { shape.strokeBorder(lineWidth: 1) }
+            shape.strokeBorder(DS.Palette.hairline, lineWidth: 1 / displayScale)
             if let decision {
-                style[decision].swatch.bakedGradient
-                    .mask { shape.strokeBorder(lineWidth: 3) }
+                shape.strokeBorder(style[decision].swatch.fill, lineWidth: 3)
                     .opacity(Double(progress))
             }
         }
         .allowsHitTesting(false)
-    }
-
-    /// Drop shadow + a colored glow around the card while deciding.
-    private var halo: some View {
-        ZStack {
-            if let decision {
-                style[decision].swatch.bakedGradient
-                    .clipShape(shape)
-                    .blur(radius: 26)
-                    .opacity(0.75 * Double(progress))
-            }
-            if showsShadow {
-                shape
-                    .fill(.black)
-                    .shadow(color: .black.opacity(0.28), radius: 26, x: 0, y: 16)
-            }
-        }
     }
 }
 
@@ -339,49 +290,23 @@ extension SwipeCardView where Media == EmptyView {
         decisionDetail: String? = nil,
         progress: CGFloat = 0,
         isArmed: Bool = false,
-        tilt: CGFloat = 0,
         dimming: CGFloat = 0,
-        showsShadow: Bool = true,
         isUnavailable: Bool = false
     ) {
         self.init(
             content: content, style: style, decision: decision, decisionDetail: decisionDetail,
-            progress: progress, isArmed: isArmed, tilt: tilt, dimming: dimming,
-            showsShadow: showsShadow, isUnavailable: isUnavailable
+            progress: progress, isArmed: isArmed, dimming: dimming, isUnavailable: isUnavailable
         ) { EmptyView() }
     }
 }
 
 // MARK: - Fitting
 
-/// How a photo (or video) sits on the card: aspect-fit with feathered edges over a blurred bleed.
+/// How a photo (or video) sits on the card: aspect-fit over its own blurred bleed.
 enum CardFit {
     nonisolated static func fittedSize(_ image: CGSize, in container: CGSize) -> CGSize {
         guard image.width > 0, image.height > 0 else { return container }
         let scale = min(container.width / image.width, container.height / image.height)
         return CGSize(width: image.width * scale, height: image.height * scale)
-    }
-
-    /// Softens the edges that sit on the blurred bleed, so there's no hard "cut" line.
-    @ViewBuilder
-    static func featherMask(fitted: CGSize, in container: CGSize) -> some View {
-        let feather: CGFloat = 28
-        if fitted.height < container.height - 1 {
-            let f = min(0.25, feather / fitted.height)
-            LinearGradient(
-                stops: [.init(color: .clear, location: 0), .init(color: .black, location: f),
-                        .init(color: .black, location: 1 - f), .init(color: .clear, location: 1)],
-                startPoint: .top, endPoint: .bottom
-            )
-        } else if fitted.width < container.width - 1 {
-            let f = min(0.25, feather / fitted.width)
-            LinearGradient(
-                stops: [.init(color: .clear, location: 0), .init(color: .black, location: f),
-                        .init(color: .black, location: 1 - f), .init(color: .clear, location: 1)],
-                startPoint: .leading, endPoint: .trailing
-            )
-        } else {
-            Color.black
-        }
     }
 }

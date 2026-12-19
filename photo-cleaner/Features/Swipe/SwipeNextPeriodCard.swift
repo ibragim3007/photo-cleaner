@@ -104,10 +104,6 @@ struct SwipeNextPeriodCard: View {
     let thumbnail: (PHAsset, CGSize) async -> UIImage?
     let action: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous) }
-    private var swatch: DS.Swatch { .ocean }
     private var hidden: Int { max(0, preview.remaining - preview.shots.count) }
 
     var body: some View {
@@ -142,32 +138,7 @@ struct SwipeNextPeriodCard: View {
             }
             .padding(DS.Spacing.s)
             .padding(.horizontal, DS.Spacing.xxs)
-            .background {
-                if colorScheme == .dark {
-                    shape.fill(
-                        LinearGradient(
-                            colors: [swatch.halo.opacity(0.16), swatch.halo.opacity(0)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                }
-            }
-            .dsSurface(radius: DS.Radius.l, fill: colorScheme == .dark ? DS.Palette.surfaceMuted : DS.Palette.surface)
-            .overlay {
-                if colorScheme == .dark {
-                    shape.strokeBorder(
-                        LinearGradient(
-                            colors: [DS.Palette.accent.opacity(0.7), .white.opacity(0.14), .white.opacity(0.06)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1
-                    )
-                    .allowsHitTesting(false)
-                }
-            }
-            .dsGlow(color: colorScheme == .dark ? swatch.glow.opacity(0.22) : .clear, radius: 18, y: 6)
+            .dsSurface(radius: DS.Radius.l)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
         .accessibilityElement(children: .ignore)
@@ -209,10 +180,9 @@ struct SwipeNextPeriodCard: View {
     private var arrow: some View {
         Image(systemName: "arrow.right")
             .font(.system(size: 14, weight: .bold, design: .rounded))
-            .foregroundStyle(.white)
+            .foregroundStyle(DS.Palette.onAccent)
             .frame(width: 34, height: 34)
-            .background(Circle().fill(swatch.gradient))
-            .dsGlow(color: swatch.glow.opacity(0.4), radius: 8, y: 3)
+            .background(Circle().fill(DS.Palette.accent))
             .accessibilityHidden(true)
     }
 }
@@ -231,7 +201,7 @@ private struct NextShotTile: View {
     var body: some View {
         Color.clear
             .aspectRatio(1, contentMode: .fit)
-            .background(DS.Palette.surface.opacity(0.6))
+            .background(DS.Palette.surfaceMuted)
             .overlay {
                 if let image {
                     Image(uiImage: image)
@@ -243,14 +213,14 @@ private struct NextShotTile: View {
             .overlay {
                 if more > 0 {
                     ZStack {
-                        Rectangle().fill(.black.opacity(0.45))
+                        Rectangle().fill(DS.Palette.scrim)
                         Text("+\(more.formatted(.number.locale(DS.Format.locale)))")
                             .font(.system(size: 17, weight: .bold, design: .rounded))
                             .monospacedDigit()
                             .minimumScaleFactor(0.6)
                             .lineLimit(1)
                             .padding(.horizontal, DS.Spacing.xxs)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(DS.Palette.textOnColor)
                     }
                 }
             }
@@ -258,17 +228,17 @@ private struct NextShotTile: View {
                 if let tag = shot.tag, more == 0 {
                     Text(tag)
                         .font(.system(size: 9, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(DS.Swatch.delete.onFill)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
-                        .background(Capsule().fill(DS.Swatch.delete.gradient))
+                        .background(Capsule().fill(DS.Swatch.delete.fill))
                         .padding(DS.Spacing.xxs)
                 }
             }
             .clipShape(shape)
-            .overlay { shape.strokeBorder(DS.Palette.hairline, lineWidth: 1) }
+            .overlay { shape.strokeBorder(DS.Palette.hairline, lineWidth: 1 / displayScale) }
             .task(id: shot.id) {
                 let side: CGFloat = 90 * displayScale
                 let loaded = await thumbnail(shot.asset, CGSize(width: side, height: side))

@@ -33,27 +33,27 @@ struct SettingsScreen: View {
                 heaviest
 
                 group {
-                    row(.cards, swatch: .ocean, title: "Свайпы") { showsSwipes = true }
+                    row("hand.draw.fill", swatch: .ocean, title: "Свайпы") { showsSwipes = true }
                     divider
                     vaultRow
                 }
                 .dsAppear(index: 2)
 
                 group {
-                    row(.star, swatch: .gold, title: "Оценить приложение", action: rate)
+                    row("star.fill", swatch: .gold, title: "Оценить приложение", action: rate)
                     divider
-                    row(.shield, swatch: .lagoon, title: "Конфиденциальность", trailing: .external) {
+                    row("hand.raised.fill", swatch: .lagoon, title: "Конфиденциальность", trailing: .external) {
                         open(AppLinks.privacy)
                     }
                     divider
-                    row(.document, swatch: .sky, title: "Условия использования", trailing: .external) {
+                    row("doc.text.fill", swatch: .sky, title: "Условия использования", trailing: .external) {
                         open(AppLinks.terms)
                     }
                 }
                 .dsAppear(index: 3)
 
                 group {
-                    row(.trash, swatch: .delete, title: "Удалить аккаунт", isDestructive: true, trailing: .none) {
+                    row("trash.fill", swatch: .delete, title: "Удалить аккаунт", isDestructive: true, trailing: .none) {
                         confirmsDeletion = true
                     }
                 }
@@ -116,7 +116,7 @@ struct SettingsScreen: View {
     /// «Сейф на главном»: off hides the tile right away; on asks for the code first.
     private var vaultRow: some View {
         HStack(spacing: DS.Spacing.s) {
-            DSGlyphBadge(glyph: .lock, swatch: .vault, size: 36)
+            DSIconBadge(systemName: "lock.fill", tint: DS.Swatch.vault.ink)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("Сейф на главном")
@@ -189,11 +189,11 @@ struct SettingsScreen: View {
         Rectangle()
             .fill(DS.Palette.hairline)
             .frame(height: 1)
-            .padding(.leading, DS.Spacing.m + 36 + DS.Spacing.s)
+            .padding(.leading, DS.Spacing.m + DS.Size.iconBadge + DS.Spacing.s)
     }
 
     private func row(
-        _ glyph: DSGlyph,
+        _ systemName: String,
         swatch: DS.Swatch,
         title: String,
         isDestructive: Bool = false,
@@ -205,7 +205,7 @@ struct SettingsScreen: View {
             action()
         } label: {
             HStack(spacing: DS.Spacing.s) {
-                DSGlyphBadge(glyph: glyph, swatch: swatch, size: 36)
+                DSIconBadge(systemName: systemName, tint: swatch.ink)
 
                 Text(title)
                     .dsFont(DS.Typography.body)
@@ -227,6 +227,7 @@ struct SettingsScreen: View {
                 }
             }
             .padding(.horizontal, DS.Spacing.m)
+            .padding(.vertical, DS.Spacing.xs)
             .frame(minHeight: 60)
             .contentShape(Rectangle())
         }
@@ -242,7 +243,6 @@ struct SettingsScreen: View {
                 .scaledToFill()
                 .frame(width: 28, height: 28)
                 .clipShape(RoundedRectangle(cornerRadius: 28 * 0.26, style: .continuous))
-                .opacity(0.9)
                 .accessibilityHidden(true)
             Text("CleanMe · \(AppLinks.version)")
                 .dsFont(DS.Typography.caption)
@@ -272,11 +272,11 @@ struct SettingsScreen: View {
     }
 }
 
-/// Full-width row press: a soft muted wash instead of a scale.
+/// Full-width row press: a flat pressed fill instead of a scale.
 private struct SettingsRowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(DS.Palette.surfaceMuted.opacity(configuration.isPressed ? 0.7 : 0))
+            .background(configuration.isPressed ? DS.Palette.surfacePressed : Color.clear)
             .animation(.easeOut(duration: configuration.isPressed ? 0.05 : 0.25), value: configuration.isPressed)
     }
 }
@@ -292,7 +292,7 @@ private struct DeleteAccountSheet: View {
 
     var body: some View {
         VStack(spacing: DS.Spacing.l) {
-            DSGlyphBadge(glyph: .trash, swatch: .delete, size: 64)
+            DSIconBadge(systemName: "trash.fill", tint: DS.Swatch.delete.ink, size: .large)
                 .padding(.top, DS.Spacing.xs)
 
             VStack(spacing: DS.Spacing.xs) {
@@ -320,7 +320,7 @@ private struct DeleteAccountSheet: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .presentationDetents([.height(height)])
         .presentationDragIndicator(.visible)
-        .presentationBackground(DS.Palette.surface)
+        .presentationBackground(DS.Palette.sheet)
     }
 }
 

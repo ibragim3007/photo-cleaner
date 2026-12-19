@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Glossy bento tile. `.hero` spans two rows and centers a larger illustration.
+/// Flat bento tile. `.hero` is the one solid brand-blue tile (two rows, larger illustration);
+/// `.regular` tiles are neutral cards with the illustration in the mode's color.
 struct ModeTile: View {
     enum Style { case regular, hero }
 
@@ -12,12 +13,11 @@ struct ModeTile: View {
     var swipeBalance: SwipeBalance? = nil
     let action: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
+    private var isHero: Bool { style == .hero }
 
-    /// Dark: frosted white over the gradient. Light: the tile's flat color is bright,
-    /// so a soft dark tint keeps the white text crisp.
+    /// Pills: a solid surface chip on the blue hero, a muted chip inside a neutral card.
     private var pillFill: Color {
-        colorScheme == .dark ? .white.opacity(0.2) : .black.opacity(0.16)
+        isHero ? DS.Palette.surface : DS.Palette.surfaceMuted
     }
 
     struct SwipeBalance: Equatable {
@@ -42,8 +42,7 @@ struct ModeTile: View {
                         }
                         Text(mode.title)
                             .dsFont(style == .hero ? DS.Typography.title : DS.Typography.cardTitle)
-                            .foregroundStyle(DS.Palette.textOnColor)
-                            .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
+                            .foregroundStyle(isHero ? mode.swatch.onFill : DS.Palette.textPrimary)
                             .lineLimit(2)
                             .minimumScaleFactor(0.8)
                     }
@@ -53,7 +52,7 @@ struct ModeTile: View {
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
             }
-            .dsGlossy(mode.swatch)
+            .modifier(TileGround(isHero: isHero, swatch: mode.swatch))
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.96))
         .accessibilityElement(children: .ignore)
@@ -91,49 +90,47 @@ struct ModeTile: View {
                 if showsNoun {
                     Text(DS.Format.plural(balance.remaining, "свайп", "свайпа", "свайпов"))
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .opacity(0.85)
+                        .foregroundStyle(DS.Palette.textSecondary)
                 }
             } else {
                 Text("Новые завтра")
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
             }
             if balance.streak > 0, balance.remaining > 0 {
-                Capsule().fill(.white.opacity(0.35)).frame(width: 1, height: 12)
+                Capsule().fill(DS.Palette.stroke).frame(width: 1, height: 12)
                 Image(systemName: "flame.fill")
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(colorScheme == .dark ? AnyShapeStyle(GiftBox.ribbon.gradient) : AnyShapeStyle(Color(hex: 0xFFC233)))
+                    .foregroundStyle(DS.Palette.Tint.sun)
                 Text("\(balance.streak)")
                     .font(.system(size: 13, weight: .heavy, design: .rounded))
                     .monospacedDigit()
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(DS.Palette.textPrimary)
         .lineLimit(1)
         .fixedSize()
         .padding(.horizontal, DS.Spacing.xs + 2)
         .padding(.vertical, 5)
         .background(Capsule().fill(pillFill))
-        .overlay(Capsule().strokeBorder(.white.opacity(colorScheme == .dark ? 0.3 : 0), lineWidth: 1))
     }
 
     /// "🪶 1,4 ГБ можно освободить" — the figure carries it, the words stay soft.
     private func savingsPill(_ bytes: Int64) -> some View {
         HStack(spacing: 5) {
-            DSGlyphView(glyph: .feather, size: 13, weight: 0.11, style: Color.white)
+            DSGlyphView(glyph: .feather, size: 13, weight: 0.11, color: mode.tint)
             Text(DS.Format.bytes(bytes))
                 .font(.system(size: 13, weight: .heavy, design: .rounded))
                 .monospacedDigit()
                 .contentTransition(.numericText())
             Text("можно освободить")
                 .font(.system(size: 12, weight: .semibold, design: .rounded))
-                .opacity(0.85)
+                .foregroundStyle(DS.Palette.textSecondary)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(DS.Palette.textPrimary)
         .lineLimit(1)
         .padding(.horizontal, DS.Spacing.xs + 2)
         .padding(.vertical, 5)
         .background(Capsule().fill(pillFill))
-        .overlay(Capsule().strokeBorder(.white.opacity(colorScheme == .dark ? 0.3 : 0), lineWidth: 1))
     }
 
     @ViewBuilder
@@ -141,12 +138,28 @@ struct ModeTile: View {
         switch style {
         case .hero:
             let side = min(size.width * 0.95, size.height * 0.62)
-            ModeIllustration(mode: mode, size: side, showsSparkles: true)
+            ModeIllustration(mode: mode, size: side)
                 .position(x: size.width / 2, y: size.height * 0.4)
         case .regular:
             let side = min(size.width * 0.62, size.height * 0.72)
-            ModeIllustration(mode: mode, size: side)
+            ModeIllustration(mode: mode, size: side, ground: .surface)
                 .position(x: size.width - side / 2 - DS.Spacing.xs, y: side / 2 + DS.Spacing.xs)
+        }
+    }
+}
+
+/// Hero: the solid swatch tile. Regular: a neutral card with a hairline.
+private struct TileGround: ViewModifier {
+    let isHero: Bool
+    let swatch: DS.Swatch
+
+    func body(content: Content) -> some View {
+        if isHero {
+            content.dsTile(swatch)
+        } else {
+            content
+                .dsSurface(radius: DS.Radius.xl)
+                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
         }
     }
 }

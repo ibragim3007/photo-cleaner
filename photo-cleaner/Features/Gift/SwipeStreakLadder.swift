@@ -1,15 +1,13 @@
 import SwiftUI
 
 /// Seven days of a streak as a path of coins: how many swipes each day brings,
-/// the days already behind, today glowing. Shows at a glance how to earn more.
+/// the days already behind, today the biggest. Shows at a glance how to earn more.
+/// Flat: gold coins for the days reached, muted ones ahead.
 struct SwipeStreakLadder: View {
     /// Today's day of the streak, from 1; past 7 it stays on the last coin.
     let today: Int
-    /// On the dark gift stage rather than an ordinary screen.
-    var onDark = false
 
     @State private var limits = SwipeLimits.shared
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var current: Int { min(max(today, 1), 7) }
 
@@ -24,7 +22,7 @@ struct SwipeStreakLadder: View {
                         .frame(height: 4)
                         .padding(.horizontal, spacing / 2)
                     Capsule()
-                        .fill(GiftBox.ribbon.gradient)
+                        .fill(GiftBox.ribbon.fill)
                         .frame(width: max(0, spacing * CGFloat(current - 1)), height: 4)
                         .padding(.leading, spacing / 2)
 
@@ -59,27 +57,14 @@ struct SwipeStreakLadder: View {
         let side: CGFloat = isToday ? 46 : 34
 
         return ZStack {
-            if isToday {
-                Circle()
-                    .fill(Color(hex: 0xFFD25E).opacity(0.45))
-                    .frame(width: side + 14, height: side + 14)
-                    .blur(radius: 8)
-                    .phaseAnimator([false, true]) { glow, on in
-                        glow.scaleEffect(on && !reduceMotion ? 1.15 : 0.95)
-                    } animation: { _ in .easeInOut(duration: 1.1) }
-            }
             Circle()
-                .fill(isToday || isPast ? AnyShapeStyle(GiftBox.ribbon.gradient) : AnyShapeStyle(coinIdle))
-                .overlay {
-                    Circle().strokeBorder(.white.opacity(isToday ? 0.8 : 0.35), lineWidth: isToday ? 2 : 1)
-                }
-                .dsGlow(color: isToday ? Color(hex: 0xFF8F3D).opacity(0.5) : .clear, radius: 8, y: 3)
+                .fill(isToday || isPast ? GiftBox.ribbon.fill : DS.Palette.surfaceMuted)
                 .frame(width: side, height: side)
 
             if isPast {
                 Image(systemName: "flame.fill")
                     .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(Color(hex: 0x8A3A00))
+                    .foregroundStyle(GiftBox.ribbon.onFill)
             } else {
                 Text("\(amount)")
                     .font(.system(size: isToday ? 15 : 11, weight: .heavy, design: .rounded))
@@ -87,16 +72,15 @@ struct SwipeStreakLadder: View {
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
                     .padding(.horizontal, 3)
-                    .foregroundStyle(isToday ? Color(hex: 0x4A2A00) : secondaryText)
+                    .foregroundStyle(isToday ? GiftBox.ribbon.onFill : secondaryText)
                     .frame(width: side)
             }
         }
     }
 
-    private var trackColor: Color { onDark ? .white.opacity(0.18) : DS.Palette.hairline }
-    private var coinIdle: Color { onDark ? .white.opacity(0.12) : DS.Palette.surfaceMuted }
-    private var primaryText: Color { onDark ? .white : DS.Palette.textPrimary }
-    private var secondaryText: Color { onDark ? .white.opacity(0.7) : DS.Palette.textSecondary }
+    private var trackColor: Color { DS.Palette.surfaceMuted }
+    private var primaryText: Color { DS.Palette.textPrimary }
+    private var secondaryText: Color { DS.Palette.textSecondary }
 
     private var accessibilityText: String {
         let steps = SwipeLimits.tierDays.map { day in
@@ -110,9 +94,8 @@ struct SwipeStreakLadder: View {
     VStack(spacing: 30) {
         SwipeStreakLadder(today: 1)
         SwipeStreakLadder(today: 3)
-        SwipeStreakLadder(today: 9, onDark: true)
-            .padding()
-            .background(Color(hex: 0x1A1030))
+        SwipeStreakLadder(today: 9)
     }
     .padding()
+    .dsScreenBackground()
 }

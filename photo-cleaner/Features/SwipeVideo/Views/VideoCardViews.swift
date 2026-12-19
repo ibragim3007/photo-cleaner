@@ -37,7 +37,11 @@ struct VideoCardMedia: View {
                 }
 
                 if isTop, playback.isPaused, !playback.isScrubbing {
-                    DSGlossyBadge(systemName: "play.fill", swatch: .sunset, size: 76)
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 28, weight: .bold))
+                        .foregroundStyle(DS.Palette.textOnColor)
+                        .frame(width: 72, height: 72)
+                        .background(Circle().fill(DS.Palette.scrim))
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
             }
@@ -84,10 +88,10 @@ struct VideoCardMedia: View {
             Text(video.resolutionTitle)
                 .font(.system(size: 11, weight: .heavy, design: .rounded))
                 .tracking(0.4)
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Palette.textOnColor)
                 .padding(.horizontal, DS.Spacing.xs)
                 .frame(height: 26)
-                .background(Capsule().fill(Self.chipFill))
+                .background(Capsule().fill(DS.Palette.scrim))
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(DS.Format.bytes(video.bytes)), \(video.resolutionTitle)")
@@ -103,25 +107,12 @@ struct VideoCardMedia: View {
                 .font(.system(size: 17, weight: .heavy, design: .rounded))
                 .monospacedDigit()
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(isHeavy ? DS.Swatch.sunset.onFill : DS.Palette.textOnColor)
         .padding(.horizontal, DS.Spacing.s)
         .frame(height: 36)
-        .background {
-            if isHeavy {
-                Capsule()
-                    .fill(DS.Swatch.sunset.gradient)
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.55), lineWidth: 1))
-                    .dsGlow(color: DS.Swatch.sunset.glow.opacity(0.45), radius: 10, y: 4)
-            } else {
-                Capsule()
-                    .fill(Self.chipFill)
-            }
-        }
+        // Heavy videos get the solid mode color; the rest a flat scrim (no live blur over video).
+        .background(Capsule().fill(isHeavy ? DS.Swatch.sunset.fill : DS.Palette.scrim))
     }
-
-    /// Solid dark glass look without a material: a live blur over a playing video
-    /// would be recomputed for every frame.
-    private static let chipFill = Color.black.opacity(0.42)
 }
 
 // MARK: - Soft video edges
@@ -216,8 +207,8 @@ private struct VideoScrubber: View {
 
                 // In the finger: a thicker bar that tracks every touch sample.
                 ZStack(alignment: .leading) {
-                    Capsule().fill(.white.opacity(0.3))
-                    Capsule().fill(.white)
+                    Capsule().fill(DS.Palette.textOnColor.opacity(0.3))
+                    Capsule().fill(DS.Palette.textOnColor)
                         .frame(width: max(thickness, track * playback.progress))
                 }
                 .frame(width: track, height: thickness)
@@ -255,44 +246,29 @@ private struct VideoScrubber: View {
 
     private var knob: some View {
         Circle()
-            .fill(.white)
+            .fill(DS.Palette.textOnColor)
             .frame(width: 18, height: 18)
-            .shadow(color: .black.opacity(0.35), radius: 4, y: 1)
-            // A gradient, not a blur: no filter pass while the knob moves.
-            .background {
-                Circle()
-                    .fill(RadialGradient(
-                        colors: [DS.Swatch.sunset.halo.opacity(0.6), DS.Swatch.sunset.halo.opacity(0)],
-                        center: .center,
-                        startRadius: 7,
-                        endRadius: 19
-                    ))
-                    .frame(width: 38, height: 38)
-            }
     }
 
     /// "0:12 / 0:45" — elapsed counts whole seconds down, like every player does.
     private var timePill: some View {
         HStack(spacing: 4) {
             Text(DS.Format.duration(playback.elapsed.rounded(.down)))
-                .foregroundStyle(.white)
             Text("/ \(DS.Format.duration(playback.duration))")
-                .foregroundStyle(.white.opacity(0.6))
         }
+        .foregroundStyle(DS.Palette.textOnColor)
         .font(.system(size: 15, weight: .heavy, design: .rounded))
         .monospacedDigit()
         .padding(.horizontal, DS.Spacing.s)
         .frame(height: 30)
-        // Solid dark glass: a live blur over a moving video would be redone every frame.
-        .background(Capsule().fill(Color.black.opacity(0.55)))
-        .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1))
+        .background(Capsule().fill(DS.Palette.scrim))
         .fixedSize()
     }
 
     /// Keeps the white bar readable on bright frames once the caption's shade has gone.
     private func shade(visible: Bool) -> some View {
-        DSGradientImage(colors: [.clear, .black.opacity(0.5)], startPoint: .top, endPoint: .bottom)
-            .frame(height: 130)
+        DS.Palette.scrim
+            .frame(height: 80)
             .opacity(visible ? 1 : 0)
             .allowsHitTesting(false)
     }
@@ -332,7 +308,7 @@ private struct VideoScrubber: View {
 
 // MARK: - Corner actions
 
-/// Glass buttons in the top card's corner: sound on/off and share.
+/// Round scrim buttons in the top card's corner: sound on/off and share.
 struct VideoCardActions: View {
     let video: LibraryVideo
     let preview: UIImage?
@@ -345,11 +321,11 @@ struct VideoCardActions: View {
                 viewModel.isMuted.toggle()
                 VideoCardPlayback.configureAudio(muted: viewModel.isMuted)
             } label: {
-                DSGlyphView(glyph: viewModel.isMuted ? .soundOff : .soundOn, size: 20, weight: 0.11, color: .white)
+                DSGlyphView(glyph: viewModel.isMuted ? .soundOff : .soundOn, size: 20, weight: 0.11, color: DS.Palette.textOnColor)
                     .id(viewModel.isMuted)
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
                     .frame(width: 40, height: 40)
-                    .glassEffect(.regular.interactive(), in: .circle)
+                    .background(Circle().fill(DS.Palette.scrim))
                     // The whole circle takes the tap, not just the icon's strokes.
                     .contentShape(.circle)
                     .animation(.spring(response: 0.3, dampingFraction: 0.7), value: viewModel.isMuted)
@@ -363,16 +339,14 @@ struct VideoCardActions: View {
             ) {
                 Image(systemName: "square.and.arrow.up")
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(DS.Palette.textOnColor)
                     .frame(width: 40, height: 40)
-                    .glassEffect(.regular.interactive(), in: .circle)
+                    .background(Circle().fill(DS.Palette.scrim))
                     // The whole circle takes the tap, not just the icon's strokes.
                     .contentShape(.circle)
             }
             .accessibilityLabel("Поделиться")
         }
-        // Dark glass keeps the white icons readable on any frame.
-        .environment(\.colorScheme, .dark)
     }
 }
 

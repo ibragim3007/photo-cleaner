@@ -2,18 +2,34 @@ import SwiftUI
 
 // MARK: - Emblem
 
-/// The vault's face: a glossy midnight tile with a padlock. Opens its shackle when `isOpen`.
+/// The vault's face: a flat indigo tile with a white padlock. Opens its shackle when `isOpen`.
 struct VaultEmblem: View {
     var size: CGFloat = 88
     var isOpen = false
 
     var body: some View {
-        DSGlyphView(glyph: isOpen ? .unlock : .lock, size: size * 0.52, weight: 0.12, color: .white)
+        DSGlyphView(glyph: isOpen ? .unlock : .lock, size: size * 0.52, weight: 0.12, color: DS.Swatch.vault.onFill)
             .contentTransition(.opacity)
-            .shadow(color: .black.opacity(0.25), radius: size * 0.06, y: size * 0.03)
             .frame(width: size, height: size)
-            .dsGlossy(.vault, radius: size * 0.3)
+            .dsTile(.vault, radius: size * 0.3)
             .animation(.spring(response: 0.4, dampingFraction: 0.6), value: isOpen)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Small flat badge for vault lists: a custom glyph in the swatch's ink on its soft ground.
+struct VaultGlyphBadge: View {
+    let glyph: DSGlyph
+    var swatch: DS.Swatch = .vault
+    var size: CGFloat = 40
+
+    var body: some View {
+        DSGlyphView(glyph: glyph, size: size * 0.5, weight: 0.1, color: swatch.ink)
+            .frame(width: size, height: size)
+            .background(
+                RoundedRectangle(cornerRadius: size * 0.32, style: .continuous)
+                    .fill(swatch.soft)
+            )
             .accessibilityHidden(true)
     }
 }
@@ -30,7 +46,7 @@ enum VaultCodeFeedback {
     case next
 }
 
-/// Title, four dots and a glass keypad. Calls `onComplete` once four digits are in.
+/// Title, four dots and a flat keypad. Calls `onComplete` once four digits are in.
 struct VaultCodeEntry: View {
     let title: String
     var message: String?
@@ -69,7 +85,7 @@ struct VaultCodeEntry: View {
 
             keypad
                 .disabled(isPaused || accepted)
-                .opacity(isPaused ? 0.4 : 1)
+                .opacity(isPaused ? DS.Opacity.disabled : 1)
                 .animation(DS.Motion.standard, value: isPaused)
         }
         .accessibilityElement(children: .contain)
@@ -82,9 +98,9 @@ struct VaultCodeEntry: View {
             ForEach(0..<VaultPasscode.length, id: \.self) { index in
                 let filled = index < code.count
                 Circle()
-                    .fill(accepted ? AnyShapeStyle(DS.Swatch.keep.gradient) : filled ? AnyShapeStyle(DS.Swatch.vault.gradient) : AnyShapeStyle(.clear))
+                    .fill(accepted ? DS.Swatch.keep.fill : filled ? DS.Swatch.vault.fill : Color.clear)
                     .overlay {
-                        Circle().strokeBorder(filled || accepted ? .clear : DS.Palette.textTertiary, lineWidth: 1.5)
+                        Circle().strokeBorder(filled || accepted ? Color.clear : DS.Palette.textTertiary, lineWidth: DS.Line.emphasis)
                     }
                     .frame(width: 16, height: 16)
                     .scaleEffect(filled ? 1.1 : 1)
@@ -129,10 +145,10 @@ struct VaultCodeEntry: View {
             type(digit)
         } label: {
             Text("\(digit)")
-                .font(.system(size: 32, weight: .medium, design: .rounded))
+                .font(.system(size: 32, weight: .semibold, design: .rounded))
                 .foregroundStyle(DS.Palette.textPrimary)
                 .frame(width: keySize, height: keySize)
-                .glassEffect(.regular.interactive(), in: .circle)
+                .background(Circle().fill(DS.Palette.surfaceMuted))
                 .contentShape(.circle)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.92))
@@ -142,7 +158,7 @@ struct VaultCodeEntry: View {
     private func sideKey(systemName: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
-                .font(.system(size: 24, weight: .regular))
+                .font(.system(size: 24, weight: .medium))
                 .foregroundStyle(DS.Palette.textPrimary)
                 .frame(width: keySize, height: keySize)
                 .contentShape(.circle)

@@ -2,7 +2,7 @@
 #include <SwiftUI/SwiftUI_Metal.h>
 using namespace metal;
 
-// Launch intro: the junk photos burn away into glittering dust as the beam of light passes.
+// Launch intro: the junk photos crumble into brand-blue grains as the sweep line passes.
 
 static float cleanseHash(float2 p) {
     p = fract(p * float2(123.34, 456.21));
@@ -37,7 +37,7 @@ static float cleanseFbm(float2 p) {
 /// - `front`: y of the beam, in the layer's points. Everything above it is burning or gone.
 /// - `band`: how deep the burning zone is, in points.
 /// - `grain`: size of the sand grains the photos crumble into, in points.
-/// - `edgeA`, `edgeB`: the glow of the burning edge (mixed by noise).
+/// - `edgeA`, `edgeB`: the flat color of the crumbling edge (mixed by noise).
 [[ stitchable ]] half4 cleanseDissolve(
     float2 position,
     SwiftUI::Layer layer,
@@ -57,12 +57,8 @@ static float cleanseFbm(float2 p) {
     half3 glow = mix(edgeA.rgb, edgeB.rgb, half(n));
     half3 rgb = color.rgb / max(color.a, 0.001h);
 
-    if (e <= 0.0) {
-        // Just ahead of the front: the beam lights the photos up a little.
-        float lit = 1.0 - smoothstep(0.0, 0.45, -e);
-        rgb = min(rgb + glow * half(lit * 0.22), half3(1.0h));
-        return half4(rgb * color.a, color.a);
-    }
+    // Ahead of the front the photos stay untouched (flat look: no light on them).
+    if (e <= 0.0) { return color; }
 
     // Each grain blows away at its own moment, so the photo crumbles into sand.
     float g = cleanseHash(floor(position / grain));
@@ -72,8 +68,8 @@ static float cleanseFbm(float2 p) {
     float heat = smoothstep(0.0, death, e);
     float ember = smoothstep(death - 0.24, death, e);
 
-    rgb = mix(rgb, glow, half(heat * 0.7));
-    rgb += mix(glow, half3(1.0h), 0.55h) * half(ember * 0.95);
+    // Flat: the grains just turn the edge color before they go, no bright embers.
+    rgb = mix(rgb, glow, half(max(heat * 0.7, ember)));
     half alpha = color.a * half(1.0 - ember * 0.25);
     return half4(min(rgb, half3(1.0h)) * alpha, alpha);
 }

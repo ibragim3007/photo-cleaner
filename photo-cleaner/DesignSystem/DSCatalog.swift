@@ -1,20 +1,24 @@
 #if DEBUG
 import SwiftUI
 
-/// Living style guide. Open the preview to see every token and component.
+/// Living style guide. Open the preview to see every token and component in both themes.
 struct DSCatalog: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.xxl) {
                 typography
-                colors
+                palette
+                swatches
                 spacing
+                buttons
                 components
             }
             .padding(DS.Spacing.screen)
         }
         .dsScreenBackground()
     }
+
+    // MARK: Typography
 
     private var typography: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
@@ -27,58 +31,106 @@ struct DSCatalog: View {
             Text("Callout — поясняющий текст").dsFont(DS.Typography.callout)
             Text("Caption — подписи").dsFont(DS.Typography.caption)
             Text("Overline").dsFont(DS.Typography.overline)
+            Text("1,2 ГБ").dsFont(DS.Typography.number)
         }
         .foregroundStyle(DS.Palette.textPrimary)
     }
 
-    private var colors: some View {
-        let swatches: [(String, Color)] = [
-            ("background", DS.Palette.background),
-            ("surface", DS.Palette.surface),
-            ("surfaceMuted", DS.Palette.surfaceMuted),
-            ("textPrimary", DS.Palette.textPrimary),
-            ("textSecondary", DS.Palette.textSecondary),
-            ("textTertiary", DS.Palette.textTertiary),
-            ("accent", DS.Palette.accent),
-            ("delete", DS.Palette.Tint.delete),
-            ("keep", DS.Palette.Tint.keep),
-            ("sun", DS.Palette.Tint.sun),
+    // MARK: Palette
+
+    private var palette: some View {
+        let groups: [(String, [(String, Color)])] = [
+            ("Grounds", [
+                ("background", DS.Palette.background),
+                ("surface", DS.Palette.surface),
+                ("surfaceMuted", DS.Palette.surfaceMuted),
+                ("surfacePressed", DS.Palette.surfacePressed),
+            ]),
+            ("Text", [
+                ("textPrimary", DS.Palette.textPrimary),
+                ("textSecondary", DS.Palette.textSecondary),
+                ("textTertiary", DS.Palette.textTertiary),
+                ("textOnColor", DS.Palette.textOnColor),
+            ]),
+            ("Lines", [
+                ("hairline", DS.Palette.hairline),
+                ("stroke", DS.Palette.stroke),
+                ("scrim", DS.Palette.scrim),
+            ]),
+            ("Brand", [
+                ("accent", DS.Palette.accent),
+                ("accentInk", DS.Palette.accentInk),
+                ("accentSoft", DS.Palette.accentSoft),
+                ("onAccent", DS.Palette.onAccent),
+            ]),
         ]
-        let gradients: [(String, DS.Swatch)] = [
-            ("ocean", .ocean), ("sunset", .sunset), ("lagoon", .lagoon), ("sky", .sky), ("grape", .grape),
-        ]
-        return VStack(alignment: .leading, spacing: DS.Spacing.s) {
+        return VStack(alignment: .leading, spacing: DS.Spacing.m) {
             DSSectionHeader(title: "Palette")
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.s), count: 5), spacing: DS.Spacing.s) {
-                ForEach(swatches, id: \.0) { name, color in
-                    VStack(spacing: DS.Spacing.xxs) {
-                        RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
-                            .fill(color)
-                            .frame(height: 48)
-                            .overlay {
-                                RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
-                                    .strokeBorder(DS.Palette.hairline)
-                            }
-                        Text(name)
-                            .font(.system(size: 9))
-                            .foregroundStyle(DS.Palette.textSecondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
+            ForEach(groups, id: \.0) { group, colors in
+                VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                    Text(group)
+                        .dsFont(DS.Typography.overline)
+                        .foregroundStyle(DS.Palette.textSecondary)
+                    HStack(spacing: DS.Spacing.s) {
+                        ForEach(colors, id: \.0) { name, color in
+                            CatalogChip(name: name, color: color)
+                        }
                     }
                 }
             }
-            HStack(spacing: DS.Spacing.s) {
-                ForEach(gradients, id: \.0) { name, swatch in
-                    Text(name)
-                        .dsFont(DS.Typography.caption)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 64, alignment: .bottomLeading)
-                        .padding(DS.Spacing.xs)
-                        .dsGlossy(swatch, radius: DS.Radius.m)
+
+            // Text on every ground.
+            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                ForEach([("background", DS.Palette.background), ("surface", DS.Palette.surface), ("surfaceMuted", DS.Palette.surfaceMuted)], id: \.0) { name, ground in
+                    HStack(spacing: DS.Spacing.s) {
+                        Text(name).foregroundStyle(DS.Palette.textPrimary)
+                        Text("secondary").foregroundStyle(DS.Palette.textSecondary)
+                        Text("tertiary").foregroundStyle(DS.Palette.textTertiary)
+                        Text("accent").foregroundStyle(DS.Palette.accentInk)
+                    }
+                    .dsFont(DS.Typography.callout)
+                    .padding(DS.Spacing.s)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .dsSurface(radius: DS.Radius.m, fill: ground)
                 }
             }
         }
     }
+
+    // MARK: Swatches
+
+    private var swatches: some View {
+        let all: [DS.Swatch] = [.ocean, .sky, .grape, .sunset, .lagoon, .amber, .delete, .keep, .gold, .vault, .neutral]
+        return VStack(alignment: .leading, spacing: DS.Spacing.s) {
+            DSSectionHeader(title: "Swatches", subtitle: "fill + onFill · ink on surface · ink on soft")
+            ForEach(all, id: \.self) { swatch in
+                HStack(spacing: DS.Spacing.s) {
+                    Text(swatch.name)
+                        .dsFont(DS.Typography.headline)
+                        .foregroundStyle(swatch.onFill)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(swatch.fill, in: RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
+
+                    Text("ink")
+                        .dsFont(DS.Typography.headline)
+                        .foregroundStyle(swatch.ink)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .dsSurface(radius: DS.Radius.m)
+
+                    HStack(spacing: DS.Spacing.xxs) {
+                        Image(systemName: "star.fill")
+                        Text("soft")
+                    }
+                    .dsFont(DS.Typography.headline)
+                    .foregroundStyle(swatch.ink)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(swatch.soft, in: RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
+                }
+            }
+        }
+    }
+
+    // MARK: Spacing
 
     private var spacing: some View {
         let steps: [(String, CGFloat)] = [
@@ -94,12 +146,28 @@ struct DSCatalog: View {
                         .foregroundStyle(DS.Palette.textSecondary)
                         .frame(width: 72, alignment: .leading)
                     Capsule()
-                        .fill(DS.Swatch.ocean.gradient)
+                        .fill(DS.Palette.accent)
                         .frame(width: value * 3, height: 8)
                 }
             }
         }
     }
+
+    // MARK: Buttons
+
+    private var buttons: some View {
+        VStack(spacing: DS.Spacing.s) {
+            DSSectionHeader(title: "Buttons")
+            Button("Primary") {}.buttonStyle(.dsPrimary)
+            Button("Destructive") {}.buttonStyle(.dsDestructive)
+            Button("Gold") {}.buttonStyle(DSPrimaryButtonStyle(swatch: .gold))
+            Button("Secondary") {}.buttonStyle(.dsSecondary)
+            Button("Plain") {}.buttonStyle(.dsPlain)
+            Button("Disabled") {}.buttonStyle(.dsPrimary).disabled(true)
+        }
+    }
+
+    // MARK: Components
 
     private var components: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
@@ -111,11 +179,11 @@ struct DSCatalog: View {
                 DSGlossyBadge(systemName: "xmark", swatch: .delete, size: 36)
                 DSGlossyBadge(systemName: "heart.fill", swatch: .keep, size: 36)
                 DSGlossyBadge(glyph: .squeeze, swatch: .grape, size: 36)
-                DSTag(text: "Скоро")
+                DSSparkles(size: 16)
             }
             .padding(DS.Spacing.m)
             .frame(maxWidth: .infinity)
-            .dsGlossy(.ocean)
+            .dsTile(.ocean)
 
             HStack(spacing: DS.Spacing.grid) {
                 ModeTile(mode: .swipeVideos) {}
@@ -124,6 +192,14 @@ struct DSCatalog: View {
             .frame(height: DS.Size.tile)
 
             HStack(spacing: DS.Spacing.s) {
+                DSIconBadge(systemName: "photo", tint: DS.Palette.accentInk)
+                DSIconBadge(systemName: "trash", tint: DS.Swatch.delete.ink)
+                DSGlossyBadge(systemName: "heart.fill", swatch: .keep, style: .light, size: DS.Size.iconBadge)
+                DSTag(text: "Скоро")
+                DSTag(text: "Новое", tint: DS.Palette.accentInk)
+            }
+
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 8), spacing: DS.Spacing.xs) {
                 ForEach(DSGlyph.allCases, id: \.self) { glyph in
                     DSGlyphBadge(glyph: glyph, swatch: .grape, size: 36)
                 }
@@ -132,10 +208,12 @@ struct DSCatalog: View {
             DSKeepOpenNotice(message: "Сжатие идёт, только пока приложение открыто. Экран не погаснет сам", swatch: .grape)
 
             CatalogControls()
+                .padding(DS.Spacing.m)
+                .dsSurface()
 
-            Button("Primary") {}.buttonStyle(.dsPrimary)
-            Button("Secondary") {}.buttonStyle(.dsSecondary)
-            Button("Disabled") {}.buttonStyle(.dsPrimary).disabled(true)
+            CatalogPie()
+                .padding(DS.Spacing.m)
+                .dsSurface()
 
             DSEmptyState(
                 systemName: "checkmark",
@@ -149,6 +227,30 @@ struct DSCatalog: View {
     }
 }
 
+/// A named color chip with a hairline, so light colors stay visible on the ground.
+private struct CatalogChip: View {
+    let name: String
+    let color: Color
+
+    var body: some View {
+        VStack(spacing: DS.Spacing.xxs) {
+            RoundedRectangle(cornerRadius: DS.Radius.s, style: .continuous)
+                .fill(color)
+                .frame(height: 44)
+                .overlay {
+                    RoundedRectangle(cornerRadius: DS.Radius.s, style: .continuous)
+                        .strokeBorder(DS.Palette.hairline)
+                }
+            Text(name)
+                .font(.system(size: 9))
+                .foregroundStyle(DS.Palette.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
 /// Interactive controls need their own state.
 private struct CatalogControls: View {
     @State private var value = 0.5
@@ -158,28 +260,46 @@ private struct CatalogControls: View {
 
     var body: some View {
         VStack(spacing: DS.Spacing.l) {
-            DSSegmentedPicker(selection: $option, options: [0, 1], swatch: .grape) { index, _ in
+            DSSegmentedPicker(selection: $option, options: [0, 1]) { index, _ in
                 Text(index == 0 ? "Без потерь" : "Компактно").dsFont(DS.Typography.button)
             }
-            DSViewModeToggle(mode: $viewMode, swatch: .amber)
-                .glassEffect(.regular, in: .capsule)
-            DSSlider(value: $value, swatch: .grape, marks: [0, 0.25, 0.5, 0.75, 1])
+            DSViewModeToggle(mode: $viewMode)
+                .background(Capsule().fill(DS.Palette.surfaceMuted))
+            DSSlider(value: $value, marks: [0, 0.25, 0.5, 0.75, 1])
             HStack(spacing: DS.Spacing.l) {
-                DSProgressRing(progress: value, swatch: .grape, lineWidth: 10) {
+                DSProgressRing(progress: value, lineWidth: 10) {
                     Text("\(Int(value * 100))%").dsFont(DS.Typography.headline)
                 }
                 .frame(width: 96, height: 96)
-                DSSelectionCheck(isOn: isOn, swatch: .grape, size: 32)
+                DSSelectionCheck(isOn: isOn, size: 32)
                     .onTapGesture { isOn.toggle() }
-                DSToggle(isOn: $isOn, swatch: .sky)
+                DSToggle(isOn: $isOn)
+                DSToggle(isOn: .constant(false))
             }
             HStack(spacing: DS.Spacing.m) {
-                DSMiniRing(progress: value, swatch: .ocean).frame(width: 28, height: 28)
+                DSMiniRing(progress: value).frame(width: 28, height: 28)
                 DSMiniRing(progress: value * 0.6, swatch: .sunset).frame(width: 28, height: 28)
                 DSMiniRing(progress: 1).frame(width: 28, height: 28)
-                DSPageDots(count: 4, index: Int(value * 3.99), tint: DS.Palette.Tint.lagoon)
+                DSPageDots(count: 4, index: Int(value * 3.99))
             }
         }
+    }
+}
+
+private struct CatalogPie: View {
+    @State private var selection: String?
+
+    var body: some View {
+        DSPie3D(
+            slices: [
+                .init(id: "photos", value: 46, color: DS.Swatch.ocean.fill, label: "58%"),
+                .init(id: "videos", value: 22, color: DS.Swatch.sky.fill, label: "28%"),
+                .init(id: "live", value: 8, color: DS.Swatch.lagoon.fill),
+                .init(id: "screens", value: 3, color: DS.Swatch.amber.fill),
+            ],
+            selection: $selection
+        )
+        .frame(height: 180)
     }
 }
 

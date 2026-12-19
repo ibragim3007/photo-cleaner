@@ -101,8 +101,7 @@ struct OnboardingTitle: View {
                 Text(subtitle)
                     .dsFont(DS.Typography.body)
                     .fontWeight(.medium)
-                    // Same as the demo captions: the text color dimmed, crisp on the tinted glow.
-                    .foregroundStyle(DS.Palette.textPrimary.opacity(0.72))
+                    .foregroundStyle(DS.Palette.textSecondary)
             }
         }
         .multilineTextAlignment(alignment == .center ? .center : .leading)
@@ -111,7 +110,7 @@ struct OnboardingTitle: View {
     }
 }
 
-/// Small glyph (or SF Symbol) badge + one short line.
+/// Small glyph (or SF Symbol) on a soft tinted square + one short line.
 struct OnboardingPoint: View {
     let icon: DSGlossyBadge.Icon
     var swatch: DS.Swatch = .ocean
@@ -119,7 +118,7 @@ struct OnboardingPoint: View {
 
     var body: some View {
         HStack(spacing: DS.Spacing.s) {
-            badge
+            OnboardingIconBadge(icon: icon, swatch: swatch, size: 36)
             Text(text)
                 .dsFont(DS.Typography.callout)
                 .foregroundStyle(DS.Palette.textPrimary)
@@ -128,26 +127,39 @@ struct OnboardingPoint: View {
         }
         .accessibilityElement(children: .combine)
     }
+}
+
+/// Flat icon badge for the onboarding illustrations: the swatch's `ink` icon on its `soft` square,
+/// or — `filled` — a white icon on a solid swatch circle (the icon's own look).
+struct OnboardingIconBadge: View {
+    let icon: DSGlossyBadge.Icon
+    var swatch: DS.Swatch = .ocean
+    var filled = false
+    let size: CGFloat
+
+    var body: some View {
+        let color = filled ? swatch.onFill : swatch.ink
+        iconView(color)
+            .frame(width: size, height: size)
+            .background {
+                if filled {
+                    Circle().fill(swatch.fill)
+                } else {
+                    RoundedRectangle(cornerRadius: size * 0.32, style: .continuous).fill(swatch.soft)
+                }
+            }
+            .accessibilityHidden(true)
+    }
 
     @ViewBuilder
-    private var badge: some View {
+    private func iconView(_ color: Color) -> some View {
         switch icon {
-        case .glyph(let glyph):
-            DSGlyphBadge(glyph: glyph, swatch: swatch, size: 36)
         case .symbol(let name):
             Image(systemName: name)
-                .font(.system(size: 15, weight: .bold, design: .rounded))
-                .foregroundStyle(swatch.gradient)
-                .frame(width: 36, height: 36)
-                .background {
-                    RoundedRectangle(cornerRadius: 36 * 0.32, style: .continuous)
-                        .fill(swatch.gradient.opacity(0.14))
-                }
-                .overlay {
-                    RoundedRectangle(cornerRadius: 36 * 0.32, style: .continuous)
-                        .strokeBorder(swatch.glow.opacity(0.14), lineWidth: 1)
-                }
-                .accessibilityHidden(true)
+                .font(.system(size: size * (filled ? 0.44 : 0.42), weight: .bold, design: .rounded))
+                .foregroundStyle(color)
+        case .glyph(let glyph):
+            DSGlyphView(glyph: glyph, size: size * 0.5, weight: 0.12, style: color)
         }
     }
 }
@@ -162,7 +174,7 @@ extension View {
 
 // MARK: - Footer
 
-/// Bottom call to action. The primary button carries the brand shine.
+/// Bottom call to action: one solid brand button.
 struct OnboardingFooter<Secondary: View>: View {
     let title: String
     var swatch: DS.Swatch = .ocean
@@ -180,7 +192,7 @@ struct OnboardingFooter<Secondary: View>: View {
                 .contentTransition(.opacity)
                 .animation(DS.Motion.standard, value: title)
             }
-            .buttonStyle(DSPrimaryButtonStyle(shines: true))
+            .buttonStyle(DSPrimaryButtonStyle(swatch: swatch))
             .allowsHitTesting(!isBusy)
 
             secondary()

@@ -53,7 +53,7 @@ struct ClutterBreakdown: View {
                 ForEach(categories) { category in
                     let share = CGFloat(Double(category.bytes) / Double(total))
                     Rectangle()
-                        .fill(category.swatch.gradient)
+                        .fill(category.swatch.fill)
                         .frame(width: max(6, geo.size.width * share))
                 }
             }
@@ -72,9 +72,12 @@ struct ClutterBreakdown: View {
         HStack(spacing: DS.Spacing.s) {
             Image(systemName: category.symbol)
                 .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(category.swatch.ink)
                 .frame(width: 34, height: 34)
-                .dsGlossy(category.swatch, radius: 11)
+                .background(
+                    RoundedRectangle(cornerRadius: DS.Radius.s + 2, style: .continuous)
+                        .fill(category.swatch.soft)
+                )
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(category.title)
@@ -102,9 +105,7 @@ struct ClutterBreakdown: View {
 struct StorageGauge: View {
     let storage: DeviceStorage
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var fills = false
-    @State private var pulses = false
 
     private let side: CGFloat = 176
     private let line: CGFloat = 16
@@ -114,20 +115,11 @@ struct StorageGauge: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(swatch.glow.opacity(pulses ? 0.28 : 0.12))
-                .blur(radius: 36)
-                .scaleEffect(1.1)
-
-            Circle()
                 .stroke(DS.Palette.surfaceMuted, lineWidth: line)
             Circle()
                 .trim(from: 0, to: fills ? storage.usedFraction : 0)
-                .stroke(
-                    AngularGradient(colors: DS.Swatch.amber.colors + swatch.colors, center: .center),
-                    style: StrokeStyle(lineWidth: line, lineCap: .round)
-                )
+                .stroke(swatch.fill, style: StrokeStyle(lineWidth: line, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .dsGlow(color: swatch.glow.opacity(0.45), radius: 10)
 
             VStack(spacing: 0) {
                 Text(storage.usedPercent)
@@ -142,8 +134,6 @@ struct StorageGauge: View {
         .frame(width: side, height: side)
         .onAppear {
             withAnimation(.spring(response: 1.1, dampingFraction: 0.85).delay(0.2)) { fills = true }
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) { pulses = true }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Занято \(storage.usedPercent) памяти")
@@ -172,10 +162,10 @@ struct PaywallPlanCard: View {
                             .foregroundStyle(DS.Palette.textPrimary)
                         Text(DS.Format.reduction(plan.saving))
                             .font(.system(size: 12, weight: .heavy, design: .rounded))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(DS.Swatch.delete.onFill)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)
-                            .background(Capsule().fill(DS.Swatch.delete.gradient))
+                            .background(Capsule().fill(DS.Swatch.delete.fill))
                     }
                     Text(plan.billingText)
                         .dsFont(DS.Typography.caption)
@@ -203,25 +193,22 @@ struct PaywallPlanCard: View {
             .background {
                 RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
                     .fill(DS.Palette.surface)
-                    .shadow(color: isSelected ? DS.Swatch.grape.glow.opacity(0.3) : DS.Palette.shadow, radius: isSelected ? 16 : 10, y: 6)
             }
             .overlay {
                 RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
                     .strokeBorder(
-                        isSelected ? AnyShapeStyle(DS.Swatch.grape.gradient) : AnyShapeStyle(DS.Palette.hairline),
-                        lineWidth: isSelected ? 2.5 : 1
+                        isSelected ? DS.Palette.accent : DS.Palette.hairline,
+                        lineWidth: isSelected ? DS.Line.emphasis : DS.Line.hairline
                     )
             }
             .overlay(alignment: .topTrailing) {
                 if let highlight {
                     Text(highlight)
                         .dsFont(DS.Typography.overline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(DS.Palette.onAccent)
                         .padding(.horizontal, DS.Spacing.s)
                         .padding(.vertical, 5)
-                        .background(Capsule().fill(DS.Swatch.gold.gradient))
-                        .overlay { DSShine(sweep: 1.2, rest: 2.8).clipShape(Capsule()) }
-                        .dsGlow(color: DS.Swatch.gold.glow.opacity(0.4), radius: 6, y: 3)
+                        .background(Capsule().fill(DS.Palette.accent))
                         .offset(x: -DS.Spacing.m, y: -11)
                 }
             }
@@ -234,15 +221,15 @@ struct PaywallPlanCard: View {
     private var radio: some View {
         ZStack {
             Circle()
-                .strokeBorder(DS.Palette.textTertiary.opacity(0.6), lineWidth: 2)
+                .strokeBorder(DS.Palette.stroke, lineWidth: DS.Line.emphasis)
                 .opacity(isSelected ? 0 : 1)
             Circle()
-                .fill(DS.Swatch.grape.gradient)
+                .fill(DS.Palette.accent)
                 .scaleEffect(isSelected ? 1 : 0.3)
                 .opacity(isSelected ? 1 : 0)
             Image(systemName: "checkmark")
                 .font(.system(size: 12, weight: .heavy))
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Palette.onAccent)
                 .scaleEffect(isSelected ? 1 : 0.2)
                 .opacity(isSelected ? 1 : 0)
         }
@@ -286,8 +273,7 @@ struct FreeSpaceComparison: View {
             GeometryReader { geo in
                 let share = CGFloat(Double(bytes) / Double(max(1, after)))
                 Capsule()
-                    .fill(swatch.gradient)
-                    .dsGlow(color: swatch.glow.opacity(0.35), radius: 6, y: 2)
+                    .fill(swatch.fill)
                     .frame(width: grows ? max(10, geo.size.width * share) : 10)
                     .animation(reduceMotion ? nil : .spring(response: 0.9, dampingFraction: 0.8).delay(delay), value: grows)
             }

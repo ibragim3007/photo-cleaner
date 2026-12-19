@@ -66,7 +66,7 @@ struct AlbumViewer: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(DS.Palette.textOnColor)
     }
 
     /// Moves to the neighbor first, so the pager doesn't jump to the start.
@@ -122,7 +122,7 @@ private struct AlbumViewerPage: View {
                 .scaledToFit()
                 .transition(.opacity)
         } else {
-            ProgressView().tint(.white)
+            ProgressView().tint(DS.Palette.textOnColor)
         }
     }
 
@@ -132,16 +132,17 @@ private struct AlbumViewerPage: View {
         } label: {
             ZStack {
                 if isLoadingVideo {
-                    ProgressView().tint(.white)
+                    ProgressView().tint(DS.Palette.textOnColor)
                 } else {
                     Image(systemName: "play.fill")
                         .font(.system(size: 26, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(DS.Palette.textOnColor)
                         .offset(x: 2)
                 }
             }
             .frame(width: 72, height: 72)
-            .glassEffect(.regular.interactive(), in: .circle)
+            // Over the photo: a flat scrim disc keeps the play mark readable.
+            .background(Circle().fill(DS.Palette.scrim))
             // The whole circle takes the tap, not just the icon's strokes.
             .contentShape(.circle)
         }

@@ -1,10 +1,19 @@
 import SwiftUI
 
-/// Custom glossy illustration for each mode, drawn in a `size × size` square.
+/// Flat illustration for each mode, drawn in a `size × size` square — solid shapes in the
+/// mode's color and white, like the app icon. No gradients, shadows or blur.
+///
+/// `ground` says what it sits on:
+/// - `.fill` (default) — the mode's solid swatch tile: white cards with the picture in the swatch color;
+/// - `.surface` — a neutral card or screen: cards in the swatch color with a white picture.
 struct ModeIllustration: View {
+    enum Ground { case fill, surface }
+
     let mode: AppMode
     var size: CGFloat
+    /// Kept for call-site compatibility; the flat style draws no sparkles.
     var showsSparkles = false
+    var ground: Ground = .fill
 
     var body: some View {
         ZStack {
@@ -16,44 +25,60 @@ struct ModeIllustration: View {
             case .similarPhotos: similar
             case .junkPhotos: junk
             }
-
-            if showsSparkles {
-                DSSparkles(size: size * 0.16)
-                    .offset(x: size * 0.3, y: -size * 0.46)
-            }
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
 
-    // MARK: Swipe — fanned cards with delete / keep badges
+    // MARK: Colors
 
-    private func swipe(kind: DSMediaCard.Kind) -> some View {
+    private var swatch: DS.Swatch { mode.swatch }
+
+    /// What the illustration sits on — used for the separating rings.
+    private var groundColor: Color {
+        ground == .fill ? swatch.fill : DS.Palette.surface
+    }
+
+    private var cardColor: Color {
+        ground == .fill ? swatch.onFill : swatch.fill
+    }
+
+    private var markColor: Color {
+        ground == .fill ? swatch.fill : swatch.onFill
+    }
+
+    /// Lines drawn straight on the ground (compress outline and arrows).
+    private var lineColor: Color {
+        ground == .fill ? swatch.onFill : swatch.ink
+    }
+
+    // MARK: Swipe — two fanned cards with delete / keep badges
+
+    private func swipe(kind: FlatCard.Kind) -> some View {
         ZStack {
-            DSMediaCard(kind: kind, width: size * 0.6)
+            card(kind, width: size * 0.6)
                 .rotationEffect(.degrees(-14))
                 .offset(x: -size * 0.15, y: size * 0.05)
-                .opacity(0.92)
 
-            DSMediaCard(kind: kind, width: size * 0.64)
+            card(kind, width: size * 0.64)
                 .rotationEffect(.degrees(9))
                 .offset(x: size * 0.1, y: -size * 0.02)
 
-            DSGlossyBadge(systemName: "xmark", swatch: .delete, size: size * 0.24)
+            badge("xmark", .delete, size: size * 0.24)
                 .offset(x: -size * 0.36, y: size * 0.27)
 
-            DSGlossyBadge(systemName: "heart.fill", swatch: .keep, size: size * 0.24)
+            badge("heart.fill", .keep, size: size * 0.24)
                 .offset(x: size * 0.37, y: -size * 0.24)
         }
     }
 
     // MARK: Compress — card inside a dashed "original size" outline
 
-    private func compress(kind: DSMediaCard.Kind) -> some View {
+    private func compress(kind: FlatCard.Kind) -> some View {
         ZStack {
             RoundedRectangle(cornerRadius: size * 0.16, style: .continuous)
                 .strokeBorder(
-                    .white.opacity(0.8),
+                    lineColor,
                     style: StrokeStyle(lineWidth: max(1.5, size * 0.022), lineCap: .round, dash: [size * 0.055, size * 0.05])
                 )
                 .frame(width: size * 0.88, height: size * 0.72)
@@ -61,20 +86,15 @@ struct ModeIllustration: View {
             ForEach(Corner.allCases, id: \.self) { corner in
                 Image(systemName: "arrow.down.right")
                     .font(.system(size: size * 0.09, weight: .heavy))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(lineColor)
                     .rotationEffect(corner.rotation)
                     .offset(x: corner.sign.x * size * 0.34, y: corner.sign.y * size * 0.26)
             }
 
-            DSMediaCard(kind: kind, width: size * 0.46)
+            card(kind, width: size * 0.46)
 
-            DSGlossyBadge(
-                systemName: "arrow.down",
-                swatch: mode.swatch,
-                style: .light,
-                size: size * 0.22
-            )
-            .offset(x: size * 0.3, y: size * 0.27)
+            badge("arrow.down", swatch, size: size * 0.22)
+                .offset(x: size * 0.3, y: size * 0.27)
         }
     }
 
@@ -105,37 +125,108 @@ struct ModeIllustration: View {
 
     private var similar: some View {
         ZStack {
-            DSMediaCard(kind: .photo, width: size * 0.56)
+            card(.photo, width: size * 0.56)
                 .rotationEffect(.degrees(-9))
                 .offset(x: -size * 0.15, y: -size * 0.08)
-                .opacity(0.9)
 
-            DSMediaCard(kind: .photo, width: size * 0.56)
+            card(.photo, width: size * 0.56)
                 .rotationEffect(.degrees(6))
                 .offset(x: size * 0.13, y: size * 0.08)
 
-            DSGlossyBadge(systemName: "checkmark", swatch: .keep, size: size * 0.22)
+            badge("checkmark", .keep, size: size * 0.22)
                 .offset(x: size * 0.36, y: size * 0.27)
         }
     }
 
-    // MARK: Junk — a dark frame behind a smeared photo, trash badge
+    // MARK: Junk — a failed shot (tilted horizon) with a trash badge
 
     private var junk: some View {
         ZStack {
-            DSMediaCard(kind: .photo, width: size * 0.54)
-                .brightness(-0.45)
+            card(.photo, width: size * 0.54)
                 .rotationEffect(.degrees(-12))
                 .offset(x: -size * 0.16, y: -size * 0.06)
-                .opacity(0.9)
 
-            DSMediaCard(kind: .photo, width: size * 0.58)
-                .blur(radius: size * 0.03)
+            card(.blank, width: size * 0.58)
                 .rotationEffect(.degrees(7))
                 .offset(x: size * 0.1, y: size * 0.06)
 
-            DSGlossyBadge(systemName: "trash.fill", swatch: .delete, size: size * 0.24)
+            badge("trash.fill", .delete, size: size * 0.24)
                 .offset(x: size * 0.36, y: size * 0.27)
+        }
+    }
+
+    // MARK: Parts
+
+    private func card(_ kind: FlatCard.Kind, width: CGFloat) -> some View {
+        FlatCard(kind: kind, width: width, card: cardColor, mark: markColor, ring: groundColor)
+    }
+
+    /// Round solid badge. On the mode's tile it is white with a colored symbol;
+    /// on a neutral ground it is the badge color with a white symbol.
+    private func badge(_ systemName: String, _ badgeSwatch: DS.Swatch, size side: CGFloat) -> some View {
+        let fill = ground == .fill ? swatch.onFill : badgeSwatch.fill
+        let symbol = ground == .fill ? badgeSwatch.fill : badgeSwatch.onFill
+        return Image(systemName: systemName)
+            .font(.system(size: side * 0.44, weight: .heavy, design: .rounded))
+            .foregroundStyle(symbol)
+            .frame(width: side, height: side)
+            .background(Circle().fill(fill))
+            .overlay(Circle().strokeBorder(groundColor, lineWidth: max(1.5, side * 0.08)))
+    }
+}
+
+/// A flat photo / video card: solid rounded rectangle with a simple picture mark.
+/// A ring in the ground color separates overlapping cards without any shadow.
+private struct FlatCard: View {
+    enum Kind { case photo, video, blank }
+
+    let kind: Kind
+    let width: CGFloat
+    let card: Color
+    let mark: Color
+    let ring: Color
+
+    var body: some View {
+        let height = width * 0.8
+        let shape = RoundedRectangle(cornerRadius: width * 0.2, style: .continuous)
+
+        ZStack {
+            shape.fill(card)
+            picture(width: width, height: height)
+            shape.strokeBorder(ring, lineWidth: max(1.5, width * 0.04))
+        }
+        .frame(width: width, height: height)
+    }
+
+    @ViewBuilder
+    private func picture(width w: CGFloat, height h: CGFloat) -> some View {
+        switch kind {
+        case .photo:
+            // Sun and two hills in a window inset from the card's edge, like a framed photo.
+            let inset = w * 0.1
+            ZStack {
+                Circle()
+                    .fill(mark)
+                    .frame(width: w * 0.15, height: w * 0.15)
+                    .position(x: (w - inset * 2) * 0.76, y: (h - inset * 2) * 0.26)
+                DSMountain(peak: CGPoint(x: 0.72, y: 0.55), spread: 0.4)
+                    .fill(mark)
+                DSMountain(peak: CGPoint(x: 0.32, y: 0.38), spread: 0.5)
+                    .fill(mark)
+            }
+            .frame(width: w - inset * 2, height: h - inset * 2)
+            .clipShape(RoundedRectangle(cornerRadius: w * 0.12, style: .continuous))
+        case .video:
+            Image(systemName: "play.fill")
+                .font(.system(size: w * 0.26, weight: .black))
+                .foregroundStyle(mark)
+                .offset(x: w * 0.02)
+        case .blank:
+            // A tilted horizon — the accidental shot.
+            Capsule()
+                .fill(mark)
+                .frame(width: w * 0.56, height: max(2, w * 0.07))
+                .rotationEffect(.degrees(-18))
         }
     }
 }
@@ -144,11 +235,17 @@ struct ModeIllustration: View {
     ScrollView {
         VStack(spacing: 24) {
             ForEach(AppMode.allCases) { mode in
-                ModeIllustration(mode: mode, size: 180, showsSparkles: true)
-                    .padding(24)
-                    .dsGlossy(mode.swatch)
+                HStack(spacing: 24) {
+                    ModeIllustration(mode: mode, size: 140)
+                        .padding(20)
+                        .dsTile(mode.swatch)
+                    ModeIllustration(mode: mode, size: 140, ground: .surface)
+                        .padding(20)
+                        .dsSurface()
+                }
             }
         }
         .padding()
     }
+    .dsScreenBackground()
 }

@@ -65,27 +65,24 @@ struct VideoSwipeSummary: View {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 Text("Освободится")
                     .dsFont(DS.Typography.overline)
-                    .foregroundStyle(.white.opacity(0.85))
                 Text((hasCompression ? "≈ " : "") + DS.Format.bytes(viewModel.freedBytes))
                     .dsFont(DS.Typography.display)
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(viewModel.freedBytes)))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Text(heroLine)
                     .dsFont(DS.Typography.caption)
-                    .foregroundStyle(.white.opacity(0.9))
                     .contentTransition(.numericText())
             }
+            .foregroundStyle(AppMode.swipeVideos.swatch.onFill)
             Spacer(minLength: 0)
-            ModeIllustration(mode: .swipeVideos, size: 100, showsSparkles: true)
+            ModeIllustration(mode: .swipeVideos, size: 100)
         }
         .padding(.leading, DS.Spacing.l)
         .padding(.trailing, DS.Spacing.s)
         .padding(.vertical, DS.Spacing.m)
-        .dsGlossy(.sunset, radius: DS.Radius.xl)
+        .dsTile(AppMode.swipeVideos.swatch, radius: DS.Radius.xl)
         .animation(.snappy, value: viewModel.freedBytes)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Освободится \(DS.Format.bytes(viewModel.freedBytes)). \(heroLine)")
@@ -121,7 +118,7 @@ struct VideoSwipeSummary: View {
             } label: {
                 HStack(spacing: DS.Spacing.xs) {
                     if viewModel.isDeleting {
-                        ProgressView().tint(.white)
+                        ProgressView().tint(DS.Swatch.delete.onFill)
                     } else {
                         ProActionIcon()
                     }
@@ -140,7 +137,7 @@ struct VideoSwipeSummary: View {
         let savings = viewModel.compressSavings
         return VideoQueueSection(
             icon: .glyph(.squeeze),
-            swatch: .grape,
+            swatch: .ocean,
             title: "Сжать",
             subtitle: "\(viewModel.compressQueue.count) видео · \(DS.Format.bytes(viewModel.compressBytes))",
             amount: savings > 0 ? "≈ −\(DS.Format.bytes(savings))" : "Уже лёгкие",
@@ -160,7 +157,7 @@ struct VideoSwipeSummary: View {
                 showsCompress = true
             } label: {
                 HStack(spacing: DS.Spacing.xs) {
-                    DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: .white)
+                    DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: DS.Palette.onAccent)
                     Text("Сжать \(viewModel.compressQueue.count) видео")
                         .contentTransition(.numericText())
                 }
@@ -214,7 +211,7 @@ struct FreedSpaceCard: View {
                     legend(swatch: .delete, title: "Удаление", value: DS.Format.bytes(deleteBytes))
                 }
                 if compressSavings > 0 {
-                    legend(swatch: .grape, title: "Сжатие", value: "≈ " + DS.Format.bytes(compressSavings))
+                    legend(swatch: .ocean, title: "Сжатие", value: "≈ " + DS.Format.bytes(compressSavings))
                 }
             }
             .padding(.top, DS.Spacing.xxs)
@@ -235,10 +232,10 @@ struct FreedSpaceCard: View {
 
             HStack(spacing: 2) {
                 if deleteWidth > 0 {
-                    Capsule().fill(DS.Swatch.delete.gradient).frame(width: deleteWidth)
+                    Capsule().fill(DS.Swatch.delete.fill).frame(width: deleteWidth)
                 }
                 if compressWidth > 0 {
-                    Capsule().fill(DS.Swatch.grape.gradient).frame(width: compressWidth)
+                    Capsule().fill(DS.Swatch.ocean.fill).frame(width: compressWidth)
                 }
                 Capsule().fill(DS.Palette.surfaceMuted)
             }
@@ -248,7 +245,7 @@ struct FreedSpaceCard: View {
 
     private func legend(swatch: DS.Swatch, title: String, value: String) -> some View {
         HStack(spacing: DS.Spacing.xs) {
-            Circle().fill(swatch.gradient).frame(width: 10, height: 10)
+            Circle().fill(swatch.fill).frame(width: 10, height: 10)
             Text(title)
                 .foregroundStyle(DS.Palette.textSecondary)
             Spacer(minLength: DS.Spacing.xs)
@@ -265,7 +262,7 @@ struct FreedSpaceCard: View {
 
 // MARK: - Queue section
 
-/// Card for one queue: glossy badge, title and amount, a strip of thumbnails
+/// Card for one queue: flat icon badge, title and amount, a strip of thumbnails
 /// (each can be sent back), a short note and the section's action.
 struct VideoQueueSection<Action: View>: View {
     let icon: DSGlossyBadge.Icon
@@ -282,7 +279,7 @@ struct VideoQueueSection<Action: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
             HStack(spacing: DS.Spacing.s) {
-                DSGlossyBadge(icon: icon, swatch: swatch, size: 40)
+                badge
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .dsFont(DS.Typography.headline)
@@ -298,7 +295,7 @@ struct VideoQueueSection<Action: View>: View {
                     .dsFont(DS.Typography.title)
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                    .foregroundStyle(swatch.gradient)
+                    .foregroundStyle(swatch.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
@@ -321,7 +318,7 @@ struct VideoQueueSection<Action: View>: View {
             .frame(height: 124)
 
             HStack(alignment: .top, spacing: DS.Spacing.xs) {
-                DSGlyphView(glyph: .shield, size: 16, style: DS.Swatch.keep.gradient)
+                DSGlyphView(glyph: .shield, size: 16, color: DS.Swatch.keep.ink)
                 Text(note)
                     .dsFont(DS.Typography.caption)
                     .foregroundStyle(DS.Palette.textSecondary)
@@ -332,6 +329,23 @@ struct VideoQueueSection<Action: View>: View {
         }
         .padding(DS.Spacing.m)
         .dsSurface()
+    }
+
+    /// Swatch-ink icon on its soft ground — the flat twin of `DSIconBadge`.
+    private var badge: some View {
+        Group {
+            switch icon {
+            case .symbol(let name):
+                Image(systemName: name)
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(swatch.ink)
+            case .glyph(let glyph):
+                DSGlyphView(glyph: glyph, size: 20, weight: 0.1, color: swatch.ink)
+            }
+        }
+        .frame(width: 40, height: 40)
+        .background(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous).fill(swatch.soft))
+        .accessibilityHidden(true)
     }
 }
 
@@ -351,32 +365,27 @@ private struct QueueThumbnail: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(DS.Format.duration(video.duration))
                         .font(.system(size: 10, weight: .semibold, design: .rounded))
-                        .opacity(0.85)
                     Text(detail)
                         .font(.system(size: 12, weight: .heavy, design: .rounded))
                 }
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Palette.textOnColor)
                 .padding(.horizontal, 7)
-                .padding(.bottom, 6)
-                .padding(.top, DS.Spacing.l)
+                .padding(.vertical, 5)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background {
-                    LinearGradient(colors: [.black.opacity(0), .black.opacity(0.65)], startPoint: .top, endPoint: .bottom)
-                }
+                // Flat band keeps the numbers readable over any frame.
+                .background(DS.Palette.scrim)
             }
             .clipShape(shape)
-            .overlay { shape.strokeBorder(swatch.gradient.opacity(0.5), lineWidth: 1.5) }
             .overlay(alignment: .topTrailing) {
                 Button(action: onKeep) {
                     Image(systemName: "arrow.uturn.backward")
                         .font(.system(size: 10, weight: .heavy))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(DS.Palette.textOnColor)
                         .frame(width: 24, height: 24)
-                        .background(Circle().fill(.black.opacity(0.45)))
-                        .overlay(Circle().strokeBorder(.white.opacity(0.4), lineWidth: 1))
+                        .background(Circle().fill(DS.Palette.scrim))
                         .padding(5)
                         .contentShape(Rectangle())
                 }

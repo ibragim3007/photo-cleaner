@@ -121,7 +121,6 @@ struct FeatureStoriesView: View {
                 .multilineTextAlignment(.center)
                 .opacity(isCurrent ? 1 : 0)
                 .offset(y: isCurrent ? 0 : 10)
-                .blur(radius: isCurrent ? 0 : 6)
                 .accessibilityHidden(!isCurrent)
             }
         }
@@ -134,11 +133,9 @@ struct FeatureStoriesView: View {
         Text(text)
             .dsFont(DS.Typography.body)
             .fontWeight(.medium)
-            // The text color itself, dimmed: stays crisp on the background, unlike a flat gray.
-            .foregroundStyle(DS.Palette.textPrimary.opacity(0.72))
+            .foregroundStyle(DS.Palette.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
             .opacity(isShown ? 1 : 0)
-            .blur(radius: isShown ? 0 : 4)
             .accessibilityHidden(!isShown)
     }
 

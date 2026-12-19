@@ -16,18 +16,14 @@ struct DSPressableButtonStyle: ButtonStyle {
 
 // MARK: - Primary
 
-/// Full-width glossy gradient capsule. One per screen.
-/// Always the brand gradient (the app icon's blue); `.dsDestructive` (red) for irreversible actions.
+/// Full-width solid capsule in the brand blue. One per screen.
+/// `.dsDestructive` (red) for irreversible actions. Flat: no gradient, rim or glow.
 struct DSPrimaryButtonStyle: ButtonStyle {
     var swatch: DS.Swatch = .ocean
-    /// A light sweep runs across the button now and then — for hero calls to action.
-    var shines = false
-    /// One flat color instead of the gradient — for quiet confirm sheets.
-    var solid = false
     @Environment(\.isEnabled) private var isEnabled
 
-    private var fill: AnyShapeStyle {
-        solid ? AnyShapeStyle(swatch.solid) : AnyShapeStyle(swatch.gradient)
+    init(swatch: DS.Swatch = .ocean) {
+        self.swatch = swatch
     }
 
     func makeBody(configuration: Configuration) -> some View {
@@ -36,19 +32,10 @@ struct DSPrimaryButtonStyle: ButtonStyle {
             .foregroundStyle(swatch.onFill)
             .frame(maxWidth: .infinity, minHeight: DS.Size.buttonHeight)
             .padding(.horizontal, DS.Spacing.l)
-            .background {
-                Capsule()
-                    .fill(fill)
-                    .overlay {
-                        if shines && isEnabled {
-                            DSShine().clipShape(Capsule())
-                        }
-                    }
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1))
-                    .dsGlow(color: swatch.glow.opacity(0.35), radius: 14, y: 8)
-                    .animation(DS.Motion.standard, value: swatch)
-            }
-            .opacity(isEnabled ? 1 : 0.35)
+            .background(Capsule().fill(swatch.fill))
+            .contentShape(Capsule())
+            .animation(DS.Motion.standard, value: swatch)
+            .opacity(isEnabled ? (configuration.isPressed ? DS.Opacity.pressed : 1) : DS.Opacity.disabled)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(DS.Motion.press, value: configuration.isPressed)
     }
@@ -70,7 +57,7 @@ struct DSSecondaryButtonStyle: ButtonStyle {
             .padding(.horizontal, DS.Spacing.l)
             .background(Capsule().fill(filled ? DS.Palette.surfaceMuted : .clear))
             .contentShape(Capsule())
-            .opacity(isEnabled ? (configuration.isPressed && !filled ? 0.6 : 1) : 0.35)
+            .opacity(isEnabled ? (configuration.isPressed ? (filled ? DS.Opacity.pressed : 0.6) : 1) : DS.Opacity.disabled)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(DS.Motion.press, value: configuration.isPressed)
     }
@@ -83,7 +70,7 @@ extension ButtonStyle where Self == DSPressableButtonStyle {
 extension ButtonStyle where Self == DSPrimaryButtonStyle {
     static var dsPrimary: DSPrimaryButtonStyle { .init() }
     static var dsDestructive: DSPrimaryButtonStyle { .init(swatch: .delete) }
-    static var dsDestructiveSolid: DSPrimaryButtonStyle { .init(swatch: .delete, solid: true) }
+    static var dsDestructiveSolid: DSPrimaryButtonStyle { .init(swatch: .delete) }
 }
 
 extension ButtonStyle where Self == DSSecondaryButtonStyle {

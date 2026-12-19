@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Opening today's gift, full screen: the box flies in, shakes, bursts open in light and
-/// confetti, and the swipes count up — in step with the haptics. Then what's inside,
+/// Opening today's gift, full screen: the box flies in, shakes, pops open over a flat disc
+/// that grows behind it, and the swipes count up — in step with the haptics. Then what's inside,
 /// in plain words, and how to get more tomorrow.
 ///
 /// The gift is already collected when this shows (`DailySwipeQuota.collectGift()`):
@@ -22,19 +22,14 @@ struct SwipeGiftReveal: View {
     @State private var boxTilt: Double = 0
     @State private var openness: CGFloat = 0
     @State private var boxGone = false
-    @State private var flash: Double = 0
-    @State private var burstStart: Date?
-    @State private var raysOn = false
+    @State private var discOn = false
     @State private var shown = 0
     @State private var numberPop = false
     @State private var showsDetails = false
     @State private var showsLadder = false
     @State private var haptics: DSHaptics.Playback?
 
-    private static let gold = LinearGradient(
-        colors: [.white, Color(hex: 0xFFF1A8), Color(hex: 0xFFC94D)],
-        startPoint: .top, endPoint: .bottom
-    )
+    private let swatch = SwipeGiftCard.swatch
 
     var body: some View {
         ZStack {
@@ -45,11 +40,16 @@ struct SwipeGiftReveal: View {
                 Spacer(minLength: DS.Spacing.xxl)
 
                 ZStack {
+                    // A flat disc that grows behind the box as it opens.
+                    Circle()
+                        .fill(swatch.soft)
+                        .frame(width: 260, height: 260)
+                        .scaleEffect(discOn ? 1 : 0.3)
+                        .opacity(discOn ? 1 : 0)
                     if !boxGone {
                         GiftBox(size: 190, openness: openness)
                             .scaleEffect(boxScale)
                             .rotationEffect(.degrees(boxTilt), anchor: .bottom)
-                            .dsGlow(color: Color(hex: 0xFF4F8B).opacity(0.5), radius: 30, y: 16)
                             .transition(.scale(scale: 0.2).combined(with: .opacity))
                     }
                     number
@@ -71,11 +71,6 @@ struct SwipeGiftReveal: View {
             }
             .padding(.horizontal, DS.Spacing.screen + DS.Spacing.xs)
             .padding(.bottom, DS.Spacing.l)
-
-            Color.white
-                .opacity(flash)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
         }
         .overlay(alignment: .topTrailing) { closeButton }
         .opacity(isOn ? 1 : 0)
@@ -86,33 +81,9 @@ struct SwipeGiftReveal: View {
 
     // MARK: Stage
 
-    /// The dark stage, with the rays and confetti laid over it — overlays, so their
-    /// oversized frames never push the content around.
     private var backdrop: some View {
-        GeometryReader { geo in
-            ZStack {
-                Color(hex: 0x0C0618)
-                RadialGradient(
-                    colors: [Color(hex: 0xFF4F8B).opacity(0.55), Color(hex: 0x7B4DFF).opacity(0.3), .clear],
-                    center: .init(x: 0.5, y: 0.3), startRadius: 0, endRadius: 420
-                )
-                .scaleEffect(raysOn ? 1.1 : 0.7)
-            }
-            .overlay {
-                GiftRays(color: Color(hex: 0xFFE7A0).opacity(0.22))
-                    .frame(width: 700, height: 700)
-                    .scaleEffect(raysOn ? 1 : 0.3)
-                    .opacity(raysOn ? 1 : 0)
-                    .position(x: geo.size.width / 2, y: geo.size.height * 0.36)
-            }
-            .overlay {
-                if let burstStart {
-                    GiftConfetti(start: burstStart)
-                }
-            }
-            .clipped()
-        }
-        .ignoresSafeArea()
+        DS.Palette.background
+            .ignoresSafeArea()
     }
 
     private var number: some View {
@@ -120,14 +91,13 @@ struct SwipeGiftReveal: View {
             Text("\(shown)")
                 .font(.system(size: 112, weight: .black, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(Self.gold)
-                .dsGlow(color: Color(hex: 0xFFB53D).opacity(0.7), radius: 24)
+                .foregroundStyle(swatch.ink)
                 .contentTransition(.identity)
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
             Text(DS.Format.plural(gift.total, "свайп", "свайпа", "свайпов"))
                 .font(.system(size: 22, weight: .heavy, design: .rounded))
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(DS.Palette.textPrimary)
         }
         .scaleEffect(numberPop ? 1.08 : 1)
         .opacity(boxGone ? 1 : 0)
@@ -142,13 +112,13 @@ struct SwipeGiftReveal: View {
         VStack(spacing: DS.Spacing.s) {
             Text(headline)
                 .font(.system(size: 26, weight: .heavy, design: .rounded))
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Palette.textPrimary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(message)
                 .dsFont(DS.Typography.callout)
-                .foregroundStyle(.white.opacity(0.75))
+                .foregroundStyle(DS.Palette.textSecondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -161,12 +131,12 @@ struct SwipeGiftReveal: View {
 
     private var chips: some View {
         HStack(spacing: DS.Spacing.xs) {
-            chip(icon: AnyView(DSGlyphView(glyph: .cards, size: 13, weight: 0.12, style: Color.white)), text: "\(gift.base) на день")
+            chip(icon: AnyView(DSGlyphView(glyph: .cards, size: 13, weight: 0.12, style: swatch.ink)), text: "\(gift.base) на день")
             if gift.streakBonus > 0 {
-                chip(icon: AnyView(Image(systemName: "flame.fill").font(.system(size: 12, weight: .bold))), text: "+\(gift.streakBonus) за серию")
+                chip(icon: AnyView(Image(systemName: "flame.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(swatch.ink)), text: "+\(gift.streakBonus) за серию")
             }
             if gift.isWelcome {
-                chip(icon: AnyView(DSSparkle().fill(.white).frame(width: 12, height: 12)), text: "+\(gift.welcomeBonus) бонус")
+                chip(icon: AnyView(Image(systemName: "gift.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(swatch.ink)), text: "+\(gift.welcomeBonus) бонус")
             }
         }
     }
@@ -179,38 +149,31 @@ struct SwipeGiftReveal: View {
                 .monospacedDigit()
                 .lineLimit(1)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(DS.Palette.textPrimary)
         .padding(.horizontal, DS.Spacing.s)
         .padding(.vertical, 7)
-        .background(Capsule().fill(.white.opacity(0.14)))
-        .overlay(Capsule().strokeBorder(.white.opacity(0.25), lineWidth: 1))
+        .background(Capsule().fill(DS.Palette.surface))
+        .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
     }
 
     private var ladder: some View {
         VStack(spacing: DS.Spacing.m) {
-            SwipeStreakLadder(today: gift.streakDay, onDark: true)
+            SwipeStreakLadder(today: gift.streakDay)
             Text("Хватит одного свайпа в день, чтобы серия росла. Пропустили день — снова \(limits.freeDaily).")
                 .dsFont(DS.Typography.caption)
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(DS.Palette.textSecondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             if gift.isWelcome {
                 Text("Бонусные свайпы не сгорают — их тратим, когда кончатся дневные.")
                     .dsFont(DS.Typography.caption)
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(DS.Palette.textSecondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(DS.Spacing.m)
-        .background {
-            RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
-                .fill(.white.opacity(0.07))
-                .overlay {
-                    RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
-                        .strokeBorder(.white.opacity(0.14), lineWidth: 1)
-                }
-        }
+        .dsSurface(radius: DS.Radius.l)
     }
 
     private var buttons: some View {
@@ -220,20 +183,11 @@ struct SwipeGiftReveal: View {
                 onStart()
             } label: {
                 HStack(spacing: DS.Spacing.xs) {
-                    DSGlyphView(glyph: .cards, size: 20, weight: 0.11, style: SwipeGiftCard.swatch.colors[1])
+                    DSGlyphView(glyph: .cards, size: 20, weight: 0.11, style: swatch.onFill)
                     Text("Начать свайпать")
                 }
-                .dsFont(DS.Typography.button)
-                .foregroundStyle(SwipeGiftCard.swatch.colors[1])
-                .frame(maxWidth: .infinity, minHeight: DS.Size.buttonHeight)
-                .background {
-                    Capsule()
-                        .fill(.white)
-                        .overlay { DSShine(sweep: 1.1, rest: 2.2).clipShape(Capsule()).opacity(0.7) }
-                }
-                .dsGlow(color: Color(hex: 0xFF4F8B).opacity(0.45), radius: 18, y: 8)
             }
-            .buttonStyle(DSPressableButtonStyle())
+            .buttonStyle(DSPrimaryButtonStyle(swatch: swatch))
 
             Button {
                 DSHaptics.shared.play(.tap)
@@ -246,7 +200,7 @@ struct SwipeGiftReveal: View {
                         .rotationEffect(.degrees(showsLadder ? 180 : 0))
                 }
                 .font(.system(size: 16, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(DS.Palette.textSecondary)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .contentShape(Rectangle())
             }
@@ -261,9 +215,9 @@ struct SwipeGiftReveal: View {
         Button(action: onClose) {
             Image(systemName: "xmark")
                 .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(.white.opacity(0.8))
+                .foregroundStyle(DS.Palette.textSecondary)
                 .frame(width: 36, height: 36)
-                .background(Circle().fill(.white.opacity(0.12)))
+                .background(Circle().fill(DS.Palette.surfaceMuted))
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
         .padding(.trailing, DS.Spacing.screen)
@@ -306,7 +260,7 @@ struct SwipeGiftReveal: View {
         if reduceMotion {
             boxGone = true
             shown = gift.total
-            raysOn = true
+            discOn = true
             withAnimation(.easeOut(duration: 0.3)) { isOn = true }
             withAnimation(.easeOut(duration: 0.3).delay(0.2)) { showsDetails = true }
             DSHaptics.shared.play(.save)
@@ -328,14 +282,10 @@ struct SwipeGiftReveal: View {
             await pause(0.075)
         }
 
-        // Burst.
-        withAnimation(.easeOut(duration: 0.08)) { flash = 0.85 }
+        // Burst: the lid flies off and the disc grows behind.
         withAnimation(.spring(response: 0.55, dampingFraction: 0.7)) { openness = 1 }
-        burstStart = .now
-        withAnimation(.spring(response: 0.7, dampingFraction: 0.8)) { raysOn = true }
-        await pause(0.1)
-        withAnimation(.easeOut(duration: 0.5)) { flash = 0 }
-        await pause(0.12)
+        withAnimation(.spring(response: 0.6, dampingFraction: 0.72)) { discOn = true }
+        await pause(0.22)
         withAnimation(.spring(response: 0.45, dampingFraction: 0.7)) { boxGone = true }
 
         // Count up, easing out.

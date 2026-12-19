@@ -145,10 +145,10 @@ struct PaywallView: View {
         .foregroundStyle(DS.Palette.textSecondary)
         .padding(.horizontal, DS.Spacing.s)
         .padding(.vertical, DS.Spacing.xs)
-        .glassEffect(.regular, in: .capsule)
+        .background(Capsule().fill(DS.Palette.surfaceMuted))
     }
 
-    /// «11 ГБ можно освободить» — counted up, in hot colors.
+    /// «11 ГБ можно освободить» — counted up, big and blue.
     private func findingsHero(_ numbers: PaywallInsights) -> some View {
         VStack(spacing: DS.Spacing.s) {
             if let storage = numbers.storage {
@@ -164,8 +164,7 @@ struct PaywallView: View {
                 CountingBytesText(bytes: shownBytes)
                     .font(.system(size: 72, weight: .heavy, design: .rounded))
                     .tracking(-2)
-                    .foregroundStyle(DS.Swatch.sunset.gradient)
-                    .dsGlow(color: DS.Swatch.sunset.glow.opacity(0.35), radius: 18, y: 8)
+                    .foregroundStyle(DS.Palette.accentInk)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
                 Text("Это место для ≈\u{00A0}\(numbers.photosWorth.formatted(.number.locale(DS.Format.locale))) новых фото")
@@ -199,10 +198,9 @@ struct PaywallView: View {
 
     private var plainHero: some View {
         VStack(spacing: DS.Spacing.l) {
-            DSGlyphView(glyph: .gem, size: 56, weight: 0.07, style: AnyShapeStyle(.white))
+            DSGlyphView(glyph: .gem, size: 56, weight: 0.08, color: DS.Swatch.gold.onFill)
                 .frame(width: 104, height: 104)
-                .dsGlossy(.gold, radius: 34)
-                .overlay { DSShine(sweep: 1.3, rest: 2.6).clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous)) }
+                .dsTile(.gold, radius: DS.Radius.xl)
                 .accessibilityHidden(true)
                 .dsAppear(index: 1)
             Text("Чистите без ограничений")
@@ -228,9 +226,12 @@ struct PaywallView: View {
         HStack(spacing: DS.Spacing.s) {
             Image(systemName: symbol)
                 .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Palette.accentInk)
                 .frame(width: 32, height: 32)
-                .dsGlossy(.grape, radius: 10)
+                .background(
+                    RoundedRectangle(cornerRadius: DS.Radius.s + 2, style: .continuous)
+                        .fill(DS.Palette.accentSoft)
+                )
             Text(text)
                 .dsFont(DS.Typography.headline)
                 .foregroundStyle(DS.Palette.textPrimary)
@@ -297,27 +298,19 @@ struct PaywallView: View {
 
     private var offerHero: some View {
         VStack(spacing: DS.Spacing.m) {
-            ZStack {
-                Circle()
-                    .fill(DS.Swatch.gold.gradient)
-                    .frame(width: 120, height: 120)
-                    .blur(radius: 40)
-                    .opacity(0.5)
-                Image(systemName: "gift.fill")
-                    .font(.system(size: 46, weight: .bold))
-                    .foregroundStyle(.white)
-                    .symbolEffect(.bounce, options: .nonRepeating)
-                    .frame(width: 100, height: 100)
-                    .dsGlossy(.gold, radius: 32)
-                    .overlay { DSShine(sweep: 1.2, rest: 2.4).clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous)) }
-            }
-            .accessibilityHidden(true)
+            Image(systemName: "gift.fill")
+                .font(.system(size: 46, weight: .bold))
+                .foregroundStyle(DS.Swatch.gold.onFill)
+                .symbolEffect(.bounce, options: .nonRepeating)
+                .frame(width: 100, height: 100)
+                .dsTile(.gold, radius: DS.Radius.xl)
+                .accessibilityHidden(true)
             .dsAppear(index: 0)
 
             VStack(spacing: DS.Spacing.xs) {
                 Text("Подождите!")
                     .dsFont(DS.Typography.overline)
-                    .foregroundStyle(DS.Palette.Tint.amber)
+                    .foregroundStyle(DS.Palette.accentInk)
                 Text("Скидка \(DS.Format.reduction(PremiumPlan.yearly.saving).dropFirst())")
                     .dsFont(DS.Typography.display)
                     .foregroundStyle(DS.Palette.textPrimary)
@@ -345,22 +338,7 @@ struct PaywallView: View {
     // MARK: - Shared pieces
 
     private var background: some View {
-        ZStack {
-            DSAuroraBackground()
-            // A hot glow behind the number: the clutter is the problem.
-            if stage == .main, hasFindings {
-                Circle()
-                    .fill(DS.Swatch.sunset.glow)
-                    .frame(width: 320, height: 320)
-                    .blur(radius: 110)
-                    .opacity(0.3)
-                    .offset(y: -120)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .transition(.opacity)
-            }
-        }
-        .ignoresSafeArea()
-        .animation(DS.Motion.standard, value: hasFindings)
+        DS.Palette.background.ignoresSafeArea()
     }
 
     @ViewBuilder
@@ -381,11 +359,11 @@ struct PaywallView: View {
                     .contentTransition(.numericText())
                     .opacity(isWorking ? 0 : 1)
                 if isWorking {
-                    ProgressView().tint(.white)
+                    ProgressView().tint(DS.Palette.onAccent)
                 }
             }
         }
-        .buttonStyle(DSPrimaryButtonStyle(shines: true))
+        .buttonStyle(.dsPrimary)
         .disabled(isWorking)
     }
 
@@ -393,7 +371,7 @@ struct PaywallView: View {
         Button(action: restore) {
             Text("Восстановить покупки")
                 .dsFont(DS.Typography.caption)
-                .foregroundStyle(DS.Palette.textTertiary)
+                .foregroundStyle(DS.Palette.textSecondary)
                 .padding(.vertical, DS.Spacing.xxs)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
@@ -404,9 +382,9 @@ struct PaywallView: View {
         Button(action: close) {
             Image(systemName: "xmark")
                 .font(.system(size: 13, weight: .heavy))
-                .foregroundStyle(DS.Palette.textTertiary)
+                .foregroundStyle(DS.Palette.textSecondary)
                 .frame(width: 32, height: 32)
-                .background(Circle().fill(DS.Palette.surfaceMuted.opacity(0.7)))
+                .background(Circle().fill(DS.Palette.surfaceMuted))
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
         .padding(DS.Spacing.m)

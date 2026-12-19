@@ -349,8 +349,9 @@ struct PlaybackLineView: UIViewRepresentable {
         override init(frame: CGRect) {
             super.init(frame: frame)
             isUserInteractionEnabled = false
-            track.backgroundColor = UIColor.white.withAlphaComponent(0.28).cgColor
-            fill.backgroundColor = UIColor.white.cgColor
+            // White on any frame (and on the compare screen's black): a see-through track, solid fill.
+            track.backgroundColor = UIColor(DS.Palette.textOnColor).withAlphaComponent(0.3).cgColor
+            fill.backgroundColor = UIColor(DS.Palette.textOnColor).cgColor
             fill.anchorPoint = CGPoint(x: 0, y: 0.5)
             layer.addSublayer(track)
             layer.addSublayer(fill)

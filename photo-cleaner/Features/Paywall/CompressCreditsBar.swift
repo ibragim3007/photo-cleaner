@@ -22,7 +22,7 @@ struct CompressCreditsBar: View {
                 .contentTransition(.numericText(value: Double(balance)))
                 .foregroundStyle(swatch.onFill)
                 .frame(width: 40, height: 40)
-                .dsGlossy(swatch, radius: 12)
+                .dsTile(swatch, radius: DS.Radius.m - 2)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text("\(balance) \(DS.Format.plural(balance, "бесплатное сжатие", "бесплатных сжатия", "бесплатных сжатий"))")
@@ -32,7 +32,7 @@ struct CompressCreditsBar: View {
                     .minimumScaleFactor(0.8)
                 subtitle
                     .dsFont(DS.Typography.caption)
-                    .foregroundStyle(isOver ? DS.Palette.Tint.amber : DS.Palette.textSecondary)
+                    .foregroundStyle(isOver ? DS.Swatch.amber.ink : DS.Palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -41,14 +41,14 @@ struct CompressCreditsBar: View {
             if isOver {
                 Button(action: onUpgrade) {
                     HStack(spacing: 4) {
-                        DSGlyphView(glyph: .gem, size: 12, weight: 0.12, style: Color.white)
+                        DSGlyphView(glyph: .gem, size: 12, weight: 0.12, color: DS.Swatch.gold.onFill)
                         Text(balance > 0 ? "Все" : "Премиум")
                     }
                     .font(.system(size: 14, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(DS.Swatch.gold.onFill)
                     .padding(.horizontal, DS.Spacing.s)
                     .padding(.vertical, 7)
-                    .dsGlossy(.amber, radius: 14)
+                    .background(Capsule().fill(DS.Swatch.gold.fill))
                 }
                 .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))
                 .accessibilityLabel("Сжать все с Премиум")
@@ -60,15 +60,14 @@ struct CompressCreditsBar: View {
         }
         .padding(.horizontal, DS.Spacing.s)
         .padding(.vertical, DS.Spacing.s)
-        // Solid, not glass: it floats over the settings and has to read at a glance.
+        // Floats over the settings: a solid surface with a firm outline reads at a glance.
         .background {
             RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
                 .fill(DS.Palette.surface)
                 .overlay {
                     RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
-                        .strokeBorder(DS.Palette.hairline, lineWidth: 1)
+                        .strokeBorder(DS.Palette.stroke, lineWidth: DS.Line.hairline)
                 }
-                .shadow(color: DS.Palette.shadow, radius: 16, y: 6)
         }
         .animation(DS.Motion.standard, value: isOver)
         .animation(.snappy, value: balance)
@@ -99,7 +98,7 @@ struct CompressCreditsBar: View {
                 let isSaved = index < balance
                 let isUsed = isSaved && index >= balance - using
                 Capsule()
-                    .fill(isSaved ? AnyShapeStyle(swatch.gradient) : AnyShapeStyle(DS.Palette.textTertiary.opacity(0.25)))
+                    .fill(isSaved ? swatch.fill : DS.Palette.surfacePressed)
                     .frame(width: 6, height: 20)
                     .phaseAnimator(isUsed ? [false, true] : [false]) { slot, on in
                         slot.opacity(isUsed ? (on ? 0.9 : 0.35) : 1)

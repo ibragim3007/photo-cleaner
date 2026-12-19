@@ -70,7 +70,7 @@ struct SwipePeriodPanel: View {
     let thumbnail: (PHAsset, CGSize) async -> UIImage?
     let onSelect: (SwipePeriod) -> Void
 
-    private let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+    private let shape = RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
 
     var body: some View {
         VStack(spacing: 0) {
@@ -103,13 +103,10 @@ struct SwipePeriodPanel: View {
 
             footer
         }
-        .background {
-            shape
-                .fill(DS.Palette.surface)
-                .shadow(color: .black.opacity(0.22), radius: 30, y: 16)
-        }
-        .overlay { shape.strokeBorder(DS.Palette.hairline, lineWidth: 1) }
+        .background(shape.fill(DS.Palette.surface))
         .clipShape(shape)
+        // No shadow: a stronger edge sets the panel off the screen under it.
+        .overlay { shape.strokeBorder(DS.Palette.stroke, lineWidth: 1) }
     }
 
     // MARK: Quick periods
@@ -140,7 +137,7 @@ struct SwipePeriodPanel: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(String(year))
                     .font(.system(size: 22, weight: .heavy, design: .rounded))
-                    .foregroundStyle(DS.Swatch.ocean.gradient)
+                    .foregroundStyle(DS.Palette.textPrimary)
                 Spacer()
                 Text("\(total.formatted(.number.locale(DS.Format.locale))) фото")
                     .dsFont(DS.Typography.caption)
@@ -169,7 +166,7 @@ struct SwipePeriodPanel: View {
                 .padding(.horizontal, DS.Spacing.xs)
             ForEach(0..<4, id: \.self) { _ in
                 HStack(spacing: DS.Spacing.s) {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
                         .fill(DS.Palette.surfaceMuted)
                         .frame(width: 50, height: 50)
                     VStack(alignment: .leading, spacing: 6) {
@@ -179,7 +176,6 @@ struct SwipePeriodPanel: View {
                     Spacer()
                 }
                 .padding(DS.Spacing.xs)
-                .overlay { DSShine(sweep: 1.2, rest: 0.4).clipped() }
             }
         }
         .accessibilityLabel("Считаем фото")
@@ -231,7 +227,7 @@ struct SwipePeriodPanel: View {
         }
         .padding(.horizontal, DS.Spacing.m)
         .padding(.vertical, DS.Spacing.s)
-        .background(DS.Palette.surfaceMuted.opacity(0.6))
+        .background(DS.Palette.surfaceMuted)
         .overlay(alignment: .top) {
             Rectangle().fill(DS.Palette.hairline).frame(height: 1)
         }
@@ -247,14 +243,6 @@ private struct QuickPeriodTile: View {
     let isSelected: Bool
     let isLocked: Bool
     let action: () -> Void
-
-    private var swatch: DS.Swatch {
-        switch period {
-        case .lastWeek: .sunset
-        case .lastMonth: .grape
-        default: .ocean
-        }
-    }
 
     private var symbol: String {
         switch period {
@@ -285,60 +273,41 @@ private struct QuickPeriodTile: View {
                 HStack(alignment: .top) {
                     Image(systemName: symbol)
                         .font(.system(size: 26, weight: .semibold))
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(swatch.gradient))
+                        .symbolRenderingMode(.monochrome)
+                        .foregroundStyle(isSelected ? DS.Palette.onAccent : DS.Palette.accentInk)
                     Spacer(minLength: 0)
                     if isLocked {
                         PremiumLockBadge(size: 22)
                     } else if isSelected {
                         Image(systemName: "checkmark")
                             .font(.system(size: 11, weight: .heavy))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(DS.Palette.accent)
                             .padding(5)
-                            .background(Circle().fill(.white.opacity(0.25)))
+                            .background(Circle().fill(DS.Palette.onAccent))
                             .transition(.scale.combined(with: .opacity))
                     }
                 }
                 Spacer(minLength: DS.Spacing.s)
                 Text(title)
                     .font(.system(size: 16, weight: .bold, design: .rounded))
-                    .foregroundStyle(isSelected ? DS.Palette.textOnColor : DS.Palette.textPrimary)
+                    .foregroundStyle(isSelected ? DS.Palette.onAccent : DS.Palette.textPrimary)
                 Text(detail)
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(isSelected ? DS.Palette.textOnColor.opacity(0.85) : DS.Palette.textSecondary)
+                    .foregroundStyle(isSelected ? DS.Palette.onAccent : DS.Palette.textSecondary)
                     .redacted(reason: stats == nil ? .placeholder : [])
             }
             .padding(DS.Spacing.s)
             .frame(maxWidth: .infinity, minHeight: 104, alignment: .leading)
-            .background {
-                if !isSelected {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(swatch.gradient.opacity(0.14))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                .strokeBorder(swatch.glow.opacity(0.14), lineWidth: 1)
-                        }
-                }
-            }
-            .modifier(SelectedGloss(swatch: swatch, isOn: isSelected))
+            .background(
+                RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
+                    .fill(isSelected ? DS.Palette.accent : DS.Palette.surfaceMuted)
+            )
+            .animation(DS.Motion.press, value: isSelected)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
         .accessibilityLabel("\(period.title), \(detail)\(isLocked ? ", Премиум" : "")")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-}
-
-private struct SelectedGloss: ViewModifier {
-    let swatch: DS.Swatch
-    let isOn: Bool
-
-    func body(content: Content) -> some View {
-        if isOn {
-            content.dsGlossy(swatch, radius: 20)
-        } else {
-            content
-        }
     }
 }
 
@@ -381,10 +350,10 @@ private struct MonthRow: View {
                         if isCurrentMonth {
                             Text("сейчас")
                                 .font(.system(size: 10, weight: .bold, design: .rounded))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(DS.Palette.onAccent)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
-                                .background(Capsule().fill(DS.Swatch.ocean.gradient))
+                                .background(Capsule().fill(DS.Palette.accent))
                         }
                     }
                     Text(detail)
@@ -401,7 +370,7 @@ private struct MonthRow: View {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 24, weight: .semibold))
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, DS.Swatch.ocean.gradient)
+                        .foregroundStyle(DS.Palette.onAccent, DS.Palette.accent)
                         .transition(.scale.combined(with: .opacity))
                 } else {
                     DSMiniRing(progress: stats.reviewedShare, swatch: .ocean, lineWidth: 3)
@@ -409,17 +378,11 @@ private struct MonthRow: View {
                 }
             }
             .padding(DS.Spacing.xs)
-            .background {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(isSelected ? DS.Palette.accent.opacity(0.12) : .clear)
-                    .overlay {
-                        if isSelected {
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .strokeBorder(DS.Palette.accent.opacity(0.35), lineWidth: 1)
-                        }
-                    }
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(
+                RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
+                    .fill(isSelected ? DS.Palette.accentSoft : .clear)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous))
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
         .accessibilityLabel("\(DS.Format.monthName(month.month)) \(month.year), \(detail)\(isLocked ? ", Премиум" : "")")
@@ -428,7 +391,7 @@ private struct MonthRow: View {
 
     private var coverView: some View {
         let side: CGFloat = 50
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
         return ZStack {
             shape.fill(DS.Palette.surfaceMuted)
             if let cover {
@@ -442,7 +405,7 @@ private struct MonthRow: View {
         }
         .frame(width: side, height: side)
         .clipShape(shape)
-        .overlay { shape.strokeBorder(DS.Palette.hairline, lineWidth: 1) }
+        .overlay { shape.strokeBorder(DS.Palette.hairline, lineWidth: 1 / displayScale) }
         .task(id: stats.cover?.localIdentifier) {
             guard let asset = stats.cover else { return }
             let pixels = CGSize(width: side * displayScale, height: side * displayScale)
@@ -463,7 +426,7 @@ struct SwipeStreakChip: View {
         HStack(spacing: 4) {
             Image(systemName: "flame.fill")
                 .font(.system(size: compact ? 13 : 16, weight: .bold))
-                .foregroundStyle(DS.Swatch.sunset.gradient)
+                .foregroundStyle(DS.Palette.Tint.sunset)
                 .symbolEffect(.bounce, options: .nonRepeating, value: days)
             Text(compact ? "\(days)" : "\(days) \(DS.Format.plural(days, "день", "дня", "дней")) подряд")
                 .font(.system(size: compact ? 14 : 16, weight: .heavy, design: .rounded))
@@ -472,11 +435,7 @@ struct SwipeStreakChip: View {
         }
         .padding(.horizontal, compact ? DS.Spacing.xs : DS.Spacing.s)
         .padding(.vertical, compact ? 5 : DS.Spacing.xs)
-        .background {
-            Capsule()
-                .fill(DS.Swatch.sunset.gradient.opacity(0.14))
-                .overlay(Capsule().strokeBorder(DS.Swatch.sunset.glow.opacity(0.25), lineWidth: 1))
-        }
+        .background(Capsule().fill(DS.Swatch.sunset.soft))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Серия: \(days) \(DS.Format.plural(days, "день", "дня", "дней")) подряд")
     }

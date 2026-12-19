@@ -23,7 +23,7 @@ struct AlbumScreen: View {
     var body: some View {
         NavigationStack {
             content
-                .background { AlbumGlow(swatch: album.swatch) }
+                .dsScreenBackground()
                 .navigationTitle(album.title)
                 .navigationSubtitle(model.isLoaded ? model.summary : "")
                 .toolbar {
@@ -152,13 +152,11 @@ private struct AlbumGridCell: View {
                 }
             }
             .font(.system(size: 11, weight: .bold, design: .rounded))
-            .foregroundStyle(.white)
-            .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+            .foregroundStyle(DS.Palette.textOnColor)
             .padding(.horizontal, 6)
-            .padding(.vertical, 5)
-            .background {
-                LinearGradient(colors: [.clear, .black.opacity(0.35)], startPoint: .top, endPoint: .bottom)
-            }
+            .padding(.vertical, 4)
+            // Keeps the label readable over any photo: a flat scrim band.
+            .background(DS.Palette.scrim)
         }
     }
 
@@ -169,36 +167,5 @@ private struct AlbumGridCell: View {
         }
         if asset.isFavorite { parts.append("избранное") }
         return parts.joined(separator: ", ")
-    }
-}
-
-// MARK: - Background
-
-/// A soft glow in the album's color at the top, like the app's aurora.
-private struct AlbumGlow: View {
-    let swatch: DS.Swatch
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width
-            ZStack(alignment: .top) {
-                DS.Palette.background
-                ZStack {
-                    Circle()
-                        .fill(swatch.colors.first ?? .clear)
-                        .frame(width: w * 0.8)
-                        .offset(x: -w * 0.35, y: -w * 0.5)
-                    Circle()
-                        .fill(swatch.glow)
-                        .frame(width: w * 0.7)
-                        .offset(x: w * 0.4, y: -w * 0.45)
-                }
-                .blur(radius: 80)
-                .opacity(colorScheme == .dark ? 0.35 : 0.28)
-                .frame(width: w)
-            }
-        }
-        .ignoresSafeArea()
     }
 }

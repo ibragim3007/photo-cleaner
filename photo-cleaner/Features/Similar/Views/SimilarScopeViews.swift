@@ -76,7 +76,7 @@ struct SimilarScopeChooser: View {
     private var header: some View {
         VStack(spacing: DS.Spacing.s) {
             if style == .firstScan {
-                ModeIllustration(mode: .similarPhotos, size: 104, showsSparkles: true)
+                ModeIllustration(mode: .similarPhotos, size: 104, ground: .surface)
                     .padding(.bottom, DS.Spacing.xxs)
             }
             Text(style == .firstScan ? "С чего начнём?" : "Где искать")
@@ -100,7 +100,7 @@ struct SimilarScopeChooser: View {
 
     private var note: some View {
         HStack(alignment: .top, spacing: DS.Spacing.xs) {
-            DSGlyphView(glyph: .shield, size: 16, weight: 0.1, color: DS.Palette.Tint.lagoon)
+            DSGlyphView(glyph: .shield, size: 16, weight: 0.1, color: DS.Palette.textTertiary)
             Text("Дубликаты новых фото ищем и среди уже проверенных — копия из старого альбома не потеряется.")
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.textTertiary)
@@ -128,7 +128,7 @@ struct SimilarScopeChooser: View {
             }
             .animation(DS.Motion.press, value: selected)
         }
-        .buttonStyle(DSPrimaryButtonStyle(shines: style == .firstScan))
+        .buttonStyle(DSPrimaryButtonStyle())
     }
 }
 
@@ -142,9 +142,6 @@ private struct SimilarScopeRow: View {
     let isCurrent: Bool
     let action: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var swatch: DS.Swatch { option.scope.swatch }
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous) }
 
     /// More than five minutes of work on photos the phone hasn't seen.
@@ -171,9 +168,9 @@ private struct SimilarScopeRow: View {
                             .foregroundStyle(DS.Palette.textPrimary)
                             .lineLimit(1)
                         if isRecommended {
-                            tag("Советуем", swatch: .lagoon)
+                            tag("Советуем")
                         } else if isCurrent {
-                            tag("Сейчас", swatch: .ocean)
+                            tag("Сейчас")
                         }
                     }
                     Text(detail)
@@ -187,25 +184,20 @@ private struct SimilarScopeRow: View {
                             Text("Долго — телефон может нагреться")
                         }
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .foregroundStyle(DS.Swatch.amber.gradient)
+                        .foregroundStyle(DS.Swatch.amber.ink)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                DSSelectionCheck(isOn: isSelected, swatch: swatch, size: 26)
+                DSSelectionCheck(isOn: isSelected, size: 26)
             }
             .padding(DS.Spacing.s)
-            .background {
-                shape.fill(swatch.gradient.opacity(isSelected ? (colorScheme == .dark ? 0.2 : 0.12) : 0))
-            }
-            .dsSurface(radius: DS.Radius.l, fill: isSelected ? .clear : DS.Palette.surface)
+            .dsSurface(radius: DS.Radius.l)
             .overlay {
-                shape.strokeBorder(
-                    isSelected ? AnyShapeStyle(swatch.gradient) : AnyShapeStyle(DS.Palette.hairline),
-                    lineWidth: isSelected ? 2 : 1
-                )
+                shape
+                    .strokeBorder(DS.Palette.accent, lineWidth: DS.Line.emphasis)
+                    .opacity(isSelected ? 1 : 0)
             }
-            .dsGlow(color: isSelected ? swatch.glow.opacity(0.22) : .clear, radius: 14, y: 6)
             .contentShape(shape)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
@@ -214,20 +206,21 @@ private struct SimilarScopeRow: View {
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
-    private func tag(_ text: String, swatch: DS.Swatch) -> some View {
+    private func tag(_ text: String) -> some View {
         Text(text)
             .font(.system(size: 10, weight: .bold, design: .rounded))
-            .foregroundStyle(.white)
+            .foregroundStyle(DS.Palette.accentInk)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
-            .background(Capsule().fill(swatch.gradient))
+            .background(Capsule().fill(DS.Palette.accentSoft))
             .fixedSize()
     }
 }
 
 // MARK: - Badge
 
-/// A tiny tear-off calendar page: a ring-bound top strip and the period in big digits.
+/// A tiny tear-off calendar page: a solid brand strip with two binding rings on top,
+/// the period in big digits below. Flat, in the icon's blue.
 struct SimilarScopeBadge: View {
     let scope: SimilarScope
     var size: CGFloat = 48
@@ -245,15 +238,11 @@ struct SimilarScopeBadge: View {
         let band = size * 0.26
         ZStack(alignment: .top) {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(scope.swatch.gradient)
+                .fill(DS.Palette.accentSoft)
 
-            // Darker strip along the top, like the binding of a desk calendar.
             Rectangle()
-                .fill(.black.opacity(0.16))
+                .fill(DS.Palette.accent)
                 .frame(height: band)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(.white.opacity(0.25)).frame(height: 1)
-                }
 
             HStack(spacing: size * 0.3) {
                 ring
@@ -263,48 +252,25 @@ struct SimilarScopeBadge: View {
 
             VStack(spacing: -size * 0.03) {
                 Text(figure.big)
-                    .font(.system(size: size * 0.38, weight: .heavy, design: .rounded))
+                    .font(.system(size: size * 0.36, weight: .heavy, design: .rounded))
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
                 Text(figure.small)
-                    .font(.system(size: size * 0.17, weight: .bold, design: .rounded))
-                    .opacity(0.85)
+                    .font(.system(size: size * 0.16, weight: .bold, design: .rounded))
             }
-            .foregroundStyle(.white)
-            .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+            .foregroundStyle(DS.Palette.accentInk)
             .padding(.top, band - size * 0.02)
             .frame(maxHeight: .infinity)
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(
-                    LinearGradient(colors: [.dsSheen(0.55), .dsSheen(0.05)], startPoint: .top, endPoint: .bottom),
-                    lineWidth: 1
-                )
-        }
-        .dsGlow(color: scope.swatch.glow.opacity(0.35), radius: 6, y: 3)
         .accessibilityHidden(true)
     }
 
     private var ring: some View {
         Capsule()
-            .fill(.white)
+            .fill(DS.Palette.onAccent)
             .frame(width: size * 0.07, height: size * 0.16)
-            .shadow(color: .black.opacity(0.2), radius: 1, y: 1)
-    }
-}
-
-extension SimilarScope {
-    /// Shorter periods are cooler colors; the whole library is warm — it's the heavy one.
-    var swatch: DS.Swatch {
-        switch self {
-        case .recent(months: ...3): .lagoon
-        case .recent: .sky
-        case .since: .grape
-        case .all: .amber
-        }
     }
 }
 
@@ -329,7 +295,7 @@ struct SimilarScopeTitle: View {
                         .font(.system(size: 8, weight: .heavy))
                 }
                 .font(.system(size: 12, weight: .semibold, design: .rounded))
-                .foregroundStyle(DS.Palette.Tint.lagoon)
+                .foregroundStyle(DS.Palette.accentInk)
             }
             .padding(.horizontal, DS.Spacing.xs)
             .contentShape(Rectangle())
@@ -347,10 +313,6 @@ struct SimilarMoreCard: View {
     let option: SimilarScopeOption
     let action: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous) }
-    private var swatch: DS.Swatch { .lagoon }
 
     private var detail: String {
         let added = max(0, option.newPhotos)
@@ -383,28 +345,13 @@ struct SimilarMoreCard: View {
 
                 Image(systemName: "arrow.right")
                     .font(.system(size: 14, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(DS.Palette.onAccent)
                     .frame(width: 34, height: 34)
-                    .background(Circle().fill(swatch.gradient))
-                    .dsGlow(color: swatch.glow.opacity(0.4), radius: 8, y: 3)
+                    .background(Circle().fill(DS.Palette.accent))
             }
             .padding(DS.Spacing.s)
             .padding(.horizontal, DS.Spacing.xxs)
-            .background {
-                if colorScheme == .dark {
-                    shape.fill(
-                        LinearGradient(colors: [swatch.halo.opacity(0.16), swatch.halo.opacity(0)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    )
-                }
-            }
-            .dsSurface(radius: DS.Radius.l, fill: colorScheme == .dark ? DS.Palette.surfaceMuted : DS.Palette.surface)
-            .overlay {
-                shape.strokeBorder(
-                    LinearGradient(colors: [swatch.halo.opacity(0.5), .dsSheen(0.08)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 1
-                )
-                .allowsHitTesting(false)
-            }
+            .dsSurface(radius: DS.Radius.l)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
         .accessibilityElement(children: .ignore)

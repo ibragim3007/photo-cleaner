@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Right after photo access: a short look through the library, then the big number — how much
-/// could go, in gigabytes and in photos — and then what the library is made of (the same 3D pie
+/// could go, in gigabytes and in photos — and then what the library is made of (the same pie
 /// as in settings) with where the space hides.
 struct OnboardingLibraryPage: View {
     /// Says whether the library has photos to try the swipes on, and hands over the
@@ -33,7 +33,7 @@ struct OnboardingLibraryPage: View {
                 ) {
                     withAnimation(.spring(response: 0.75, dampingFraction: 0.88)) { phase = .report }
                 }
-                .transition(.blurReplace)
+                .transition(.opacity)
             case (.report, let breakdown?, let estimate?):
                 OnboardingLibraryReport(
                     breakdown: breakdown,
@@ -41,10 +41,10 @@ struct OnboardingLibraryPage: View {
                     countsUp: !Self.hasSavings(breakdown, estimate),
                     onContinue: { onContinue(breakdown.photoCount > 0, .onboarding(estimate)) }
                 )
-                .transition(.blurReplace)
+                .transition(.opacity)
             default:
                 loading
-                    .transition(.blurReplace)
+                    .transition(.opacity)
             }
         }
         .task { await run() }
@@ -61,7 +61,7 @@ struct OnboardingLibraryPage: View {
             .onboardingHeading()
             .dsAppear(index: 1)
 
-            DSProgressRing(progress: shown, swatch: .sky, lineWidth: 12, isActive: shown < 1) {
+            DSProgressRing(progress: shown, swatch: .ocean, lineWidth: 12, isActive: shown < 1) {
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text("\(Int((shown * 100).rounded(.down)))")
                         .font(.system(size: 54, weight: .bold, design: .rounded))
@@ -93,7 +93,7 @@ struct OnboardingLibraryPage: View {
                 }
             }
             .padding(.vertical, DS.Spacing.xxs)
-            .glassEffect(.regular, in: .rect(cornerRadius: DS.Radius.l))
+            .dsSurface(radius: DS.Radius.l)
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.bottom, DS.Spacing.xl)
             .dsAppear(index: 2)
@@ -331,12 +331,12 @@ private struct StageMark: View {
     var body: some View {
         ZStack {
             Circle()
-                .strokeBorder(DS.Palette.textTertiary.opacity(state == .waiting ? 0.45 : 0.22), lineWidth: 1.5)
+                .strokeBorder(state == .waiting ? DS.Palette.stroke : DS.Palette.hairline, lineWidth: 1.5)
 
             if state == .active {
                 Circle()
                     .trim(from: 0, to: 0.3)
-                    .stroke(DS.Swatch.sky.colors[1], style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .stroke(DS.Palette.accent, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                     .padding(0.75)
                     .rotationEffect(.degrees(spins ? 360 : 0))
                     .onAppear {
@@ -348,10 +348,10 @@ private struct StageMark: View {
 
             if state == .done {
                 ZStack {
-                    Circle().fill(DS.Swatch.sky.gradient)
+                    Circle().fill(DS.Palette.accent)
                     Image(systemName: "checkmark")
                         .font(.system(size: 10, weight: .heavy, design: .rounded))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(DS.Palette.onAccent)
                 }
                 .transition(.scale(scale: 0.3).combined(with: .opacity))
             }
@@ -398,7 +398,7 @@ private struct OnboardingLibraryReport: View {
                                 DSPie3D(slices: slices, selection: $selection)
                                     .frame(height: 176)
                                 legend
-                                    .padding(.top, -DS.Spacing.m)
+                                    .padding(.top, DS.Spacing.xs)
                                     .dsAppear(index: 2)
                             }
                         }
@@ -406,7 +406,7 @@ private struct OnboardingLibraryReport: View {
                         OnboardingCleanupCard(breakdown: breakdown, estimate: estimate, countsUp: countsUp)
                             .dsAppear(index: 3)
                     }
-                        .padding(.horizontal, DS.Spacing.screen)
+                    .padding(.horizontal, DS.Spacing.screen)
                     .padding(.top, DS.Spacing.l)
                     .padding(.bottom, DS.Spacing.m)
                 }
@@ -429,7 +429,7 @@ private struct OnboardingLibraryReport: View {
     private var slices: [DSPie3D.Slice] {
         breakdown.kinds.map { kind in
             let bytes = breakdown.bucket(kind).bytes
-            return DSPie3D.Slice(id: "\(kind)", value: Double(bytes), colors: kind.swatch.colors, label: breakdown.shareText(bytes))
+            return DSPie3D.Slice(id: "\(kind)", value: Double(bytes), color: kind.swatch.fill, label: breakdown.shareText(bytes))
         }
     }
 
@@ -458,7 +458,7 @@ private struct OnboardingLibraryReport: View {
         } label: {
             HStack(spacing: DS.Spacing.xs) {
                 Circle()
-                    .fill(kind.swatch.gradient)
+                    .fill(kind.swatch.fill)
                     .frame(width: 9, height: 9)
                     .scaleEffect(isSelected ? 1.3 : 1)
                 Text(kind.title)
@@ -506,7 +506,7 @@ private struct OnboardingLibraryReport: View {
 
     private var emptyLibrary: some View {
         VStack(spacing: DS.Spacing.l) {
-            DSGlossyBadge(systemName: "photo.on.rectangle.angled", swatch: .sky, size: DS.Size.iconBadgeLarge)
+            DSIconBadge(systemName: "photo.on.rectangle.angled", tint: DS.Palette.accentInk, size: .large)
                 .onboardingPop(delay: 0.1)
             OnboardingTitle(
                 title: "Медиатека пока пустая",
@@ -552,10 +552,10 @@ private struct OnboardingCleanupCard: View {
                     Spacer()
                     Text("\(breakdown.shareText(estimate.bytes)) медиатеки")
                         .dsFont(DS.Typography.caption)
-                        .foregroundStyle(DS.Swatch.keep.colors[1])
+                        .foregroundStyle(DS.Palette.accentInk)
                         .padding(.horizontal, DS.Spacing.xs)
                         .padding(.vertical, 3)
-                        .background(Capsule().fill(DS.Swatch.keep.colors[1].opacity(0.12)))
+                        .background(Capsule().fill(DS.Palette.accentSoft))
                 }
 
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -563,9 +563,9 @@ private struct OnboardingCleanupCard: View {
                         .font(.system(size: 30, weight: .semibold, design: .rounded))
                         .foregroundStyle(DS.Palette.textTertiary)
                     CountingBytes(value: counted)
-                        .font(.system(size: 46, weight: .bold, design: .rounded))
+                        .font(.system(size: 46, weight: .heavy, design: .rounded))
                         .tracking(-1.2)
-                        .foregroundStyle(DS.Swatch.keep.gradient)
+                        .foregroundStyle(DS.Palette.accentInk)
                         .monospacedDigit()
                 }
                 .lineLimit(1)
@@ -651,7 +651,7 @@ private struct OnboardingCleanupCard: View {
 
     private func rowView(_ row: Row) -> some View {
         HStack(spacing: DS.Spacing.s) {
-            DSGlossyBadge(systemName: row.symbol, swatch: row.swatch, size: 32)
+            OnboardingIconBadge(icon: .symbol(row.symbol), swatch: row.swatch, size: 32)
             VStack(alignment: .leading, spacing: 1) {
                 Text(row.title)
                     .dsFont(DS.Typography.callout)
@@ -681,7 +681,7 @@ private struct OnboardingCleanupCard: View {
 
     private var allClear: some View {
         HStack(spacing: DS.Spacing.s) {
-            DSGlossyBadge(systemName: "checkmark", swatch: .keep, size: 40)
+            OnboardingIconBadge(icon: .symbol("checkmark"), swatch: .keep, size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Лишнего почти нет")
                     .dsFont(DS.Typography.headline)

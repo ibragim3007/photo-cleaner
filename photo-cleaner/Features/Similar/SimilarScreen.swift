@@ -57,13 +57,13 @@ struct SimilarScreen: View {
                             withAnimation(DS.Motion.standard) { viewModel.toggleAll() }
                         }
                         .fontWeight(.semibold)
-                        .foregroundStyle(DS.Palette.Tint.lagoon)
+                        .foregroundStyle(DS.Palette.accentInk)
                         .contentTransition(.interpolate)
                     }
                 }
                 if canSwipe {
                     ToolbarItem(placement: .topBarTrailing) {
-                        DSViewModeToggle(mode: $viewMode, swatch: .lagoon)
+                        DSViewModeToggle(mode: $viewMode)
                     }
                 }
             }
@@ -169,7 +169,7 @@ struct SimilarScreen: View {
             ) {
                 VStack(spacing: DS.Spacing.s) {
                     if let tour {
-                        TourContinueButton(swatch: .lagoon, action: tour.onFinish)
+                        TourContinueButton(action: tour.onFinish)
                     }
                     if let next = viewModel.nextScope {
                         moreCard(next)
@@ -307,7 +307,7 @@ struct SimilarScreen: View {
                 } label: {
                     HStack(spacing: DS.Spacing.xs) {
                         if viewModel.deletingID != nil {
-                            ProgressView().tint(.white)
+                            ProgressView().tint(DS.Swatch.delete.onFill)
                         } else {
                             ProActionIcon()
                         }
@@ -390,22 +390,21 @@ struct SimilarScreen: View {
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                     Text("Можно освободить")
                         .dsFont(DS.Typography.overline)
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(DS.Swatch.lagoon.onFill.opacity(0.85))
                     Text(DS.Format.bytes(bytes))
                         .dsFont(DS.Typography.display)
                         .monospacedDigit()
                         .contentTransition(.numericText(value: Double(bytes)))
-                        .foregroundStyle(.white)
-                        .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
+                        .foregroundStyle(DS.Swatch.lagoon.onFill)
                     Text("\(groups.count) \(DS.Format.plural(groups.count, "группа", "группы", "групп")) · \(photos) фото")
                         .dsFont(DS.Typography.caption)
                         .monospacedDigit()
                         .contentTransition(.numericText())
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(DS.Swatch.lagoon.onFill.opacity(0.85))
                 }
                 .animation(.snappy, value: bytes)
                 Spacer(minLength: 0)
-                ModeIllustration(mode: .similarPhotos, size: 92, showsSparkles: true)
+                ModeIllustration(mode: .similarPhotos, size: 92)
             }
 
             if !groups.isEmpty {
@@ -416,13 +415,13 @@ struct SimilarScreen: View {
         .padding(.leading, DS.Spacing.l)
         .padding(.trailing, DS.Spacing.s)
         .padding(.vertical, DS.Spacing.m)
-        .dsGlossy(.lagoon, radius: DS.Radius.xl)
+        .dsTile(.lagoon, radius: DS.Radius.xl)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Можно освободить \(DS.Format.bytes(bytes)), \(groups.count) групп, \(photos) фото, проверено \(reviewed) из \(groups.count)")
     }
 
     private var tabs: some View {
-        DSSegmentedPicker(selection: $viewModel.tab, options: SimilarViewModel.Tab.allCases, swatch: .lagoon) { tab, isSelected in
+        DSSegmentedPicker(selection: $viewModel.tab, options: SimilarViewModel.Tab.allCases) { tab, isSelected in
             HStack(spacing: 6) {
                 Text(tab.title)
                     .dsFont(DS.Typography.button)
@@ -433,7 +432,7 @@ struct SimilarScreen: View {
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
                     .background {
-                        Capsule().fill(isSelected ? Color.white.opacity(0.25) : DS.Palette.textTertiary.opacity(0.18))
+                        Capsule().fill(isSelected ? DS.Palette.textOnColor.opacity(0.22) : DS.Palette.surface)
                     }
             }
         }
@@ -480,7 +479,7 @@ struct SimilarScreen: View {
     /// own «Удалить»); the main button once nothing is.
     private func tourContinue(_ tour: OnboardingTour) -> some View {
         let isQuiet = viewModel.libraryState == .loading || viewModel.selectedBytes > 0 || !viewModel.deletablePhotos.isEmpty
-        return TourContinueButton(swatch: .lagoon, isQuiet: isQuiet, action: tour.onFinish)
+        return TourContinueButton(isQuiet: isQuiet, action: tour.onFinish)
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.bottom, isQuiet ? 0 : DS.Spacing.xs)
             .animation(DS.Motion.standard, value: isQuiet)
@@ -516,7 +515,7 @@ struct SimilarScreen: View {
             } label: {
                 HStack(spacing: DS.Spacing.xs) {
                     if isDeleting {
-                        ProgressView().tint(.white)
+                        ProgressView().tint(DS.Swatch.delete.onFill)
                     } else {
                         ProActionIcon {
                             Image(systemName: "trash.fill")
@@ -533,7 +532,8 @@ struct SimilarScreen: View {
         .padding(.leading, DS.Spacing.l)
         .padding(.trailing, 6)
         .padding(.vertical, 6)
-        .glassEffect(.regular, in: .capsule)
+        .background(Capsule().fill(DS.Palette.surface))
+        .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.bottom, DS.Spacing.xs)
     }
@@ -541,7 +541,7 @@ struct SimilarScreen: View {
 
 // MARK: - Review progress
 
-/// «Проверено 3 из 12» with a thin bar, inside the glossy header.
+/// «Проверено 3 из 12» with a thin bar, inside the lagoon header tile.
 struct ReviewProgress: View {
     let reviewed: Int
     let total: Int
@@ -559,21 +559,21 @@ struct ReviewProgress: View {
                 if isRefreshing {
                     ProgressView()
                         .controlSize(.mini)
-                        .tint(.white)
+                        .tint(DS.Swatch.lagoon.onFill)
                     Text("Ищем новые")
                         .transition(.opacity)
                 }
             }
             .font(.system(size: 12, weight: .semibold, design: .rounded))
-            .foregroundStyle(.white.opacity(0.9))
+            .foregroundStyle(DS.Swatch.lagoon.onFill)
 
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(.white.opacity(0.22))
+                    // Track: the on-fill color, faint, over the lagoon tile.
+                    Capsule().fill(DS.Swatch.lagoon.onFill.opacity(0.25))
                     Capsule()
-                        .fill(.white)
+                        .fill(DS.Swatch.lagoon.onFill)
                         .frame(width: max(share > 0 ? 6 : 0, geo.size.width * share))
-                        .dsGlow(color: .white.opacity(0.6), radius: 4)
                 }
             }
             .frame(height: 6)
@@ -612,7 +612,7 @@ struct SimilarScanningView: View {
     var body: some View {
         VStack(spacing: DS.Spacing.l) {
             DSProgressRing(progress: progress.overall, swatch: .lagoon, lineWidth: 10) {
-                ModeIllustration(mode: .similarPhotos, size: 72)
+                ModeIllustration(mode: .similarPhotos, size: 72, ground: .surface)
             }
             .frame(width: 128, height: 128)
 
@@ -633,7 +633,7 @@ struct SimilarScanningView: View {
                 if progress.isCooling {
                     Image(systemName: "thermometer.medium")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(DS.Swatch.amber.gradient)
+                        .foregroundStyle(DS.Swatch.amber.ink)
                     Text("Телефон нагрелся — сканируем бережнее")
                         .dsFont(DS.Typography.caption)
                         .foregroundStyle(DS.Palette.textSecondary)
@@ -646,7 +646,7 @@ struct SimilarScanningView: View {
             }
             .padding(.horizontal, DS.Spacing.s)
             .padding(.vertical, 6)
-            .background(Capsule().fill(DS.Palette.surfaceMuted.opacity(0.7)))
+            .background(Capsule().fill(DS.Palette.surfaceMuted))
             .padding(.top, DS.Spacing.xs)
             .contentTransition(.opacity)
             .animation(DS.Motion.standard, value: progress.isCooling)
@@ -670,25 +670,23 @@ private struct SimilarBestPeek: View {
         VStack(spacing: 5) {
             VideoThumbnail(asset: photo.asset, pixelSide: 260)
                 .frame(width: 66, height: 88)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(.white.opacity(0.9), lineWidth: 2)
+                    RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
+                        .strokeBorder(DS.Palette.textOnColor, lineWidth: DS.Line.emphasis)
                 }
-                .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
 
             HStack(spacing: 3) {
                 Image(systemName: "star.fill")
                     .font(.system(size: 8, weight: .black))
-                    .foregroundStyle(DS.Swatch.gold.gradient)
+                    .foregroundStyle(DS.Swatch.gold.fill)
                 Text("Лучшее")
             }
             .font(.system(size: 10, weight: .heavy, design: .rounded))
-            .foregroundStyle(.white)
+            .foregroundStyle(DS.Palette.textOnColor)
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
-            .background(Capsule().fill(.black.opacity(0.35)))
-            .background(.ultraThinMaterial, in: Capsule())
+            .background(Capsule().fill(DS.Palette.scrim))
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Лучшее в группе: \(reason.title.lowercased())")

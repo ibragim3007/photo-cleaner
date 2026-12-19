@@ -44,7 +44,7 @@ struct DeletionQueueView: View {
                 } label: {
                     HStack(spacing: DS.Spacing.xs) {
                         if viewModel.isCleaning {
-                            ProgressView().tint(.white)
+                            ProgressView().tint(DS.Swatch.delete.onFill)
                         }
                         Text("Удалить \(viewModel.deletionQueue.count) фото · \(viewModel.spaceToBeFreedFormatted)")
                             .contentTransition(.numericText())
@@ -95,7 +95,6 @@ private struct DeletionDoneView: View {
     let bytes: Int64
 
     @Environment(\.openURL) private var openURL
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.goHome) private var goHome
 
     private let swatch = DS.Swatch.grape
@@ -148,17 +147,17 @@ private struct DeletionDoneView: View {
 
     /// The same bin as everywhere in the app, with a check: done here, but kept over there.
     private var badge: some View {
-        DSGlyphView(glyph: .trash, size: 46, weight: 0.08, color: .white)
+        DSGlyphView(glyph: .trash, size: 46, weight: 0.08, color: swatch.onFill)
             .frame(width: 104, height: 104)
-            .dsGlossy(swatch, radius: 34)
+            .dsTile(swatch, radius: DS.Radius.xl)
             .overlay(alignment: .bottomTrailing) {
                 Image(systemName: "checkmark")
                     .font(.system(size: 15, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(DS.Swatch.keep.onFill)
                     .frame(width: 34, height: 34)
-                    .background(Circle().fill(DS.Swatch.keep.gradient))
-                    .overlay(Circle().strokeBorder(.white, lineWidth: 3))
-                    .dsGlow(color: DS.Swatch.keep.glow.opacity(0.4), radius: 6, y: 2)
+                    .background(Circle().fill(DS.Swatch.keep.fill))
+                    // A ring in the screen's color cuts the badge out of the tile.
+                    .overlay(Circle().strokeBorder(DS.Palette.background, lineWidth: 3))
                     .offset(x: 8, y: 8)
             }
             .accessibilityHidden(true)
@@ -174,7 +173,7 @@ private struct DeletionDoneView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(DS.Spacing.m)
-        .dsSurface(radius: DS.Radius.l, fill: colorScheme == .dark ? DS.Palette.surfaceMuted : DS.Palette.surface)
+        .dsSurface(radius: DS.Radius.l)
         .accessibilityElement(children: .combine)
     }
 
@@ -207,17 +206,17 @@ private struct DeletionQueueCell: View {
                 }
             }
             .clipShape(shape)
-            .overlay { shape.strokeBorder(DS.Palette.hairline, lineWidth: 1) }
+            .overlay { shape.strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline) }
             .overlay(alignment: .topTrailing) {
                 Button {
                     viewModel.keepFromQueue(asset)
                 } label: {
                     Image(systemName: "arrow.uturn.backward")
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(DS.Palette.textOnColor)
                         .frame(width: 26, height: 26)
-                        .background(Circle().fill(.black.opacity(0.45)))
-                        .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1))
+                        // Over a photo: a flat scrim disc keeps the arrow readable.
+                        .background(Circle().fill(DS.Palette.scrim))
                 }
                 .buttonStyle(DSPressableButtonStyle(pressedScale: 0.85))
                 .padding(6)

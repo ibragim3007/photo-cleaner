@@ -21,11 +21,8 @@ struct RecentlyDeletedCard: View {
     let onOpenPhotos: () -> Void
     let onDone: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
-
     private let swatch = DS.Swatch.grape
-    private let tint = DS.Palette.Tint.grape
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous) }
+    private var tint: Color { swatch.ink }
 
     /// Days until iOS clears the oldest of them by itself.
     private var daysLeft: Int {
@@ -54,9 +51,7 @@ struct RecentlyDeletedCard: View {
             actionButton
         }
         .padding(DS.Spacing.m)
-        .background { darkGlow }
-        .dsSurface(radius: DS.Radius.l, fill: colorScheme == .dark ? DS.Palette.surfaceMuted : DS.Palette.surface)
-        .overlay { darkRim }
+        .dsSurface(radius: DS.Radius.l)
         .overlay(alignment: .topTrailing) { closeButton }
     }
 
@@ -76,14 +71,13 @@ struct RecentlyDeletedCard: View {
     private var badge: some View {
         ZStack {
             Circle()
-                .fill(swatch.gradient.opacity(0.12))
-            Circle()
-                .stroke(tint.opacity(0.14), lineWidth: 3)
+                .fill(swatch.soft)
             Circle()
                 .trim(from: 0, to: Double(daysLeft) / 30)
-                .stroke(swatch.gradient, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .stroke(tint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            DSGlyphView(glyph: .trash, size: 20, weight: 0.09, style: swatch.gradient)
+                .padding(1.5)
+            DSGlyphView(glyph: .trash, size: 20, weight: 0.09, color: tint)
         }
         .frame(width: DS.Size.iconBadge, height: DS.Size.iconBadge)
         .accessibilityElement()
@@ -96,7 +90,7 @@ struct RecentlyDeletedCard: View {
                 .font(.system(size: 11, weight: .bold, design: .rounded))
                 .foregroundStyle(DS.Palette.textSecondary)
                 .frame(width: 26, height: 26)
-                .background(Circle().fill(DS.Palette.textPrimary.opacity(colorScheme == .dark ? 0.08 : 0.05)))
+                .background(Circle().fill(DS.Palette.surfaceMuted))
                 .contentShape(Circle().inset(by: -8))
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.88))
@@ -115,45 +109,15 @@ struct RecentlyDeletedCard: View {
                     .font(.system(size: 12, weight: .bold, design: .rounded))
             }
             .font(.system(size: 15, weight: .semibold, design: .rounded))
-            .foregroundStyle(openedPhotos ? DS.Palette.Tint.keep : tint)
+            .foregroundStyle(openedPhotos ? DS.Swatch.keep.ink : tint)
             .frame(maxWidth: .infinity, minHeight: 40)
-            .background(Capsule().fill((openedPhotos ? DS.Palette.Tint.keep : tint).opacity(0.12)))
+            .background(Capsule().fill(openedPhotos ? DS.Swatch.keep.soft : swatch.soft))
             .contentShape(Capsule())
             .contentTransition(.opacity)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
         .animation(DS.Motion.standard, value: openedPhotos)
         .accessibilityHint(openedPhotos ? "Скрывает подсказку" : "Открывает приложение «Фото»")
-    }
-
-    // MARK: Dark theme lift (same treatment as the recommendation card)
-
-    @ViewBuilder
-    private var darkGlow: some View {
-        if colorScheme == .dark {
-            shape.fill(
-                LinearGradient(
-                    colors: [swatch.halo.opacity(0.16), swatch.halo.opacity(0)],
-                    startPoint: .topLeading,
-                    endPoint: UnitPoint(x: 0.7, y: 0.6)
-                )
-            )
-        }
-    }
-
-    @ViewBuilder
-    private var darkRim: some View {
-        if colorScheme == .dark {
-            shape.strokeBorder(
-                LinearGradient(
-                    colors: [tint.opacity(0.55), .white.opacity(0.14), .white.opacity(0.06)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                lineWidth: 1
-            )
-            .allowsHitTesting(false)
-        }
     }
 }
 
@@ -162,8 +126,7 @@ struct RecentlyDeletedCard: View {
 /// Where to find the album, step by step — the same words as in «Фото» on iOS 26:
 /// `Фото › Коллекции › Недавно удалённые`. Falls back to plain text when the row doesn't fit.
 struct RecentlyDeletedPath: View {
-    var tint: Color = DS.Palette.Tint.grape
-    @Environment(\.colorScheme) private var colorScheme
+    var swatch: DS.Swatch = .grape
 
     private let steps = ["Фото", "Коллекции", "Недавно удалённые"]
 
@@ -190,13 +153,13 @@ struct RecentlyDeletedPath: View {
                 let isLast = index == steps.count - 1
                 Text(step)
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundStyle(isLast ? tint : DS.Palette.textPrimary)
+                    .foregroundStyle(isLast ? swatch.ink : DS.Palette.textPrimary)
                     .lineLimit(1)
                     .fixedSize()
                     .padding(.horizontal, chipPadding)
                     .frame(height: 26)
                     .background(
-                        Capsule().fill(isLast ? tint.opacity(0.12) : DS.Palette.textPrimary.opacity(colorScheme == .dark ? 0.08 : 0.05))
+                        Capsule().fill(isLast ? swatch.soft : DS.Palette.surfaceMuted)
                     )
             }
         }

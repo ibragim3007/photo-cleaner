@@ -77,22 +77,9 @@ struct VideoCompareScreen: View {
 
     // MARK: Backdrop
 
-    /// Black with a soft glow taken from the current video.
+    /// Plain black, like any full-screen video viewer.
     private var backdrop: some View {
-        ZStack {
-            Color.black
-            if let current {
-                VideoThumbnail(asset: current.original, pixelSide: 120)
-                    .blur(radius: 70)
-                    .opacity(0.45)
-                    .scaleEffect(1.3)
-                    .id(current.id)
-                    .transition(.opacity)
-            }
-            LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
-        }
-        .animation(.easeInOut(duration: 0.5), value: selection)
-        .ignoresSafeArea()
+        Color.black.ignoresSafeArea()
     }
 
     // MARK: Top bar
@@ -115,17 +102,17 @@ struct VideoCompareScreen: View {
                     Text("\(index + 1) из \(pairs.count)")
                         .dsFont(DS.Typography.caption)
                         .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.6))
+                        .foregroundStyle(DS.Palette.textSecondary)
                         .contentTransition(.numericText())
                 }
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(DS.Palette.textPrimary)
             .animation(DS.Motion.standard, value: index)
 
             Spacer()
 
             glassButton(label: controller.isMuted ? "Включить звук" : "Выключить звук") {
-                DSGlyphView(glyph: controller.isMuted ? .soundOff : .soundOn, size: 20, color: .white)
+                DSGlyphView(glyph: controller.isMuted ? .soundOff : .soundOn, size: 20, color: DS.Palette.textPrimary)
                     .contentTransition(.opacity)
             } action: {
                 controller.isMuted.toggle()
@@ -143,10 +130,9 @@ struct VideoCompareScreen: View {
     ) -> some View {
         Button(action: action) {
             content()
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Palette.textPrimary)
                 .frame(width: 44, height: 44)
-                .background(.ultraThinMaterial, in: Circle())
-                .overlay(Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1))
+                .background(Circle().fill(DS.Palette.surfaceMuted))
         }
         .buttonStyle(.dsPressable)
         .accessibilityLabel(label)
@@ -158,11 +144,11 @@ struct VideoCompareScreen: View {
     private var hint: some View {
         if !hintSeen {
             HStack(spacing: DS.Spacing.xs) {
-                DSGlyphView(glyph: .compare, size: 16, color: .white.opacity(0.7))
+                DSGlyphView(glyph: .compare, size: 16, color: DS.Palette.textSecondary)
                 Text("Двигайте шторку · двойное касание — приблизить")
             }
             .dsFont(DS.Typography.caption)
-            .foregroundStyle(.white.opacity(0.7))
+            .foregroundStyle(DS.Palette.textSecondary)
             .transition(.opacity.combined(with: .move(edge: .top)))
         }
     }
@@ -183,7 +169,7 @@ struct VideoCompareScreen: View {
                                 .clipShape(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
                                 .overlay {
                                     RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
-                                        .strokeBorder(isSelected ? AnyShapeStyle(DS.Swatch.grape.gradient) : AnyShapeStyle(.white.opacity(0.15)),
+                                        .strokeBorder(isSelected ? DS.Palette.accent : DS.Palette.hairline,
                                                       lineWidth: isSelected ? 3 : 1)
                                 }
                                 .scaleEffect(isSelected ? 1.08 : 0.94)
@@ -281,11 +267,10 @@ private struct VideoCompareCard: View {
                             .monospacedDigit()
                     }
                     .font(.system(size: 13, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(DS.Palette.textOnColor)
                     .padding(.horizontal, DS.Spacing.s)
                     .padding(.vertical, 6)
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.25), lineWidth: 1))
+                    .background(Capsule().fill(DS.Palette.scrim))
                 }
                 .buttonStyle(.dsPressable)
                 .padding(DS.Spacing.s)
@@ -297,8 +282,7 @@ private struct VideoCompareCard: View {
         .animation(.easeOut(duration: 0.15), value: split < 0.78)
         .animation(DS.Motion.standard, value: zoom > 1)
         .clipShape(shape)
-        .overlay(shape.strokeBorder(.white.opacity(0.22), lineWidth: 1))
-        .shadow(color: .black.opacity(0.5), radius: 24, y: 12)
+        .overlay(shape.strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
         .contentShape(shape)
         .gesture(drag(width: size.width))
         .simultaneousGesture(
@@ -335,45 +319,44 @@ private struct VideoCompareCard: View {
         switch controller.phase {
         case .loading(let download):
             ZStack {
-                Color.black.opacity(0.35)
+                DS.Palette.scrim
                 if let download {
                     VStack(spacing: DS.Spacing.s) {
-                        DSProgressRing(progress: download, swatch: .grape, lineWidth: 6) {
+                        DSProgressRing(progress: download, swatch: .ocean, lineWidth: 6) {
                             Text("\(Int((download * 100).rounded()))%")
                                 .font(.system(size: 13, weight: .bold, design: .rounded))
                                 .monospacedDigit()
-                                .foregroundStyle(.white)
+                                .foregroundStyle(DS.Palette.textOnColor)
                                 .contentTransition(.numericText())
                         }
                         .frame(width: 64, height: 64)
                         Text("Загружаем оригинал из iCloud")
                             .dsFont(DS.Typography.caption)
-                            .foregroundStyle(.white.opacity(0.85))
+                            .foregroundStyle(DS.Palette.textOnColor)
                     }
                 } else {
-                    ProgressView().tint(.white).controlSize(.large)
+                    ProgressView().tint(DS.Palette.textOnColor).controlSize(.large)
                 }
             }
             .transition(.opacity)
         case .failed:
             ZStack {
-                Color.black.opacity(0.55)
+                DS.Palette.scrim
                 VStack(spacing: DS.Spacing.s) {
-                    DSGlyphView(glyph: .compare, size: 34, color: .white.opacity(0.8))
+                    DSGlyphView(glyph: .compare, size: 34, color: DS.Palette.textOnColor)
                     Text("Не удалось открыть видео")
                         .dsFont(DS.Typography.headline)
                     Text("Возможно, его уже удалили из медиатеки")
                         .dsFont(DS.Typography.caption)
-                        .foregroundStyle(.white.opacity(0.7))
                 }
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Palette.textOnColor)
                 .padding(DS.Spacing.l)
             }
             .transition(.opacity)
         case .ready:
             if !controller.isOnScreen {
-                Color.black.opacity(0.35).transition(.opacity)
+                DS.Palette.scrim.transition(.opacity)
             }
         }
     }
@@ -383,15 +366,13 @@ private struct VideoCompareCard: View {
     private var divider: some View {
         ZStack {
             Rectangle()
-                .fill(.white)
-                .frame(width: 2.5)
-                .shadow(color: .black.opacity(0.4), radius: 4)
+                .fill(DS.Palette.textOnColor)
+                .frame(width: 2)
 
-            DSGlyphView(glyph: .compare, size: 22, weight: 0.1, color: .white)
-                .frame(width: 46, height: 46)
-                .background(Circle().fill(DS.Swatch.grape.gradient))
-                .overlay(Circle().strokeBorder(.white, lineWidth: 2.5))
-                .dsGlow(color: DS.Swatch.grape.glow.opacity(0.55), radius: 12, y: 4)
+            DSGlyphView(glyph: .compare, size: 22, weight: 0.1, color: DS.Palette.onAccent)
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(DS.Palette.accent))
+                .overlay(Circle().strokeBorder(DS.Palette.textOnColor, lineWidth: 2))
                 .scaleEffect(isDragging ? 1.14 : 1)
                 .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isDragging)
         }
@@ -417,21 +398,12 @@ private struct VideoCompareCard: View {
             Text(title)
             Text(detail)
                 .fontWeight(.bold)
-                .opacity(0.85)
         }
         .font(.system(size: 13, weight: .semibold, design: .rounded))
-        .foregroundStyle(.white)
+        .foregroundStyle(accent ? DS.Palette.onAccent : DS.Palette.textOnColor)
         .padding(.horizontal, DS.Spacing.s)
         .padding(.vertical, 6)
-        .background {
-            if accent {
-                Capsule().fill(DS.Swatch.grape.gradient.opacity(0.85))
-            } else {
-                Capsule().fill(.black.opacity(0.3))
-            }
-        }
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1))
+        .background(Capsule().fill(accent ? DS.Palette.accent : DS.Palette.scrim))
     }
 }
 
@@ -446,17 +418,16 @@ private struct VideoCompareStats: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Размер файла")
                     .dsFont(DS.Typography.overline)
-                    .foregroundStyle(.white.opacity(0.55))
+                    .foregroundStyle(DS.Palette.textSecondary)
                 HStack(spacing: DS.Spacing.xs) {
                     Text(DS.Format.bytes(pair.originalBytes))
-                        .foregroundStyle(.white.opacity(0.6))
-                        .strikethrough(color: .white.opacity(0.4))
+                        .foregroundStyle(DS.Palette.textSecondary)
+                        .strikethrough(color: DS.Palette.textTertiary)
                     Image(systemName: "arrow.right")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.45))
+                        .foregroundStyle(DS.Palette.textTertiary)
                     Text(DS.Format.bytes(pair.compressedBytes))
-                        .foregroundStyle(DS.Swatch.grape.gradient)
-                        .brightness(0.15)
+                        .foregroundStyle(DS.Palette.accentInk)
                 }
                 .dsFont(DS.Typography.cardTitle)
                 .monospacedDigit()
@@ -467,11 +438,10 @@ private struct VideoCompareStats: View {
                 .dsFont(DS.Typography.headline)
                 .monospacedDigit()
                 .contentTransition(.numericText())
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Swatch.keep.ink)
                 .padding(.horizontal, DS.Spacing.s)
                 .padding(.vertical, 6)
-                .background(Capsule().fill(DS.Swatch.keep.gradient))
-                .dsGlow(color: DS.Swatch.keep.glow.opacity(0.4), radius: 8, y: 3)
+                .background(Capsule().fill(DS.Swatch.keep.soft))
         }
         .animation(DS.Motion.standard, value: pair.id)
         .accessibilityElement(children: .ignore)
@@ -495,15 +465,13 @@ private struct VideoCompareTransport: View {
                 Image(systemName: controller.isPaused ? "play.fill" : "pause.fill")
                     .font(.system(size: 17, weight: .bold))
                     .contentTransition(.symbolEffect(.replace))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(DS.Palette.onAccent)
                     .frame(width: 44, height: 44)
-                    .background(Circle().fill(DS.Swatch.grape.gradient))
-                    .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1))
-                    .dsGlow(color: DS.Swatch.grape.glow.opacity(0.45), radius: 10, y: 4)
+                    .background(Circle().fill(DS.Palette.accent))
             }
             .buttonStyle(.dsPressable)
             .disabled(controller.phase != .ready)
-            .opacity(controller.phase == .ready ? 1 : 0.5)
+            .opacity(controller.phase == .ready ? 1 : DS.Opacity.disabled)
             .accessibilityLabel(controller.isPaused ? "Воспроизвести" : "Пауза")
 
             scrubber
@@ -511,7 +479,7 @@ private struct VideoCompareTransport: View {
             Text("\(DS.Format.duration(controller.elapsed)) / \(DS.Format.duration(controller.duration))")
                 .font(.system(size: 13, weight: .semibold, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(.white.opacity(0.75))
+                .foregroundStyle(DS.Palette.textSecondary)
                 .fixedSize()
         }
     }
@@ -529,9 +497,8 @@ private struct VideoCompareTransport: View {
 
                 if controller.isScrubbing {
                     Circle()
-                        .fill(.white)
+                        .fill(DS.Palette.textPrimary)
                         .frame(width: 18, height: 18)
-                        .shadow(color: .black.opacity(0.3), radius: 4)
                         .position(x: width * controller.progress, y: geo.size.height / 2)
                         .transition(.scale.combined(with: .opacity))
                 }

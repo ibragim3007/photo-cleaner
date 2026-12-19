@@ -44,7 +44,7 @@ struct VaultGalleryView: View {
                 .animation(DS.Motion.standard, value: library.pendingRemovals.isEmpty)
             }
             .scrollIndicators(.hidden)
-            .background(DSAuroraBackground())
+            .dsScreenBackground()
             .toolbar { toolbar }
             .navigationBarTitleDisplayMode(.inline)
             .overlay(alignment: .bottom) {
@@ -150,7 +150,7 @@ struct VaultGalleryView: View {
     private var pendingBanner: some View {
         let count = library.pendingRemovals.count
         return HStack(spacing: DS.Spacing.s) {
-            DSGlyphBadge(glyph: .trash, swatch: .sunset, size: 40)
+            VaultGlyphBadge(glyph: .trash, swatch: .sunset)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Оригиналы ещё в галерее")
                     .dsFont(DS.Typography.headline)
@@ -162,10 +162,10 @@ struct VaultGalleryView: View {
             Spacer(minLength: 0)
             Button("Убрать") { Task { await library.removePendingOriginals() } }
                 .font(.system(size: 15, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white)
+                .foregroundStyle(DS.Swatch.sunset.onFill)
                 .padding(.horizontal, DS.Spacing.m)
                 .padding(.vertical, DS.Spacing.xs)
-                .background(Capsule().fill(DS.Swatch.sunset.gradient))
+                .background(Capsule().fill(DS.Swatch.sunset.fill))
                 .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))
         }
         .padding(DS.Spacing.m)
@@ -201,7 +201,7 @@ struct VaultGalleryView: View {
                         .foregroundStyle(DS.Palette.textSecondary)
                         .padding(.horizontal, DS.Spacing.s)
                         .frame(height: 36)
-                        .overlay(Capsule().strokeBorder(DS.Palette.hairline, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
+                        .overlay(Capsule().strokeBorder(DS.Palette.stroke, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
                         .contentShape(.capsule)
                 }
                 .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))
@@ -225,20 +225,20 @@ struct VaultGalleryView: View {
                 }
                 Text(value.title(albums: library.albums))
                 if count > 0 && value != .all {
-                    Text("\(count)").monospacedDigit().opacity(0.7)
+                    Text("\(count)")
+                        .monospacedDigit()
+                        .foregroundStyle(isOn ? DS.Swatch.vault.onFill : DS.Palette.textSecondary)
                 }
             }
             .font(.system(size: 15, weight: .semibold, design: .rounded))
-            .foregroundStyle(isOn ? DS.Palette.textOnColor : DS.Palette.textPrimary)
+            .foregroundStyle(isOn ? DS.Swatch.vault.onFill : DS.Palette.textPrimary)
             .padding(.horizontal, DS.Spacing.s)
             .frame(height: 36)
             .background {
                 if isOn {
-                    Capsule().fill(DS.Swatch.vault.gradient)
-                        .overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1))
-                        .dsGlow(color: DS.Swatch.vault.glow.opacity(0.3), radius: 8, y: 4)
+                    Capsule().fill(DS.Swatch.vault.fill)
                 } else {
-                    Capsule().fill(DS.Palette.surface).overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: 1))
+                    Capsule().fill(DS.Palette.surface).overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
                 }
             }
             .contentShape(.capsule)
@@ -323,7 +323,8 @@ struct VaultGalleryView: View {
             VaultThumbnail(item: item)
                 .overlay {
                     if isSelecting {
-                        Rectangle().fill(.black.opacity(isSelected ? 0.2 : 0))
+                        Rectangle()
+                            .strokeBorder(isSelected ? DS.Swatch.vault.fill : Color.clear, lineWidth: 3)
                             .overlay(alignment: .bottomTrailing) {
                                 DSSelectionCheck(isOn: isSelected, swatch: .vault, size: 24).padding(6)
                             }
@@ -683,6 +684,7 @@ struct VaultThumbnail: View {
     @ViewBuilder
     private var badges: some View {
         if !isPreview {
+            let hasBadges = item.isFavorite || item.kind == .live || (item.isVideo && item.duration != nil)
             HStack(spacing: 4) {
                 if item.isFavorite {
                     Image(systemName: "heart.fill").font(.system(size: 11, weight: .bold))
@@ -696,16 +698,19 @@ struct VaultThumbnail: View {
                         .monospacedDigit()
                 }
             }
-            .foregroundStyle(.white)
-            .shadow(color: .black.opacity(0.5), radius: 2)
-            .padding(6)
+            .foregroundStyle(DS.Palette.textOnColor)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            // A flat scrim pill keeps the marks readable on any photo.
+            .background(Capsule().fill(hasBadges ? DS.Palette.scrim : Color.clear))
+            .padding(DS.Spacing.xxs)
         }
     }
 }
 
 // MARK: - Action bar
 
-/// Selection actions in one glass capsule. Labels under icons — nothing to guess.
+/// Selection actions in one flat capsule. Labels under icons — nothing to guess.
 struct VaultActionBar: View {
     let isEnabled: Bool
     let onRestore: () -> Void
@@ -724,9 +729,10 @@ struct VaultActionBar: View {
         }
         .padding(.vertical, DS.Spacing.xs)
         .padding(.horizontal, DS.Spacing.xxs)
-        .glassEffect(.regular, in: .capsule)
+        .background(Capsule().fill(DS.Palette.surface))
+        .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
         .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : 0.5)
+        .opacity(isEnabled ? 1 : DS.Opacity.disabled)
         .animation(DS.Motion.standard, value: isEnabled)
     }
 
@@ -758,21 +764,19 @@ struct VaultActionBar: View {
 /// Miniature swipe card with the «Спрятать» capsule — shows where the button lives.
 struct VaultHideHint: View {
     var body: some View {
-        RoundedRectangle(cornerRadius: 18, style: .continuous)
-            .fill(DS.Swatch.sky.gradient.opacity(0.85))
+        RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
+            .fill(DS.Swatch.sky.fill)
             .frame(width: 120, height: 150)
             .overlay(alignment: .topLeading) {
                 SwipeHideLabel(isBusy: false, compact: true)
-                    .padding(8)
+                    .padding(DS.Spacing.xs)
                     .environment(\.colorScheme, .dark)
             }
             .overlay {
                 Image(systemName: "photo")
                     .font(.system(size: 30, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(DS.Swatch.sky.onFill)
             }
-            .rotationEffect(.degrees(-4))
-            .shadow(color: DS.Palette.shadow, radius: 12, y: 6)
             .accessibilityHidden(true)
     }
 }

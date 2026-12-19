@@ -22,7 +22,7 @@ struct CompressResultView: View {
             VStack(spacing: DS.Spacing.xl) {
                 ModeIllustration(mode: .compressVideos, size: 132, showsSparkles: saved > 0)
                     .padding(DS.Spacing.l)
-                    .dsGlossy(.grape, radius: 40)
+                    .dsTile(AppMode.compressVideos.swatch, radius: DS.Radius.xl)
                     .padding(.top, DS.Spacing.l)
                     .dsAppear(index: 0)
 
@@ -30,7 +30,7 @@ struct CompressResultView: View {
                     Text(title(saved: saved))
                         .dsFont(DS.Typography.display)
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(saved > 0 ? AnyShapeStyle(DS.Swatch.grape.gradient) : AnyShapeStyle(DS.Palette.textPrimary))
+                        .foregroundStyle(saved > 0 ? DS.Palette.accentInk : DS.Palette.textPrimary)
                         .contentTransition(.numericText())
                     Text(summary)
                         .dsFont(DS.Typography.callout)
@@ -72,7 +72,7 @@ struct CompressResultView: View {
 
                 if doneCount > 0 {
                     HStack(alignment: .top, spacing: DS.Spacing.s) {
-                        DSGlyphView(glyph: .shield, size: 20, style: DS.Swatch.keep.gradient)
+                        DSGlyphView(glyph: .shield, size: 20, color: DS.Swatch.keep.ink)
                         Text(viewModel.originalsDeleted
                              ? "Оригиналы в «Недавно удалённых» — их можно вернуть в течение 30 дней."
                              : "Сжатые копии уже в медиатеке. Место освободится, когда вы удалите оригиналы.")
@@ -98,7 +98,7 @@ struct CompressResultView: View {
                     } label: {
                         HStack(spacing: DS.Spacing.xs) {
                             if viewModel.isDeletingOriginals {
-                                ProgressView().tint(.white)
+                                ProgressView().tint(DS.Swatch.delete.onFill)
                             }
                             Text("Удалить оригиналы · \(DS.Format.bytes(viewModel.doneJobs.reduce(0) { $0 + $1.video.bytes }))")
                         }
