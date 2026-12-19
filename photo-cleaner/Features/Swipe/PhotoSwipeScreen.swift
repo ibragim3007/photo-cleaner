@@ -68,10 +68,13 @@ struct PhotoSwipeScreen: View {
                         }
                     }
                 }
-                if !viewModel.compressQueue.isEmpty {
-                    ToolbarItem(placement: .topBarTrailing) { compressButton }
+                // The try-out's finish has its own delete button: nothing in the corner.
+                if viewModel.tour == nil || viewModel.hasMoreCards {
+                    if !viewModel.compressQueue.isEmpty {
+                        ToolbarItem(placement: .topBarTrailing) { compressButton }
+                    }
+                    ToolbarItem(placement: .topBarTrailing) { trashButton }
                 }
-                ToolbarItem(placement: .topBarTrailing) { trashButton }
             }
         }
         .navigationDestination(isPresented: $showsCompress) {
@@ -370,9 +373,19 @@ struct PhotoSwipeScreen: View {
             VStack(spacing: DS.Spacing.m) {
                 queueActions
                 if !viewModel.deletionQueue.isEmpty {
-                    QueueThumbStrip(assets: viewModel.deletionQueue) { asset, size in
-                        await viewModel.thumbnail(for: asset, targetSize: size, contentMode: .aspectFill)
+                    // The thumbnails are a way into the same check as «Проверить».
+                    NavigationLink {
+                        DeletionQueueView(viewModel: viewModel)
+                    } label: {
+                        QueueThumbStrip(assets: viewModel.deletionQueue) { asset, size in
+                            await viewModel.thumbnail(for: asset, targetSize: size, contentMode: .aspectFill)
+                        }
+                        .padding(.vertical, DS.Spacing.xs)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(DSPressableButtonStyle(pressedScale: 0.96))
+                    .simultaneousGesture(TapGesture().onEnded { DSHaptics.shared.play(.tap) })
+                    .disabled(viewModel.isCleaning)
                 }
             }
         }
@@ -662,7 +675,10 @@ struct PhotoSwipeScreen: View {
                     Button {
                         Task { await clean() }
                     } label: {
-                        Text("Удалить \(count) фото")
+                        // What it frees rides along in the button: «Удалить 11 фото (28 МБ)».
+                        let bytes = viewModel.deletionQueueBytes
+                        Text(bytes > 0 ? "Удалить \(count) фото (\(DS.Format.bytes(bytes)))" : "Удалить \(count) фото")
+                            .contentTransition(.numericText())
                     }
                     .buttonStyle(.dsDestructive)
                     .disabled(viewModel.isCleaning)
@@ -774,6 +790,7 @@ private struct QueueThumbStrip: View {
         .animation(DS.Motion.standard, value: assets.map(\.localIdentifier))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("К удалению: \(assets.count) фото")
+        .accessibilityHint("Открывает проверку")
     }
 }
 

@@ -10,7 +10,6 @@ struct OnboardingView: View {
     let onFinish: () -> Void
 
     @State private var step: OnboardingStep = .launchStep
-    @State private var isForward = true
     /// The library report's numbers, for the paywall; nil without photo access (it measures then).
     @State private var paywallInsights: PaywallInsights?
 
@@ -19,18 +18,18 @@ struct OnboardingView: View {
             if step.showsProgress {
                 OnboardingProgressBar(current: step.progressIndex, count: OnboardingStep.progressCount)
                     .onboardingTopBar()
-                    .transition(.opacity.combined(with: .offset(y: -12)))
+                    .transition(.opacity)
             }
 
             ZStack {
                 page
                     .id(step)
-                    .transition(.onboardingPage(forward: isForward))
+                    .transition(.onboardingPage)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(OnboardingBackground())
-        .animation(.spring(response: 0.55, dampingFraction: 0.88), value: step)
+        .animation(.easeInOut(duration: 0.3), value: step)
     }
 
     @ViewBuilder
@@ -68,8 +67,6 @@ struct OnboardingView: View {
     }
 
     private func go(to next: OnboardingStep) {
-        // Direction first, so the outgoing page already carries the right removal transition.
-        isForward = next.rawValue > step.rawValue
         DSHaptics.shared.play(.tap)
         Task { @MainActor in step = next }
     }
@@ -169,31 +166,13 @@ struct OnboardingProgressBar: View {
 
 // MARK: - Page transition
 
-private struct OnboardingPageModifier: ViewModifier {
-    let offset: CGFloat
-    let isActive: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .offset(x: isActive ? offset : 0)
-            .opacity(isActive ? 0 : 1)
-            .scaleEffect(isActive ? 0.97 : 1)
-    }
-}
-
 extension AnyTransition {
-    /// Soft slide and fade. Forward pushes from the trailing edge, back from the leading one.
-    static func onboardingPage(forward: Bool) -> AnyTransition {
-        let distance: CGFloat = 90
-        return .asymmetric(
-            insertion: .modifier(
-                active: OnboardingPageModifier(offset: forward ? distance : -distance, isActive: true),
-                identity: OnboardingPageModifier(offset: 0, isActive: false)
-            ),
-            removal: .modifier(
-                active: OnboardingPageModifier(offset: forward ? -distance : distance, isActive: true),
-                identity: OnboardingPageModifier(offset: 0, isActive: false)
-            )
+    /// A calm cross-fade in place: the old page goes quickly, the new one fades in
+    /// right after — no slide, no scale, no bounce.
+    static var onboardingPage: AnyTransition {
+        .asymmetric(
+            insertion: .opacity.animation(.easeOut(duration: 0.3).delay(0.12)),
+            removal: .opacity.animation(.easeIn(duration: 0.15))
         )
     }
 }

@@ -65,7 +65,7 @@ struct SwipeCountHeader: View {
 
 // MARK: - Finish
 
-/// End of the try-out: how many cards were swiped, the mode's usual cleanup
+/// End of the try-out: a cheer for what was done, the mode's usual cleanup
 /// (`actions`), and a way on with onboarding, always in reach at the bottom:
 /// a quiet «Пока не удалять» while the queue waits, the main «Продолжить» once it's done.
 struct SwipeTourFinish<Actions: View>: View {
@@ -75,7 +75,7 @@ struct SwipeTourFinish<Actions: View>: View {
     let noun: String
     /// Swipes queued something that still waits to be confirmed.
     let hasQueue: Bool
-    /// What confirming the queue frees, when the actions don't show it themselves.
+    /// What confirming the queue frees — shown on the delete button, so the subtitle steps aside.
     var pending: Int64 = 0
     /// Space already freed in the try-out.
     var freed: Int64 = 0
@@ -119,22 +119,12 @@ struct SwipeTourFinish<Actions: View>: View {
 
     // MARK: Hero
 
+    /// A cheer, not a counter: a thumbs-up tile — «вы молодец».
+    /// Nothing swiped (an empty library) keeps the mode's own picture.
     @ViewBuilder
     private var hero: some View {
         if swiped > 0 {
-            DSProgressRing(progress: 1, swatch: freed > 0 && !hasQueue ? .keep : mode.swatch, lineWidth: 14) {
-                VStack(spacing: 0) {
-                    Text("\(swiped)")
-                        .font(.system(size: 46, weight: .heavy, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(DS.Palette.textPrimary)
-                    Text("\(noun) разобрано")
-                        .dsFont(DS.Typography.caption)
-                        .foregroundStyle(DS.Palette.textSecondary)
-                }
-            }
-            .frame(width: 164, height: 164)
-            .accessibilityElement(children: .combine)
+            TourCheerIllustration()
         } else {
             ModeIllustration(mode: mode, size: 132)
                 .padding(DS.Spacing.l)
@@ -150,10 +140,12 @@ struct SwipeTourFinish<Actions: View>: View {
                 .foregroundStyle(DS.Palette.textPrimary)
                 .contentTransition(.opacity)
                 .accessibilityAddTraits(.isHeader)
-            Text(message)
-                .dsFont(DS.Typography.callout)
-                .foregroundStyle(DS.Palette.textSecondary)
-                .contentTransition(.opacity)
+            if let message {
+                Text(message)
+                    .dsFont(DS.Typography.callout)
+                    .foregroundStyle(DS.Palette.textSecondary)
+                    .contentTransition(.opacity)
+            }
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
@@ -162,16 +154,15 @@ struct SwipeTourFinish<Actions: View>: View {
     private var title: String {
         if swiped == 0 { return "Здесь пока пусто" }
         if freed > 0 && !hasQueue { return "Место свободно!" }
-        return "Вы в теме!"
+        return "Отличная работа!"
     }
 
     // The footer already says where «Продолжить» leads — the message stays on what happened.
-    private var message: String {
+    /// None while the delete button itself says what it frees.
+    private var message: String? {
         if swiped == 0 { return "Новых \(noun) для разбора нет" }
         if hasQueue {
-            return pending > 0
-                ? "Подтвердите — и освободится \(DS.Format.bytes(pending))"
-                : "Осталось подтвердить — и место освободится"
+            return pending > 0 ? nil : "Осталось подтвердить — и место освободится"
         }
         if freed > 0 { return "Вы освободили \(DS.Format.bytes(freed)) за минуту" }
         return "Теперь вы знаете, как это работает"

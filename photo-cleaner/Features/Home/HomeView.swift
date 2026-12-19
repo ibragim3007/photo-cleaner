@@ -8,14 +8,9 @@ struct HomeView: View {
     @State private var showsSettings = false
     @State private var paywall: PaywallSource?
     @State private var premiumHook = PremiumHook.premium
-    /// Space still sitting in «Недавно удалённые» after cleanups here.
-    @State private var recentlyDeleted: (bytes: Int64, oldest: Date)?
-    /// Went to «Фото» from the card this visit — the card offers «Готово» on return.
-    @State private var openedPhotos = false
     @State private var vaultLock = VaultLock.shared
     @State private var changesVaultCode = false
     @State private var confirmsVaultHide = false
-    @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     private let advisor = HomeAdvisor.shared
     private let premium = PremiumAccess.shared
@@ -31,12 +26,10 @@ struct HomeView: View {
 
                 VStack(spacing: DS.Spacing.l) {
                     giftCard
-                    recentlyDeletedNotice
                     recommendation
                     grid
                 }
                 .animation(DS.Motion.standard, value: advisor.isVisible)
-                .animation(DS.Motion.standard, value: recentlyDeleted?.bytes)
                 .animation(.spring(response: 0.5, dampingFraction: 0.8), value: quota.pendingGift)
             }
             .animation(DS.Motion.standard, value: focusesGift)
@@ -64,7 +57,6 @@ struct HomeView: View {
         .sheet(isPresented: $changesVaultCode) { VaultChangeCodeSheet() }
         .sheet(isPresented: $confirmsVaultHide) { VaultHideSheet(onConfirm: hideVault) }
         .onAppear {
-            refreshRecentlyDeleted()
             advisor.refresh()
             refreshPremiumHook(newVisit: true)
         }
@@ -72,7 +64,6 @@ struct HomeView: View {
         .onDisappear { advisor.settleSkip() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
-            refreshRecentlyDeleted()
             advisor.refresh()
             // A new day may have brought fresh limits — «Снять лимит» goes away.
             refreshPremiumHook(newVisit: false)
@@ -123,46 +114,6 @@ struct HomeView: View {
     private var swipeBalance: ModeTile.SwipeBalance? {
         guard !premium.isPremium, quota.pendingGift == nil else { return nil }
         return ModeTile.SwipeBalance(remaining: quota.remaining, streak: quota.streak)
-    }
-
-    // MARK: «Недавно удалённые»
-
-    @ViewBuilder
-    private var recentlyDeletedNotice: some View {
-        if let recentlyDeleted {
-            RecentlyDeletedCard(
-                bytes: recentlyDeleted.bytes,
-                oldest: recentlyDeleted.oldest,
-                openedPhotos: openedPhotos,
-                onOpenPhotos: openPhotos,
-                onDone: closeRecentlyDeleted
-            )
-            .transition(.asymmetric(
-                insertion: .opacity.combined(with: .scale(scale: 0.97, anchor: .top)),
-                removal: .opacity.combined(with: .scale(scale: 0.97, anchor: .top))
-            ))
-        }
-    }
-
-    private func refreshRecentlyDeleted() {
-        let waiting = RecentlyDeletedLedger.waitingForNotice()
-        // Something new was deleted since the trip to «Фото» — start over with «Открыть».
-        if waiting?.bytes != recentlyDeleted?.bytes, recentlyDeleted != nil { openedPhotos = false }
-        recentlyDeleted = waiting
-    }
-
-    private func openPhotos() {
-        DSHaptics.shared.play(.tap)
-        guard let url = URL(string: "photos-redirect://") else { return }
-        openURL(url)
-        openedPhotos = true
-    }
-
-    private func closeRecentlyDeleted() {
-        DSHaptics.shared.play(.tap)
-        RecentlyDeletedLedger.markNoticeHandled()
-        openedPhotos = false
-        recentlyDeleted = nil
     }
 
     // MARK: Recommendation
