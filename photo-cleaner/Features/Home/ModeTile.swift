@@ -7,8 +7,8 @@ struct ModeTile: View {
 
     let mode: AppMode
     var style: Style = .regular
-    /// Space the mode can free, from its last scan — a quiet pill above the title.
-    var savings: Int64? = nil
+    /// What the mode has found — a quiet pill above the title.
+    var figure: Figure? = nil
     /// Free swipes left today — the hero tile of «Свайп фото».
     var swipeBalance: SwipeBalance? = nil
     /// Steps back while something else on Home has the spotlight: the hero keeps
@@ -25,6 +25,20 @@ struct ModeTile: View {
         isSolid ? DS.Palette.surface : DS.Palette.surfaceMuted
     }
 
+    /// The pill's states, from «still measuring» to «found 312 photos».
+    enum Figure: Equatable {
+        /// The numbers aren't in yet: a skeleton pill.
+        case loading
+        /// The mode's first scan is running.
+        case searching
+        /// «312 фото · 1,1 ГБ».
+        case found(count: String, bytes: Int64)
+        /// Scanned, nothing there: «Мусора нет».
+        case clean(String)
+        /// Never scanned: an invitation, not a blank.
+        case unchecked
+    }
+
     struct SwipeBalance: Equatable {
         let remaining: Int
         let streak: Int
@@ -33,29 +47,31 @@ struct ModeTile: View {
     var body: some View {
         Button(action: action) {
             GeometryReader { geo in
-                ZStack(alignment: .bottomLeading) {
-                    illustration(in: geo.size)
-
-                    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                        if let swipeBalance {
-                            balancePill(swipeBalance)
-                                .transition(.opacity.combined(with: .scale(scale: 0.85, anchor: .bottomLeading)))
-                        }
-                        if let savings {
-                            savingsPill(savings)
-                                .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .bottomLeading)))
-                        }
-                        Text(mode.title)
-                            .dsFont(style == .hero ? DS.Typography.title : DS.Typography.cardTitle)
-                            .foregroundStyle(isSolid ? mode.swatch.onFill : DS.Palette.textPrimary)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.8)
+                switch style {
+                case .hero:
+                    ZStack(alignment: .bottomLeading) {
+                        heroIllustration(in: geo.size)
+                        labels
+                            .padding(DS.Spacing.m)
                     }
-                    .padding(DS.Spacing.m)
-                    .animation(DS.Motion.standard, value: savings)
-                    .animation(.spring(response: 0.5, dampingFraction: 0.7), value: swipeBalance)
+                    .frame(width: geo.size.width, height: geo.size.height)
+                case .regular:
+                    // The picture gets only the room above the chip and the title, so they never overlap.
+                    VStack(alignment: .leading, spacing: 0) {
+                        GeometryReader { slot in
+                            let side = min(geo.size.width * 0.62, geo.size.height * 0.72, slot.size.height)
+                            ModeIllustration(mode: mode, size: side, ground: .surface)
+                                .frame(width: side, height: side)
+                                .frame(width: slot.size.width, height: slot.size.height, alignment: .topTrailing)
+                        }
+                        .padding([.top, .trailing], DS.Spacing.xs)
+
+                        labels
+                            .padding([.horizontal, .bottom], DS.Spacing.m)
+                            .padding(.top, DS.Spacing.xxs)
+                    }
+                    .frame(width: geo.size.width, height: geo.size.height, alignment: .bottomLeading)
                 }
-                .frame(width: geo.size.width, height: geo.size.height)
             }
             .modifier(TileGround(isSolid: isSolid, swatch: mode.swatch))
             .animation(DS.Motion.standard, value: isMuted)
@@ -74,7 +90,13 @@ struct ModeTile: View {
                 ? "Осталось \(swipeBalance.remaining) \(DS.Format.plural(swipeBalance.remaining, "свайп", "свайпа", "свайпов"))"
                 : "Новые свайпы завтра"
         }
-        return savings.map { "Можно освободить \(DS.Format.bytes($0))" } ?? ""
+        switch figure {
+        case .found(let count, let bytes): return "\(count), \(DS.Format.bytes(bytes))"
+        case .searching: return "Ищем"
+        case .clean(let text): return text
+        case .unchecked: return "Ещё не проверяли"
+        case .loading, nil: return ""
+        }
     }
 
     /// "150 свайпов  🔥 2" — what's left today, and the streak.
@@ -120,37 +142,89 @@ struct ModeTile: View {
         .background(Capsule().fill(pillFill))
     }
 
-    /// "🪶 1,4 ГБ можно освободить" — the figure carries it, the words stay soft.
-    private func savingsPill(_ bytes: Int64) -> some View {
-        HStack(spacing: 5) {
-            DSGlyphView(glyph: .feather, size: 13, weight: 0.11, color: mode.tint)
-            Text(DS.Format.bytes(bytes))
-                .font(.system(size: 13, weight: .heavy, design: .rounded))
-                .monospacedDigit()
-                .contentTransition(.numericText())
-            Text("можно освободить")
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
-                .foregroundStyle(DS.Palette.textSecondary)
+    /// "312 фото · 1,1 ГБ" — the count carries it, the size stays soft.
+    @ViewBuilder
+    private func figurePill(_ figure: Figure) -> some View {
+        switch figure {
+        case .loading:
+            pill {
+                Text("000 фото · 0,0 ГБ")
+                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .redacted(reason: .placeholder)
+            }
+            .modifier(SkeletonPulse())
+        case .searching:
+            pill {
+                SearchingDots(color: mode.tint)
+                Text("Ищем…")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(DS.Palette.textSecondary)
+            }
+        case .found(let count, let bytes):
+            pill {
+                Text(count)
+                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .contentTransition(.numericText())
+                Text("· \(DS.Format.bytes(bytes))")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(DS.Palette.textSecondary)
+                    .contentTransition(.numericText())
+            }
+        case .clean(let text):
+            pill {
+                DSGlyphView(glyph: .sparkle, size: 13, weight: 0.11, color: DS.Palette.Tint.keep)
+                Text(text)
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(DS.Palette.textSecondary)
+            }
+        case .unchecked:
+            pill {
+                Text("Проверить")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(mode.tint)
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 10, weight: .heavy))
+                    .foregroundStyle(mode.tint)
+            }
         }
-        .foregroundStyle(DS.Palette.textPrimary)
-        .lineLimit(1)
-        .padding(.horizontal, DS.Spacing.xs + 2)
-        .padding(.vertical, 5)
-        .background(Capsule().fill(pillFill))
     }
 
-    @ViewBuilder
-    private func illustration(in size: CGSize) -> some View {
-        switch style {
-        case .hero:
-            let side = min(size.width * 0.95, size.height * 0.62)
-            ModeIllustration(mode: mode, size: side, ground: isMuted ? .surface : .fill)
-                .position(x: size.width / 2, y: size.height * 0.4)
-        case .regular:
-            let side = min(size.width * 0.62, size.height * 0.72)
-            ModeIllustration(mode: mode, size: side, ground: .surface)
-                .position(x: size.width - side / 2 - DS.Spacing.xs, y: side / 2 + DS.Spacing.xs)
+    private func pill<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        HStack(spacing: 5, content: content)
+            .foregroundStyle(DS.Palette.textPrimary)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .padding(.horizontal, DS.Spacing.xs + 2)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(pillFill))
+    }
+
+    /// Pills, then the title — bottom-left on every tile.
+    private var labels: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+            if let swipeBalance {
+                balancePill(swipeBalance)
+                    .transition(.opacity.combined(with: .scale(scale: 0.85, anchor: .bottomLeading)))
+            }
+            if let figure {
+                figurePill(figure)
+                    .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .bottomLeading)))
+            }
+            Text(mode.title)
+                .dsFont(style == .hero ? DS.Typography.title : DS.Typography.cardTitle)
+                .foregroundStyle(isSolid ? mode.swatch.onFill : DS.Palette.textPrimary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
         }
+        .animation(DS.Motion.standard, value: figure)
+        .animation(.spring(response: 0.5, dampingFraction: 0.7), value: swipeBalance)
+    }
+
+    private func heroIllustration(in size: CGSize) -> some View {
+        let side = min(size.width * 0.95, size.height * 0.62)
+        return ModeIllustration(mode: mode, size: side, ground: isMuted ? .surface : .fill)
+            .position(x: size.width / 2, y: size.height * 0.4)
     }
 }
 
@@ -167,5 +241,39 @@ private struct TileGround: ViewModifier {
                 .dsSurface(radius: DS.Radius.xl)
                 .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
         }
+    }
+}
+
+/// Three dots in the mode's color, lighting up in turn — a scan at work.
+private struct SearchingDots: View {
+    let color: Color
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.3)) { context in
+            let step = Int(context.date.timeIntervalSinceReferenceDate / 0.3) % 3
+            HStack(spacing: 2.5) {
+                ForEach(0..<3, id: \.self) { index in
+                    Circle()
+                        .fill(color)
+                        .frame(width: 4.5, height: 4.5)
+                        .opacity(index == step ? 1 : 0.3)
+                }
+            }
+            .animation(.easeInOut(duration: 0.25), value: step)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// A placeholder that breathes while the numbers load.
+private struct SkeletonPulse: ViewModifier {
+    @State private var isDim = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isDim ? 0.45 : 1)
+            .onAppear {
+                withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { isDim = true }
+            }
     }
 }

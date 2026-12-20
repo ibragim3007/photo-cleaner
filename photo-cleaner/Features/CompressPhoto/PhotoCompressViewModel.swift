@@ -576,6 +576,7 @@ final class PhotoCompressViewModel {
                 if case .ready(let bytes) = jobs[i].state { jobs[i].state = .replaced(newBytes: bytes) }
             }
             cleanUpFiles()
+            CleanupProgress.record(replacedJobs.reduce(0) { $0 + $1.savedBytes })
             // Free compressions pay only for photos that really got replaced.
             CompressCredits.shared.spend(replacedJobs.count)
         }

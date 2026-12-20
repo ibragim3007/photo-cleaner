@@ -10,6 +10,8 @@ struct SwipeGiftCard: View {
 
     /// The gift's color.
     static let swatch = DS.Swatch.sunset
+    /// Deep coral on the white «Открыть» pill — about 6:1.
+    private static let pillInk = Color(hex: 0xBF2350)
 
     private let shape = RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
 
@@ -82,8 +84,9 @@ struct SwipeGiftCard: View {
             Image(systemName: "arrow.right")
                 .font(.system(size: 13, weight: .heavy))
         }
-        .font(.system(size: 15, weight: .bold, design: .rounded))
-        .foregroundStyle(Self.swatch.ink)
+        .font(.system(size: 15, weight: .heavy, design: .rounded))
+        // The pill is white in both themes: the dark theme's light-pink ink washes out on it.
+        .foregroundStyle(Self.pillInk)
         .padding(.horizontal, DS.Spacing.m)
         .padding(.vertical, DS.Spacing.xs)
         .background(Capsule().fill(.white))

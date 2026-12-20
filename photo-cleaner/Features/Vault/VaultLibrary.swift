@@ -143,7 +143,7 @@ final class VaultLibrary {
         }
 
         do {
-            try await PhotoManager.shared.delete(assets: assets)
+            try await PhotoManager.shared.delete(assets: assets, countsAsCleanup: false)
         } catch {
             // «Не разрешать»: the original stays, so the copy goes.
             rollback(added)
@@ -451,7 +451,7 @@ final class VaultLibrary {
         let assets = found.compactMap { $0 }
         if !assets.isEmpty {
             do {
-                try await PhotoManager.shared.delete(assets: assets)
+                try await PhotoManager.shared.delete(assets: assets, countsAsCleanup: false)
             } catch {
                 return
             }

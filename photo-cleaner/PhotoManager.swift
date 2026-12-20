@@ -212,7 +212,9 @@ final class PhotoManager {
     // MARK: Batch Deletion
 
     /// Deletes all queued assets in ONE transaction so the system confirmation popup appears only once.
-    func delete(assets: [PHAsset], knownBytes: Int64? = nil) async throws {
+    /// `countsAsCleanup: false` for deletions that aren't cleaning (into the vault) or that
+    /// credit their own saving (compressed originals) — Home's progress ring leaves them out.
+    func delete(assets: [PHAsset], knownBytes: Int64? = nil, countsAsCleanup: Bool = true) async throws {
         guard !assets.isEmpty else { return }
         // Reuse the scanner's resource total when available. Deleted assets no longer report it.
         let bytes = knownBytes ?? assets.reduce(Int64(0)) { $0 + VideoLibrary.fileSize(of: $1) }
@@ -235,6 +237,7 @@ final class PhotoManager {
         }
         // It went to «Недавно удалённые» — the space only comes back once that's emptied.
         RecentlyDeletedLedger.record(bytes: bytes)
+        if countsAsCleanup { CleanupProgress.record(bytes) }
     }
   
     // MARK: Preview helpers (not used by PhotoKit flow)

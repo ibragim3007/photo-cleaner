@@ -10,6 +10,7 @@ struct SettingsScreen: View {
     @State private var vaultLock = VaultLock.shared
     @State private var revealsVault = false
     @State private var showsSwipes = false
+    @State private var device = DeviceStorage.current()
 
     @Environment(\.requestReview) private var requestReview
     @Environment(\.openURL) private var openURL
@@ -18,7 +19,7 @@ struct SettingsScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
-                StorageBreakdownCard(state: stats.state, onRequestAccess: stats.requestAccess)
+                StorageBreakdownCard(state: stats.state, device: device, onRequestAccess: stats.requestAccess)
                     .padding(.horizontal, DS.Spacing.screen)
                     .dsAppear(index: 0)
                     .animation(DS.Motion.standard, value: stats.state)
@@ -93,6 +94,7 @@ struct SettingsScreen: View {
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             stats.refresh()
+            device = DeviceStorage.current()
         }
     }
 

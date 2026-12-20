@@ -23,6 +23,8 @@ nonisolated struct LibraryCleanupEstimate: Sendable, Equatable {
     var livePhotos = Group()
     /// Every screenshot.
     var screenshots = Group()
+    /// Every video, whole size — Home's «Свайп видео» tile. Not part of `bytes`.
+    var videos = Group()
 
     var bytes: Int64 {
         heavyVideos.bytes + compressibleVideos.bytes + series.bytes + livePhotos.bytes + screenshots.bytes
@@ -45,6 +47,8 @@ nonisolated struct LibraryCleanupEstimate: Sendable, Equatable {
 
         PHAsset.fetchAssets(with: .video, options: nil).enumerateObjects { asset, _, _ in
             let bytes = AssetIndex.shared.bytes(of: asset)
+            estimate.videos.count += 1
+            estimate.videos.bytes += bytes
             if bytes >= LibraryDigest.heavyVideoThreshold {
                 estimate.heavyVideos.count += 1
                 estimate.heavyVideos.bytes += bytes

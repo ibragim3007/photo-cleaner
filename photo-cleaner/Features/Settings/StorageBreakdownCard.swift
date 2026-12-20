@@ -2,9 +2,11 @@ import Photos
 import SwiftUI
 
 /// The photo library at a glance: a flat stacked bar of how much each kind of media weighs
-/// and a legend that picks segments. Only the library — no apps, system or free space.
+/// and a legend that picks segments. Only the library — no apps or system; the device's
+/// free space is just a small line under the title (Home's header shows what's left to clean).
 struct StorageBreakdownCard: View {
     let state: LibraryStats.State
+    var device: DeviceStorage?
     var onRequestAccess: () -> Void = {}
 
     @State private var selection: String?
@@ -40,6 +42,13 @@ struct StorageBreakdownCard: View {
                     .dsFont(DS.Typography.title)
                     .monospacedDigit()
                     .contentTransition(.numericText())
+            }
+
+            if let device {
+                Text("На iPhone свободно \(device.freeFormatted) из \(DS.Format.bytes(device.total))")
+                    .dsFont(DS.Typography.caption)
+                    .foregroundStyle(DS.Palette.textTertiary)
+                    .monospacedDigit()
             }
         }
         .accessibilityElement(children: .combine)

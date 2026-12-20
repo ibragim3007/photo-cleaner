@@ -11,6 +11,7 @@ final class LibraryMeasurements: NSObject, PHPhotoLibraryChangeObserver {
     private var digestTask: Task<LibraryDigest, Never>?
     private var detailsTask: Task<HomeLibraryNumbers, Never>?
     private var detailsRevision = 0
+    private var estimateTask: Task<LibraryCleanupEstimate, Never>?
 
     // Some scans finish writing on background queues. Mark their results stale
     // synchronously, without starting any reads until a screen needs them.
@@ -27,8 +28,10 @@ final class LibraryMeasurements: NSObject, PHPhotoLibraryChangeObserver {
     private func invalidate() {
         digestTask?.cancel()
         detailsTask?.cancel()
+        estimateTask?.cancel()
         digestTask = nil
         detailsTask = nil
+        estimateTask = nil
     }
 
     private func hasAccess() -> Bool {
@@ -59,6 +62,18 @@ final class LibraryMeasurements: NSObject, PHPhotoLibraryChangeObserver {
             return result.excluding(KeptMediaStore.videos.ids)
         }
         return LibraryDigest()
+    }
+
+    /// «Можно освободить» on Home: the onboarding report's estimate, kept until the library changes.
+    func cleanupEstimate() async -> LibraryCleanupEstimate {
+        while !Task.isCancelled && hasAccess() {
+            let task = estimateTask ?? Task.detached(priority: .utility) { LibraryCleanupEstimate.measure() }
+            estimateTask = task
+            let result = await task.value
+            guard hasAccess(), task == estimateTask else { continue }
+            return result
+        }
+        return LibraryCleanupEstimate()
     }
 
     func numbers() async -> HomeLibraryNumbers {

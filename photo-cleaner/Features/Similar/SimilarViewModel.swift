@@ -168,6 +168,9 @@ final class SimilarViewModel {
         return !suggested.isEmpty && suggested.allSatisfy { selection.contains($0.id) }
     }
 
+    /// The first scan is running (a quiet rescan over shown results doesn't count): Home says «Ищем…».
+    var isSearching: Bool { scanRun != nil && libraryState == .loading }
+
     // MARK: Loading
 
     func load() async {
