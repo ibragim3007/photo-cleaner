@@ -383,42 +383,46 @@ struct SimilarScreen: View {
 
     // MARK: Header
 
+    /// One quiet line instead of a hero tile: what can be freed, how much there is,
+    /// and, once a group is done, how far the review has come.
     private var header: some View {
         let groups = viewModel.openVisibleGroups
         let photos = viewModel.photoCount(for: viewModel.tab)
         let reviewed = viewModel.reviewedCount(for: viewModel.tab)
         let bytes = viewModel.selectedBytes
-        return VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            HStack(alignment: .center, spacing: DS.Spacing.s) {
-                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text("You can free up")
-                        .dsFont(DS.Typography.overline)
-                        .foregroundStyle(DS.Swatch.lagoon.onFill.opacity(0.85))
-                    Text(DS.Format.bytes(bytes))
-                        .dsFont(DS.Typography.display)
-                        .monospacedDigit()
-                        .contentTransition(.numericText(value: Double(bytes)))
-                        .foregroundStyle(DS.Swatch.lagoon.onFill)
-                    Text("\(groups.count) groups · \(photos) photos")
-                        .dsFont(DS.Typography.caption)
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                        .foregroundStyle(DS.Swatch.lagoon.onFill.opacity(0.85))
+        return VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(DS.Format.bytes(bytes))
+                    .dsFont(DS.Typography.title)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(bytes)))
+                    .foregroundStyle(DS.Palette.textPrimary)
+                Text("can be freed")
+                    .dsFont(DS.Typography.callout)
+                    .foregroundStyle(DS.Palette.textSecondary)
+                Spacer(minLength: DS.Spacing.xs)
+                if viewModel.isRefreshing {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .transition(.opacity)
                 }
-                .animation(.snappy, value: bytes)
-                Spacer(minLength: 0)
-                ModeIllustration(mode: .similarPhotos, size: 92)
             }
+            .animation(.snappy, value: bytes)
 
-            if !groups.isEmpty {
-                ReviewProgress(reviewed: reviewed, total: groups.count, isRefreshing: viewModel.isRefreshing)
-                    .padding(.trailing, DS.Spacing.xs)
+            Text("\(groups.count) groups · \(photos) photos")
+                .dsFont(DS.Typography.caption)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .foregroundStyle(DS.Palette.textTertiary)
+
+            if reviewed > 0, !groups.isEmpty {
+                ReviewProgress(reviewed: reviewed, total: groups.count)
+                    .padding(.top, DS.Spacing.xxs)
+                    .transition(.opacity)
             }
         }
-        .padding(.leading, DS.Spacing.l)
-        .padding(.trailing, DS.Spacing.s)
-        .padding(.vertical, DS.Spacing.m)
-        .dsTile(.lagoon, radius: DS.Radius.xl)
+        .animation(DS.Motion.standard, value: reviewed > 0)
+        .animation(DS.Motion.standard, value: viewModel.isRefreshing)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("You can free up \(DS.Format.bytes(bytes)), \(groups.count) groups, \(photos) photos, \(reviewed) of \(groups.count) reviewed")
     }
@@ -544,45 +548,33 @@ struct SimilarScreen: View {
 
 // MARK: - Review progress
 
-/// «Проверено 3 из 12» with a thin bar, inside the lagoon header tile.
+/// «Проверено 3 из 12» with a thin bar, under the summary line.
 struct ReviewProgress: View {
     let reviewed: Int
     let total: Int
-    let isRefreshing: Bool
 
     private var share: Double { total > 0 ? Double(reviewed) / Double(total) : 0 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: DS.Spacing.xs) {
-                Text("\(reviewed) of \(total) reviewed")
-                    .monospacedDigit()
-                    .contentTransition(.numericText(value: Double(reviewed)))
-                Spacer(minLength: 0)
-                if isRefreshing {
-                    ProgressView()
-                        .controlSize(.mini)
-                        .tint(DS.Swatch.lagoon.onFill)
-                    Text("Looking for new ones")
-                        .transition(.opacity)
-                }
-            }
-            .font(.system(size: 12, weight: .semibold, design: .rounded))
-            .foregroundStyle(DS.Swatch.lagoon.onFill)
-
+        HStack(spacing: DS.Spacing.s) {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    // Track: the on-fill color, faint, over the lagoon tile.
-                    Capsule().fill(DS.Swatch.lagoon.onFill.opacity(0.25))
+                    Capsule().fill(DS.Palette.textTertiary.opacity(0.22))
                     Capsule()
-                        .fill(DS.Swatch.lagoon.onFill)
-                        .frame(width: max(share > 0 ? 6 : 0, geo.size.width * share))
+                        .fill(DS.Swatch.lagoon.fill)
+                        .frame(width: max(share > 0 ? 4 : 0, geo.size.width * share))
                 }
             }
-            .frame(height: 6)
+            .frame(height: 4)
+
+            Text("\(reviewed) of \(total) reviewed")
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .contentTransition(.numericText(value: Double(reviewed)))
+                .foregroundStyle(DS.Palette.textSecondary)
+                .fixedSize()
         }
         .animation(DS.Motion.standard, value: reviewed)
-        .animation(DS.Motion.standard, value: isRefreshing)
     }
 }
 

@@ -150,7 +150,9 @@ struct SimilarGroupSection: View {
 
 // MARK: - Card
 
-/// Thumbnail with size, a «Лучшее» badge on the keeper and a red delete mark.
+/// Thumbnail with a «Лучшее» badge on the keeper and a red delete mark.
+/// No colored borders: the check and the dimming carry the state, and the size
+/// shows only on photos marked for deletion, where it's what you'll get back.
 struct SimilarPhotoCard: View {
     let photo: SimilarPhoto
     let isSelected: Bool
@@ -170,22 +172,14 @@ struct SimilarPhotoCard: View {
             .overlay(alignment: .topLeading) {
                 if let best { BestBadge(reason: best).padding(DS.Spacing.xs) }
             }
-            .overlay(alignment: .bottomLeading) { sizeChip }
+            .overlay(alignment: .bottomLeading) {
+                if isSelected { sizeChip.transition(.opacity) }
+            }
             .overlay(alignment: .bottomTrailing) {
                 DSSelectionCheck(isOn: isSelected, swatch: .delete, size: 28)
                     .padding(DS.Spacing.xs)
             }
             .clipShape(shape)
-            .overlay {
-                shape
-                    .strokeBorder(DS.Swatch.delete.fill, lineWidth: 3)
-                    .opacity(isSelected ? 1 : 0)
-            }
-            .overlay {
-                shape
-                    .strokeBorder(DS.Swatch.keep.fill, lineWidth: 3)
-                    .opacity(best != nil && !isSelected ? 1 : 0)
-            }
             .scaleEffect(isSelected ? 0.95 : 1)
             .animation(.spring(response: 0.3, dampingFraction: 0.68), value: isSelected)
             .contentShape(shape)
@@ -203,27 +197,22 @@ struct SimilarPhotoCard: View {
     }
 }
 
-/// Flat scrim capsule on the keeper: sparkle, «Лучшее» and the reason it won.
+/// Small scrim capsule on the keeper: sparkle and «Лучшее», one line.
+/// Why it won is read out by VoiceOver, not printed on the photo.
 struct BestBadge: View {
     let reason: BestReason
 
     var body: some View {
-        HStack(spacing: 6) {
-            DSGlyphView(glyph: .sparkle, size: 16, weight: 0.12, color: DS.Swatch.keep.fill)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Best")
-                    .font(.system(size: 12, weight: .heavy, design: .rounded))
-                    .foregroundStyle(DS.Palette.textOnColor)
-                Text(reason.title)
-                    .font(.system(size: 10, weight: .semibold, design: .rounded))
-                    .foregroundStyle(DS.Palette.textOnColor.opacity(0.85))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
+        HStack(spacing: 4) {
+            DSGlyphView(glyph: .sparkle, size: 12, weight: 0.12, color: DS.Swatch.keep.fill)
+            Text("Best")
+                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .foregroundStyle(DS.Palette.textOnColor)
+                .lineLimit(1)
         }
-        .padding(.leading, 8)
-        .padding(.trailing, 10)
-        .padding(.vertical, 5)
+        .padding(.leading, 7)
+        .padding(.trailing, 9)
+        .padding(.vertical, 4)
         // Same dark scrim as the size chip: readable on any photo, in both themes.
         .background(Capsule().fill(DS.Palette.scrim))
         .transition(.scale(scale: 0.7).combined(with: .opacity))

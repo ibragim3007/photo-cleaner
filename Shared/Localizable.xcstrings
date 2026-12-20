@@ -4822,6 +4822,17 @@
         }
       }
     },
+    "can be freed" : {
+      "comment" : "Similar screen summary row, after the size: «1.4 ГБ можно освободить».",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "можно освободить"
+          }
+        }
+      }
+    },
     "Can't connect to the App Store. Check your internet connection and try again" : {
       "localizations" : {
         "ru" : {
