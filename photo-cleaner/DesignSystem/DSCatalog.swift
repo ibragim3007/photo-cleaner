@@ -189,7 +189,6 @@ struct DSCatalog: View {
                 ModeTile(mode: .swipeVideos) {}
                 ModeTile(mode: .compressPhotos) {}
             }
-            .frame(height: DS.Size.tile)
 
             HStack(spacing: DS.Spacing.s) {
                 DSIconBadge(systemName: "photo", tint: DS.Palette.accentInk)

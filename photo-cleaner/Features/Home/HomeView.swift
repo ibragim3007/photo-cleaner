@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Main menu: a bento grid of cleaning modes.
+/// Home pairs related cleaning modes below the current suggestion.
 struct HomeView: View {
     let onSelect: (AppMode) -> Void
 
@@ -15,7 +15,6 @@ struct HomeView: View {
     @State private var vaultLock = VaultLock.shared
     @State private var changesVaultCode = false
     @State private var confirmsVaultHide = false
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.scenePhase) private var scenePhase
     private let advisor = HomeAdvisor.shared
@@ -26,7 +25,7 @@ struct HomeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: colorScheme == .light ? DS.Spacing.l : DS.Spacing.xl) {
+            VStack(alignment: .leading, spacing: DS.Spacing.l) {
                 header
                     .dsAppear(index: 0)
 
@@ -115,12 +114,11 @@ struct HomeView: View {
     }
 
     /// First launch with the welcome gift waiting: it's the only accent on Home.
-    /// The hero tile, the Premium pill and the vault go neutral, the recommendation steps aside.
     private var focusesGift: Bool {
         quota.pendingGift?.isWelcome == true
     }
 
-    /// The hero tile's swipe count — free users, once today's gift is opened.
+    /// Photo swipe count — free users, once today's gift is opened.
     private var swipeBalance: ModeTile.SwipeBalance? {
         guard !premium.isPremium, quota.pendingGift == nil else { return nil }
         return ModeTile.SwipeBalance(remaining: quota.remaining, streak: quota.streak)
@@ -147,36 +145,31 @@ struct HomeView: View {
 
     // MARK: Header
 
-    @ViewBuilder
     private var header: some View {
-        if colorScheme == .light {
-            let stacked = typeSize > .large
-            let row = stacked
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.xs))
-                : AnyLayout(HStackLayout(spacing: DS.Spacing.xs))
+        let stacked = typeSize > .large
+        let row = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.xs))
+            : AnyLayout(HStackLayout(spacing: DS.Spacing.xs))
 
-            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                row {
-                    if quota.pendingGift == nil {
-                        screenTitle
-                            .lineLimit(stacked ? nil : 1)
-                            .minimumScaleFactor(0.85)
-                            .layoutPriority(1)
-                    } else if !stacked {
-                        storageButton.layoutPriority(1)
-                    }
-                    HStack(spacing: DS.Spacing.xs) {
-                        Spacer(minLength: 0)
-                        premiumCorner
-                        settingsButton
-                    }
+        return VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+            row {
+                if quota.pendingGift == nil {
+                    screenTitle
+                        .lineLimit(stacked ? nil : 1)
+                        .minimumScaleFactor(0.85)
+                        .layoutPriority(1)
+                } else if !stacked {
+                    storageButton.layoutPriority(1)
                 }
-                if quota.pendingGift == nil || stacked {
-                    storageButton
+                HStack(spacing: DS.Spacing.xs) {
+                    Spacer(minLength: 0)
+                    premiumCorner
+                    settingsButton
                 }
             }
-        } else {
-            standardHeader
+            if quota.pendingGift == nil || stacked {
+                storageButton
+            }
         }
     }
 
@@ -211,49 +204,19 @@ struct HomeView: View {
         .accessibilityLabel("Настройки")
     }
 
-    private var standardHeader: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.l) {
-            HStack(spacing: DS.Spacing.xs) {
-                premiumCorner
-                    .layoutPriority(-1)
-
-                Spacer(minLength: 0)
-
-                headerControls
-            }
-            .animation(DS.Motion.standard, value: standing == nil)
-            .animation(DS.Motion.standard, value: premium.isPremium)
-
-            // While a gift waits, the gift card stands in for the title.
-            if quota.pendingGift == nil {
-                screenTitle
-                    .transition(.opacity)
-            }
-        }
-        .animation(DS.Motion.standard, value: quota.pendingGift == nil)
-    }
-
-    /// Free users: the gold pill to the paywall (just the gem if the row is tight).
-    /// Premium: a quiet badge in its place.
+    /// Keep the gem when the full label does not fit beside the title.
     @ViewBuilder
     private var premiumCorner: some View {
         if premium.isPremium {
-            Group {
-                if colorScheme == .light {
-                    ViewThatFits(in: .horizontal) {
-                        PremiumStatusBadge()
-                        PremiumStatusBadge(isCompact: true)
-                    }
-                } else {
-                    PremiumStatusBadge()
-                }
+            ViewThatFits(in: .horizontal) {
+                PremiumStatusBadge()
+                PremiumStatusBadge(isCompact: true)
             }
             .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
         } else {
-            let muted = focusesGift || colorScheme == .light
             ViewThatFits(in: .horizontal) {
-                PremiumHomeButton(hook: premiumHook, isMuted: muted, action: openPaywall)
-                PremiumHomeButton(hook: premiumHook, isCompact: true, isMuted: muted, action: openPaywall)
+                PremiumHomeButton(hook: premiumHook, action: openPaywall)
+                PremiumHomeButton(hook: premiumHook, isCompact: true, action: openPaywall)
             }
             .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
         }
@@ -274,43 +237,6 @@ struct HomeView: View {
         premiumHook = PremiumHook.current(visit: visit)
     }
 
-    /// What's left to free and the settings gear in one flat pill — a single button,
-    /// since both lead to settings: that's where the space breakdown and free space live.
-    private var headerControls: some View {
-        Button(action: openSettings) {
-            HStack(spacing: DS.Spacing.xs) {
-                if let standing {
-                    CleanupReadout(standing: standing)
-                        .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .trailing)))
-
-                    Capsule()
-                        .fill(DS.Palette.stroke)
-                        .frame(width: 1, height: 16)
-                        .transition(.opacity)
-                }
-
-                DSGlyphView(glyph: .gear, size: 18, weight: 0.09, color: DS.Palette.textPrimary)
-                    .frame(width: 18, height: 18)
-            }
-            .padding(.leading, standing == nil ? DS.Spacing.xs : DS.Spacing.s)
-            // The gear's teeth reach its frame edge, the ring has air: a bit less on this side looks even.
-            .padding(.trailing, standing == nil ? DS.Spacing.xs : 10)
-            .frame(minWidth: 34, minHeight: 34)
-            // Stays on one line; the title gives way first.
-            .fixedSize()
-            .background(Capsule().fill(DS.Palette.surface))
-            .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
-            // The whole pill takes the tap, not just the glyphs.
-            .contentShape(.capsule)
-        }
-        .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Настройки")
-        .accessibilityValue(standing.map { CleanupReadout(standing: $0).accessibilityText } ?? "")
-        .accessibilityHint("Память и настройки приложения")
-        .accessibilityAddTraits(.isButton)
-    }
-
     /// The library estimate is cached until the library changes, so this is cheap on a return.
     private func refreshStanding() {
         Task {
@@ -329,11 +255,7 @@ struct HomeView: View {
 
     private var grid: some View {
         VStack(spacing: DS.Spacing.grid) {
-            if colorScheme == .light {
-                lightModes
-            } else {
-                bentoModes
-            }
+            modeRows
 
             if !vaultLock.isHidden {
                 VaultHomeCard(
@@ -342,8 +264,7 @@ struct HomeView: View {
                         VaultLibrary.shared.isPresented = true
                     },
                     onChangeCode: { changesVaultCode = true },
-                    onHide: { confirmsVaultHide = true },
-                    isMuted: colorScheme == .light || focusesGift
+                    onHide: { confirmsVaultHide = true }
                 )
                 .dsAppear(index: 7)
                 .transition(.vaultTuck)
@@ -352,71 +273,30 @@ struct HomeView: View {
     }
 
     /// Each row pairs related actions. Let the labels size the row, including large text.
-    private var lightModes: some View {
+    private var modeRows: some View {
         let row = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(spacing: DS.Spacing.grid))
             : AnyLayout(HStackLayout(spacing: DS.Spacing.grid))
         return VStack(spacing: DS.Spacing.grid) {
             row {
-                compactTile(.swipePhotos, figure: premium.isPremium ? .unlimited : nil, balance: swipeBalance)
-                compactTile(.swipeVideos, figure: videoFigure)
+                tile(.swipePhotos, figure: premium.isPremium ? .unlimited : nil, balance: swipeBalance)
+                tile(.swipeVideos, figure: videoFigure)
             }
             row {
-                compactTile(.similarPhotos, figure: similarFigure)
-                compactTile(.junkPhotos, figure: junkFigure)
+                tile(.similarPhotos, figure: similarFigure)
+                tile(.junkPhotos, figure: junkFigure)
             }
             row {
-                compactTile(.compressPhotos)
-                compactTile(.compressVideos)
+                tile(.compressPhotos)
+                tile(.compressVideos)
             }
         }
     }
 
-    private func compactTile(
+    private func tile(
         _ mode: AppMode, figure: ModeTile.Figure? = nil, balance: ModeTile.SwipeBalance? = nil
     ) -> some View {
-        ModeTile(mode: mode, style: .compact, figure: figure, swipeBalance: balance) { open(mode) }
-    }
-
-    // MARK: Bento grid
-    //
-    //  ┌────────┬────────┐
-    //  │        │ video  │
-    //  │  hero  ├────────┤
-    //  │        │  junk  │
-    //  ├────────┴────────┤
-    //  │     similar     │
-    //  ├────────┬────────┤
-    //  │ photo↓ │ video↓ │
-    //  └─────────────────┘
-
-    private var bentoModes: some View {
-        let tile = DS.Size.tile
-        let gap = DS.Spacing.grid
-
-        return VStack(spacing: gap) {
-            HStack(spacing: gap) {
-                ModeTile(mode: .swipePhotos, style: .hero, swipeBalance: swipeBalance, isMuted: focusesGift) { open(.swipePhotos) }
-                    .dsAppear(index: 1)
-                    .frame(height: tile * 2 + gap)
-
-                VStack(spacing: gap) {
-                    tileView(.swipeVideos, figure: videoFigure, index: 2)
-                        .frame(height: tile)
-                    tileView(.junkPhotos, figure: junkFigure, index: 3)
-                        .frame(height: tile)
-                }
-            }
-
-            tileView(.similarPhotos, figure: similarFigure, index: 4)
-                .frame(height: tile)
-
-            HStack(spacing: gap) {
-                tileView(.compressPhotos, index: 5)
-                tileView(.compressVideos, index: 6)
-            }
-            .frame(height: tile)
-        }
+        ModeTile(mode: mode, figure: figure, swipeBalance: balance) { open(mode) }
     }
 
     // MARK: Vault
@@ -471,15 +351,11 @@ struct HomeView: View {
         guard numbers.similarGroups > 0 else { return .clean("Похожих нет") }
         return .found(count: Self.count(numbers.similarGroups, "группа", "группы", "групп"), bytes: numbers.similarBytes)
     }
-
-    private func tileView(_ mode: AppMode, figure: ModeTile.Figure? = nil, index: Int) -> some View {
-        ModeTile(mode: mode, figure: figure) { open(mode) }
-            .dsAppear(index: index)
-    }
 }
 
 #Preview("Home — Light") {
     NavigationStack { HomeView { _ in } }
+        .preferredColorScheme(.light)
 }
 
 #Preview("Home — Dark") {

@@ -33,7 +33,7 @@ struct ModeIllustration: View {
 
     // MARK: Colors
 
-    private var swatch: DS.Swatch { ground == .accent ? .ocean : mode.swatch }
+    private var swatch: DS.Swatch { ground == .accent ? .recommendation : mode.swatch }
     private var onColor: Bool { ground == .fill || ground == .accent }
 
     /// What the illustration sits on — used for the separating rings.

@@ -121,6 +121,8 @@ extension DS {
 
         /// Brand — the app icon's blue.
         static let ocean = Swatch("ocean", fill: (0x095FF2, 0x2F78FF), ink: (0x095FF2, 0x6EA2FF))
+        /// Home's large recommendation card keeps white captions legible in dark mode.
+        static let recommendation = Swatch("recommendation", fill: (0x095FF2, 0x185AD1), ink: (0x095FF2, 0x6EA2FF))
         /// Sky blue — video.
         static let sky = Swatch("sky", fill: (0x0A84D6, 0x1A8FE0), ink: (0x0A72BA, 0x6CC0FF))
         /// Violet.
@@ -224,8 +226,6 @@ extension DS {
         static let iconBadge: CGFloat = 44
         static let iconBadgeLarge: CGFloat = 72
         static let buttonHeight: CGFloat = 56
-        /// Height of a regular bento tile; the hero tile spans two rows.
-        static let tile: CGFloat = 168
         static let brandMark: CGFloat = 34
     }
 

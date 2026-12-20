@@ -5,7 +5,7 @@ import SwiftUI
 ///
 /// - **Hit a limit today** → «Снять лимит» (or «Все похожие» for «Похожие»).
 ///   That's when Premium is worth the most, so the button says exactly that.
-/// - **First visits** → «Премиум», so people learn what the gold pill is.
+/// - **First visits** → «Премиум», to introduce the gem.
 /// - **After that** → a different benefit on every return to Home.
 enum PremiumHook: String, CaseIterable {
     case premium
@@ -59,21 +59,16 @@ enum HomeVisits {
     }
 }
 
-/// Free users' way to the paywall: a flat gold pill with the gem and the hook.
+/// Free users' way to the paywall: the gem and the current hook.
 /// The gem gives a short twist when it appears and when the hook changes.
 struct PremiumHomeButton: View {
     let hook: PremiumHook
     /// Gem and text, or just the gem when the header is tight.
     var isCompact = false
-    /// Quiet outline instead of gold, while something else on Home has the spotlight.
-    var isMuted = false
     let action: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var twist = 0
-
-    private static let swatch = DS.Swatch.gold
 
     var body: some View {
         Button(action: action) { label }
@@ -98,7 +93,7 @@ struct PremiumHomeButton: View {
             if !isCompact {
                 Text(hook.title)
                     .font(.system(.footnote, design: .rounded, weight: .bold))
-                    .foregroundStyle(contentColor)
+                    .foregroundStyle(DS.Palette.textSecondary)
                     .lineLimit(1)
                     .id(hook)
                     .transition(.push(from: .bottom))
@@ -106,29 +101,14 @@ struct PremiumHomeButton: View {
         }
         .padding(.leading, isCompact ? DS.Spacing.xs : 10)
         .padding(.trailing, isCompact ? DS.Spacing.xs : DS.Spacing.s)
-        .frame(minWidth: controlSize, minHeight: controlSize)
-        .background(Capsule().fill(backgroundColor))
-        .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: isMuted && colorScheme == .dark ? DS.Line.hairline : 0))
-        .animation(DS.Motion.standard, value: isMuted)
+        .frame(minWidth: DS.Size.iconBadge, minHeight: DS.Size.iconBadge)
+        .background(Capsule().fill(DS.Palette.surfaceMuted))
         .contentShape(.capsule)
         .fixedSize()
     }
 
-    private var controlSize: CGFloat {
-        colorScheme == .light ? DS.Size.iconBadge : DS.Size.brandMark
-    }
-
-    private var backgroundColor: Color {
-        if !isMuted { return Self.swatch.fill }
-        return colorScheme == .light ? DS.Palette.surfaceMuted : .clear
-    }
-
-    private var contentColor: Color {
-        isMuted ? DS.Palette.textSecondary : Self.swatch.onFill
-    }
-
     private var gem: some View {
-        DSGlyphView(glyph: .gem, size: 17, weight: 0.1, color: contentColor)
+        DSGlyphView(glyph: .gem, size: 17, weight: 0.1, color: DS.Palette.textSecondary)
             .keyframeAnimator(initialValue: GemPose(), trigger: twist) { view, pose in
                 view
                     .rotationEffect(.degrees(pose.angle))

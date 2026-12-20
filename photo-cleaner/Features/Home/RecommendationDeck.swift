@@ -2,18 +2,10 @@ import SwiftUI
 
 /// The «С чего начать» suggestions as a small deck of cards.
 ///
-/// - The best one is on top; the next ones peek out underneath, and dots say how many there are.
+/// - Dots show the number of suggestions. The next card fades in during a swipe.
 /// - Swipe the top card away (either side) — the next rises in its place; the thrown one goes to the back.
 /// - «Не сейчас» turns the card into «Скрыли до завтра · Вернуть» for a few seconds,
 ///   then the next suggestion takes over — or the deck folds away if nothing is left.
-///
-///  ┌──────────────────────────────────────┐
-///  │ ▣  С ЧЕГО НАЧАТЬ ━ • •   [Не сейчас] │
-///  │ ▣  Тяжёлые видео                (→)  │
-///  │    4,2 ГБ · 12 роликов               │
-///  └┬────────────────────────────────────┬┘
-///   └┬──────────────────────────────────┬┘   ← the next ones, waiting
-///    └──────────────────────────────────┘
 struct RecommendationDeck: View {
     let advisor: HomeAdvisor
     var isFeatured = true
@@ -26,21 +18,14 @@ struct RecommendationDeck: View {
     @State private var dragAxis: Axis?
     @State private var dragEndedAt = Date.distantPast
     @State private var isThrowing = false
-    /// The card just thrown to the back: it fades in there instead of popping.
-    @State private var arriving: HomeRecommendation.Kind?
     @State private var width: CGFloat = 360
     /// Shown once: the top card nudges aside to show there's more underneath.
     @AppStorage("home.recommendationDeck.hintShown") private var hintShown = false
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let visibleLayers = 3
-    /// Each card behind sits this much lower and smaller, so its edge peeks out.
-    private static let depthOffset: CGFloat = 7
     private static let depthScale: CGFloat = 0.045
     private static let throwDistance: CGFloat = 90
-
-    private var layerOffset: CGFloat { colorScheme == .light ? 0 : Self.depthOffset }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -48,7 +33,6 @@ struct RecommendationDeck: View {
                 layerView(layer)
             }
         }
-        .padding(.bottom, CGFloat(max(0, layers.count - 1)) * layerOffset)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .simultaneousGesture(swipe)
         .animation(DS.Motion.standard, value: advisor.deck)
@@ -96,34 +80,30 @@ struct RecommendationDeck: View {
         // Cards behind move up one place as the top card leaves.
         let depth: CGFloat = isTop ? 0 : max(0, CGFloat(layer.depth) - progress)
         let tilt: Double = isTop ? Double(dragX / max(1, width)) * 7 : 0
-        let isArriving = layer.id == arriving?.rawValue
-        let visibility = colorScheme == .light ? Double(max(0, 1 - depth)) : 1
+        let visibility = Double(max(0, 1 - depth))
 
-        return layerContent(layer, depth: depth)
+        return layerContent(layer)
             .allowsHitTesting(isTop && !isThrowing)
             .accessibilityHidden(!isTop)
             .scaleEffect(1 - depth * Self.depthScale, anchor: .bottom)
-            .offset(y: depth * layerOffset)
             .rotationEffect(.degrees(tilt), anchor: .bottom)
             .offset(x: isTop ? dragX : 0)
-            .opacity(isArriving ? 0 : visibility)
+            .opacity(visibility)
             .zIndex(-Double(layer.depth))
             .transition(.blurReplace)
     }
 
     @ViewBuilder
-    private func layerContent(_ layer: Layer, depth: CGFloat) -> some View {
+    private func layerContent(_ layer: Layer) -> some View {
         switch layer.content {
         case .card(let card):
             let skipAction: (() -> Void)? = layer.depth == 0 ? { skip() } : nil
             let pageIndex: Int = advisor.deck.firstIndex(of: card) ?? 0
-            let faded = colorScheme == .light ? 1 : Double(max(0, 1 - depth))
             RecommendationCard(
                 recommendation: card,
                 lowStorage: advisor.lowStorage,
                 page: pageIndex,
                 pageCount: advisor.deck.count,
-                contentOpacity: faded,
                 isFeatured: isFeatured,
                 onOpen: { open(card) },
                 onSkip: skipAction,
@@ -206,7 +186,6 @@ struct RecommendationDeck: View {
     private func throwTopCard(toward direction: CGFloat) {
         isThrowing = true
         DSHaptics.shared.play(.swipeKeep)
-        let thrown = advisor.recommendation?.kind
 
         withAnimation(.smooth(duration: 0.3)) {
             dragX = direction * (width + 80)
@@ -217,12 +196,8 @@ struct RecommendationDeck: View {
             withTransaction(instant) {
                 advisor.step(by: 1)
                 dragX = 0
-                arriving = thrown
             }
             isThrowing = false
-            DispatchQueue.main.async {
-                withAnimation(.smooth(duration: 0.35)) { arriving = nil }
-            }
         }
     }
 

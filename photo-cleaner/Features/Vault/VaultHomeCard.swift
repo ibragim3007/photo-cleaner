@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Wide flat indigo tile under the modes: the way into the vault. Says how much is inside,
+/// Wide neutral tile under the modes: the way into the vault. Says how much is inside,
 /// never what — that needs the code.
 ///
 /// A long press offers «Сменить код» and «Скрыть сейф» — the tile leaves the home screen
@@ -12,24 +12,20 @@ struct VaultHomeCard: View {
     /// «Сменить код» — or «Придумать код» while there's none yet (then it's `action`).
     let onChangeCode: () -> Void
     let onHide: () -> Void
-    /// A neutral card instead of solid indigo, while something else on Home has the spotlight.
-    var isMuted = false
-
-    private var ink: Color { isMuted ? DS.Palette.textPrimary : DS.Swatch.vault.onFill }
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: DS.Spacing.m) {
-                DSGlyphView(glyph: .lock, size: 30, weight: 0.12, color: isMuted ? DS.Swatch.vault.fill : ink)
+                DSGlyphView(glyph: .lock, size: 30, weight: 0.12, color: DS.Swatch.vault.fill)
                     .frame(width: DS.Size.iconBadge, height: DS.Size.iconBadge)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Сейф")
                         .dsFont(DS.Typography.cardTitle)
-                        .foregroundStyle(ink)
+                        .foregroundStyle(DS.Palette.textPrimary)
                     Text(subtitle)
                         .font(.system(size: 14, weight: .medium, design: .rounded))
-                        .foregroundStyle(ink)
+                        .foregroundStyle(DS.Palette.textPrimary)
                         .contentTransition(.numericText())
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
@@ -39,12 +35,12 @@ struct VaultHomeCard: View {
 
                 Image(systemName: "chevron.right")
                     .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(ink)
+                    .foregroundStyle(DS.Palette.textPrimary)
             }
             .padding(DS.Spacing.m)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .modifier(VaultGround(isMuted: isMuted))
-            .animation(DS.Motion.standard, value: isMuted)
+            .dsSurface(radius: DS.Radius.xl)
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
         // The lifted preview keeps the tile's own rounded corners.
@@ -99,20 +95,5 @@ struct VaultHomeCard: View {
         let count = library.storedCount
         guard lock.isSetUp, count > 0 else { return "Личные фото под кодом\(lock.biometry == .faceID ? " и Face ID" : "")" }
         return "\(count) \(DS.Format.plural(count, "файл", "файла", "файлов")) под замком"
-    }
-}
-
-/// Solid indigo, or a neutral card with a hairline when muted.
-private struct VaultGround: ViewModifier {
-    let isMuted: Bool
-
-    func body(content: Content) -> some View {
-        if isMuted {
-            content
-                .dsSurface(radius: DS.Radius.xl)
-                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
-        } else {
-            content.dsTile(.vault, radius: DS.Radius.xl)
-        }
     }
 }

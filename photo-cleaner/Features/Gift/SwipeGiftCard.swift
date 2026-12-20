@@ -6,12 +6,13 @@ struct SwipeGiftCard: View {
     let gift: SwipeGift
     let action: () -> Void
 
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The gift's color.
     static let swatch = DS.Swatch.sunset
-    /// Deep coral on the white «Открыть» pill — about 6:1.
-    private static let pillInk = Color(hex: 0xBF2350)
+    /// Deep coral keeps the white lettering legible on the dark theme’s gift card.
+    private static let deepCoral = Color(hex: 0xBF2350)
 
     private let shape = RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
 
@@ -41,8 +42,12 @@ struct SwipeGiftCard: View {
             }
             .padding(DS.Spacing.l)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(shape.fill(Self.swatch.fill))
-            .overlay { DSShine(sweep: 1.1, rest: 2.4).clipShape(shape) }
+            .background(shape.fill(colorScheme == .dark ? Self.deepCoral : Self.swatch.fill))
+            .overlay {
+                if colorScheme == .light {
+                    DSShine(sweep: 1.1, rest: 2.4).clipShape(shape)
+                }
+            }
             .contentShape(shape)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
@@ -86,7 +91,7 @@ struct SwipeGiftCard: View {
         }
         .font(.system(size: 15, weight: .heavy, design: .rounded))
         // The pill is white in both themes: the dark theme's light-pink ink washes out on it.
-        .foregroundStyle(Self.pillInk)
+        .foregroundStyle(Self.deepCoral)
         .padding(.horizontal, DS.Spacing.m)
         .padding(.vertical, DS.Spacing.xs)
         .background(Capsule().fill(.white))

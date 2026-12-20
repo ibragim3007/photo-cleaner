@@ -2,12 +2,6 @@ import SwiftUI
 
 /// «С чего начать»: one suggestion — the mode worth opening and the figure that says why.
 /// Lives on top of `RecommendationDeck`.
-///
-///  ┌──────────────────────────────────────┐
-///  │ ▣  С ЧЕГО НАЧАТЬ ━ • •   [Не сейчас] │
-///  │ ▣  Тяжёлые видео                (→)  │
-///  │    4,2 ГБ · 12 роликов               │
-///  └──────────────────────────────────────┘
 struct RecommendationCard: View {
     let recommendation: HomeRecommendation
     /// Set when space is running out — replaces the eyebrow with how much is left.
@@ -15,8 +9,7 @@ struct RecommendationCard: View {
     /// Place in the deck, for the dots. A lone card shows none.
     var page = 0
     var pageCount = 1
-    /// 1 on top. Cards waiting behind fade their content and keep only the surface.
-    var contentOpacity: Double = 1
+    /// Use the quiet card while a daily gift has the spotlight.
     var isFeatured = true
     let onOpen: () -> Void
     /// «Не сейчас». No chip without it.
@@ -24,16 +17,14 @@ struct RecommendationCard: View {
     /// VoiceOver's swipe up / down: the next or previous suggestion.
     var onStep: ((Int) -> Void)?
 
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var isPressed = false
 
     private var mode: AppMode { recommendation.mode }
-    private var usesAccent: Bool { isFeatured && colorScheme == .light }
 
     var body: some View {
         Button(action: onOpen) {
-            if usesAccent {
+            if isFeatured {
                 featuredCard
             } else {
                 standardCard
@@ -94,10 +85,9 @@ struct RecommendationCard: View {
             }
         }
         .foregroundStyle(DS.Palette.onAccent)
-        .opacity(contentOpacity)
         .padding(.horizontal, DS.Spacing.l)
         .padding(.vertical, DS.Spacing.m)
-        .dsTile(.ocean)
+        .dsTile(.recommendation)
     }
 
     private var standardCard: some View {
@@ -123,7 +113,6 @@ struct RecommendationCard: View {
                 }
             }
         }
-        .opacity(contentOpacity)
         .recommendationCardPadding()
         .dsSurface(radius: DS.Radius.l)
     }
@@ -204,7 +193,7 @@ struct RecommendationCard: View {
     private var skipChip: some View {
         if let onSkip {
             Button(action: onSkip) {
-                if usesAccent {
+                if isFeatured {
                     skipLabel
                 } else {
                     Text("Не сейчас")
@@ -217,10 +206,8 @@ struct RecommendationCard: View {
                 }
             }
             .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
-            .padding(.top, usesAccent ? DS.Spacing.m : RecommendationCardMetrics.verticalInset)
-            .padding(.trailing, usesAccent ? DS.Spacing.l : RecommendationCardMetrics.trailingInset)
-            .opacity(contentOpacity)
-            .allowsHitTesting(contentOpacity > 0.99)
+            .padding(.top, isFeatured ? DS.Spacing.m : RecommendationCardMetrics.verticalInset)
+            .padding(.trailing, isFeatured ? DS.Spacing.l : RecommendationCardMetrics.trailingInset)
             .accessibilityLabel("Не сейчас")
             .accessibilityHint("Скрывает эту подсказку на время")
         }
