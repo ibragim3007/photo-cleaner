@@ -30,7 +30,7 @@ struct OnboardingPhotosPage: View {
 
             Group {
                 if isBlocked {
-                    SettingsGuide()
+                    PhotoAccessSettingsGuide(buttonTitle: "Дать доступ")
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 } else {
                     VStack(spacing: DS.Spacing.s) {
@@ -223,7 +223,10 @@ struct OnboardingPhotosPage: View {
 }
 
 /// Three steps that mirror what the user will see in Settings.
-private struct SettingsGuide: View {
+/// `buttonTitle` is the button on the screen that opens them.
+struct PhotoAccessSettingsGuide: View {
+    let buttonTitle: String
+
     private struct Step: Identifiable {
         let id: Int
         let symbol: String
@@ -231,11 +234,11 @@ private struct SettingsGuide: View {
         let text: AttributedString
     }
 
-    private let steps: [Step] = [
-        Step(id: 1, symbol: "gearshape.fill", swatch: .ocean, text: Self.bold("Нажмите", "«Дать доступ»", "— откроются Настройки")),
+    private var steps: [Step] { [
+        Step(id: 1, symbol: "gearshape.fill", swatch: .ocean, text: Self.bold("Нажмите", "«\(buttonTitle)»", "— откроются Настройки")),
         Step(id: 2, symbol: "photo.on.rectangle.angled", swatch: .ocean, text: Self.bold("Выберите раздел", "«Фото»", "")),
         Step(id: 3, symbol: "checkmark", swatch: .ocean, text: Self.bold("Отметьте", "«Полный доступ»", "и вернитесь сюда")),
-    ]
+    ] }
 
     var body: some View {
         VStack(spacing: 0) {

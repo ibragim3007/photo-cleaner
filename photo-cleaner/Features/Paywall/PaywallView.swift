@@ -12,6 +12,9 @@ import SwiftUI
 /// The plans are the packages of the offering RevenueCat made current for this user (an
 /// experiment variant while one runs, `default` otherwise); names, prices and periods come
 /// from the App Store. Each presentation is reported to RevenueCat once, as an impression.
+///
+/// Premium cleans the whole gallery, so without full photo access (none, refused or only some
+/// photos picked) the plans give way to `PaywallAccessGate` until it's on.
 struct PaywallView: View {
     let source: PaywallSource
     /// Photos (or videos, for the video sources) still waiting to be swiped, when known.
@@ -20,6 +23,8 @@ struct PaywallView: View {
     var insights: PaywallInsights?
     /// Plans, for previews. Loaded from RevenueCat otherwise.
     var previewOffer: PremiumOffer?
+    /// Photo access, for previews. Read from the system otherwise (previews with plans count as full).
+    var previewAccess: PhotoAuthorizationState?
     /// Called after Premium turns on, before the sheet closes.
     var onUnlock: () -> Void = {}
     /// Set when the paywall is a page rather than a sheet: called instead of dismissing,
@@ -29,6 +34,10 @@ struct PaywallView: View {
     private enum Stage { case main, gift }
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var access = PhotoManager.shared.currentAuthorization()
+    /// Opened without full access: numbers handed in were measured on a part of the gallery.
+    @State private var openedLocked = false
     @State private var premium = PremiumAccess.shared
     @State private var stage = Stage.main
     @State private var numbers: PaywallInsights?
@@ -46,11 +55,16 @@ struct PaywallView: View {
         ZStack {
             switch stage {
             case .main:
-                mainStage
-                    .transition(.asymmetric(
-                        insertion: .opacity,
-                        removal: .opacity.combined(with: .scale(scale: 0.94))
-                    ))
+                if needsFullAccess {
+                    PaywallAccessGate(status: effectiveAccess, onOpenAccess: openAccess)
+                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                } else {
+                    mainStage
+                        .transition(.asymmetric(
+                            insertion: .opacity.combined(with: .scale(scale: 1.03)),
+                            removal: .opacity.combined(with: .scale(scale: 0.94))
+                        ))
+                }
             case .gift:
                 if let gift = offer?.giftPlan {
                     giftStage(gift)
@@ -64,18 +78,38 @@ struct PaywallView: View {
         // The way out is the cross: it may lead to the gift.
         .interactiveDismissDisabled()
         .animation(.spring(response: 0.55, dampingFraction: 0.86), value: stage)
+        .animation(.spring(response: 0.55, dampingFraction: 0.86), value: needsFullAccess)
         .onAppear {
-            PaywallAnalytics.shown(source)
-            numbers = insights
-            revealClose(after: 2.2)
+            openedLocked = needsFullAccess
+            if openedLocked {
+                PaywallAnalytics.accessGateShown(source, access: effectiveAccess)
+            } else {
+                PaywallAnalytics.shown(source)
+                numbers = insights
+            }
+            // Nothing to sell behind the gate, so no reason to hold the way out.
+            revealClose(after: openedLocked ? 0.8 : 2.2)
         }
-        .task {
-            guard insights == nil else { return countUp() }
+        // Measured once the whole gallery is in view — again, if it only just came into view.
+        .task(id: needsFullAccess) {
+            guard !needsFullAccess else { return }
+            if insights != nil, !openedLocked { return countUp() }
             let measured = await PaywallInsights.measure()
             withAnimation(DS.Motion.standard) { numbers = measured }
             countUp()
         }
         .task { await loadOffer() }
+        // Back from Settings or the iOS prompt with (maybe) a new answer.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { access = PhotoManager.shared.currentAuthorization() }
+        }
+        .onChange(of: needsFullAccess) { _, isLocked in
+            guard !isLocked else { return }
+            DSHaptics.shared.play(.save)
+            PaywallAnalytics.accessGranted(source)
+            PaywallAnalytics.shown(source)
+            trackImpression()
+        }
         // A pending purchase that went through, or Premium bought on another device.
         .onChange(of: premium.isPremium) { _, isOn in
             if isOn { unlock() }
@@ -84,6 +118,13 @@ struct PaywallView: View {
 
     /// The plans on screen: RevenueCat's, or the preview's.
     private var offer: PremiumOffer? { previewOffer ?? premium.offerState.offer }
+
+    private var effectiveAccess: PhotoAuthorizationState {
+        previewAccess ?? (previewOffer != nil ? .authorized : access)
+    }
+
+    /// Only full access lets Premium do its job; limited is a few photos at best.
+    private var needsFullAccess: Bool { effectiveAccess != .authorized }
 
     private var selectedPlan: PremiumPlan? {
         guard let offer else { return nil }
@@ -490,6 +531,11 @@ struct PaywallView: View {
         DSHaptics.shared.play(.tap)
         switch stage {
         case .main:
+            // Closed at the gate: the gift waits for a paywall that can sell it.
+            guard !needsFullAccess else {
+                PaywallAnalytics.accessGateDismissed(source, access: effectiveAccess)
+                return leave()
+            }
             let gift = offer?.giftPlan
             guard previewOffer == nil ? PaywallSchedule.shared.claimGift(available: gift != nil) : gift != nil,
                   let gift, let offer
@@ -508,6 +554,17 @@ struct PaywallView: View {
         }
     }
 
+    /// The iOS prompt while it can still show; Settings once it can't.
+    private func openAccess() {
+        DSHaptics.shared.play(.tap)
+        guard previewAccess == nil else { return }
+        if access == .notDetermined {
+            Task { access = await PhotoManager.shared.requestAuthorization() }
+        } else if let url = URL(string: UIApplication.openSettingsURLString) {
+            UIApplication.shared.open(url)
+        }
+    }
+
     private func leave() {
         if let onClose { onClose() } else { dismiss() }
     }
@@ -520,7 +577,7 @@ struct PaywallView: View {
 
     /// Once per presentation, as soon as the plans are on screen.
     private func trackImpression() {
-        guard !didTrackImpression, let offer else { return }
+        guard !didTrackImpression, !needsFullAccess, let offer else { return }
         didTrackImpression = true
         premium.trackImpression(of: offer)
     }
@@ -602,6 +659,10 @@ struct PaywallView: View {
         .demo("$rc_weekly", .week, 599, "599 ₽"),
         .demo("$rc_monthly", .month, 999, "999 ₽", introText: "3\u{00A0}дня бесплатно"),
     ]))
+}
+
+#Preview("Без полного доступа") {
+    PaywallView(source: .onboarding, insights: .demo, previewOffer: .demo, previewAccess: .limited)
 }
 
 #Preview("Тарифы загружаются") {

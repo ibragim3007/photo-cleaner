@@ -62,6 +62,21 @@ enum PaywallAnalytics {
         log("paywall_shown", ["source": source.rawValue])
     }
 
+    /// The paywall opened without full photo access: the access gate is up instead of the plans.
+    static func accessGateShown(_ source: PaywallSource, access: PhotoAuthorizationState) {
+        log("paywall_access_gate_shown", ["source": source.rawValue, "access": "\(access)"])
+    }
+
+    /// Full access turned on at the gate; the plans come up next (with their own `paywall_shown`).
+    static func accessGranted(_ source: PaywallSource) {
+        log("paywall_access_granted", ["source": source.rawValue])
+    }
+
+    /// Closed at the gate, without giving full access.
+    static func accessGateDismissed(_ source: PaywallSource, access: PhotoAuthorizationState) {
+        log("paywall_access_gate_dismissed", ["source": source.rawValue, "access": "\(access)"])
+    }
+
     /// A tap on the Home pill, with what it said — so the hooks can be compared.
     static func homeButtonTapped(_ hook: PremiumHook) {
         log("premium_button_tap", ["hook": hook.rawValue])
