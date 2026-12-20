@@ -7,6 +7,7 @@ struct ModeTile: View {
     var figure: Figure? = nil
     /// Free swipes left today — «Свайп фото».
     var swipeBalance: SwipeBalance? = nil
+    var isHighlighted = false
     let action: () -> Void
 
     /// From «still measuring» to «found 312 photos».
@@ -35,28 +36,31 @@ struct ModeTile: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(mode.title)
             .accessibilityValue(accessibilityValue)
-            .accessibilityHint(mode.accessibilityHint)
+            .accessibilityHint(isHighlighted ? "Здесь можно освободить больше всего места. \(mode.accessibilityHint)" : mode.accessibilityHint)
             .accessibilityAddTraits(.isButton)
     }
 
     private var tile: some View {
         let shape = RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
         return VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-            ModeIllustration(mode: mode, size: DS.Size.iconBadgeLarge - DS.Spacing.xs, ground: .muted)
+            ModeIllustration(
+                mode: mode, size: DS.Size.iconBadgeLarge - DS.Spacing.xs,
+                ground: isHighlighted ? .accent : .muted
+            )
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 Text(mode.title)
                     .dsFont(DS.Typography.button)
-                    .foregroundStyle(DS.Palette.textPrimary)
+                    .foregroundStyle(isHighlighted ? DS.Swatch.recommendation.onFill : DS.Palette.textPrimary)
                 detail
                     .dsFont(DS.Typography.caption)
-                    .foregroundStyle(DS.Palette.textSecondary)
+                    .foregroundStyle(isHighlighted ? DS.Swatch.recommendation.onFill : DS.Palette.textSecondary)
                     .contentTransition(.numericText())
             }
             .minimumScaleFactor(0.9)
         }
         .padding(DS.Spacing.m)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(shape.fill(DS.Palette.surfaceMuted))
+        .background(shape.fill(isHighlighted ? DS.Swatch.recommendation.fill : DS.Palette.surfaceMuted))
         .contentShape(shape)
     }
 

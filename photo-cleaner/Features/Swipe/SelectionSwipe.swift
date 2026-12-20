@@ -124,6 +124,7 @@ extension SwipeCardContent {
         guard let image = await PhotoManager.shared.requestThumbnail(for: asset, targetSize: pixels) else { return nil }
         return SwipeCardContent(
             image: image,
+            zoomAsset: asset.mediaType == .image ? asset : nil,
             title: asset.creationDate.map(DS.Format.date),
             subtitle: subtitle,
             isFavorite: asset.isFavorite

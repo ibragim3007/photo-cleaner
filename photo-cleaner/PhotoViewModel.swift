@@ -234,6 +234,7 @@ final class PhotoViewModel: ObservableObject {
         }
         return SwipeCardContent(
             image: image,
+            zoomAsset: asset,
             title: asset.creationDate.map(DS.Format.date),
             subtitle: meta.isEmpty ? nil : meta.joined(separator: " · "),
             isFavorite: asset.isFavorite

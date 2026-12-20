@@ -156,12 +156,13 @@ final class PhotoManager {
     func requestThumbnail(
         for asset: PHAsset,
         targetSize: CGSize,
-        contentMode: PHImageContentMode = .aspectFit
+        contentMode: PHImageContentMode = .aspectFit,
+        resizeMode: PHImageRequestOptionsResizeMode = .fast
     ) async -> UIImage? {
         let options = PHImageRequestOptions()
         // One callback with the final image — no throwaway degraded decode first.
         options.deliveryMode = .highQualityFormat
-        options.resizeMode = .fast
+        options.resizeMode = resizeMode
         options.isNetworkAccessAllowed = true
 
         let request = ThumbnailRequest(manager: imageManager)

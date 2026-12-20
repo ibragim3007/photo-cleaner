@@ -22,7 +22,7 @@ nonisolated enum SwipeCardRenderer {
     private static let bleedSaturation: CGFloat = 1.3
     /// Width of the tiny copy used for the bleed and the ambient colors.
     private static let thumbWidth: CGFloat = 64
-    private static let feather: CGFloat = 28
+    static let feather: CGFloat = 28
     private static let base = UIColor(red: 0x10 / 255, green: 0x10 / 255, blue: 0x17 / 255, alpha: 1)
 
     private static let ciContext = CIContext(options: [.cacheIntermediates: false])

@@ -61,6 +61,23 @@ nonisolated struct HomeLibraryNumbers: @unchecked Sendable {
     var similarScanned = false
     var junkScanned = false
 
+    /// Rank the savings behind the header, replacing rough estimates with scan results.
+    /// The video tile's total size includes kept clips and is not a savings estimate.
+    func bestCleanupMode(estimate: LibraryCleanupEstimate, excluding unavailable: Set<AppMode>) -> AppMode? {
+        let savings: [(mode: AppMode, bytes: Int64)] = [
+            (.swipePhotos, estimate.screenshots.bytes),
+            (.swipeVideos, digest.heavyVideoBytes),
+            (.similarPhotos, similarScanned ? similarBytes : estimate.series.bytes),
+            (.junkPhotos, junkScanned ? junkBytes : 0),
+            (.compressPhotos, estimate.livePhotos.bytes),
+            (.compressVideos, estimate.compressibleVideos.bytes)
+        ]
+        // Keep grid order on ties so only one tile gets the accent.
+        return savings
+            .filter { $0.bytes > 0 && !unavailable.contains($0.mode) }
+            .max { $0.bytes < $1.bytes }?.mode
+    }
+
     static func measureDetails() -> HomeLibraryNumbers {
         var numbers = HomeLibraryNumbers()
         numbers.measureSimilar()

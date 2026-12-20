@@ -68,7 +68,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     /// Thrown cards still on their way off screen. They're already out of `visible`, so the next
     /// card is live — and swipeable — the instant one is thrown.
     @State private var flying: [FlyingCard] = []
-    @State private var isDragging = false
+    /// UIKit lifts the whole top card above the screen for the duration of a pinch.
+    @State private var liftedID: Item.ID?
     @State private var pendingReturn: SwipeDirection?
     @State private var armed: SwipeDirection?
     @State private var dealt = false
@@ -157,12 +158,14 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             .zIndex(1)
 
             actionBar
+                .allowsHitTesting(liftedID == nil)
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { actionBarHeight = $0 }
         }
         .overlay(alignment: .bottom) { trashHintLayer }
         .padding(.horizontal, DS.Spacing.l)
         .padding(.vertical, DS.Spacing.s)
         .onChange(of: visible.first?.id) { _, _ in
+            liftedID = nil
             flyBackIfNeeded()
         }
         .onChange(of: visible.map(\.id)) { old, new in pruneContents(old: old, new: new) }
@@ -182,6 +185,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         let dealDelay = Double(Self.depthCount - 1 - depth) * 0.08
 
         let decision = isTop ? dragDirection : nil
+        let zoomAsset = isTop ? contents[item.id]?.zoomAsset : nil
 
         SwipeCardView(
             content: contents[item.id],
@@ -194,7 +198,21 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             dimming: 0.16 * level,
             isUnavailable: failed.contains(item.id)
         ) {
-            media(item, contents[item.id], isTop)
+            if let zoomAsset, let content = contents[item.id] {
+                SwipePhotoZoom(
+                    asset: zoomAsset,
+                    artwork: content.image,
+                    onDrag: updateDrag,
+                    onEnd: finishDrag,
+                    onCancel: cancelDrag,
+                    onLift: { lifted in
+                        liftedID = lifted ? item.id : nil
+                    }
+                )
+                .transition(.identity)
+            } else {
+                media(item, contents[item.id], isTop)
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityHint(isTop ? style.cardHint : "")
@@ -225,7 +243,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         .scaleEffect(1 - 0.05 * level, anchor: .top)
         .rotationEffect(.degrees(pile.angle * Double(settle)))
         .offset(x: pile.x * settle, y: -peek * level)
-        .opacity(Double(opacity))
+        .opacity(liftedID == item.id ? 0 : Double(opacity))
         // Deal-in: cards fly up from below one after another.
         .offset(y: dealt ? 0 : deckSize.height + 160 + CGFloat(depth) * 50)
         .rotationEffect(.degrees(dealt ? 0 : pile.angle * 4))
@@ -240,7 +258,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         )
         .zIndex(Double(Self.depthCount - depth))
         .allowsHitTesting(isTop && hidingID == nil && askingID == nil)
-        .gesture(dragGesture(for: item))
+        .gesture(dragGesture, isEnabled: isTop && zoomAsset == nil)
         .accessibilityHidden(!isTop)
     }
 
@@ -257,44 +275,48 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
 
     // MARK: Gesture
 
-    private func dragGesture(for item: Item) -> some Gesture {
+    private var dragGesture: some Gesture {
         DragGesture(minimumDistance: 4)
-            .onChanged { value in
-                // Silent while dragging: the one tap comes when the card is thrown.
-                if !isDragging { isDragging = true }
-                drag = value.translation
+            .onChanged { updateDrag($0.translation) }
+            .onEnded { finishDrag($0.translation, $0.predictedEndTranslation) }
+    }
 
-                let newArmed = progress(for: value.translation) >= 1 ? direction(for: value.translation) : nil
-                if newArmed != armed { armed = newArmed }
-            }
-            .onEnded { value in
-                isDragging = false
-                let translation = value.translation
-                let predicted = value.predictedEndTranslation
-                let current = direction(for: translation)
+    private func updateDrag(_ translation: CGSize) {
+        guard liftedID == nil else { return }
+        drag = translation
+        let newArmed = progress(for: translation) >= 1 ? direction(for: translation) : nil
+        if newArmed != armed { armed = newArmed }
+    }
 
-                var target: SwipeDirection? = progress(for: translation) >= 1 ? current : nil
-                if target == nil, let current {
-                    // Flicks count even if the finger didn't travel far.
-                    switch current {
-                    case .up, .down:
-                        if predicted.height * current.verticalSign > deckSize.height * 0.8 { target = current }
-                    case .left, .right:
-                        if abs(predicted.width) > deckSize.width * 0.9, (predicted.width < 0) == (translation.width < 0) {
-                            target = current
-                        }
-                    }
-                }
+    private func cancelDrag() {
+        armed = nil
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.6)) {
+            drag = .zero
+        }
+    }
 
-                if let target {
-                    throwTop(target, velocity: predicted)
-                } else {
-                    armed = nil
-                    withAnimation(.spring(response: 0.45, dampingFraction: 0.6)) {
-                        drag = .zero
-                    }
+    private func finishDrag(_ translation: CGSize, _ predicted: CGSize) {
+        guard liftedID == nil else { return }
+        let current = direction(for: translation)
+
+        var target: SwipeDirection? = progress(for: translation) >= 1 ? current : nil
+        if target == nil, let current {
+            // Flicks count even if the finger didn't travel far.
+            switch current {
+            case .up, .down:
+                if predicted.height * current.verticalSign > deckSize.height * 0.8 { target = current }
+            case .left, .right:
+                if abs(predicted.width) > deckSize.width * 0.9, (predicted.width < 0) == (translation.width < 0) {
+                    target = current
                 }
             }
+        }
+
+        if let target {
+            throwTop(target, velocity: predicted)
+        } else {
+            cancelDrag()
+        }
     }
 
     // MARK: Actions
@@ -314,7 +336,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     /// `direction` is where the card flies; the screen hears what it means (`style.intent`).
     /// A swipe that asks first (`confirm`) waits for the answer instead.
     private func throwTop(_ direction: SwipeDirection, velocity: CGSize = .zero) {
-        guard let item = visible.first, askingID == nil else { return }
+        guard let item = visible.first, askingID == nil, liftedID == nil else { return }
         if let confirm, confirm.intent == style.intent(of: direction) {
             ask(confirm, about: item, then: direction)
         } else {

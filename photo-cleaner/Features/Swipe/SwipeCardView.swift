@@ -1,3 +1,4 @@
+import Photos
 import SwiftUI
 import UIKit
 
@@ -63,13 +64,16 @@ struct SwipeCardContent {
     var bleed: UIImage?
     /// Card size (points) `image` was baked for; nil while it's still the raw photo.
     var renderedSize: CGSize?
+    /// Keep the source handle, never a second decoded photo in the pile or undo cache.
+    let zoomAsset: PHAsset?
     var title: String?
     var subtitle: String?
     var isFavorite: Bool
 
     /// Cheap on purpose: all heavy image work happens later, in `SwipeCardRenderer`.
-    init(image: UIImage, title: String? = nil, subtitle: String? = nil, isFavorite: Bool = false) {
+    init(image: UIImage, zoomAsset: PHAsset? = nil, title: String? = nil, subtitle: String? = nil, isFavorite: Bool = false) {
         self.image = image
+        self.zoomAsset = zoomAsset
         self.title = title
         self.subtitle = subtitle
         self.isFavorite = isFavorite

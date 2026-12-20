@@ -233,6 +233,7 @@ struct HomeView: View {
         DailySwipeQuota.photos.rollOverIfNeeded()
         DailySwipeQuota.videos.rollOverIfNeeded()
         DailySwipeQuota.similarGroups.rollOverIfNeeded()
+        CompressCredits.shared.refresh()
         let visit = newVisit ? HomeVisits.next() : max(0, HomeVisits.current - 1)
         premiumHook = PremiumHook.current(visit: visit)
     }
@@ -272,8 +273,31 @@ struct HomeView: View {
         }
     }
 
+    /// A gift, suggestion or its undo card already has the user's attention.
+    private var highlightedMode: AppMode? {
+        guard quota.pendingGift == nil, !advisor.isVisible,
+              let estimate, let numbers = advisor.numbers else { return nil }
+
+        var unavailable = Set<AppMode>()
+        if quota.isExhausted { unavailable.insert(.swipePhotos) }
+        if DailySwipeQuota.videos.isExhausted { unavailable.insert(.swipeVideos) }
+        if similar.isSearching || DailySwipeQuota.similarGroups.isExhausted { unavailable.insert(.similarPhotos) }
+        if junk.isSearching { unavailable.insert(.junkPhotos) }
+        if !CompressCredits.shared.allows(1) {
+            unavailable.formUnion([.compressPhotos, .compressVideos])
+        }
+        return numbers.bestCleanupMode(estimate: estimate, excluding: unavailable)
+    }
+
     /// Each row pairs related actions. Let the labels size the row, including large text.
     private var modeRows: some View {
+        let highlighted = highlightedMode
+        func tile(_ mode: AppMode, figure: ModeTile.Figure? = nil, balance: ModeTile.SwipeBalance? = nil) -> some View {
+            ModeTile(mode: mode, figure: figure, swipeBalance: balance, isHighlighted: mode == highlighted) {
+                open(mode)
+            }
+        }
+
         let row = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(spacing: DS.Spacing.grid))
             : AnyLayout(HStackLayout(spacing: DS.Spacing.grid))
@@ -291,12 +315,6 @@ struct HomeView: View {
                 tile(.compressVideos)
             }
         }
-    }
-
-    private func tile(
-        _ mode: AppMode, figure: ModeTile.Figure? = nil, balance: ModeTile.SwipeBalance? = nil
-    ) -> some View {
-        ModeTile(mode: mode, figure: figure, swipeBalance: balance) { open(mode) }
     }
 
     // MARK: Vault
