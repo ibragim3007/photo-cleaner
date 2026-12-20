@@ -245,34 +245,6 @@ struct PaywallPlanTilePlaceholder: View {
     }
 }
 
-// MARK: - Gift
-
-/// «Сгорит через 04:59», ticking. Turns red in the last minute.
-struct PaywallGiftCountdown: View {
-    let deadline: Date
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            let left = max(0, Int(deadline.timeIntervalSince(context.date).rounded(.up)))
-            let urgent = left < 60
-            HStack(spacing: DS.Spacing.xs) {
-                Image(systemName: "timer")
-                    .font(.system(size: 13, weight: .bold))
-                Text("Сгорит через \(String(format: "%02d:%02d", left / 60, left % 60))")
-                    .dsFont(DS.Typography.headline)
-                    .monospacedDigit()
-                    .contentTransition(.numericText(countsDown: true))
-            }
-            .foregroundStyle(urgent ? DS.Swatch.delete.onFill : DS.Palette.textPrimary)
-            .padding(.horizontal, DS.Spacing.m)
-            .padding(.vertical, DS.Spacing.xs + 2)
-            .background(Capsule().fill(urgent ? DS.Swatch.delete.fill : DS.Palette.surfaceMuted))
-            .animation(DS.Motion.standard, value: left)
-            .accessibilityLabel("Предложение сгорит через \(left / 60) мин \(left % 60) с")
-        }
-    }
-}
-
 // MARK: - Before / after
 
 /// Free space now against after the cleanup: a short red bar grows into a long green one.

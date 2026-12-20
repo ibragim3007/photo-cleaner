@@ -396,8 +396,8 @@ struct PaywallView: View {
 
     private var giftSubtitle: String {
         hasFindings
-            ? "Освободите \(DS.Format.bytes(reclaimable)) и чистите без лимитов целый месяц"
-            : "Все функции без лимитов на целый месяц"
+            ? "Освободите \(DS.Format.bytes(reclaimable)) и чистите без лимитов."
+            : "Все функции — без лимитов."
     }
 
     private func select(_ plan: PremiumPlan) {
