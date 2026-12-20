@@ -35,6 +35,10 @@ struct SettingsScreen: View {
                     row("hand.draw.fill", swatch: .ocean, title: "Swipes") { showsSwipes = true }
                     divider
                     vaultRow
+                    divider
+                    row("globe", swatch: .grape, title: "Language", value: currentLanguage, trailing: .external) {
+                        openLanguageSettings()
+                    }
                 }
                 .dsAppear(index: 2)
 
@@ -219,6 +223,7 @@ struct SettingsScreen: View {
         _ systemName: String,
         swatch: DS.Swatch,
         title: LocalizedStringKey,
+        value: String? = nil,
         isDestructive: Bool = false,
         trailing: Trailing = .chevron,
         action: @escaping () -> Void
@@ -235,6 +240,13 @@ struct SettingsScreen: View {
                     .foregroundStyle(isDestructive ? DS.Palette.Tint.delete : DS.Palette.textPrimary)
 
                 Spacer(minLength: DS.Spacing.xs)
+
+                if let value {
+                    Text(value)
+                        .dsFont(DS.Typography.body)
+                        .foregroundStyle(DS.Palette.textSecondary)
+                        .lineLimit(1)
+                }
 
                 switch trailing {
                 case .chevron:
@@ -284,6 +296,19 @@ struct SettingsScreen: View {
         } else {
             requestReview()
         }
+    }
+
+    /// The language the app runs in, named in itself: «English», «Русский».
+    private var currentLanguage: String? {
+        guard let code = Bundle.main.preferredLocalizations.first else { return nil }
+        let locale = Locale(identifier: code)
+        return locale.localizedString(forLanguageCode: code)?.capitalized(with: locale)
+    }
+
+    /// iOS keeps the per-app language on the app's own page in Settings (shown once the app
+    /// has more than one localization), so the row leads there.
+    private func openLanguageSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
     }
 
     private func open(_ url: URL?) {
