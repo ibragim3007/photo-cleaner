@@ -19,6 +19,9 @@ struct PhotoSwipeScreen: View {
     @State private var albumPicker = AlbumPicker()
     @State private var compressModel: PhotoCompressViewModel?
     @State private var showsCompress = false
+    /// The compress flow pushed over the queue screen rather than over the deck.
+    @State private var showsCompressFromQueue = false
+    private var isCompressShown: Bool { showsCompress || showsCompressFromQueue }
     @State private var showsTrash = false
     @State private var isPickerOpen = false
     @State private var paywall: PaywallSource?
@@ -73,14 +76,12 @@ struct PhotoSwipeScreen: View {
             }
         }
         .navigationDestination(isPresented: $showsTrash) {
-            DeletionQueueView(viewModel: viewModel)
+            // The trash is the one place for everything the swipes marked: delete and compress.
+            DeletionQueueView(viewModel: viewModel) { openCompress(fromQueue: true) }
+                .navigationDestination(isPresented: $showsCompressFromQueue) { compressScreen }
         }
-        .navigationDestination(isPresented: $showsCompress) {
-            if let compressModel {
-                PhotoCompressFlowScreen(viewModel: compressModel)
-            }
-        }
-        .onChange(of: showsCompress) { _, isShown in
+        .navigationDestination(isPresented: $showsCompress) { compressScreen }
+        .onChange(of: isCompressShown) { _, isShown in
             // Left mid-run: it goes on behind the snackbar and comes back below once it ends.
             guard !isShown, let model = compressModel, !model.isBusy else { return }
             viewModel.absorb(model)
@@ -88,7 +89,7 @@ struct PhotoSwipeScreen: View {
         }
         // A run that went on behind the snackbar is over: take its outcome.
         .onChange(of: compressModel?.isBusy) { wasBusy, isBusy in
-            guard wasBusy == true, isBusy == false, !showsCompress, let model = compressModel else { return }
+            guard wasBusy == true, isBusy == false, !isCompressShown, let model = compressModel else { return }
             viewModel.absorb(model)
             compressModel = nil
         }
@@ -194,6 +195,7 @@ struct PhotoSwipeScreen: View {
                     trashButton: SwipeTrashButton(
                         count: viewModel.deletionQueue.count,
                         size: viewModel.spaceToBeFreedFormatted,
+                        compressCount: viewModel.compressQueue.count,
                         open: { showsTrash = true }
                     )
                 ) { item, content in
@@ -308,24 +310,27 @@ struct PhotoSwipeScreen: View {
         }
     }
 
-    private func openCompress() {
+    private func openCompress() { openCompress(fromQueue: false) }
+
+    private func openCompress(fromQueue: Bool) {
         // Back to the run that's still going.
-        if compressModel?.isBusy == true {
-            showsCompress = true
-            return
+        if compressModel?.isBusy != true {
+            guard !viewModel.compressQueue.isEmpty else { return }
+            compressModel = viewModel.makeCompressModel()
         }
-        guard !viewModel.compressQueue.isEmpty else { return }
-        compressModel = viewModel.makeCompressModel()
-        showsCompress = true
+        if fromQueue { showsCompressFromQueue = true } else { showsCompress = true }
+    }
+
+    @ViewBuilder
+    private var compressScreen: some View {
+        if let compressModel {
+            PhotoCompressFlowScreen(viewModel: compressModel)
+        }
     }
 
     @ViewBuilder
     private var sessionActions: some View {
-        if !viewModel.compressQueue.isEmpty {
-            Button(action: openCompress) {
-                DSMenuLabel(title: "Сжать \(viewModel.compressQueue.count) фото", glyph: .squeeze, swatch: .grape)
-            }
-        }
+        // Compression lives with the trash now: one place for everything the swipes marked.
         if viewModel.tour == nil, viewModel.hasProgress {
             DSMenuDivider()
             resetButton
@@ -758,7 +763,7 @@ struct PreviewDeckHost: View {
                 index -= 1
                 return last
             },
-            trashButton: SwipeTrashButton(count: queued + history.filter { $0 == .left }.count, size: "12 МБ", open: {})
+            trashButton: SwipeTrashButton(count: queued + history.filter { $0 == .left }.count, size: "12 МБ", compressCount: 3, open: {})
         ) { _, _ in
             Button {} label: { DSMenuLabel(title: "Поделиться", glyph: .share) }
         }

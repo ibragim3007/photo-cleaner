@@ -524,6 +524,12 @@ final class PhotoViewModel: ObservableObject {
         kept.insert(asset.localIdentifier)
     }
 
+    /// «Не сжимать» in the queue screen: the photo stays as it is and won't come back later.
+    func unqueueFromCompression(_ photo: LibraryPhoto) {
+        compressQueue.removeAll { $0.id == photo.id }
+        kept.insert(photo.id)
+    }
+
     func unqueueFromDeletion(_ asset: PHAsset) {
         guard let idx = deletionQueue.firstIndex(where: { $0.localIdentifier == asset.localIdentifier }) else { return }
         deletionQueue.remove(at: idx)

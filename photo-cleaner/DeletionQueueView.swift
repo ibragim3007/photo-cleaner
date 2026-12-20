@@ -2,64 +2,158 @@ import SwiftUI
 import Photos
 import UIKit
 
-/// Review screen: everything queued for deletion, with one destructive action.
+/// Review screen for what the swipes marked. Deletion always; with `onCompress`, a second
+/// tab holds the photos swiped down for compression, each tab with its own big action.
+///
+///  [ Удалить · 9 | Сжать · 3 ]     ← tabs only when both kinds can be here
+///  ┌───┐┌───┐┌───┐
+///  └───┘└───┘└───┘
+///  [   Удалить 9 фото · 34 МБ   ]  ← red; on «Сжать» a violet «Сжать 3 фото»
 struct DeletionQueueView: View {
     @ObservedObject var viewModel: PhotoViewModel
+    /// Opens the compress flow for `compressQueue`. Without it the screen only deletes.
+    var onCompress: (() -> Void)? = nil
 
+    enum Tab: Hashable { case delete, compress }
+
+    @State private var tab: Tab
     /// What the last delete removed — shown instead of «Пусто», with where the photos went.
     @State private var cleaned: (count: Int, bytes: Int64)?
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 3)
 
+    init(viewModel: PhotoViewModel, onCompress: (() -> Void)? = nil) {
+        self.viewModel = viewModel
+        self.onCompress = onCompress
+        // Only compression waiting: open straight on it.
+        let compressOnly = onCompress != nil && viewModel.deletionQueue.isEmpty && !viewModel.compressQueue.isEmpty
+        _tab = State(initialValue: compressOnly ? .compress : .delete)
+    }
+
+    private var hasCompressTab: Bool { onCompress != nil && !viewModel.compressQueue.isEmpty }
+    /// The compress tab goes away once its queue is done; the screen falls back to deletion.
+    private var activeTab: Tab { hasCompressTab ? tab : .delete }
+
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: columns, spacing: DS.Spacing.xs) {
-                ForEach(viewModel.deletionQueue, id: \.localIdentifier) { asset in
-                    DeletionQueueCell(asset: asset, viewModel: viewModel)
-                        .transition(.scale(scale: 0.8).combined(with: .opacity))
+            VStack(spacing: DS.Spacing.s) {
+                if activeTab == .compress { compressNote }
+                LazyVGrid(columns: columns, spacing: DS.Spacing.xs) {
+                    switch activeTab {
+                    case .delete:
+                        ForEach(viewModel.deletionQueue, id: \.localIdentifier) { asset in
+                            QueueCell(asset: asset, viewModel: viewModel, removeLabel: "Оставить") {
+                                viewModel.keepFromQueue(asset)
+                            }
+                            .transition(.scale(scale: 0.8).combined(with: .opacity))
+                        }
+                    case .compress:
+                        ForEach(viewModel.compressQueue) { photo in
+                            QueueCell(
+                                asset: photo.asset,
+                                viewModel: viewModel,
+                                caption: DS.Format.bytes(photo.bytes),
+                                removeLabel: "Не сжимать"
+                            ) {
+                                viewModel.unqueueFromCompression(photo)
+                            }
+                            .transition(.scale(scale: 0.8).combined(with: .opacity))
+                        }
+                    }
                 }
             }
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.top, DS.Spacing.s)
             .padding(.bottom, DS.Spacing.xl)
             .animation(DS.Motion.standard, value: viewModel.deletionQueue.map(\.localIdentifier))
+            .animation(DS.Motion.standard, value: viewModel.compressQueue.map(\.id))
+        }
+        .id(activeTab)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if hasCompressTab {
+                tabs
+                    .padding(.horizontal, DS.Spacing.screen)
+                    .padding(.top, DS.Spacing.xs)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
         }
         .overlay {
-            if viewModel.deletionQueue.isEmpty, let cleaned {
-                DeletionDoneView(count: cleaned.count, bytes: cleaned.bytes)
-                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
-            } else if viewModel.deletionQueue.isEmpty {
-                DSEmptyState(
-                    systemName: "checkmark",
-                    tint: DS.Palette.Tint.keep,
-                    title: "Пусто",
-                    message: "Здесь появятся фото, отмеченные к удалению"
-                )
+            if activeTab == .delete {
+                if viewModel.deletionQueue.isEmpty, let cleaned {
+                    DeletionDoneView(count: cleaned.count, bytes: cleaned.bytes)
+                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                } else if viewModel.deletionQueue.isEmpty {
+                    DSEmptyState(
+                        systemName: "checkmark",
+                        tint: DS.Palette.Tint.keep,
+                        title: "Пусто",
+                        message: "Здесь появятся фото, отмеченные к удалению"
+                    )
+                }
             }
         }
         .safeAreaInset(edge: .bottom) {
-            if !viewModel.deletionQueue.isEmpty {
-                Button {
-                    Task { await clean() }
-                } label: {
-                    HStack(spacing: DS.Spacing.xs) {
-                        if viewModel.isCleaning {
-                            ProgressView().tint(DS.Swatch.delete.onFill)
-                        }
-                        Text("Удалить \(viewModel.deletionQueue.count) фото · \(viewModel.spaceToBeFreedFormatted)")
-                            .contentTransition(.numericText())
-                    }
-                }
-                .buttonStyle(.dsDestructive)
-                .disabled(viewModel.isCleaning)
-                .padding(.horizontal, DS.Spacing.screen)
-                .padding(.bottom, DS.Spacing.xs)
+            switch activeTab {
+            case .delete:
+                if !viewModel.deletionQueue.isEmpty { deleteButton }
+            case .compress:
+                compressButton
             }
         }
         .dsScreenBackground()
-        .navigationTitle(cleaned == nil ? "К удалению" : "")
+        .navigationTitle(navigationTitle)
         .navigationBarTitleDisplayMode(.inline)
         .animation(DS.Motion.standard, value: cleaned?.count)
+        .animation(DS.Motion.standard, value: hasCompressTab)
+    }
+
+    private var navigationTitle: String {
+        if hasCompressTab { return "Отмеченные" }
+        return cleaned == nil ? "К удалению" : ""
+    }
+
+    // MARK: Tabs
+
+    /// Each tab wears its action's color, so the choice reads before the button does.
+    private var tabs: some View {
+        DSSegmentedPicker(
+            selection: $tab,
+            options: [.delete, .compress],
+            swatch: activeTab == .delete ? .delete : .grape
+        ) { option, isSelected in
+            HStack(spacing: 6) {
+                Text(option == .delete ? "Удалить" : "Сжать")
+                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                Text(String(option == .delete ? viewModel.deletionQueue.count : viewModel.compressQueue.count))
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .padding(.horizontal, 7)
+                    .frame(minHeight: 22)
+                    .background(Capsule().fill(isSelected ? Color.white.opacity(0.22) : DS.Palette.surface))
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    // MARK: Delete
+
+    private var deleteButton: some View {
+        Button {
+            Task { await clean() }
+        } label: {
+            HStack(spacing: DS.Spacing.xs) {
+                if viewModel.isCleaning {
+                    ProgressView().tint(DS.Swatch.delete.onFill)
+                }
+                Text("Удалить \(viewModel.deletionQueue.count) фото · \(viewModel.spaceToBeFreedFormatted)")
+                    .contentTransition(.numericText())
+            }
+        }
+        .buttonStyle(.dsDestructive)
+        .disabled(viewModel.isCleaning)
+        .padding(.horizontal, DS.Spacing.screen)
+        .padding(.bottom, DS.Spacing.xs)
     }
 
     private func clean() async {
@@ -70,6 +164,44 @@ struct DeletionQueueView: View {
         guard viewModel.deletionQueue.isEmpty else { return }
         DSHaptics.shared.play(.delete)
         cleaned = (count, bytes)
+    }
+
+    // MARK: Compress
+
+    /// What happens next, so «Сжать» doesn't feel like a leap.
+    private var compressNote: some View {
+        HStack(alignment: .top, spacing: DS.Spacing.s) {
+            DSGlyphBadge(glyph: .squeeze, swatch: .grape, size: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Фото станут легче, но останутся в медиатеке")
+                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .foregroundStyle(DS.Palette.textPrimary)
+                Text("Дальше выберете степень сжатия и сравните до и после. Уже лёгкие фото пропустим")
+                    .dsFont(DS.Typography.caption)
+                    .foregroundStyle(DS.Palette.textSecondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(DS.Spacing.s)
+        .dsSurface(radius: DS.Radius.l)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var compressButton: some View {
+        Button {
+            DSHaptics.shared.play(.tap)
+            onCompress?()
+        } label: {
+            HStack(spacing: DS.Spacing.xs) {
+                DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: DS.Swatch.grape.onFill)
+                Text("Сжать \(viewModel.compressQueue.count) фото")
+                    .contentTransition(.numericText())
+            }
+        }
+        .buttonStyle(DSPrimaryButtonStyle(swatch: .grape))
+        .padding(.horizontal, DS.Spacing.screen)
+        .padding(.bottom, DS.Spacing.xs)
     }
 }
 
@@ -183,9 +315,13 @@ private struct DeletionDoneView: View {
     }
 }
 
-private struct DeletionQueueCell: View {
+/// Square thumbnail with a scrim «back out» button and an optional size chip.
+private struct QueueCell: View {
     let asset: PHAsset
     @ObservedObject var viewModel: PhotoViewModel
+    var caption: String? = nil
+    let removeLabel: String
+    let onRemove: () -> Void
 
     @State private var image: UIImage?
     @Environment(\.displayScale) private var displayScale
@@ -207,10 +343,20 @@ private struct DeletionQueueCell: View {
             }
             .clipShape(shape)
             .overlay { shape.strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline) }
+            .overlay(alignment: .bottomLeading) {
+                if let caption {
+                    Text(caption)
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(DS.Palette.textOnColor)
+                        .padding(.horizontal, 6)
+                        .frame(minHeight: 20)
+                        .background(Capsule().fill(DS.Palette.scrim))
+                        .padding(6)
+                }
+            }
             .overlay(alignment: .topTrailing) {
-                Button {
-                    viewModel.keepFromQueue(asset)
-                } label: {
+                Button(action: onRemove) {
                     Image(systemName: "arrow.uturn.backward")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(DS.Palette.textOnColor)
@@ -220,7 +366,7 @@ private struct DeletionQueueCell: View {
                 }
                 .buttonStyle(DSPressableButtonStyle(pressedScale: 0.85))
                 .padding(6)
-                .accessibilityLabel("Оставить")
+                .accessibilityLabel(removeLabel)
             }
             .animation(.easeOut(duration: 0.2), value: image)
             .task(id: asset.localIdentifier) {
