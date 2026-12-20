@@ -1,60 +1,72 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "CFBundleDisplayName": {
-      "comment": "App name on the Home Screen",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CleanMe"
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "App name on the Home Screen",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CleanMe"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CleanMe"
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CleanMe"
           }
         }
       }
     },
-    "NSFaceIDUsageDescription": {
-      "comment": "Face ID permission prompt",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Face ID unlocks the vault with your private photos."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Face ID открывает сейф с вашими личными фото."
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "photo-cleaner"
           }
         }
       }
     },
-    "NSPhotoLibraryUsageDescription": {
-      "comment": "Photo library permission prompt",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Access lets us find duplicates, large videos and extra shots. Photos are analyzed only on your iPhone."
+    "NSFaceIDUsageDescription" : {
+      "comment" : "Face ID permission prompt",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID unlocks the vault with your private photos."
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Доступ нужен, чтобы найти дубликаты, тяжёлые видео и лишние снимки. Фото анализируются только на iPhone."
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID открывает сейф с вашими личными фото."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryUsageDescription" : {
+      "comment" : "Photo library permission prompt",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access lets us find duplicates, large videos and extra shots. Photos are analyzed only on your iPhone."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступ нужен, чтобы найти дубликаты, тяжёлые видео и лишние снимки. Фото анализируются только на iPhone."
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }

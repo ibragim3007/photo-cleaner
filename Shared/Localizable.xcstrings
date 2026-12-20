@@ -7,6 +7,18 @@
     "  →  " : {
       "shouldTranslate" : false
     },
+    ":" : {
+      "shouldTranslate" : false
+    },
+    "·" : {
+      "shouldTranslate" : false
+    },
+    "· %@" : {
+      "shouldTranslate" : false
+    },
+    "/ %@" : {
+      "shouldTranslate" : false
+    },
     "%" : {
       "shouldTranslate" : false
     },
@@ -26,6 +38,62 @@
         }
       }
     },
+    "%@ · %@" : {
+      "shouldTranslate" : false
+    },
+    "%@ · %@ · %@ of library" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %@ · %@ медиатеки"
+          }
+        }
+      }
+    },
+    "%@ · %lld left" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · осталось %lld"
+          }
+        }
+      }
+    },
+    "%@ · all sorted" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · всё разобрано"
+          }
+        }
+      }
+    },
+    "%@ · already checked" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · уже проверено"
+          }
+        }
+      }
+    },
+    "%@ · in reviewed groups" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · в проверенных"
+          }
+        }
+      }
+    },
+    "%@ / %@" : {
+      "shouldTranslate" : false
+    },
     "%@ %@" : {
       "shouldTranslate" : false
     },
@@ -39,59 +107,12 @@
         }
       }
     },
-    "%@ / %@" : {
-      "shouldTranslate" : false
-    },
-    "%@ GB" : {
-      "comment" : "File size in gigabytes",
+    "%@ → %@. The rest are already light" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ГБ"
-          }
-        }
-      }
-    },
-    "%@ KB" : {
-      "comment" : "File size in kilobytes",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ КБ"
-          }
-        }
-      }
-    },
-    "%@ MB" : {
-      "comment" : "File size in megabytes",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ МБ"
-          }
-        }
-      }
-    },
-    "%@ MP" : {
-      "comment" : "Camera megapixels",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Мп"
-          }
-        }
-      }
-    },
-    "%@ Made a mistake? Tap %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Ошиблись? Жмите %@"
+            "value" : "%@ → %@. Остальные уже лёгкие"
           }
         }
       }
@@ -158,6 +179,17 @@
         }
       }
     },
+    "%@ GB" : {
+      "comment" : "File size in gigabytes",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ГБ"
+          }
+        }
+      }
+    },
     "%@ in %lld groups. Unlock them all with Premium" : {
       "localizations" : {
         "en" : {
@@ -220,6 +252,17 @@
         }
       }
     },
+    "%@ KB" : {
+      "comment" : "File size in kilobytes",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ КБ"
+          }
+        }
+      }
+    },
     "%@ left" : {
       "comment" : "Storage chip: \"1.2 GB left\"",
       "localizations" : {
@@ -227,6 +270,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Осталось %@"
+          }
+        }
+      }
+    },
+    "%@ Made a mistake? Tap %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Ошиблись? Жмите %@"
+          }
+        }
+      }
+    },
+    "%@ MB" : {
+      "comment" : "File size in megabytes",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ МБ"
+          }
+        }
+      }
+    },
+    "%@ MP" : {
+      "comment" : "Camera megapixels",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Мп"
           }
         }
       }
@@ -333,82 +408,6 @@
         }
       }
     },
-    "%@ · %@" : {
-      "shouldTranslate" : false
-    },
-    "%@ · %@ · %@ of library" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · %@ · %@ медиатеки"
-          }
-        }
-      }
-    },
-    "%@ · %lld" : {
-      "shouldTranslate" : false
-    },
-    "%@ · %lld left" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · осталось %lld"
-          }
-        }
-      }
-    },
-    "%@ · all sorted" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · всё разобрано"
-          }
-        }
-      }
-    },
-    "%@ · already checked" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · уже проверено"
-          }
-        }
-      }
-    },
-    "%@ · in reviewed groups" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · в проверенных"
-          }
-        }
-      }
-    },
-    "%@ → %@. The rest are already light" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ → %@. Остальные уже лёгкие"
-          }
-        }
-      }
-    },
-    "%@%lld of %lld" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@%lld из %lld"
-          }
-        }
-      }
-    },
     "%@, %@" : {
       "shouldTranslate" : false
     },
@@ -448,39 +447,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, затем %@"
-          }
-        }
-      }
-    },
-    "%@. %@" : {
-      "shouldTranslate" : false
-    },
-    "%@. %@ Made a mistake? Tap Undo at the bottom left" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@. %@ Ошиблись? Нажмите «Отменить» внизу слева"
-          }
-        }
-      }
-    },
-    "%@. Compression keeps going" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ — сжатие не прервётся"
-          }
-        }
-      }
-    },
-    "%@. Today %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@. Сегодня %@"
           }
         }
       }
@@ -560,6 +526,49 @@
         }
       }
     },
+    "%@. %@" : {
+      "shouldTranslate" : false
+    },
+    "%@. %@ Made a mistake? Tap Undo at the bottom left" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. %@ Ошиблись? Нажмите «Отменить» внизу слева"
+          }
+        }
+      }
+    },
+    "%@. Compression keeps going" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ — сжатие не прервётся"
+          }
+        }
+      }
+    },
+    "%@. Today %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Сегодня %@"
+          }
+        }
+      }
+    },
+    "%@%lld of %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@%lld из %lld"
+          }
+        }
+      }
+    },
     "%@×" : {
       "shouldTranslate" : false
     },
@@ -568,16 +577,6 @@
     },
     "%lld %%" : {
       "shouldTranslate" : false
-    },
-    "%lld Selected" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выбрано: %lld"
-          }
-        }
-      }
     },
     "%lld already optimal" : {
       "localizations" : {
@@ -859,12 +858,54 @@
         }
       }
     },
-    "%lld deleted forever" : {
+    "%lld days" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days"
+                }
+              }
+            }
+          }
+        },
         "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Удалено навсегда: %lld"
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дня"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дней"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld день"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дня"
+                }
+              }
+            }
           }
         }
       }
@@ -875,6 +916,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Удалено %lld · оставлено %lld"
+          }
+        }
+      }
+    },
+    "%lld deleted forever" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалено навсегда: %lld"
           }
         }
       }
@@ -1221,6 +1272,58 @@
         }
       }
     },
+    "%lld groups" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld group"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld groups"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld группы"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld групп"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld группа"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld группы"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld groups · %lld photos" : {
       "localizations" : {
         "en" : {
@@ -1365,22 +1468,22 @@
         }
       }
     },
-    "%lld left for today" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ещё %lld на сегодня"
-          }
-        }
-      }
-    },
     "%lld left · %lld of them bonus" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ещё %lld · из них %lld бонусных"
+          }
+        }
+      }
+    },
+    "%lld left for today" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё %lld на сегодня"
           }
         }
       }
@@ -1493,6 +1596,58 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld месяца"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld months" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld month"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld months"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld месяца"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld месяцев"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld месяц"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld месяца"
                 }
               }
             }
@@ -1695,6 +1850,110 @@
         }
       }
     },
+    "%lld new photos" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new photo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new photos"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld новых фото"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld новых фото"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld новое фото"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld нового фото"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld new photos in a couple of days" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new photo in a couple of days"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new photos in a couple of days"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld новых фото за пару дней"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld новых фото за пару дней"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld новое фото за пару дней"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld нового фото за пару дней"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld of %lld" : {
       "localizations" : {
         "ru" : {
@@ -1779,6 +2038,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld фото"
+          }
+        }
+      }
+    },
+    "%lld photos" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld фото"
+          }
+        }
+      }
+    },
+    "%lld photos · %@" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo · %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos · %@"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld фото · %@"
+          }
+        }
+      }
+    },
+    "%lld photos · largest first" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo · largest first"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos · largest first"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld фото · тяжёлые сверху"
           }
         }
       }
@@ -2007,62 +2350,6 @@
         }
       }
     },
-    "%lld photos · %@" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld photo · %@"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld photos · %@"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld фото · %@"
-          }
-        }
-      }
-    },
-    "%lld photos · largest first" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld photo · largest first"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld photos · largest first"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld фото · тяжёлые сверху"
-          }
-        }
-      }
-    },
     "%lld restored to your library" : {
       "localizations" : {
         "ru" : {
@@ -2177,6 +2464,120 @@
         }
       }
     },
+    "%lld screenshots" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld screenshot"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld screenshots"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld скриншота"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld скриншотов"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld скриншот"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld скриншота"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld screenshots this week" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld screenshot this week"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld screenshots this week"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld скриншота за неделю"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld скриншотов за неделю"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld скриншот за неделю"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld скриншота за неделю"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Selected" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрано: %lld"
+          }
+        }
+      }
+    },
     "%lld selected. Deselect %lld or compress all with Premium" : {
       "localizations" : {
         "ru" : {
@@ -2188,6 +2589,59 @@
       }
     },
     "%lld shots" : {
+      "comment" : "Number of photos",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld снимка"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld снимков"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld снимок"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld снимка"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld shots" : {
       "comment" : "Number of photos",
       "localizations" : {
         "en" : {
@@ -2572,6 +3026,115 @@
         }
       }
     },
+    "%lld videos" : {
+      "comment" : "Recommendation detail",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld video"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld videos"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ролика"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld роликов"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ролик"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ролика"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld videos · %@" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld video · %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld videos · %@"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld видео · %@"
+          }
+        }
+      }
+    },
+    "%lld videos · largest first" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld video · largest first"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld videos · largest first"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld видео · тяжёлые сверху"
+          }
+        }
+      }
+    },
     "%lld videos compressed" : {
       "localizations" : {
         "en" : {
@@ -2684,662 +3247,6 @@
         }
       }
     },
-    "%lld videos to compress. Compress" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld video to compress. Compress"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld videos to compress. Compress"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "К сжатию: %lld видео. Сжать"
-          }
-        }
-      }
-    },
-    "%lld videos · %@" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld video · %@"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld videos · %@"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld видео · %@"
-          }
-        }
-      }
-    },
-    "%lld videos · largest first" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld video · largest first"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld videos · largest first"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld видео · тяжёлые сверху"
-          }
-        }
-      }
-    },
-    "%lld%%" : {
-      "shouldTranslate" : false
-    },
-    "%lld-day streak" : {
-      "localizations" : {
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld дня подряд"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld дней подряд"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld день подряд"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld дня подряд"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld-day streak!" : {
-      "localizations" : {
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld дня подряд!"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld дней подряд!"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld день подряд!"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld дня подряд!"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld/%lld" : {
-      "shouldTranslate" : false
-    },
-    "%lld days" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld day"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld days"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld дня"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld дней"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld день"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld дня"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld groups" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld group"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld groups"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld группы"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld групп"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld группа"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld группы"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld months" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld month"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld months"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld месяца"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld месяцев"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld месяц"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld месяца"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld new photos" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld new photo"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld new photos"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld новых фото"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld новых фото"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld новое фото"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld нового фото"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld new photos in a couple of days" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld new photo in a couple of days"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld new photos in a couple of days"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld новых фото за пару дней"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld новых фото за пару дней"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld новое фото за пару дней"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld нового фото за пару дней"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld photos" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld photo"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld photos"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld фото"
-          }
-        }
-      }
-    },
-    "%lld screenshots" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld screenshot"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld screenshots"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld скриншота"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld скриншотов"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld скриншот"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld скриншота"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld screenshots this week" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld screenshot this week"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld screenshots this week"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld скриншота за неделю"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld скриншотов за неделю"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld скриншот за неделю"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld скриншота за неделю"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld shots" : {
-      "comment" : "Number of photos",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld photo"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld photos"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld снимка"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld снимков"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld снимок"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld снимка"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld videos" : {
-      "comment" : "Recommendation detail",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld video"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld videos"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld ролика"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld роликов"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld ролик"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld ролика"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld videos take up the most space. Sort them in a minute" : {
       "localizations" : {
         "en" : {
@@ -3388,6 +3295,34 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld videos to compress. Compress" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld video to compress. Compress"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld videos to compress. Compress"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "К сжатию: %lld видео. Сжать"
           }
         }
       }
@@ -3496,6 +3431,80 @@
         }
       }
     },
+    "%lld-day streak" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дня подряд"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дней подряд"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld день подряд"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дня подряд"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld-day streak!" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дня подряд!"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дней подряд!"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld день подряд!"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld дня подряд!"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld/%lld" : {
+      "shouldTranslate" : false
+    },
+    "%lld%%" : {
+      "shouldTranslate" : false
+    },
     "+" : {
       "shouldTranslate" : false
     },
@@ -3535,8 +3544,284 @@
         }
       }
     },
-    "/ %@" : {
+    "< 1 min" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "< 1 мин"
+          }
+        }
+      }
+    },
+    "−%@" : {
       "shouldTranslate" : false
+    },
+    "−%lld copies · %@" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "−%lld copy · %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "−%lld copies · %@"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "−%lld копии · %@"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "−%lld копий · %@"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "−%lld копия · %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "−%lld копии · %@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "≈" : {
+      "shouldTranslate" : false
+    },
+    "≈ %@" : {
+      "shouldTranslate" : false
+    },
+    "≈ %lld h" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %lld ч"
+          }
+        }
+      }
+    },
+    "≈ %lld h %lld min" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %lld ч %lld мин"
+          }
+        }
+      }
+    },
+    "≈ %lld min" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %lld мин"
+          }
+        }
+      }
+    },
+    "≈ %lld min" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %lld мин"
+          }
+        }
+      }
+    },
+    "🎁 %lld swipes for today" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🎁 %lld swipe for today"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🎁 %lld swipes for today"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🎁 %lld свайпа на сегодня"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🎁 %lld свайпов на сегодня"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🎁 %lld свайп на сегодня"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🎁 %lld свайпа на сегодня"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "🎁 Your swipes are waiting" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🎁 Свайпы ждут"
+          }
+        }
+      }
+    },
+    "🔥 Day %lld: %lld swipes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🔥 Day %1$lld: %#@swipes@"
+          },
+          "substitutions" : {
+            "swipes" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg swipe"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg swipes"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "🔥 День %1$lld — %#@swipes@"
+          },
+          "substitutions" : {
+            "swipes" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "few" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg свайпа"
+                    }
+                  },
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg свайпов"
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg свайп"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg свайпа"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "🔥 Your %lld-day streak ends at midnight" : {
+      "localizations" : {
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🔥 Серия %lld дня сгорит в полночь"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🔥 Серия %lld дней сгорит в полночь"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🔥 Серия %lld день сгорит в полночь"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🔥 Серия %lld дня сгорит в полночь"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "000 photos · 0.0 GB" : {
       "localizations" : {
@@ -3584,25 +3869,22 @@
     "7+" : {
       "shouldTranslate" : false
     },
-    ":" : {
-      "shouldTranslate" : false
-    },
-    "< 1 min" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "< 1 мин"
-          }
-        }
-      }
-    },
     "A gift for you" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Для вас подарок"
+          }
+        }
+      }
+    },
+    "a gift is waiting" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "подарок ждёт"
           }
         }
       }
@@ -3769,6 +4051,26 @@
         }
       }
     },
+    "Add to “%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить в «%@»"
+          }
+        }
+      }
+    },
+    "add to album" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "в альбом"
+          }
+        }
+      }
+    },
     "Add to Album" : {
       "localizations" : {
         "ru" : {
@@ -3785,16 +4087,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В избранное"
-          }
-        }
-      }
-    },
-    "Add to “%@”" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Добавить в «%@»"
           }
         }
       }
@@ -3839,42 +4131,23 @@
         }
       }
     },
+    "all" : {
+      "comment" : "Under the ∞ sign",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "всё"
+          }
+        }
+      }
+    },
     "All" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Все"
-          }
-        }
-      }
-    },
-    "All Photos" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Все фото"
-          }
-        }
-      }
-    },
-    "All Similar" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Все похожие"
-          }
-        }
-      }
-    },
-    "All Videos" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Все видео"
           }
         }
       }
@@ -3899,12 +4172,42 @@
         }
       }
     },
+    "All Photos" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все фото"
+          }
+        }
+      }
+    },
     "All photos stay" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Все фото остаются"
+          }
+        }
+      }
+    },
+    "All Similar" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все похожие"
+          }
+        }
+      }
+    },
+    "All Videos" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все видео"
           }
         }
       }
@@ -4005,6 +4308,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Разрешите доступ к фото, чтобы увидеть, сколько места занимают снимки и видео"
+          }
+        }
+      }
+    },
+    "already checked, quick" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "уже проверено — быстро"
           }
         }
       }
@@ -4309,16 +4622,6 @@
         }
       }
     },
-    "Best Moments" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Лучшие моменты"
-          }
-        }
-      }
-    },
     "Best faces" : {
       "localizations" : {
         "ru" : {
@@ -4335,6 +4638,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Лучшее в группе: %@"
+          }
+        }
+      }
+    },
+    "Best Moments" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лучшие моменты"
           }
         }
       }
@@ -4399,22 +4712,22 @@
         }
       }
     },
-    "Bring Back Vault" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Вернуть сейф"
-          }
-        }
-      }
-    },
     "Bring back the tip" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вернуть подсказку"
+          }
+        }
+      }
+    },
+    "Bring Back Vault" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернуть сейф"
           }
         }
       }
@@ -4479,6 +4792,16 @@
         }
       }
     },
+    "By the Numbers" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В цифрах"
+          }
+        }
+      }
+    },
     "By Year" : {
       "localizations" : {
         "ru" : {
@@ -4489,12 +4812,12 @@
         }
       }
     },
-    "By the Numbers" : {
+    "calculating" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В цифрах"
+            "value" : "считаем"
           }
         }
       }
@@ -4528,9 +4851,6 @@
           }
         }
       }
-    },
-    "Card title" : {
-      "shouldTranslate" : false
     },
     "Change Passcode" : {
       "localizations" : {
@@ -4582,6 +4902,16 @@
         }
       }
     },
+    "Checking · %lld of %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверяем · %lld из %lld"
+          }
+        }
+      }
+    },
     "Checking Live Photos" : {
       "localizations" : {
         "ru" : {
@@ -4622,16 +4952,6 @@
         }
       }
     },
-    "Checking · %lld of %lld" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Проверяем · %lld из %lld"
-          }
-        }
-      }
-    },
     "Checking…" : {
       "localizations" : {
         "ru" : {
@@ -4652,22 +4972,22 @@
         }
       }
     },
-    "Choose Another Period" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выбрать другой период"
-          }
-        }
-      }
-    },
     "Choose a period" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выбрать период"
+          }
+        }
+      }
+    },
+    "Choose Another Period" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать другой период"
           }
         }
       }
@@ -4722,9 +5042,6 @@
         }
       }
     },
-    "CleanMe · %@" : {
-      "shouldTranslate" : false
-    },
     "Cleaning up…" : {
       "localizations" : {
         "ru" : {
@@ -4734,6 +5051,9 @@
           }
         }
       }
+    },
+    "CleanMe · %@" : {
+      "shouldTranslate" : false
     },
     "Close" : {
       "localizations" : {
@@ -4836,6 +5156,16 @@
         }
       }
     },
+    "compress" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "сжать"
+          }
+        }
+      }
+    },
     "Compress" : {
       "localizations" : {
         "ru" : {
@@ -4852,6 +5182,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сжать %@"
+          }
+        }
+      }
+    },
+    "compress %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "сжать %lld"
           }
         }
       }
@@ -4964,6 +5304,16 @@
         }
       }
     },
+    "Compress all with Premium" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сжать все с Премиум"
+          }
+        }
+      }
+    },
     "Compress Photos" : {
       "localizations" : {
         "ru" : {
@@ -4980,16 +5330,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сжать видео"
-          }
-        }
-      }
-    },
-    "Compress all with Premium" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сжать все с Премиум"
           }
         }
       }
@@ -5064,16 +5404,6 @@
         }
       }
     },
-    "Compression Level" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Степень сжатия"
-          }
-        }
-      }
-    },
     "Compression finished" : {
       "localizations" : {
         "ru" : {
@@ -5095,6 +5425,16 @@
       }
     },
     "Compression level" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Степень сжатия"
+          }
+        }
+      }
+    },
+    "Compression Level" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -5354,6 +5694,16 @@
         }
       }
     },
+    "counting your library" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "подсчёта медиатеки"
+          }
+        }
+      }
+    },
     "Counting your library · %lld%%" : {
       "localizations" : {
         "ru" : {
@@ -5394,22 +5744,22 @@
         }
       }
     },
-    "Create a Passcode" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Придумать код"
-          }
-        }
-      }
-    },
     "Create a passcode" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Придумайте код"
+          }
+        }
+      }
+    },
+    "Create a Passcode" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Придумать код"
           }
         }
       }
@@ -5535,6 +5885,36 @@
         }
       }
     },
+    "day %lld: %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "день %lld — %lld"
+          }
+        }
+      }
+    },
+    "day 7 and on: %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "день 7 и дальше — %lld"
+          }
+        }
+      }
+    },
+    "delete" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "удалить"
+          }
+        }
+      }
+    },
     "Delete" : {
       "localizations" : {
         "ru" : {
@@ -5545,12 +5925,52 @@
         }
       }
     },
+    "delete %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "удалить %lld"
+          }
+        }
+      }
+    },
     "Delete %lld" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Удалить %lld"
+          }
+        }
+      }
+    },
+    "delete %lld · %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "удалить %lld · %@"
+          }
+        }
+      }
+    },
+    "Delete %lld · %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить %lld · %@"
+          }
+        }
+      }
+    },
+    "Delete %lld · %@, keep %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить %lld · %@, оставить %lld"
           }
         }
       }
@@ -5669,34 +6089,6 @@
         }
       }
     },
-    "Delete %lld photos (%@)" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Delete %lld photo (%@)"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Delete %lld photos (%@)"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Удалить %lld фото (%@)"
-          }
-        }
-      }
-    },
     "Delete %lld photos · %@" : {
       "localizations" : {
         "en" : {
@@ -5749,6 +6141,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Удалить %lld фото · %@. Лучшие кадры остаются"
+          }
+        }
+      }
+    },
+    "Delete %lld photos (%@)" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld photo (%@)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld photos (%@)"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить %lld фото (%@)"
           }
         }
       }
@@ -5809,26 +6229,6 @@
         }
       }
     },
-    "Delete %lld · %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Удалить %lld · %@"
-          }
-        }
-      }
-    },
-    "Delete %lld · %@, keep %lld" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Удалить %lld · %@, оставить %lld"
-          }
-        }
-      }
-    },
     "Delete Account" : {
       "localizations" : {
         "ru" : {
@@ -5869,22 +6269,22 @@
         }
       }
     },
-    "Delete Originals · %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Удалить оригиналы · %@"
-          }
-        }
-      }
-    },
     "Delete forever?" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Удалить навсегда?"
+          }
+        }
+      }
+    },
+    "Delete Originals · %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить оригиналы · %@"
           }
         }
       }
@@ -6013,6 +6413,40 @@
         }
       }
     },
+    "demo.blurry" : {
+      "comment" : "Tag on a demo photo",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blurry"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Смазано"
+          }
+        }
+      }
+    },
+    "demo.dark" : {
+      "comment" : "Tag on a demo photo",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Темно"
+          }
+        }
+      }
+    },
     "Deselect" : {
       "localizations" : {
         "ru" : {
@@ -6033,9 +6467,6 @@
         }
       }
     },
-    "Destructive" : {
-      "shouldTranslate" : false
-    },
     "Didn't work" : {
       "localizations" : {
         "ru" : {
@@ -6045,9 +6476,6 @@
           }
         }
       }
-    },
-    "Disabled" : {
-      "shouldTranslate" : false
     },
     "Dismiss" : {
       "localizations" : {
@@ -6059,8 +6487,15 @@
         }
       }
     },
-    "Display" : {
-      "shouldTranslate" : false
+    "Don't close this window" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не закрывайте это окно"
+          }
+        }
+      }
     },
     "Don't Compress" : {
       "localizations" : {
@@ -6098,16 +6533,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не заменять"
-          }
-        }
-      }
-    },
-    "Don't close this window" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не закрывайте это окно"
           }
         }
       }
@@ -6168,6 +6593,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Двойное касание — зум"
+          }
+        }
+      }
+    },
+    "down" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "вниз"
           }
         }
       }
@@ -6332,22 +6767,22 @@
         }
       }
     },
-    "Enter Passcode" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ввести код"
-          }
-        }
-      }
-    },
     "Enter passcode" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Введите код"
+          }
+        }
+      }
+    },
+    "Enter Passcode" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ввести код"
           }
         }
       }
@@ -6368,6 +6803,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ещё легче, для телефона хватит"
+          }
+        }
+      }
+    },
+    "every %@" : {
+      "comment" : "Billing: \"$29.99 every 3 months\"",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "за %@"
           }
         }
       }
@@ -6428,6 +6874,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Быстрее, чем код. Код всё равно останется на всякий случай"
+          }
+        }
+      }
+    },
+    "favorite" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "избранное"
           }
         }
       }
@@ -6562,22 +7018,22 @@
         }
       }
     },
-    "For Swipe Photos and Swipe Videos" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Для «Свайп фото» и «Свайп видео»"
-          }
-        }
-      }
-    },
     "For archiving and sending in messaging apps" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Для архива и отправки в мессенджерах"
+          }
+        }
+      }
+    },
+    "For Swipe Photos and Swipe Videos" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для «Свайп фото» и «Свайп видео»"
           }
         }
       }
@@ -6717,26 +7173,6 @@
         }
       }
     },
-    "Free Up %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Освободить %@"
-          }
-        }
-      }
-    },
-    "Free Up Space on Your iPhone" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Освободите память iPhone"
-          }
-        }
-      }
-    },
     "Free now %@, after cleanup %@" : {
       "localizations" : {
         "ru" : {
@@ -6757,12 +7193,32 @@
         }
       }
     },
+    "Free Up %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Освободить %@"
+          }
+        }
+      }
+    },
     "Free up %@ and clean without limits." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Освободите %@ и чистите без лимитов."
+          }
+        }
+      }
+    },
+    "Free Up Space on Your iPhone" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Освободите память iPhone"
           }
         }
       }
@@ -6794,6 +7250,68 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "С %@"
+          }
+        }
+      }
+    },
+    "from the last %lld months" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "from the last month"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "from the last %lld months"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "за последние %lld месяца"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "за последние %lld месяцев"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "за последний %lld месяц"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "за последние %lld месяца"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "from the last year" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "за последний год"
           }
         }
       }
@@ -6868,9 +7386,6 @@
           }
         }
       }
-    },
-    "Gold" : {
-      "shouldTranslate" : false
     },
     "Gone from your library" : {
       "localizations" : {
@@ -6952,6 +7467,16 @@
         }
       }
     },
+    "Hardly any clutter" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лишнего почти нет"
+          }
+        }
+      }
+    },
     "HEIC format" : {
       "localizations" : {
         "ru" : {
@@ -6972,18 +7497,15 @@
         }
       }
     },
-    "Hardly any clutter" : {
+    "Hidden · bring back with passcode" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Лишнего почти нет"
+            "value" : "Скрыт · вернуть по коду"
           }
         }
       }
-    },
-    "Headline" : {
-      "shouldTranslate" : false
     },
     "Hidden files of this type will show up here" : {
       "localizations" : {
@@ -7045,42 +7567,12 @@
         }
       }
     },
-    "Hidden · bring back with passcode" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скрыт · вернуть по коду"
-          }
-        }
-      }
-    },
     "Hide" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Спрятать"
-          }
-        }
-      }
-    },
-    "Hide Vault" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скрыть сейф"
-          }
-        }
-      }
-    },
-    "Hide Vault?" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скрыть сейф?"
           }
         }
       }
@@ -7101,6 +7593,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Спрячьте фото кнопкой «Спрятать» на любой карточке в свайпах — или добавьте прямо из галереи"
+          }
+        }
+      }
+    },
+    "Hide Vault" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть сейф"
+          }
+        }
+      }
+    },
+    "Hide Vault?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть сейф?"
           }
         }
       }
@@ -7145,16 +7657,6 @@
         }
       }
     },
-    "How to Get More" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Как получить больше"
-          }
-        }
-      }
-    },
     "How to bring it back: Settings" : {
       "localizations" : {
         "ru" : {
@@ -7165,12 +7667,105 @@
         }
       }
     },
+    "How to Get More" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как получить больше"
+          }
+        }
+      }
+    },
+    "in %lld h" : {
+      "comment" : "Countdown, hours only",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "через %lld ч"
+          }
+        }
+      }
+    },
+    "in %lld h %lld min" : {
+      "comment" : "Countdown, hours and minutes",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "через %lld ч %lld мин"
+          }
+        }
+      }
+    },
+    "in %lld min" : {
+      "comment" : "Countdown, minutes only",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "через %lld мин"
+          }
+        }
+      }
+    },
+    "in 3 days" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "за 3 дня"
+          }
+        }
+      }
+    },
+    "in less than a minute" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "меньше чем через минуту"
+          }
+        }
+      }
+    },
     "In the iOS prompt, choose “Allow Full Access”" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "В окне iOS выберите «Полный доступ»"
+          }
+        }
+      }
+    },
+    "instead of %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "вместо %@"
+          }
+        }
+      }
+    },
+    "iOS keeps the original in Recently Deleted for 30 days" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оригинал iOS ещё 30 дней хранит в «Недавно удалённых»"
+          }
+        }
+      }
+    },
+    "iOS pauses apps in the background. Open the app to finish" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свёрнутые приложения iOS ставит на паузу. Откройте приложение, чтобы закончить"
           }
         }
       }
@@ -7215,16 +7810,6 @@
         }
       }
     },
-    "Junk Photos" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Мусорные фото"
-          }
-        }
-      }
-    },
     "Junk in your library" : {
       "localizations" : {
         "ru" : {
@@ -7236,6 +7821,16 @@
       }
     },
     "Junk photos" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мусорные фото"
+          }
+        }
+      }
+    },
+    "Junk Photos" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -7285,6 +7880,16 @@
         }
       }
     },
+    "keep" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "оставить"
+          }
+        }
+      }
+    },
     "Keep" : {
       "localizations" : {
         "ru" : {
@@ -7315,46 +7920,6 @@
         }
       }
     },
-    "Keep Live Photo" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сохранить Live Photo"
-          }
-        }
-      }
-    },
-    "Keep Originals" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оставить оригиналы"
-          }
-        }
-      }
-    },
-    "Keep Video" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оставить видео"
-          }
-        }
-      }
-    },
-    "Keep Whole Group" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оставить всю группу"
-          }
-        }
-      }
-    },
     "Keep going or come back tomorrow" : {
       "localizations" : {
         "ru" : {
@@ -7371,6 +7936,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Оставить в галерее"
+          }
+        }
+      }
+    },
+    "Keep Live Photo" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранить Live Photo"
+          }
+        }
+      }
+    },
+    "Keep Originals" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставить оригиналы"
           }
         }
       }
@@ -7395,6 +7980,26 @@
         }
       }
     },
+    "Keep Video" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставить видео"
+          }
+        }
+      }
+    },
+    "Keep Whole Group" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставить всю группу"
+          }
+        }
+      }
+    },
     "Keep your streak going. From day 7, you'll get %lld a day." : {
       "localizations" : {
         "ru" : {
@@ -7414,9 +8019,6 @@
           }
         }
       }
-    },
-    "LIVE" : {
-      "shouldTranslate" : false
     },
     "Large videos" : {
       "localizations" : {
@@ -7500,16 +8102,6 @@
         }
       }
     },
-    "Last 30 Days" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Последние 30 дней"
-          }
-        }
-      }
-    },
     "Last 7 Days" : {
       "localizations" : {
         "ru" : {
@@ -7520,12 +8112,32 @@
         }
       }
     },
+    "Last 30 Days" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Последние 30 дней"
+          }
+        }
+      }
+    },
     "Last Year" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Последний год"
+          }
+        }
+      }
+    },
+    "left" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "влево"
           }
         }
       }
@@ -7559,6 +8171,9 @@
           }
         }
       }
+    },
+    "LIVE" : {
+      "shouldTranslate" : false
     },
     "Live Photo processing" : {
       "localizations" : {
@@ -7690,17 +8305,6 @@
         }
       }
     },
-    "MB" : {
-      "comment" : "Megabytes unit",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "МБ"
-          }
-        }
-      }
-    },
     "Make Best" : {
       "localizations" : {
         "ru" : {
@@ -7791,6 +8395,17 @@
         }
       }
     },
+    "MB" : {
+      "comment" : "Megabytes unit",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "МБ"
+          }
+        }
+      }
+    },
     "Measuring how much space each one takes" : {
       "localizations" : {
         "ru" : {
@@ -7811,12 +8426,33 @@
         }
       }
     },
+    "min" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "мин"
+          }
+        }
+      }
+    },
     "Minimize" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Свернуть"
+          }
+        }
+      }
+    },
+    "mo" : {
+      "comment" : "Short for months, under a number",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "мес"
           }
         }
       }
@@ -7868,6 +8504,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Новые завтра"
+          }
+        }
+      }
+    },
+    "more you can free up" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ещё можно освободить"
           }
         }
       }
@@ -7948,6 +8594,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Новый код"
+          }
+        }
+      }
+    },
+    "new photos" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "новых фотографий"
           }
         }
       }
@@ -8038,26 +8694,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Дальше: %@, %@"
-          }
-        }
-      }
-    },
-    "No Limits" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Без лимитов"
-          }
-        }
-      }
-    },
-    "No Live" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Без Live"
           }
         }
       }
@@ -8192,6 +8828,26 @@
         }
       }
     },
+    "No Limits" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без лимитов"
+          }
+        }
+      }
+    },
+    "No Live" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без Live"
+          }
+        }
+      }
+    },
     "No new photos to sort" : {
       "localizations" : {
         "ru" : {
@@ -8218,6 +8874,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Других подсказок пока нет"
+          }
+        }
+      }
+    },
+    "no photos" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "нет фото"
           }
         }
       }
@@ -8292,12 +8958,12 @@
         }
       }
     },
-    "Not Now" : {
+    "none" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не сейчас"
+            "value" : "нет"
           }
         }
       }
@@ -8318,6 +8984,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Мало места на устройстве"
+          }
+        }
+      }
+    },
+    "Not Now" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не сейчас"
+          }
+        }
+      }
+    },
+    "not smaller" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "не легче"
           }
         }
       }
@@ -8422,6 +9108,16 @@
         }
       }
     },
+    "now" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "сейчас"
+          }
+        }
+      }
+    },
     "Now" : {
       "localizations" : {
         "ru" : {
@@ -8452,15 +9148,65 @@
         }
       }
     },
-    "Nudge" : {
-      "shouldTranslate" : false
-    },
     "Offer expires in %lld min %lld sec" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Предложение сгорит через %lld мин %lld с"
+          }
+        }
+      }
+    },
+    "onboarding.newPhotosWord" : {
+      "comment" : "Shown after a big number; the number itself is dropped on screen",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new photo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new photos"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld новых фото"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld новых фото"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld нового фото"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld нового фото"
+                }
+              }
+            }
           }
         }
       }
@@ -8625,26 +9371,6 @@
         }
       }
     },
-    "Open Photos" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Открыть «Фото»"
-          }
-        }
-      }
-    },
-    "Open Settings" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Открыть настройки"
-          }
-        }
-      }
-    },
     "Open as Grid" : {
       "localizations" : {
         "ru" : {
@@ -8675,7 +9401,27 @@
         }
       }
     },
-    "Open the Gift" : {
+    "Open Photos" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть «Фото»"
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть настройки"
+          }
+        }
+      }
+    },
+    "Open the gift" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -8685,7 +9431,7 @@
         }
       }
     },
-    "Open the gift" : {
+    "Open the Gift" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -8845,8 +9591,15 @@
         }
       }
     },
-    "Overline" : {
-      "shouldTranslate" : false
+    "Passcode and %@ · only on this iPhone" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Под кодом и %@ · только на этом iPhone"
+          }
+        }
+      }
     },
     "Passcode Only" : {
       "localizations" : {
@@ -8854,16 +9607,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Только код"
-          }
-        }
-      }
-    },
-    "Passcode and %@ · only on this iPhone" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Под кодом и %@ · только на этом iPhone"
           }
         }
       }
@@ -8928,6 +9671,46 @@
         }
       }
     },
+    "per day" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "в день"
+          }
+        }
+      }
+    },
+    "per month" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "в месяц"
+          }
+        }
+      }
+    },
+    "per week" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "в неделю"
+          }
+        }
+      }
+    },
+    "per year" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "в год"
+          }
+        }
+      }
+    },
     "Periods are available with Premium" : {
       "localizations" : {
         "ru" : {
@@ -8988,6 +9771,16 @@
         }
       }
     },
+    "photo compression" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "сжатия фото"
+          }
+        }
+      }
+    },
     "Photo compression is paused" : {
       "localizations" : {
         "ru" : {
@@ -9044,6 +9837,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Фото, %@"
+          }
+        }
+      }
+    },
+    "photo.blurry" : {
+      "comment" : "Tag on one photo",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blurry"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Размытое"
+          }
+        }
+      }
+    },
+    "photo.dark" : {
+      "comment" : "Tag on one photo",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тёмное"
+          }
+        }
+      }
+    },
+    "photo.empty" : {
+      "comment" : "Tag on one photo",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empty"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пустое"
           }
         }
       }
@@ -9109,22 +9953,22 @@
         }
       }
     },
-    "Photos from the last 30 days are sorted" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Фото за последние 30 дней разобраны"
-          }
-        }
-      }
-    },
     "Photos from the last 7 days are sorted" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Фото за последние 7 дней разобраны"
+          }
+        }
+      }
+    },
+    "Photos from the last 30 days are sorted" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фото за последние 30 дней разобраны"
           }
         }
       }
@@ -9207,6 +10051,16 @@
         }
       }
     },
+    "photos today" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "фото сегодня"
+          }
+        }
+      }
+    },
     "Photos without Live will replace the originals with the same date, location, favorites and albums. Originals stay in Recently Deleted for 30 days." : {
       "localizations" : {
         "ru" : {
@@ -9256,9 +10110,6 @@
           }
         }
       }
-    },
-    "Plain" : {
-      "shouldTranslate" : false
     },
     "Plans aren't available yet. Try again later" : {
       "localizations" : {
@@ -9379,9 +10230,6 @@
           }
         }
       }
-    },
-    "Primary" : {
-      "shouldTranslate" : false
     },
     "Privacy Policy" : {
       "localizations" : {
@@ -9544,6 +10392,26 @@
         }
       }
     },
+    "Remove from Album" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Убрать из альбома"
+          }
+        }
+      }
+    },
+    "Remove from Favorites" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Убрать из избранного"
+          }
+        }
+      }
+    },
     "Remove Limit" : {
       "localizations" : {
         "ru" : {
@@ -9592,32 +10460,22 @@
         }
       }
     },
-    "Remove from Album" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Убрать из альбома"
-          }
-        }
-      }
-    },
-    "Remove from Favorites" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Убрать из избранного"
-          }
-        }
-      }
-    },
     "Remove the limit with Premium" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Снимите лимит с Премиум"
+          }
+        }
+      }
+    },
+    "Removed from “%@”" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Убрано из «%@»"
           }
         }
       }
@@ -9638,16 +10496,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Из галереи убрано. Оригиналы ещё 30 дней лежат в «Недавно удалённых» — их можно очистить"
-          }
-        }
-      }
-    },
-    "Removed from “%@”" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Убрано из «%@»"
           }
         }
       }
@@ -9880,6 +10728,16 @@
         }
       }
     },
+    "right" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "вправо"
+          }
+        }
+      }
+    },
     "Room for" : {
       "localizations" : {
         "ru" : {
@@ -10030,8 +10888,15 @@
         }
       }
     },
-    "Secondary" : {
-      "shouldTranslate" : false
+    "sec" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "сек"
+          }
+        }
+      }
     },
     "Security" : {
       "localizations" : {
@@ -10039,16 +10904,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Защита"
-          }
-        }
-      }
-    },
-    "See What's Taking Up Space" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Посмотреть, что занимает место"
           }
         }
       }
@@ -10069,6 +10924,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Посмотрите результат"
+          }
+        }
+      }
+    },
+    "See What's Taking Up Space" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Посмотреть, что занимает место"
           }
         }
       }
@@ -10233,6 +11098,27 @@
         }
       }
     },
+    "since" : {
+      "comment" : "Under a short year: ’24",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "с года"
+          }
+        }
+      }
+    },
+    "since %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "с %@ года"
+          }
+        }
+      }
+    },
     "Since %@" : {
       "localizations" : {
         "ru" : {
@@ -10353,6 +11239,16 @@
         }
       }
     },
+    "sorted" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "разобрано"
+          }
+        }
+      }
+    },
     "Space freed up" : {
       "localizations" : {
         "ru" : {
@@ -10403,6 +11299,26 @@
         }
       }
     },
+    "Start for Free" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать бесплатно"
+          }
+        }
+      }
+    },
+    "Start over" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать заново"
+          }
+        }
+      }
+    },
     "Start Over" : {
       "localizations" : {
         "ru" : {
@@ -10433,42 +11349,22 @@
         }
       }
     },
-    "Start Swiping" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Начать свайпать"
-          }
-        }
-      }
-    },
-    "Start for Free" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Начать бесплатно"
-          }
-        }
-      }
-    },
-    "Start over" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Начать заново"
-          }
-        }
-      }
-    },
     "Start sorting this period" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Начать разбор этого периода"
+          }
+        }
+      }
+    },
+    "Start Swiping" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать свайпать"
           }
         }
       }
@@ -10716,26 +11612,6 @@
         }
       }
     },
-    "Swipe Photos" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Свайп фото"
-          }
-        }
-      }
-    },
-    "Swipe Videos" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Свайп видео"
-          }
-        }
-      }
-    },
     "Swipe a photo or video up and it lands here" : {
       "localizations" : {
         "ru" : {
@@ -10796,6 +11672,16 @@
         }
       }
     },
+    "Swipe left to delete, right to keep" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Смахните влево — удалить, вправо — оставить"
+          }
+        }
+      }
+    },
     "Swipe left to delete, right to keep, up to add to an album, down to compress" : {
       "localizations" : {
         "ru" : {
@@ -10806,12 +11692,12 @@
         }
       }
     },
-    "Swipe left to delete, right to keep" : {
+    "Swipe Photos" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Смахните влево — удалить, вправо — оставить"
+            "value" : "Свайп фото"
           }
         }
       }
@@ -10832,6 +11718,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Свайп вправо — сжать видео, влево — не сжимать"
+          }
+        }
+      }
+    },
+    "Swipe Videos" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свайп видео"
           }
         }
       }
@@ -10962,6 +11858,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Так разбирается вся галерея"
+          }
+        }
+      }
+    },
+    "that's room for" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "это место для"
           }
         }
       }
@@ -11216,6 +12122,16 @@
         }
       }
     },
+    "the junk search" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "поиска мусора"
+          }
+        }
+      }
+    },
     "The motion stays, and only the photo gets compressed" : {
       "localizations" : {
         "ru" : {
@@ -11382,6 +12298,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Раздел остаётся ниже"
+          }
+        }
+      }
+    },
+    "the similar photos search" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "поиска похожих"
           }
         }
       }
@@ -11586,25 +12512,12 @@
         }
       }
     },
-    "Title" : {
-      "shouldTranslate" : false
-    },
     "To Album" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "В альбом"
-          }
-        }
-      }
-    },
-    "To Delete" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "К удалению"
           }
         }
       }
@@ -11639,6 +12552,16 @@
         }
       }
     },
+    "To Delete" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "К удалению"
+          }
+        }
+      }
+    },
     "To free up space right away" : {
       "localizations" : {
         "ru" : {
@@ -11655,6 +12578,44 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сегодня %lld из %lld"
+          }
+        }
+      }
+    },
+    "Today: %lld of %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сегодня: %lld из %lld"
+          }
+        }
+      }
+    },
+    "Today: %lld photos" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Today: %lld photo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Today: %lld photos"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сегодня: %lld фото"
           }
         }
       }
@@ -11765,40 +12726,12 @@
         }
       }
     },
-    "Today: %lld of %lld" : {
+    "tomorrow" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сегодня: %lld из %lld"
-          }
-        }
-      }
-    },
-    "Today: %lld photos" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Today: %lld photo"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Today: %lld photos"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сегодня: %lld фото"
+            "value" : "завтра"
           }
         }
       }
@@ -11957,6 +12890,16 @@
         }
       }
     },
+    "Turn it on and enter your vault passcode" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите и введите код сейфа"
+          }
+        }
+      }
+    },
     "Turn On %@" : {
       "localizations" : {
         "ru" : {
@@ -11977,22 +12920,22 @@
         }
       }
     },
-    "Turn it on and enter your vault passcode" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите и введите код сейфа"
-          }
-        }
-      }
-    },
     "Undated Photos" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Фото без даты"
+          }
+        }
+      }
+    },
+    "under a minute" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "меньше минуты"
           }
         }
       }
@@ -12087,22 +13030,32 @@
         }
       }
     },
+    "up" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "вверх"
+          }
+        }
+      }
+    },
+    "used" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "занято"
+          }
+        }
+      }
+    },
     "Vault" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сейф"
-          }
-        }
-      }
-    },
-    "Vault Settings" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Настройки сейфа"
           }
         }
       }
@@ -12157,6 +13110,16 @@
         }
       }
     },
+    "Vault Settings" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройки сейфа"
+          }
+        }
+      }
+    },
     "Very first photo" : {
       "localizations" : {
         "ru" : {
@@ -12187,6 +13150,16 @@
         }
       }
     },
+    "Video · %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видео · %@"
+          }
+        }
+      }
+    },
     "Video %@, %@" : {
       "localizations" : {
         "ru" : {
@@ -12197,22 +13170,32 @@
         }
       }
     },
-    "Video Compression" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сжатие видео"
-          }
-        }
-      }
-    },
     "Video access needed" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Нужен доступ к видео"
+          }
+        }
+      }
+    },
+    "video compression" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "сжатия видео"
+          }
+        }
+      }
+    },
+    "Video Compression" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сжатие видео"
           }
         }
       }
@@ -12253,16 +13236,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Видео недоступно"
-          }
-        }
-      }
-    },
-    "Video · %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Видео · %@"
           }
         }
       }
@@ -12371,6 +13344,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Видео занимают %@, после очистки около %@"
+          }
+        }
+      }
+    },
+    "videos today" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "видео сегодня"
           }
         }
       }
@@ -12659,7 +13642,7 @@
       }
     },
     "Year" : {
-      "comment" : "Short scope title",
+      "comment" : "Short scope title\nSubscription period",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -13003,16 +13986,6 @@
         }
       }
     },
-    "Your Library" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ваша медиатека"
-          }
-        }
-      }
-    },
     "Your choice" : {
       "localizations" : {
         "ru" : {
@@ -13039,6 +14012,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ваш iPhone почти заполнен"
+          }
+        }
+      }
+    },
+    "Your Library" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваша медиатека"
           }
         }
       }
@@ -13297,1043 +14280,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Уменьшить"
-          }
-        }
-      }
-    },
-    "a gift is waiting" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "подарок ждёт"
-          }
-        }
-      }
-    },
-    "accent" : {
-      "shouldTranslate" : false
-    },
-    "add to album" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "в альбом"
-          }
-        }
-      }
-    },
-    "all" : {
-      "comment" : "Under the ∞ sign",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "всё"
-          }
-        }
-      }
-    },
-    "already checked, quick" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "уже проверено — быстро"
-          }
-        }
-      }
-    },
-    "calculating" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "считаем"
-          }
-        }
-      }
-    },
-    "compress" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "сжать"
-          }
-        }
-      }
-    },
-    "compress %lld" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "сжать %lld"
-          }
-        }
-      }
-    },
-    "counting your library" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "подсчёта медиатеки"
-          }
-        }
-      }
-    },
-    "day %lld: %lld" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "день %lld — %lld"
-          }
-        }
-      }
-    },
-    "day 7 and on: %lld" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "день 7 и дальше — %lld"
-          }
-        }
-      }
-    },
-    "delete" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "удалить"
-          }
-        }
-      }
-    },
-    "delete %lld" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "удалить %lld"
-          }
-        }
-      }
-    },
-    "delete %lld · %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "удалить %lld · %@"
-          }
-        }
-      }
-    },
-    "demo.blurry" : {
-      "comment" : "Tag on a demo photo",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blurry"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Смазано"
-          }
-        }
-      }
-    },
-    "demo.dark" : {
-      "comment" : "Tag on a demo photo",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dark"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Темно"
-          }
-        }
-      }
-    },
-    "down" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "вниз"
-          }
-        }
-      }
-    },
-    "every %@" : {
-      "comment" : "Billing: \"$29.99 every 3 months\"",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "за %@"
-          }
-        }
-      }
-    },
-    "favorite" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "избранное"
-          }
-        }
-      }
-    },
-    "from the last %lld months" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "from the last month"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "from the last %lld months"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "за последние %lld месяца"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "за последние %lld месяцев"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "за последний %lld месяц"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "за последние %lld месяца"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "from the last year" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "за последний год"
-          }
-        }
-      }
-    },
-    "iOS keeps the original in Recently Deleted for 30 days" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оригинал iOS ещё 30 дней хранит в «Недавно удалённых»"
-          }
-        }
-      }
-    },
-    "iOS pauses apps in the background. Open the app to finish" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Свёрнутые приложения iOS ставит на паузу. Откройте приложение, чтобы закончить"
-          }
-        }
-      }
-    },
-    "in %lld h" : {
-      "comment" : "Countdown, hours only",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "через %lld ч"
-          }
-        }
-      }
-    },
-    "in %lld h %lld min" : {
-      "comment" : "Countdown, hours and minutes",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "через %lld ч %lld мин"
-          }
-        }
-      }
-    },
-    "in %lld min" : {
-      "comment" : "Countdown, minutes only",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "через %lld мин"
-          }
-        }
-      }
-    },
-    "in less than a minute" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "меньше чем через минуту"
-          }
-        }
-      }
-    },
-    "ink" : {
-      "shouldTranslate" : false
-    },
-    "instead of %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "вместо %@"
-          }
-        }
-      }
-    },
-    "in 3 days" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "за 3 дня"
-          }
-        }
-      }
-    },
-    "keep" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "оставить"
-          }
-        }
-      }
-    },
-    "left" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "влево"
-          }
-        }
-      }
-    },
-    "min" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "мин"
-          }
-        }
-      }
-    },
-    "mo" : {
-      "comment" : "Short for months, under a number",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "мес"
-          }
-        }
-      }
-    },
-    "more you can free up" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ещё можно освободить"
-          }
-        }
-      }
-    },
-    "new photos" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "новых фотографий"
-          }
-        }
-      }
-    },
-    "no photos" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "нет фото"
-          }
-        }
-      }
-    },
-    "none" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "нет"
-          }
-        }
-      }
-    },
-    "not smaller" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "не легче"
-          }
-        }
-      }
-    },
-    "now" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "сейчас"
-          }
-        }
-      }
-    },
-    "onboarding.newPhotosWord" : {
-      "comment" : "Shown after a big number; the number itself is dropped on screen",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld new photo"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld new photos"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld новых фото"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld новых фото"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld нового фото"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld нового фото"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "per day" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "в день"
-          }
-        }
-      }
-    },
-    "per month" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "в месяц"
-          }
-        }
-      }
-    },
-    "per week" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "в неделю"
-          }
-        }
-      }
-    },
-    "per year" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "в год"
-          }
-        }
-      }
-    },
-    "photo compression" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "сжатия фото"
-          }
-        }
-      }
-    },
-    "photo.blurry" : {
-      "comment" : "Tag on one photo",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blurry"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Размытое"
-          }
-        }
-      }
-    },
-    "photo.dark" : {
-      "comment" : "Tag on one photo",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dark"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Тёмное"
-          }
-        }
-      }
-    },
-    "photo.empty" : {
-      "comment" : "Tag on one photo",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empty"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пустое"
-          }
-        }
-      }
-    },
-    "photos today" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "фото сегодня"
-          }
-        }
-      }
-    },
-    "right" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "вправо"
-          }
-        }
-      }
-    },
-    "sec" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "сек"
-          }
-        }
-      }
-    },
-    "secondary" : {
-      "shouldTranslate" : false
-    },
-    "since" : {
-      "comment" : "Under a short year: ’24",
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "с года"
-          }
-        }
-      }
-    },
-    "since %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "с %@ года"
-          }
-        }
-      }
-    },
-    "soft" : {
-      "shouldTranslate" : false
-    },
-    "sorted" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "разобрано"
-          }
-        }
-      }
-    },
-    "tertiary" : {
-      "shouldTranslate" : false
-    },
-    "that's room for" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "это место для"
-          }
-        }
-      }
-    },
-    "the junk search" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "поиска мусора"
-          }
-        }
-      }
-    },
-    "the similar photos search" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "поиска похожих"
-          }
-        }
-      }
-    },
-    "tomorrow" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "завтра"
-          }
-        }
-      }
-    },
-    "under a minute" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "меньше минуты"
-          }
-        }
-      }
-    },
-    "up" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "вверх"
-          }
-        }
-      }
-    },
-    "used" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "занято"
-          }
-        }
-      }
-    },
-    "video compression" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "сжатия видео"
-          }
-        }
-      }
-    },
-    "videos today" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "видео сегодня"
-          }
-        }
-      }
-    },
-    "·" : {
-      "shouldTranslate" : false
-    },
-    "· %@" : {
-      "shouldTranslate" : false
-    },
-    "−%@" : {
-      "shouldTranslate" : false
-    },
-    "−%lld copies · %@" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "−%lld copy · %@"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "−%lld copies · %@"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "−%lld копии · %@"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "−%lld копий · %@"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "−%lld копия · %@"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "−%lld копии · %@"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "≈" : {
-      "shouldTranslate" : false
-    },
-    "≈ %@" : {
-      "shouldTranslate" : false
-    },
-    "≈ %lld h" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ %lld ч"
-          }
-        }
-      }
-    },
-    "≈ %lld h %lld min" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ %lld ч %lld мин"
-          }
-        }
-      }
-    },
-    "≈ %lld min" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ %lld мин"
-          }
-        }
-      }
-    },
-    "≈ %lld min" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "≈ %lld мин"
-          }
-        }
-      }
-    },
-    "🎁 %lld swipes for today" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "🎁 %lld swipe for today"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "🎁 %lld swipes for today"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "🎁 %lld свайпа на сегодня"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "🎁 %lld свайпов на сегодня"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "🎁 %lld свайп на сегодня"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "🎁 %lld свайпа на сегодня"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "🎁 Your swipes are waiting" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "🎁 Свайпы ждут"
-          }
-        }
-      }
-    },
-    "🔥 Day %lld: %lld swipes" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "🔥 Day %1$lld: %#@swipes@"
-          },
-          "substitutions" : {
-            "swipes" : {
-              "argNum" : 2,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg swipe"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg swipes"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "🔥 День %1$lld — %#@swipes@"
-          },
-          "substitutions" : {
-            "swipes" : {
-              "argNum" : 2,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "few" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg свайпа"
-                    }
-                  },
-                  "many" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg свайпов"
-                    }
-                  },
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg свайп"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg свайпа"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "🔥 Your %lld-day streak ends at midnight" : {
-      "localizations" : {
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "🔥 Серия %lld дня сгорит в полночь"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "🔥 Серия %lld дней сгорит в полночь"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "🔥 Серия %lld день сгорит в полночь"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "🔥 Серия %lld дня сгорит в полночь"
-                }
-              }
-            }
           }
         }
       }

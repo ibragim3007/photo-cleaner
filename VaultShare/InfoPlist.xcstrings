@@ -1,60 +1,84 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "CFBundleDisplayName": {
-      "comment": "App name on the Home Screen",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CleanMe"
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "App name on the Home Screen",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CleanMe"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CleanMe"
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CleanMe"
           }
         }
       }
     },
-    "NSFaceIDUsageDescription": {
-      "comment": "Face ID permission prompt",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Face ID unlocks the vault with your private photos."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Face ID открывает сейф с вашими личными фото."
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "VaultShare"
           }
         }
       }
     },
-    "NSPhotoLibraryUsageDescription": {
-      "comment": "Photo library permission prompt in the Share extension",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Access lets us remove the original from your library after a photo is hidden in the vault."
+    "NSFaceIDUsageDescription" : {
+      "comment" : "Face ID permission prompt",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID unlocks the vault with your private photos."
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Доступ нужен, чтобы убрать оригинал из галереи после того, как фото спрятано в сейф."
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face ID открывает сейф с вашими личными фото."
+          }
+        }
+      }
+    },
+    "NSHumanReadableCopyright" : {
+      "comment" : "Copyright (human-readable)",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : ""
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryUsageDescription" : {
+      "comment" : "Photo library permission prompt in the Share extension",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access lets us remove the original from your library after a photo is hidden in the vault."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступ нужен, чтобы убрать оригинал из галереи после того, как фото спрятано в сейф."
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }
