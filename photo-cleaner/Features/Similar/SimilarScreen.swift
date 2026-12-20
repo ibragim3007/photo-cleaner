@@ -106,7 +106,7 @@ struct SimilarScreen: View {
                 .presentationDetents([.fraction(0.8), .large])
                 .presentationDragIndicator(.visible)
             }
-            .sheet(item: $paywall) { source in
+            .fullScreenCover(item: $paywall) { source in
                 PaywallView(
                     source: source,
                     unsortedCount: source == .similarDelete ? viewModel.deletablePhotos.count : viewModel.lockedSummary(for: viewModel.tab).photos

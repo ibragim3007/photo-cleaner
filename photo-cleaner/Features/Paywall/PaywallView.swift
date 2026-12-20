@@ -123,7 +123,7 @@ struct PaywallView: View {
                     }
                 }
                 .padding(.horizontal, DS.Spacing.screen)
-                .padding(.top, DS.Spacing.xxxl + DS.Spacing.s)
+                .padding(.top, DS.Spacing.s)
                 .padding(.bottom, DS.Spacing.l)
                 .animation(DS.Motion.standard, value: hasFindings)
             }
@@ -285,7 +285,7 @@ struct PaywallView: View {
                     title: hasFindings ? "Освободить \(DS.Format.bytes(reclaimable))" : "Снять ограничения",
                     plan: selectedPlan
                 )
-                terms(selectedPlan)
+                trialTerms(selectedPlan)
             } else {
                 offerPlaceholder
             }
@@ -343,13 +343,17 @@ struct PaywallView: View {
         }
     }
 
-    /// «599 ₽ в неделю · Отмена в любой момент», with the free trial up front when there is one.
-    private func terms(_ plan: PremiumPlan) -> some View {
-        Text("\(plan.termsText) · Отмена в любой момент")
-            .dsFont(DS.Typography.caption)
-            .foregroundStyle(DS.Palette.textSecondary)
-            .multilineTextAlignment(.center)
-            .contentTransition(.opacity)
+    /// «3 дня бесплатно, затем 599 ₽ в неделю» — only for a free trial, which the plans and
+    /// the button don't spell out. Otherwise the price is on screen already: no extra line.
+    @ViewBuilder
+    private func trialTerms(_ plan: PremiumPlan) -> some View {
+        if plan.introText != nil {
+            Text(plan.termsText)
+                .dsFont(DS.Typography.caption)
+                .foregroundStyle(DS.Palette.textSecondary)
+                .multilineTextAlignment(.center)
+                .contentTransition(.opacity)
+        }
     }
 
     // MARK: - Gift
@@ -372,7 +376,7 @@ struct PaywallView: View {
         ) {
             noteView
             purchaseButton(title: giftButtonTitle(gift), plan: gift)
-            terms(gift)
+            trialTerms(gift)
         }
         .animation(DS.Motion.standard, value: note)
         // Burns on time: the offer really goes away.

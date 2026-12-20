@@ -24,7 +24,7 @@ struct AppRootView: View {
                         }
                 }
                 .tint(DS.Palette.accent)
-                .sheet(isPresented: $showsLaunchPaywall) { PaywallView(source: .launch) }
+                .fullScreenCover(isPresented: $showsLaunchPaywall) { PaywallView(source: .launch) }
                 .environment(\.goHome, GoHomeAction { path = [] })
                 .sensoryFeedback(.selection, trigger: path.count)
                 .transition(.opacity.combined(with: .scale(scale: 1.04)))

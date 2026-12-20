@@ -96,7 +96,7 @@ struct PhotoCompressSetupView: View {
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.bottom, DS.Spacing.xs)
         }
-        .sheet(item: $paywall) { source in PaywallView(source: source) }
+        .fullScreenCover(item: $paywall) { source in PaywallView(source: source) }
         .task(id: PreviewKey(sample: viewModel.sample?.id, settings: viewModel.settings)) {
             // Debounce slider drags; a new key cancels the previous render.
             try? await Task.sleep(for: .milliseconds(220))

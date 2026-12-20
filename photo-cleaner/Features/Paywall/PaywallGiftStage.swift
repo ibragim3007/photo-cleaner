@@ -210,7 +210,7 @@ struct PaywallGiftStage<Footer: View>: View {
                     .foregroundStyle(DS.Palette.textSecondary)
             }
             .multilineTextAlignment(.center)
-            .padding(.top, DS.Spacing.xxxl + DS.Spacing.s)
+            .padding(.top, DS.Spacing.xl)
 
             Spacer()
 
@@ -225,7 +225,7 @@ struct PaywallGiftStage<Footer: View>: View {
             }
             .buttonStyle(DSPrimaryButtonStyle(swatch: Self.gold))
             .padding(.horizontal, DS.Spacing.screen)
-            .padding(.bottom, DS.Spacing.s + 28)
+            .padding(.bottom, DS.Spacing.s)
         }
     }
 
@@ -248,7 +248,7 @@ struct PaywallGiftStage<Footer: View>: View {
                                 .scaleEffect(step >= 1 ? 1 : 0.4)
                                 .allowsHitTesting(false)
                         }
-                        .padding(.top, DS.Spacing.xxxl)
+                        .padding(.top, DS.Spacing.l)
 
                     VStack(spacing: DS.Spacing.xs) {
                         Text("Ваш подарок")
@@ -696,9 +696,6 @@ private struct ConfettiPiece {
     ) {
         Button("Забрать за 999 ₽") {}
             .buttonStyle(.dsPrimary)
-        Text("999 ₽ в месяц · Отмена в любой момент")
-            .dsFont(DS.Typography.caption)
-            .foregroundStyle(DS.Palette.textSecondary)
     }
     .background(DS.Palette.background.ignoresSafeArea())
     .preferredColorScheme(.dark)

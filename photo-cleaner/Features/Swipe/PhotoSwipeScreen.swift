@@ -95,7 +95,7 @@ struct PhotoSwipeScreen: View {
             compressModel = nil
         }
         .dsToast($viewModel.toast)
-        .sheet(item: $paywall) { source in
+        .fullScreenCover(item: $paywall) { source in
             PaywallView(source: source, unsortedCount: viewModel.catalog?.all.remaining)
         }
         .overlay {

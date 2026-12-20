@@ -53,7 +53,7 @@ struct VideoSwipeScreen: View {
                 // Albums ready before the first swipe up: the sheet opens with them in place.
                 await AlbumShelf.shared.refresh()
             }
-            .sheet(item: $paywall) { source in
+            .fullScreenCover(item: $paywall) { source in
                 PaywallView(source: source, unsortedCount: viewModel.remainingVideos.count)
             }
             .sheet(isPresented: $confirmsReset) {

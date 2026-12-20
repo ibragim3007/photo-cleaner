@@ -46,7 +46,7 @@ struct HomeView: View {
         .dsScreenBackground()
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(isPresented: $showsSettings) { SettingsScreen().backgroundJobBar() }
-        .sheet(item: $paywall) { source in PaywallView(source: source) }
+        .fullScreenCover(item: $paywall) { source in PaywallView(source: source) }
         .overlay {
             if let openedGift {
                 SwipeGiftReveal(

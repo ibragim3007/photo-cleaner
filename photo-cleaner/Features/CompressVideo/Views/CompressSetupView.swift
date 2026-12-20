@@ -83,7 +83,7 @@ struct CompressSetupView: View {
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.bottom, DS.Spacing.xs)
         }
-        .sheet(item: $paywall) { source in PaywallView(source: source) }
+        .fullScreenCover(item: $paywall) { source in PaywallView(source: source) }
         .task { await viewModel.loadProbes() }
     }
 
