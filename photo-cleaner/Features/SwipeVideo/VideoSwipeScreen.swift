@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// «Свайп видео»: the heaviest videos first, playing right on the card.
-/// Left — delete, right — keep, up — into an album (picked in a sheet), down — compress. Each button shows how much it frees;
-/// the toolbar keeps the running total, and the summary confirms everything at once.
+/// Left — delete, right — keep, up — into an album (picked in a sheet), down — compress.
+/// The trash button opens «Отмеченные»: delete and compress tabs, each confirmed there.
 ///
 /// Opened from onboarding with a `tour`, it deals only `OnboardingTour.cardCount` cards,
 /// then shows the usual summary and «Продолжить» to the home screen.
@@ -17,6 +17,8 @@ struct VideoSwipeScreen: View {
     @State private var confirmsReset = false
     /// «В альбом»: the sheet a swipe up opens.
     @State private var albumPicker = AlbumPicker()
+    /// «Отмеченные»: what the swipes queued, opened from the trash button.
+    @State private var showsMarked = false
 
     init(tour: OnboardingTour? = nil) {
         _viewModel = State(initialValue: VideoSwipeViewModel(tourLimit: tour == nil ? nil : OnboardingTour.cardCount))
@@ -35,13 +37,16 @@ struct VideoSwipeScreen: View {
                     if viewModel.hasMoreCards {
                         ToolbarItem(placement: .principal) { progressHeader }
                     }
-                    if viewModel.hasProgress, tour == nil {
+                    // While dealing, reset sits in the deck's «…» menu.
+                    if !viewModel.hasMoreCards, viewModel.hasProgress, tour == nil {
                         ToolbarItem(placement: .topBarTrailing) {
                             SwipeResetToolbarButton { confirmsReset = true }
                         }
                     }
-                    ToolbarItem(placement: .topBarTrailing) { freedButton }
                 }
+            }
+            .navigationDestination(isPresented: $showsMarked) {
+                VideoMarkedScreen(viewModel: viewModel)
             }
             .dsToast($viewModel.toast)
             .swipeGuide(.videos, isEligible: viewModel.libraryState == .ready && viewModel.hasMoreCards)
@@ -166,13 +171,53 @@ struct VideoSwipeScreen: View {
             caption: { video, direction in viewModel.caption(for: video, direction) },
             vault: .asset { viewModel.forgetHidden($0.id) },
             confirm: albumPicker.swipeConfirm { $0.asset },
+            trashButton: SwipeTrashButton(
+                count: viewModel.deleteQueue.count,
+                size: DS.Format.bytes(viewModel.deleteBytes),
+                compressCount: viewModel.compressQueue.count,
+                open: { showsMarked = true }
+            ),
             accessory: { video, content in
-                VideoCardActions(video: video, preview: content?.image, viewModel: viewModel)
+                muteButton
+                VideoCardActions(video: video, preview: content?.image)
+                if viewModel.hasProgress, tour == nil {
+                    DSMenuDivider()
+                    Button(role: .destructive) {
+                        DSHaptics.shared.play(.tap)
+                        confirmsReset = true
+                    } label: {
+                        DSMenuLabel(title: "Начать заново", glyph: .restart, swatch: .delete)
+                    }
+                }
             },
             media: { video, content, isTop in
-                VideoCardMedia(video: video, content: content, isTop: isTop, isMuted: viewModel.isMuted)
+                VideoCardMedia(video: video, content: content, isTop: isTop, isMuted: viewModel.isMuted, showsChips: false)
             }
         )
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if viewModel.tour == nil { SwipeDailyProgress(fraction: dailyFraction) }
+        }
+    }
+
+    /// Free: today's videos out of the limit. Premium: place in the whole library.
+    private var dailyFraction: Double {
+        let quota = viewModel.quota
+        if !quota.isUnlimited { return quota.progress }
+        return viewModel.videos.isEmpty ? 0 : Double(viewModel.currentIndex) / Double(viewModel.videos.count)
+    }
+
+    /// «Включить звук» in the «…» menu. The choice sticks, so it's rarely needed twice.
+    private var muteButton: some View {
+        Button {
+            viewModel.isMuted.toggle()
+            VideoCardPlayback.configureAudio(muted: viewModel.isMuted)
+        } label: {
+            DSMenuLabel(
+                title: viewModel.isMuted ? "Включить звук" : "Выключить звук",
+                glyph: viewModel.isMuted ? .soundOn : .soundOff,
+                swatch: .sky
+            )
+        }
     }
 
     private var loadingView: some View {
@@ -197,8 +242,8 @@ struct VideoSwipeScreen: View {
 
     // MARK: Toolbar
 
-    /// Try-out: card out of its few. Free: today's video out of the daily limit.
-    /// Premium: place in the whole library.
+    /// Try-out: card out of its few. Otherwise a plain title like the photo deck's;
+    /// how far along it is shows in the bar under the toolbar (and VoiceOver reads the count).
     @ViewBuilder
     private var progressHeader: some View {
         if let count = viewModel.tour {
@@ -208,45 +253,13 @@ struct VideoSwipeScreen: View {
             let isDaily = !quota.isUnlimited
             let total = isDaily ? quota.limit : viewModel.videos.count
             let done = isDaily ? quota.used : viewModel.currentIndex
-            SwipeCountHeader(
-                position: min(done + 1, total),
-                total: total,
-                done: done,
-                swatch: .ocean,
-                accessibilityPrefix: isDaily ? "Сегодня видео " : "Видео "
-            )
+            Text("Все видео")
+                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                .foregroundStyle(DS.Palette.textPrimary)
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityValue("\(isDaily ? "Сегодня " : "")\(min(done + 1, total)) из \(total)")
         }
-    }
-
-    /// Running total of what the queued actions free; opens the summary.
-    private var freedButton: some View {
-        let hasQueue = viewModel.hasQueue
-        let approximate = viewModel.compressSavings > 0
-
-        return NavigationLink {
-            VideoQueueReviewScreen(viewModel: viewModel)
-        } label: {
-            HStack(spacing: 6) {
-                DSGlyphView(
-                    glyph: .feather,
-                    size: 17,
-                    weight: 0.11,
-                    color: hasQueue ? DS.Palette.accentInk : DS.Palette.textTertiary
-                )
-                if hasQueue {
-                    Text((approximate ? "≈ " : "") + DS.Format.bytes(viewModel.freedBytes))
-                        .monospacedDigit()
-                        .contentTransition(.numericText(value: Double(viewModel.freedBytes)))
-                        .foregroundStyle(DS.Palette.accentInk)
-                        .transition(.opacity.combined(with: .scale(scale: 0.8)))
-                }
-            }
-            .font(.system(size: 15, weight: .bold, design: .rounded))
-            .padding(.horizontal, 4)
-            .animation(.snappy, value: viewModel.freedBytes)
-        }
-        .disabled(!hasQueue)
-        .accessibilityLabel(hasQueue ? "Освободится \(DS.Format.bytes(viewModel.freedBytes)). Открыть итог" : "Пока ничего не выбрано")
     }
 
     // MARK: Try-out
@@ -402,40 +415,6 @@ extension VideoSwipeScreen {
             await viewModel.resetProgress()
             viewModel.toast = DSToastMessage(symbol: "arrow.counterclockwise", text: "Начинаем заново", swatch: .ocean)
         }
-    }
-}
-
-// MARK: - Review
-
-/// The summary as its own page, reachable from the toolbar at any point of the deck.
-struct VideoQueueReviewScreen: View {
-    @Bindable var viewModel: VideoSwipeViewModel
-
-    var body: some View {
-        ScrollView {
-            VideoSwipeSummary(viewModel: viewModel)
-                .padding(.horizontal, DS.Spacing.screen)
-                .padding(.top, DS.Spacing.xs)
-                .padding(.bottom, DS.Spacing.xl)
-                .opacity(viewModel.hasQueue ? 1 : 0)
-        }
-        .scrollIndicators(.hidden)
-        .overlay {
-            if !viewModel.hasQueue {
-                DSEmptyState(
-                    systemName: "checkmark",
-                    tint: DS.Palette.Tint.keep,
-                    title: "Пока пусто",
-                    message: "Свайпните видео влево, чтобы удалить, или вниз, чтобы сжать"
-                )
-                .transition(.opacity.combined(with: .scale(scale: 0.95)))
-            }
-        }
-        .animation(DS.Motion.standard, value: viewModel.hasQueue)
-        .dsScreenBackground()
-        .dsToast($viewModel.toast)
-        .navigationTitle("Итог")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

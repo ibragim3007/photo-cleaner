@@ -703,7 +703,8 @@ private struct AssetItem: Identifiable, SwipeVaultHideable {
     var vaultAsset: PHAsset { asset }
 }
 
-private struct SwipeDailyProgress: View {
+/// Thin full-width bar under the toolbar: how far today's swipes have gone.
+struct SwipeDailyProgress: View {
     let fraction: Double
 
     var body: some View {

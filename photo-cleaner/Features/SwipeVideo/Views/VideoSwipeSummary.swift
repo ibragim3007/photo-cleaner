@@ -38,6 +38,10 @@ struct VideoSwipeSummary: View {
         }
         .animation(DS.Motion.standard, value: viewModel.deleteQueue.map(\.id))
         .animation(DS.Motion.standard, value: viewModel.compressQueue.map(\.id))
+        // «Удалить» without Premium sets `paywall`; without this cover the tap did nothing.
+        .fullScreenCover(item: $paywall) { source in
+            PaywallView(source: source, unsortedCount: viewModel.remainingVideos.count)
+        }
         .navigationDestination(isPresented: $showsCompress) {
             if let compressModel {
                 CompressFlowScreen(viewModel: compressModel)

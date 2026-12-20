@@ -191,11 +191,15 @@ final class VideoSwipeViewModel {
         guard let poster = await PhotoManager.shared.requestThumbnail(for: video.asset, targetSize: targetSize) else {
             return nil
         }
-        var meta = [DS.Format.duration(video.duration)]
-        if let kind = video.kindTitle { meta.append(kind) }
+        // One quiet line like the photo deck's: date · length · size · resolution.
+        let meta = [DS.Format.duration(video.duration), DS.Format.bytes(video.bytes), video.resolutionTitle]
+        let date = video.asset.creationDate.map { date in
+            let format = Date.FormatStyle().day().month(.abbreviated).locale(DS.Format.locale)
+            return date.formatted(Calendar.current.isDate(date, equalTo: .now, toGranularity: .year) ? format : format.year())
+        }
         return SwipeCardContent(
             image: poster,
-            title: video.asset.creationDate.map(DS.Format.date),
+            title: date,
             subtitle: meta.joined(separator: " · "),
             isFavorite: video.asset.isFavorite
         )
@@ -275,6 +279,12 @@ final class VideoSwipeViewModel {
 
     /// Takes a video out of both queues — it simply stays in the library
     /// and won't come back in later sessions.
+    /// «Не сжимать» on the marked screen: out of the compress queue only, and kept.
+    func keepFromCompression(_ video: LibraryVideo) {
+        remove(video, from: \.compressQueue)
+        kept.insert(video.id)
+    }
+
     func keep(_ video: LibraryVideo) {
         remove(video, from: \.deleteQueue)
         remove(video, from: \.compressQueue)
@@ -334,7 +344,8 @@ final class VideoSwipeViewModel {
     // MARK: Deleting
 
     /// Moves every queued video to «Недавно удалённые» (one system prompt).
-    func deleteQueued() async {
+    /// `announce: false` when the screen shows its own «Удалено» page instead of the toast.
+    func deleteQueued(announce: Bool = true) async {
         let queued = deleteQueue
         guard !queued.isEmpty, !isDeleting else { return }
         isDeleting = true
@@ -348,7 +359,9 @@ final class VideoSwipeViewModel {
                 dropFromLibrary(Set(queued.map(\.id)))
                 freedSoFar += freed
             }
-            toast = DSToastMessage(symbol: "trash.fill", text: "Освобождено \(DS.Format.bytes(freed))", swatch: .delete)
+            if announce {
+                toast = DSToastMessage(symbol: "trash.fill", text: "Освобождено \(DS.Format.bytes(freed))", swatch: .delete)
+            }
         } catch {
             // The user declined the system prompt — everything stays queued.
         }

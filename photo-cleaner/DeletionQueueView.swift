@@ -222,9 +222,11 @@ struct DeletionQueueView: View {
 ///  └─────────────────────────────────┘
 ///  [        Открыть «Фото»  ↗        ]
 ///  [           Продолжить            ]
-private struct DeletionDoneView: View {
+struct DeletionDoneView: View {
     let count: Int
     let bytes: Int64
+    /// «фото» or «видео».
+    var noun = "фото"
 
     @Environment(\.openURL) private var openURL
     @Environment(\.goHome) private var goHome
@@ -238,7 +240,7 @@ private struct DeletionDoneView: View {
             badge
 
             VStack(spacing: DS.Spacing.xs) {
-                Text("Удалено \(count) фото")
+                Text("Удалено \(count) \(noun)")
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
                     .monospacedDigit()

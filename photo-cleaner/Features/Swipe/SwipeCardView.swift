@@ -207,7 +207,8 @@ struct SwipeCardView<Media: View>: View {
                 .font(.system(size: 14, weight: .medium, design: .rounded))
                 .foregroundStyle(DS.Palette.textOnColor)
                 .padding(.horizontal, DS.Spacing.l)
-                .padding(.bottom, DS.Spacing.m)
+                // Lifted over whatever the media draws along the bottom edge (a video timeline).
+                .padding(.bottom, DS.Spacing.m + style.captionLift)
                 .padding(.top, DS.Spacing.xxxl)
                 .background(LinearGradient(colors: [.clear, .black.opacity(0.68)], startPoint: .top, endPoint: .bottom))
             } else {

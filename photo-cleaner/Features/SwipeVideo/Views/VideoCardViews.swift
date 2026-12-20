@@ -12,6 +12,8 @@ struct VideoCardMedia: View {
     let content: SwipeCardContent?
     let isTop: Bool
     let isMuted: Bool
+    /// Size and resolution chips in the top corner. «Свайп видео» puts them in the caption instead.
+    var showsChips = true
 
     @State private var playback = VideoCardPlayback()
     @Environment(\.scenePhase) private var scenePhase
@@ -57,9 +59,11 @@ struct VideoCardMedia: View {
             .accessibilityAction(named: "Назад на 10 секунд") { playback.skip(by: -10) }
         }
         .overlay(alignment: .topLeading) {
-            chips
-                .padding(.leading, DS.Spacing.s)
-                .padding(.top, DS.Spacing.m)
+            if showsChips {
+                chips
+                    .padding(.leading, DS.Spacing.s)
+                    .padding(.top, DS.Spacing.m)
+            }
         }
         // Above the card's caption and its shade, so the line stays white.
         .preference(key: SwipeCardChromeKey.self, value: isTop ? AnyView(VideoScrubber(playback: playback)) : nil)
@@ -306,46 +310,19 @@ private struct VideoScrubber: View {
     }
 }
 
-// MARK: - Corner actions
+// MARK: - Menu actions
 
-/// Round scrim buttons in the top card's corner: sound on/off and share.
+/// «Поделиться» row of the «…» menu: shares the original video file.
 struct VideoCardActions: View {
     let video: LibraryVideo
     let preview: UIImage?
-    @Bindable var viewModel: VideoSwipeViewModel
 
     var body: some View {
-        HStack(spacing: DS.Spacing.xs) {
-            Button {
-                DSHaptics.shared.play(.tap)
-                viewModel.isMuted.toggle()
-                VideoCardPlayback.configureAudio(muted: viewModel.isMuted)
-            } label: {
-                DSGlyphView(glyph: viewModel.isMuted ? .soundOff : .soundOn, size: 20, weight: 0.11, color: DS.Palette.textOnColor)
-                    .id(viewModel.isMuted)
-                    .transition(.scale(scale: 0.6).combined(with: .opacity))
-                    .frame(width: 40, height: 40)
-                    .background(Circle().fill(DS.Palette.scrim))
-                    // The whole circle takes the tap, not just the icon's strokes.
-                    .contentShape(.circle)
-                    .animation(.spring(response: 0.3, dampingFraction: 0.7), value: viewModel.isMuted)
-            }
-            .buttonStyle(DSPressableButtonStyle(pressedScale: 0.88))
-            .accessibilityLabel(viewModel.isMuted ? "Включить звук" : "Выключить звук")
-
-            ShareLink(
-                item: ShareableVideo(asset: video.asset),
-                preview: SharePreview("Видео", image: Image(uiImage: preview ?? UIImage()))
-            ) {
-                Image(systemName: "square.and.arrow.up")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(DS.Palette.textOnColor)
-                    .frame(width: 40, height: 40)
-                    .background(Circle().fill(DS.Palette.scrim))
-                    // The whole circle takes the tap, not just the icon's strokes.
-                    .contentShape(.circle)
-            }
-            .accessibilityLabel("Поделиться")
+        ShareLink(
+            item: ShareableVideo(asset: video.asset),
+            preview: SharePreview("Видео", image: Image(uiImage: preview ?? UIImage()))
+        ) {
+            DSMenuLabel(title: "Поделиться", glyph: .share)
         }
     }
 }
