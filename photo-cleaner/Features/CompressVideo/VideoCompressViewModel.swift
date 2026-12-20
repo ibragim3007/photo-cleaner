@@ -84,8 +84,8 @@ final class VideoCompressViewModel {
 
         var title: String {
             switch self {
-            case .lossless: "Без потерь"
-            case .reduced: "Компактно"
+            case .lossless: String(localized: "Lossless")
+            case .reduced: String(localized: "Compact")
             }
         }
 
@@ -238,7 +238,7 @@ final class VideoCompressViewModel {
         phase = .running
         DSHaptics.shared.play(.deal)
 
-        keepAlive.begin(reminderTitle: "Сжатие видео на паузе")
+        keepAlive.begin(reminderTitle: String(localized: "Video compression is paused"))
         // Leaving the screen doesn't stop the run: the snackbar follows it.
         BackgroundJobs.shared.track(self)
         let mode = mode
@@ -298,7 +298,7 @@ final class VideoCompressViewModel {
             CleanupProgress.record(doneJobs.reduce(0) { $0 + $1.savedBytes })
             DSHaptics.shared.play(.delete)
             withAnimation(DS.Motion.standard) { originalsDeleted = true }
-            toast = DSToastMessage(symbol: "trash.fill", text: "Оригиналы в «Недавно удалённых»", swatch: .grape)
+            toast = DSToastMessage(symbol: "trash.fill", text: String(localized: "The originals are in Recently Deleted"), swatch: .grape)
         } catch {
             // The user declined the system prompt — nothing to do.
         }
@@ -308,7 +308,7 @@ final class VideoCompressViewModel {
 
     private func run(mode: CompressionMode) async {
         // Another compression or a scan may be running: this one waits its turn.
-        await HeavyWork.shared.perform(.job, for: self, title: "сжатия видео") { [self] in
+        await HeavyWork.shared.perform(.job, for: self, title: String(localized: "video compression")) { [self] in
             let transcoder = VideoTranscoder()
             for index in jobs.indices {
                 if Task.isCancelled {
@@ -378,7 +378,7 @@ final class VideoCompressViewModel {
             if Task.isCancelled || error is CancellationError {
                 jobs[index].state = .cancelled
             } else {
-                jobs[index].state = .failed((error as? LocalizedError)?.errorDescription ?? "Не удалось сжать")
+                jobs[index].state = .failed((error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't compress"))
             }
         }
     }
@@ -416,22 +416,22 @@ extension VideoCompressViewModel: BackgroundJob {
         case .running:
             if !isCancelling, let waitingBehind {
                 return BackgroundJobStatus(
-                    title: "Сжатие видео в очереди",
-                    detail: "Начнём после \(waitingBehind)",
+                    title: String(localized: "Video compression is queued"),
+                    detail: String(localized: "Starts after \(waitingBehind)"),
                     progress: 0
                 )
             }
             let saved = savedBytes > 0 ? " · −\(DS.Format.bytes(savedBytes))" : ""
             return BackgroundJobStatus(
-                title: isCancelling ? "Останавливаем…" : "Сжимаем видео",
-                detail: "\(min(finishedCount + 1, jobs.count)) из \(jobs.count)\(saved)",
+                title: isCancelling ? String(localized: "Stopping…") : String(localized: "Compressing videos"),
+                detail: String(localized: "\(min(finishedCount + 1, jobs.count)) of \(jobs.count)") + saved,
                 progress: overallProgress,
                 canCancel: !isCancelling
             )
         case .finished:
             return BackgroundJobStatus(
-                title: savedBytes > 0 ? "Видео сжаты" : "Сжатие закончено",
-                detail: savedBytes > 0 ? "Сэкономлено \(DS.Format.bytes(savedBytes))" : "Посмотрите результат",
+                title: savedBytes > 0 ? String(localized: "Videos compressed") : String(localized: "Compression finished"),
+                detail: savedBytes > 0 ? String(localized: "Saved \(DS.Format.bytes(savedBytes))") : String(localized: "See the result"),
                 progress: nil
             )
         }

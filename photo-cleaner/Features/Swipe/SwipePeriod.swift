@@ -40,9 +40,9 @@ extension SwipePeriod {
     /// "Все фото", "Последние 7 дней", "Ноябрь 2026".
     var title: String {
         switch self {
-        case .all: "Все фото"
-        case .lastWeek: "Последние 7 дней"
-        case .lastMonth: "Последние 30 дней"
+        case .all: String(localized: "All Photos")
+        case .lastWeek: String(localized: "Last 7 Days")
+        case .lastMonth: String(localized: "Last 30 Days")
         case let .month(year, month): "\(DS.Format.monthName(month)) \(year)"
         }
     }
@@ -50,9 +50,9 @@ extension SwipePeriod {
     /// Fits the toolbar pill: "Все фото", "Неделя", "Ноябрь", "Ноябрь ’24".
     var shortTitle: String {
         switch self {
-        case .all: "Все фото"
-        case .lastWeek: "Неделя"
-        case .lastMonth: "Месяц"
+        case .all: String(localized: "All Photos")
+        case .lastWeek: String(localized: "Week")
+        case .lastMonth: String(localized: "Month")
         case let .month(year, month):
             year == Calendar.current.component(.year, from: .now)
                 ? DS.Format.monthName(month)
@@ -69,10 +69,10 @@ extension SwipePeriod {
     /// "В «Ноябрь 2026»" doesn't read well in Russian — a neutral phrase per period.
     var finishedMessage: String {
         switch self {
-        case .all: "Вы просмотрели все фото"
-        case .lastWeek: "Фото за последние 7 дней разобраны"
-        case .lastMonth: "Фото за последние 30 дней разобраны"
-        case .month: "\(title) — разобрано"
+        case .all: String(localized: "You've gone through all your photos")
+        case .lastWeek: String(localized: "Photos from the last 7 days are sorted")
+        case .lastMonth: String(localized: "Photos from the last 30 days are sorted")
+        case .month: String(localized: "\(title) is all sorted")
         }
     }
 }

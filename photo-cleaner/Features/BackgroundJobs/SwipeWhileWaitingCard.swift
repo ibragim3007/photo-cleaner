@@ -16,10 +16,10 @@ struct SwipeWhileWaitingCard: View {
                     .dsTile(mode.swatch, radius: DS.Radius.m)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Посвайпайте, пока ждёте")
+                    Text("Swipe while you wait")
                         .dsFont(DS.Typography.headline)
                         .foregroundStyle(DS.Palette.textPrimary)
-                    Text("\(mode.title) — сжатие не прервётся")
+                    Text("\(mode.title). Compression keeps going")
                         .dsFont(DS.Typography.caption)
                         .foregroundStyle(DS.Palette.textSecondary)
                 }
@@ -40,7 +40,7 @@ struct SwipeWhileWaitingCard: View {
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Сжатие продолжится, пока вы свайпаете")
+        .accessibilityHint("Compression keeps running while you swipe")
     }
 
     private func open() {

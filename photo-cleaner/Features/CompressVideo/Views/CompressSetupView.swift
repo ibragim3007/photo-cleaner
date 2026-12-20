@@ -73,7 +73,7 @@ struct CompressSetupView: View {
                     ProActionIcon(isLocked: isLocked) {
                         DSGlyphView(glyph: viewModel.quality.glyph, size: 20, color: DS.Palette.onAccent)
                     }
-                    Text("Сжать \(viewModel.selection.count) видео")
+                    Text("Compress \(viewModel.selection.count) videos")
                         .contentTransition(.numericText())
                 }
             }
@@ -98,18 +98,18 @@ struct CompressSetupView: View {
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
             CompressFeatureRow(
                 glyph: .frame,
-                title: "Исходное разрешение",
-                detail: "Тот же размер кадра и та же частота"
+                title: String(localized: "Original resolution"),
+                detail: String(localized: "Same frame size and frame rate")
             )
             CompressFeatureRow(
                 glyph: .chip,
-                title: "Кодек HEVC",
-                detail: "Современное сжатие: картинка та же, места меньше"
+                title: String(localized: "HEVC codec"),
+                detail: String(localized: "Modern compression: same picture, less space")
             )
             CompressFeatureRow(
                 glyph: .gem,
-                title: "Без компромиссов",
-                detail: "Уже сжатые видео пропустим — хуже они не станут"
+                title: String(localized: "No compromises"),
+                detail: String(localized: "Already compressed videos are skipped, so they won't get worse")
             )
 
             if let note = skipNote {
@@ -128,9 +128,9 @@ struct CompressSetupView: View {
         let total = viewModel.selection.count
         guard skipped > 0 else { return nil }
         if skipped == total {
-            return "Эти видео уже сжаты эффективно. Чтобы уменьшить их, выберите «Компактно»."
+            return String(localized: "These videos are already compressed efficiently. To make them smaller, choose Compact.")
         }
-        return "\(skipped) из \(total) видео уже сжаты эффективно — их пропустим."
+        return String(localized: "\(skipped) of \(total) videos are already compressed efficiently and will be skipped.")
     }
 
     private func skipBanner(_ text: String) -> some View {
@@ -156,7 +156,7 @@ struct CompressSetupView: View {
 
         return VStack(alignment: .leading, spacing: DS.Spacing.m) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Степень сжатия")
+                Text("Compression Level")
                     .dsFont(DS.Typography.headline)
                     .foregroundStyle(DS.Palette.textPrimary)
                 Spacer()
@@ -175,13 +175,13 @@ struct CompressSetupView: View {
                     step: 0.05,
                     swatch: .ocean,
                     marks: [0.1, 0.3, 0.5, 0.7, 0.9],
-                    accessibilityLabel: "Степень сжатия",
+                    accessibilityLabel: String(localized: "Compression Level"),
                     valueText: DS.Format.reduction
                 )
                 HStack {
-                    Text("Качество")
+                    Text("Quality")
                     Spacer()
-                    Text("Размер")
+                    Text("Size")
                 }
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.textTertiary)
@@ -199,8 +199,8 @@ struct CompressSetupView: View {
             if let change = viewModel.resolutionChange {
                 CompressFeatureRow(
                     glyph: .frame,
-                    title: "Разрешение",
-                    detail: change.from == change.to ? "Остаётся исходным" : "Чтобы картинка не рассыпалась",
+                    title: String(localized: "Resolution"),
+                    detail: change.from == change.to ? String(localized: "Stays the original") : String(localized: "So the picture doesn't break up"),
                     trailing: change.from == change.to ? change.from : "\(change.from) → \(change.to)"
                 )
                 .animation(.snappy, value: change.to)
@@ -226,19 +226,19 @@ struct CompressSetupView: View {
 
         var title: String {
             switch self {
-            case .subtle: "Почти незаметно"
-            case .balanced: "Баланс"
-            case .compact: "Заметно легче"
-            case .maximum: "Максимум"
+            case .subtle: String(localized: "Barely noticeable")
+            case .balanced: String(localized: "Balanced")
+            case .compact: String(localized: "Much lighter")
+            case .maximum: String(localized: "Maximum")
             }
         }
 
         var detail: String {
             switch self {
-            case .subtle: "Разницу видно только при сравнении кадр в кадр"
-            case .balanced: "Отличное качество для просмотра на телефоне"
-            case .compact: "Детали мягче, зато видео заметно легче"
-            case .maximum: "Для архива и отправки в мессенджерах"
+            case .subtle: String(localized: "You'll only see a difference side by side, frame by frame")
+            case .balanced: String(localized: "Great quality for watching on a phone")
+            case .compact: String(localized: "Softer details, but much lighter videos")
+            case .maximum: String(localized: "For archiving and sending in messaging apps")
             }
         }
 
@@ -257,7 +257,7 @@ struct CompressSetupView: View {
     private var safetyNote: some View {
         HStack(alignment: .top, spacing: DS.Spacing.s) {
             DSGlyphView(glyph: .shield, size: 20, color: DS.Swatch.keep.ink)
-            Text("Сжатые копии появятся в медиатеке с той же датой и в тех же альбомах. Оригиналы удалите сами, когда проверите результат.")
+            Text("Compressed copies appear in your library with the same date and in the same albums. Delete the originals yourself once you've checked the result.")
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

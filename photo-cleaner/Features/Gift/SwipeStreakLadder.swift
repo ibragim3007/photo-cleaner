@@ -84,9 +84,11 @@ struct SwipeStreakLadder: View {
 
     private var accessibilityText: String {
         let steps = SwipeLimits.tierDays.map { day in
-            "день \(day == 7 ? "7 и дальше" : "\(day)") — \(limits.dailyPortion(streakDay: day))"
+            day == 7
+                ? String(localized: "day 7 and on: \(limits.dailyPortion(streakDay: day))")
+                : String(localized: "day \(day): \(limits.dailyPortion(streakDay: day))")
         }
-        return "Серия: сегодня день \(today). " + steps.joined(separator: ", ")
+        return String(localized: "Streak: today is day \(today).") + " " + steps.joined(separator: ", ")
     }
 }
 

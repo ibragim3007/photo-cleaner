@@ -40,7 +40,7 @@ struct VideoMarkedScreen: View {
                     switch activeTab {
                     case .delete:
                         ForEach(viewModel.deleteQueue) { video in
-                            VideoMarkedCell(video: video, detail: DS.Format.bytes(video.bytes), removeLabel: "Оставить") {
+                            VideoMarkedCell(video: video, detail: DS.Format.bytes(video.bytes), removeLabel: String(localized: "Keep")) {
                                 withAnimation(DS.Motion.standard) { viewModel.keep(video) }
                             }
                             .transition(.scale(scale: 0.8).combined(with: .opacity))
@@ -51,7 +51,7 @@ struct VideoMarkedScreen: View {
                             VideoMarkedCell(
                                 video: video,
                                 detail: saved > 0 ? "−\(DS.Format.bytes(saved))" : DS.Format.bytes(video.bytes),
-                                removeLabel: "Не сжимать"
+                                removeLabel: String(localized: "Don't Compress")
                             ) {
                                 withAnimation(DS.Motion.standard) { viewModel.keepFromCompression(video) }
                             }
@@ -78,14 +78,14 @@ struct VideoMarkedScreen: View {
         .overlay {
             if activeTab == .delete {
                 if viewModel.deleteQueue.isEmpty, let cleaned {
-                    DeletionDoneView(count: cleaned.count, bytes: cleaned.bytes, noun: "видео")
+                    DeletionDoneView(count: cleaned.count, bytes: cleaned.bytes, media: .videos)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 } else if viewModel.deleteQueue.isEmpty {
                     DSEmptyState(
                         systemName: "checkmark",
                         tint: DS.Palette.Tint.keep,
-                        title: "Пусто",
-                        message: "Свайпните видео влево, чтобы удалить, или вниз, чтобы сжать"
+                        title: String(localized: "Empty"),
+                        message: String(localized: "Swipe a video left to delete it, or down to compress it")
                     )
                 }
             }
@@ -127,8 +127,8 @@ struct VideoMarkedScreen: View {
     }
 
     private var navigationTitle: String {
-        if hasTabs { return "Отмеченные" }
-        return cleaned == nil ? "К удалению" : ""
+        if hasTabs { return String(localized: "Marked") }
+        return cleaned == nil ? String(localized: "To Delete") : ""
     }
 
     // MARK: Tabs
@@ -141,7 +141,7 @@ struct VideoMarkedScreen: View {
             swatch: activeTab == .delete ? .delete : .grape
         ) { option, isSelected in
             HStack(spacing: 6) {
-                Text(option == .delete ? "Удалить" : "Сжать")
+                Text(option == .delete ? "Delete" : "Compress")
                     .font(.system(size: 15, weight: .bold, design: .rounded))
                 Text(String(option == .delete ? viewModel.deleteQueue.count : viewModel.compressQueue.count))
                     .font(.system(size: 13, weight: .bold, design: .rounded))
@@ -169,7 +169,7 @@ struct VideoMarkedScreen: View {
                 } else {
                     ProActionIcon()
                 }
-                Text("Удалить \(viewModel.deleteQueue.count) видео · \(DS.Format.bytes(viewModel.deleteBytes))")
+                Text("Delete \(viewModel.deleteQueue.count) videos · \(DS.Format.bytes(viewModel.deleteBytes))")
                     .contentTransition(.numericText())
             }
         }
@@ -196,12 +196,12 @@ struct VideoMarkedScreen: View {
         return HStack(alignment: .top, spacing: DS.Spacing.s) {
             DSGlyphBadge(glyph: .squeeze, swatch: .grape, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(savings > 0 ? "Освободится ≈ \(DS.Format.bytes(savings))" : "Эти видео уже лёгкие")
+                Text(savings > 0 ? "Frees up ≈ \(DS.Format.bytes(savings))" : "These videos are already small")
                     .font(.system(size: 15, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("Качество выберете на следующем шаге. Место освободится, когда после сжатия удалите оригиналы")
+                Text("You'll pick the quality in the next step. Space is freed once you delete the originals after compressing")
                     .dsFont(DS.Typography.caption)
                     .foregroundStyle(DS.Palette.textSecondary)
             }
@@ -224,7 +224,7 @@ struct VideoMarkedScreen: View {
         } label: {
             HStack(spacing: DS.Spacing.xs) {
                 DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: DS.Swatch.grape.onFill)
-                Text("Сжать \(viewModel.compressQueue.count) видео")
+                Text("Compress \(viewModel.compressQueue.count) videos")
                     .contentTransition(.numericText())
             }
         }
@@ -281,6 +281,6 @@ private struct VideoMarkedCell: View {
                 .accessibilityLabel(removeLabel)
             }
             .accessibilityElement(children: .contain)
-            .accessibilityLabel("Видео \(DS.Format.duration(video.duration)), \(DS.Format.bytes(video.bytes))")
+            .accessibilityLabel("Video \(DS.Format.duration(video.duration)), \(DS.Format.bytes(video.bytes))")
     }
 }

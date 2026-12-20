@@ -34,19 +34,19 @@ struct VideoCompressScreen: View {
                                 total: swipeSession.total,
                                 done: swipeSession.done,
                                 swatch: .ocean,
-                                accessibilityPrefix: "Видео "
+                                accessibilityPrefix: String(localized: "Video ")
                             )
                         }
                     }
                     if !viewModel.selection.isEmpty {
                         ToolbarItem(placement: .topBarTrailing) {
-                            SwipeCompressCounter(count: viewModel.selection.count, noun: "видео", swatch: .ocean, tint: DS.Palette.accentInk, action: openSetup)
+                            SwipeCompressCounter(count: viewModel.selection.count, media: .videos, swatch: .ocean, tint: DS.Palette.accentInk, action: openSetup)
                         }
                         ToolbarSpacer(.fixed, placement: .topBarTrailing)
                     }
                 } else if viewModel.libraryState == .ready {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button(viewModel.allSelected ? "Снять" : "Все") {
+                        Button(viewModel.allSelected ? "Deselect" : "All") {
                             withAnimation(DS.Motion.standard) { viewModel.toggleSelectAll() }
                         }
                         .fontWeight(.semibold)
@@ -91,10 +91,10 @@ struct VideoCompressScreen: View {
             DSEmptyState(
                 systemName: "video.badge.exclamationmark",
                 tint: AppMode.compressVideos.tint,
-                title: "Нужен доступ к видео",
-                message: "Разрешите доступ к медиатеке в настройках, чтобы сжимать видео"
+                title: String(localized: "Video access needed"),
+                message: String(localized: "Allow access to your library in Settings to compress videos")
             ) {
-                Button("Открыть настройки", action: viewModel.openSettings)
+                Button("Open Settings", action: viewModel.openSettings)
                     .buttonStyle(DSPrimaryButtonStyle())
             }
 
@@ -102,8 +102,8 @@ struct VideoCompressScreen: View {
             DSEmptyState(
                 systemName: "video.slash",
                 tint: AppMode.compressVideos.tint,
-                title: "Видео нет",
-                message: "Когда в медиатеке появятся видео, их можно будет сжать здесь"
+                title: String(localized: "No videos"),
+                message: String(localized: "When videos show up in your library, you can compress them here")
             )
 
         case .ready where viewMode == .swipe:
@@ -123,7 +123,7 @@ struct VideoCompressScreen: View {
                                 VideoGridCell(video: video, isSelected: viewModel.selection.contains(video.id))
                             }
                             .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
-                            .accessibilityLabel("Видео \(DS.Format.duration(video.duration)), \(DS.Format.bytes(video.bytes))")
+                            .accessibilityLabel("Video \(DS.Format.duration(video.duration)), \(DS.Format.bytes(video.bytes))")
                             .accessibilityAddTraits(viewModel.selection.contains(video.id) ? .isSelected : [])
                         }
                     }
@@ -159,7 +159,7 @@ struct VideoCompressScreen: View {
             source: swipeSource,
             items: { viewModel.videos },
             // The timeline runs along the bottom edge, under the date.
-            style: .compress(.ocean, noun: "видео", captionLift: 18),
+            style: .compress(.ocean, media: .videos, captionLift: 18),
             picks: .right,
             isSelected: { viewModel.selection.contains($0.id) },
             setSelected: { video, isOn in
@@ -171,7 +171,7 @@ struct VideoCompressScreen: View {
             },
             caption: { video, direction in
                 guard direction == .right else { return nil }
-                guard let plan = viewModel.plan(for: video) else { return "Уже лёгкое" }
+                guard let plan = viewModel.plan(for: video) else { return String(localized: "Already small") }
                 return "≈ −\(DS.Format.bytes(max(0, video.bytes - plan.estimatedBytes)))"
             },
             vault: .asset { viewModel.forgetHidden($0.id) },
@@ -187,10 +187,10 @@ struct VideoCompressScreen: View {
         let count = viewModel.selection.count
         return SwipeReviewFinish(
             mode: .compressVideos,
-            title: "Все видео просмотрены",
+            title: String(localized: "You've seen all your videos"),
             message: count == 0
-                ? "Ничего не выбрано для сжатия"
-                : "Выбрано \(count) видео · \(DS.Format.bytes(viewModel.selectedBytes))",
+                ? String(localized: "Nothing selected for compression")
+                : String(localized: "\(count) videos selected · \(DS.Format.bytes(viewModel.selectedBytes))"),
             onUndo: swipeSession.canUndo ? { undoLastSwipe() } : nil,
             onRestart: { swipeSession.restart() },
             onGrid: { viewMode = .grid }
@@ -199,7 +199,7 @@ struct VideoCompressScreen: View {
                 Button(action: openSetup) {
                     HStack(spacing: DS.Spacing.xs) {
                         DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: DS.Palette.onAccent)
-                        Text("Сжать \(count) видео")
+                        Text("Compress \(count) videos")
                     }
                 }
                 .buttonStyle(DSPrimaryButtonStyle())
@@ -220,13 +220,13 @@ struct VideoCompressScreen: View {
     private var header: some View {
         HStack(alignment: .center, spacing: DS.Spacing.s) {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text("Видео занимают")
+                Text("Videos take up")
                     .dsFont(DS.Typography.overline)
                 Text(DS.Format.bytes(viewModel.totalBytes))
                     .dsFont(DS.Typography.display)
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(viewModel.totalBytes)))
-                Text("\(viewModel.videos.count) видео · тяжёлые сверху")
+                Text("\(viewModel.videos.count) videos · largest first")
                     .dsFont(DS.Typography.caption)
             }
             .foregroundStyle(heroSwatch.onFill)
@@ -238,7 +238,7 @@ struct VideoCompressScreen: View {
         .padding(.vertical, DS.Spacing.m)
         .dsTile(heroSwatch, radius: DS.Radius.xl)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Видео занимают \(DS.Format.bytes(viewModel.totalBytes)), \(viewModel.videos.count) видео")
+        .accessibilityLabel("Videos take up \(DS.Format.bytes(viewModel.totalBytes)), \(viewModel.videos.count) videos")
     }
 
     // MARK: Selection bar
@@ -246,7 +246,7 @@ struct VideoCompressScreen: View {
     private var selectionBar: some View {
         HStack(spacing: DS.Spacing.s) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(viewModel.selection.count) видео")
+                Text("\(viewModel.selection.count) videos")
                     .dsFont(DS.Typography.headline)
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(viewModel.selection.count)))
@@ -263,7 +263,7 @@ struct VideoCompressScreen: View {
 
             Button(action: openSetup) {
                 HStack(spacing: DS.Spacing.xs) {
-                    Text("Далее")
+                    Text("Next")
                     Image(systemName: "arrow.right")
                         .font(.system(size: 15, weight: .heavy, design: .rounded))
                 }

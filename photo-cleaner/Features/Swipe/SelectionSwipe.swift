@@ -170,7 +170,7 @@ struct SwipeReviewFinish<Actions: View>: View {
 
                 Button(action: onGrid) {
                     Label {
-                        Text("Открыть сеткой")
+                        Text("Open as Grid")
                     } icon: {
                         DSGlyphView(glyph: .grid, size: 18, weight: 0.1, color: DS.Palette.textPrimary)
                     }
@@ -179,12 +179,12 @@ struct SwipeReviewFinish<Actions: View>: View {
 
                 HStack(spacing: DS.Spacing.l) {
                     if let onUndo {
-                        quiet("Вернуть последнее", systemImage: "arrow.uturn.backward") {
+                        quiet("Undo Last", systemImage: "arrow.uturn.backward") {
                             DSHaptics.shared.play(.undo)
                             onUndo()
                         }
                     }
-                    quiet("Пройти заново", systemImage: "arrow.counterclockwise") {
+                    quiet("Start Over", systemImage: "arrow.counterclockwise") {
                         DSHaptics.shared.play(.deal)
                         onRestart()
                     }
@@ -196,7 +196,7 @@ struct SwipeReviewFinish<Actions: View>: View {
         .padding(.bottom, DS.Spacing.l)
     }
 
-    private func quiet(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+    private func quiet(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
                 .dsFont(DS.Typography.caption)
@@ -211,7 +211,7 @@ struct SwipeReviewFinish<Actions: View>: View {
 /// What the swipes picked for compression so far; opens the setup with it.
 struct SwipeCompressCounter: View {
     let count: Int
-    let noun: String
+    let media: SwipeMediaKind
     let swatch: DS.Swatch
     let tint: Color
     let action: () -> Void
@@ -229,7 +229,7 @@ struct SwipeCompressCounter: View {
             .padding(.horizontal, 4)
             .animation(.snappy, value: count)
         }
-        .accessibilityLabel("К сжатию: \(count) \(noun). Сжать")
+        .accessibilityLabel(media == .photos ? Text("\(count) photos to compress. Compress") : Text("\(count) videos to compress. Compress"))
     }
 }
 

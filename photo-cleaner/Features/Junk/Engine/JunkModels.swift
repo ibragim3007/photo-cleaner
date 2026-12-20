@@ -11,29 +11,29 @@ nonisolated enum JunkCategory: String, CaseIterable, Hashable, Sendable {
 
     var title: String {
         switch self {
-        case .blurry: "Размытые"
-        case .dark: "Тёмные"
-        case .empty: "Пустые"
+        case .blurry: String(localized: "Blurry")
+        case .dark: String(localized: "Dark")
+        case .empty: String(localized: "Accidental")
         }
     }
 
     /// VoiceOver name of one photo.
     var photoLabel: String {
         switch self {
-        case .blurry: "Размытое фото"
-        case .dark: "Тёмное фото"
-        case .empty: "Пустой кадр"
+        case .blurry: String(localized: "Blurry photo")
+        case .dark: String(localized: "Dark photo")
+        case .empty: String(localized: "Accidental shot")
         }
     }
 
     var note: String {
         switch self {
         case .blurry:
-            "Смазанные и не в фокусе кадры. Обычно рядом есть удачный дубль — снимите отметку с того, что хотите оставить."
+            String(localized: "Smudged and out-of-focus shots. There's usually a good take nearby. Unmark the ones you want to keep.")
         case .dark:
-            "Снято почти в темноте: на фото ничего не разобрать. Мы отметили всё — снимите отметку с нужных."
+            String(localized: "Taken almost in the dark, so you can't make anything out. We marked them all. Unmark the ones you need.")
         case .empty:
-            "Снимки из кармана, закрытый объектив, пол и засвеченные кадры — случайные нажатия на кнопку."
+            String(localized: "Pocket shots, a covered lens, the floor and blown-out frames: accidental taps on the shutter.")
         }
     }
 }

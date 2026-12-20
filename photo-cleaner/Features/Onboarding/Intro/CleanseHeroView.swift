@@ -382,9 +382,9 @@ private struct CleanseLabel: View {
 
     private var title: String {
         switch phase {
-        case .full: "Память заполнена"
-        case .cleaning: "Наводим порядок…"
-        case .done: "Место освобождено"
+        case .full: String(localized: "Storage full")
+        case .cleaning: String(localized: "Cleaning up…")
+        case .done: String(localized: "Space freed up")
         }
     }
 
@@ -431,7 +431,7 @@ private struct CleanseFreeRoom: View {
         // «Место для / 1 000+ / новых фотографий»: the number big in the middle, the words
         // around it quiet and alike, each line rising in a beat after the one above.
         VStack(spacing: -6) {
-            Text("Место для")
+            Text("Room for")
                 .modifier(Line(appear: appear(after: -0.1)))
 
             HStack(alignment: .firstTextBaseline, spacing: 1) {
@@ -446,7 +446,7 @@ private struct CleanseFreeRoom: View {
             .foregroundStyle(DS.Palette.accentInk)
             .modifier(Rise(appear: appear(after: 0)))
 
-            Text("новых фотографий")
+            Text("new photos")
                 .modifier(Line(appear: appear(after: 0.1)))
         }
         .fixedSize()
@@ -511,7 +511,7 @@ private struct CleanseCountText: View, Animatable {
     }
 
     var body: some View {
-        Text(Int(value.rounded()).formatted(.number.locale(Locale(identifier: "ru_RU"))))
+        Text(Int(value.rounded()).formatted(.number.locale(DS.Format.locale)))
             .contentTransition(.identity)
     }
 }

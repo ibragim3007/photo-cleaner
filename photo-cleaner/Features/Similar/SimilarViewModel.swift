@@ -20,8 +20,8 @@ final class SimilarViewModel {
 
         var title: String {
             switch self {
-            case .duplicates: "Дубликаты"
-            case .similar: "Похожие"
+            case .duplicates: String(localized: "Duplicates")
+            case .similar: String(localized: "Similar")
             }
         }
     }
@@ -249,7 +249,7 @@ final class SimilarViewModel {
         let token = PHPhotoLibrary.shared().currentChangeToken
         // A compression or another scan may be running: this one waits its turn. A quiet
         // rescan also steps aside for a compression started meanwhile, then starts over.
-        let scanned = await HeavyWork.shared.perform(inBackground ? .refresh : .job, for: self, title: "поиска похожих") { [self] () -> SimilarScanResult? in
+        let scanned = await HeavyWork.shared.perform(inBackground ? .refresh : .job, for: self, title: String(localized: "the similar photos search")) { [self] () -> SimilarScanResult? in
             let task = Task.detached(priority: inBackground ? .utility : .userInitiated) { [self] in
                 SimilarScanner.scan(since: start) { progress in
                     Task { @MainActor in self.progress = progress }
@@ -481,7 +481,7 @@ final class SimilarViewModel {
         remove(group)
         quota.consume()
         DSHaptics.shared.play(.keep)
-        toast = DSToastMessage(symbol: "checkmark", text: "Группа разобрана", swatch: .keep)
+        toast = DSToastMessage(symbol: "checkmark", text: String(localized: "Group sorted"), swatch: .keep)
     }
 
     /// Makes `photo` the keeper: it moves to the front and the rest get checked.
@@ -569,8 +569,8 @@ final class SimilarViewModel {
         toast = DSToastMessage(
             symbol: "trash.fill",
             text: resolved > 1
-                ? "Удалено \(photos.count) фото · \(DS.Format.bytes(freed))"
-                : "Группа разобрана · \(DS.Format.bytes(freed))",
+                ? String(localized: "Deleted \(photos.count) photos · \(DS.Format.bytes(freed))")
+                : String(localized: "Group sorted · \(DS.Format.bytes(freed))"),
             swatch: .delete
         )
     }
@@ -608,18 +608,18 @@ extension SimilarViewModel: BackgroundJob {
         switch libraryState {
         case .loading where scanRun != nil:
             if let waitingBehind {
-                return BackgroundJobStatus(title: "Поиск похожих в очереди", detail: "Начнём после \(waitingBehind)", progress: 0)
+                return BackgroundJobStatus(title: String(localized: "Similar search is queued"), detail: String(localized: "Starts after \(waitingBehind)"), progress: 0)
             }
-            return BackgroundJobStatus(title: "Ищем похожие", detail: progress.snackbarDetail, progress: progress.overall)
+            return BackgroundJobStatus(title: String(localized: "Looking for similar photos"), detail: progress.snackbarDetail, progress: progress.overall)
         case .ready where scanRun == nil:
             let groups = duplicates.count + similar.count
             guard groups > 0 else {
-                return BackgroundJobStatus(title: "Похожих нет", detail: "Медиатека в порядке", progress: nil)
+                return BackgroundJobStatus(title: String(localized: "No similar photos"), detail: String(localized: "Your library is in good shape"), progress: nil)
             }
             let bytes = (duplicates + similar).reduce(Int64(0)) { $0 + $1.reclaimableBytes }
             return BackgroundJobStatus(
-                title: "Нашли \(groups) \(DS.Format.plural(groups, "группу", "группы", "групп"))",
-                detail: "Можно освободить \(DS.Format.bytes(bytes))",
+                title: String(localized: "Found \(groups) groups"),
+                detail: String(localized: "You can free up \(DS.Format.bytes(bytes))"),
                 progress: nil
             )
         default:
@@ -635,12 +635,12 @@ extension SimilarViewModel: BackgroundJob {
 
 private extension SimilarScanProgress {
     var snackbarDetail: String {
-        if isCooling { return "Телефон остывает — чуть медленнее" }
+        if isCooling { return String(localized: "Your phone is cooling down, so it's a bit slower") }
         switch phase {
-        case .reading: return "Читаем медиатеку"
-        case .fingerprinting: return total > 0 ? "Изучаем фото · \(done) из \(total)" : "Изучаем фото"
-        case .comparing: return "Сравниваем снимки"
-        case .ranking: return "Выбираем лучшие"
+        case .reading: return String(localized: "Reading your library")
+        case .fingerprinting: return total > 0 ? String(localized: "Analyzing photos · \(done) of \(total)") : String(localized: "Analyzing photos")
+        case .comparing: return String(localized: "Comparing shots")
+        case .ranking: return String(localized: "Picking the best ones")
         }
     }
 }

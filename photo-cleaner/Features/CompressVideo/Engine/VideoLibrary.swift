@@ -143,11 +143,11 @@ nonisolated enum CompressionError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unavailable: "Видео недоступно"
-        case .noVideoTrack: "В файле нет видеодорожки"
-        case .unsupported: "Формат не поддерживается"
-        case .notEnoughSpace: "Мало места на устройстве"
-        case .failed(let error): error?.localizedDescription ?? "Не удалось сжать"
+        case .unavailable: String(localized: "Video unavailable")
+        case .noVideoTrack: String(localized: "The file has no video track")
+        case .unsupported: String(localized: "Format not supported")
+        case .notEnoughSpace: String(localized: "Not enough space on your device")
+        case .failed(let error): error?.localizedDescription ?? String(localized: "Couldn't compress")
         }
     }
 }

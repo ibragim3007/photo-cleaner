@@ -42,7 +42,7 @@ struct DeletionQueueView: View {
                     switch activeTab {
                     case .delete:
                         ForEach(viewModel.deletionQueue, id: \.localIdentifier) { asset in
-                            QueueCell(asset: asset, viewModel: viewModel, removeLabel: "Оставить") {
+                            QueueCell(asset: asset, viewModel: viewModel, removeLabel: String(localized: "Keep")) {
                                 viewModel.keepFromQueue(asset)
                             }
                             .transition(.scale(scale: 0.8).combined(with: .opacity))
@@ -53,7 +53,7 @@ struct DeletionQueueView: View {
                                 asset: photo.asset,
                                 viewModel: viewModel,
                                 caption: DS.Format.bytes(photo.bytes),
-                                removeLabel: "Не сжимать"
+                                removeLabel: String(localized: "Don't Compress")
                             ) {
                                 viewModel.unqueueFromCompression(photo)
                             }
@@ -86,8 +86,8 @@ struct DeletionQueueView: View {
                     DSEmptyState(
                         systemName: "checkmark",
                         tint: DS.Palette.Tint.keep,
-                        title: "Пусто",
-                        message: "Здесь появятся фото, отмеченные к удалению"
+                        title: String(localized: "Empty"),
+                        message: String(localized: "Photos you mark for deletion will show up here")
                     )
                 }
             }
@@ -108,8 +108,8 @@ struct DeletionQueueView: View {
     }
 
     private var navigationTitle: String {
-        if hasCompressTab { return "Отмеченные" }
-        return cleaned == nil ? "К удалению" : ""
+        if hasCompressTab { return String(localized: "Marked") }
+        return cleaned == nil ? String(localized: "To Delete") : ""
     }
 
     // MARK: Tabs
@@ -122,7 +122,7 @@ struct DeletionQueueView: View {
             swatch: activeTab == .delete ? .delete : .grape
         ) { option, isSelected in
             HStack(spacing: 6) {
-                Text(option == .delete ? "Удалить" : "Сжать")
+                Text(option == .delete ? "Delete" : "Compress")
                     .font(.system(size: 15, weight: .bold, design: .rounded))
                 Text(String(option == .delete ? viewModel.deletionQueue.count : viewModel.compressQueue.count))
                     .font(.system(size: 13, weight: .bold, design: .rounded))
@@ -146,7 +146,7 @@ struct DeletionQueueView: View {
                 if viewModel.isCleaning {
                     ProgressView().tint(DS.Swatch.delete.onFill)
                 }
-                Text("Удалить \(viewModel.deletionQueue.count) фото · \(viewModel.spaceToBeFreedFormatted)")
+                Text("Delete \(viewModel.deletionQueue.count) photos · \(viewModel.spaceToBeFreedFormatted)")
                     .contentTransition(.numericText())
             }
         }
@@ -173,10 +173,10 @@ struct DeletionQueueView: View {
         HStack(alignment: .top, spacing: DS.Spacing.s) {
             DSGlyphBadge(glyph: .squeeze, swatch: .grape, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Фото станут легче, но останутся в медиатеке")
+                Text("Photos get lighter but stay in your library")
                     .font(.system(size: 15, weight: .bold, design: .rounded))
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("Дальше выберете степень сжатия и сравните до и после. Уже лёгкие фото пропустим")
+                Text("Next, pick how much to compress and compare before and after. Photos that are already small get skipped")
                     .dsFont(DS.Typography.caption)
                     .foregroundStyle(DS.Palette.textSecondary)
             }
@@ -195,7 +195,7 @@ struct DeletionQueueView: View {
         } label: {
             HStack(spacing: DS.Spacing.xs) {
                 DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: DS.Swatch.grape.onFill)
-                Text("Сжать \(viewModel.compressQueue.count) фото")
+                Text("Compress \(viewModel.compressQueue.count) photos")
                     .contentTransition(.numericText())
             }
         }
@@ -225,8 +225,7 @@ struct DeletionQueueView: View {
 struct DeletionDoneView: View {
     let count: Int
     let bytes: Int64
-    /// «фото» or «видео».
-    var noun = "фото"
+    var media: SwipeMediaKind = .photos
 
     @Environment(\.openURL) private var openURL
     @Environment(\.goHome) private var goHome
@@ -240,11 +239,11 @@ struct DeletionDoneView: View {
             badge
 
             VStack(spacing: DS.Spacing.xs) {
-                Text("Удалено \(count) \(noun)")
+                Text(media == .photos ? "Deleted \(count) photos" : "Deleted \(count) videos")
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
                     .monospacedDigit()
-                Text("Это не насовсем: 30 дней удалённое лежит в «Недавно удалённых» приложения «Фото», и его можно вернуть")
+                Text("It's not permanent: deleted items stay in Recently Deleted in the Photos app for 30 days, and you can restore them")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -259,20 +258,20 @@ struct DeletionDoneView: View {
 
                 Button(action: openPhotos) {
                     HStack(spacing: DS.Spacing.xs) {
-                        Text("Открыть «Фото»")
+                        Text("Open Photos")
                         Image(systemName: "arrow.up.right")
                             .font(.system(size: 14, weight: .bold, design: .rounded))
                     }
                 }
                 .buttonStyle(DSPrimaryButtonStyle())
-                .accessibilityHint("Открывает приложение «Фото»")
+                .accessibilityHint("Opens the Photos app")
 
-                Button("Продолжить") {
+                Button("Continue") {
                     DSHaptics.shared.play(.tap)
                     goHome()
                 }
                 .buttonStyle(.dsSecondary)
-                .accessibilityHint("Возвращает на главный экран")
+                .accessibilityHint("Returns to the Home screen")
             }
         }
         .padding(.horizontal, DS.Spacing.screen)
@@ -299,7 +298,7 @@ struct DeletionDoneView: View {
 
     private var pathCard: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-            Text(bytes > 0 ? "\(DS.Format.bytes(bytes)) вернутся после очистки" : "Чтобы освободить место сразу")
+            Text(bytes > 0 ? "\(DS.Format.bytes(bytes)) comes back once you empty it" : "To free up space right away")
                 .dsFont(DS.Typography.overline)
                 .foregroundStyle(DS.Palette.textSecondary)
                 .monospacedDigit()

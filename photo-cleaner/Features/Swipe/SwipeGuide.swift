@@ -112,10 +112,10 @@ private struct SwipeGuideView: View {
             Spacer(minLength: DS.Spacing.l)
 
             VStack(spacing: DS.Spacing.xs) {
-                Text("Тяните в\u{00A0}любую сторону")
+                Text("Drag in\u{00A0}any direction")
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("У\u{00A0}каждого направления своё действие")
+                Text("Each direction has its own action")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
             }
@@ -130,7 +130,7 @@ private struct SwipeGuideView: View {
 
             Spacer(minLength: DS.Spacing.l)
 
-            Button("Я понял", action: dismiss)
+            Button("Got It", action: dismiss)
                 .buttonStyle(.dsPrimary)
                 .padding(.horizontal, DS.Spacing.screen)
                 .padding(.bottom, DS.Spacing.s)

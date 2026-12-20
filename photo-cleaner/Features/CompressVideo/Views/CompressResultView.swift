@@ -74,8 +74,8 @@ struct CompressResultView: View {
                     HStack(alignment: .top, spacing: DS.Spacing.s) {
                         DSGlyphView(glyph: .shield, size: 20, color: DS.Swatch.keep.ink)
                         Text(viewModel.originalsDeleted
-                             ? "Оригиналы в «Недавно удалённых» — их можно вернуть в течение 30 дней."
-                             : "Сжатые копии уже в медиатеке. Место освободится, когда вы удалите оригиналы.")
+                             ? "The originals are in Recently Deleted. You can restore them within 30 days."
+                             : "The compressed copies are already in your library. Space will be freed once you delete the originals.")
                             .dsFont(DS.Typography.caption)
                             .foregroundStyle(DS.Palette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -100,7 +100,7 @@ struct CompressResultView: View {
                             if viewModel.isDeletingOriginals {
                                 ProgressView().tint(DS.Swatch.delete.onFill)
                             }
-                            Text("Удалить оригиналы · \(DS.Format.bytes(viewModel.doneJobs.reduce(0) { $0 + $1.video.bytes }))")
+                            Text("Delete Originals · \(DS.Format.bytes(viewModel.doneJobs.reduce(0) { $0 + $1.video.bytes }))")
                         }
                     }
                     .buttonStyle(.dsDestructive)
@@ -108,7 +108,7 @@ struct CompressResultView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
 
-                Button(doneCount > 0 && !viewModel.originalsDeleted ? "Оставить оригиналы" : "Готово", action: onDone)
+                Button(doneCount > 0 && !viewModel.originalsDeleted ? "Keep Originals" : "Done", action: onDone)
                     .buttonStyle(.dsSecondary)
             }
             .padding(.horizontal, DS.Spacing.screen)
@@ -131,22 +131,22 @@ struct CompressResultView: View {
 
     private func title(saved: Int64) -> String {
         if saved > 0 {
-            return viewModel.originalsDeleted ? "Освобождено \(DS.Format.bytes(saved))" : "−\(DS.Format.bytes(saved))"
+            return viewModel.originalsDeleted ? String(localized: "\(DS.Format.bytes(saved)) freed") : "−\(DS.Format.bytes(saved))"
         }
-        if viewModel.jobs.allSatisfy({ $0.state == .cancelled }) { return "Отменено" }
-        return viewModel.failedCount > 0 ? "Не получилось" : "Уже оптимально"
+        if viewModel.jobs.allSatisfy({ $0.state == .cancelled }) { return String(localized: "Cancelled") }
+        return viewModel.failedCount > 0 ? String(localized: "Didn't work") : String(localized: "Already optimal")
     }
 
     private var summary: String {
         var parts: [String] = []
         let done = viewModel.doneJobs.count
-        if done > 0 { parts.append("Сжато видео: \(done)") }
-        if viewModel.skippedCount > 0 { parts.append("уже оптимальны: \(viewModel.skippedCount)") }
-        if viewModel.failedCount > 0 { parts.append("с ошибкой: \(viewModel.failedCount)") }
+        if done > 0 { parts.append(String(localized: "\(done) videos compressed")) }
+        if viewModel.skippedCount > 0 { parts.append(String(localized: "\(viewModel.skippedCount) already optimal")) }
+        if viewModel.failedCount > 0 { parts.append(String(localized: "\(viewModel.failedCount) failed")) }
         let cancelled = viewModel.jobs.filter { $0.state == .cancelled }.count
-        if cancelled > 0 { parts.append("отменено: \(cancelled)") }
-        if parts.isEmpty { return "Видео уже сжаты эффективно — делать ничего не пришлось" }
-        if cancelled == viewModel.jobs.count { return "Ничего не изменилось — все видео на месте" }
+        if cancelled > 0 { parts.append(String(localized: "\(cancelled) cancelled")) }
+        if parts.isEmpty { return String(localized: "Your videos are already compressed efficiently. Nothing to do") }
+        if cancelled == viewModel.jobs.count { return String(localized: "Nothing changed. All videos are still there") }
         let text = parts.joined(separator: " · ")
         return text.prefix(1).uppercased() + text.dropFirst()
     }

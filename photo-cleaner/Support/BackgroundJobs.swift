@@ -162,12 +162,12 @@ final class DemoBackgroundJob: BackgroundJob {
 
     var jobStatus: BackgroundJobStatus? {
         guard progress < 1 else {
-            return BackgroundJobStatus(title: "Видео сжаты", detail: "Сэкономлено 1,8 ГБ", progress: nil)
+            return BackgroundJobStatus(title: "Videos compressed", detail: "Saved 1.8 GB", progress: nil)
         }
         let done = Int(progress * 8)
         return BackgroundJobStatus(
-            title: "Сжимаем видео",
-            detail: "\(done + 1) из 8 · −\(DS.Format.bytes(Int64(progress * 1_800_000_000)))",
+            title: "Compressing videos",
+            detail: "\(done + 1) of 8 · −\(DS.Format.bytes(Int64(progress * 1_800_000_000)))",
             progress: progress
         )
     }

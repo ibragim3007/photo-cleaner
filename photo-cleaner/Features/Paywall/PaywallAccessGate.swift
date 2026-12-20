@@ -20,7 +20,7 @@ struct PaywallAccessGate: View {
                         .dsAppear(index: 0)
 
                     VStack(spacing: DS.Spacing.xs) {
-                        Text("Нужен полный доступ\u{00A0}к\u{00A0}галерее")
+                        Text("Full access to your library is\u{00A0}needed")
                             .dsFont(DS.Typography.title)
                             .foregroundStyle(DS.Palette.textPrimary)
                         Text(subtitle)
@@ -59,20 +59,20 @@ struct PaywallAccessGate: View {
     /// The iOS prompt only shows once; after that the way to full access is Settings.
     private var opensSettings: Bool { status != .notDetermined }
 
-    private var buttonTitle: String { opensSettings ? "Открыть Настройки" : "Разрешить доступ" }
+    private var buttonTitle: String { opensSettings ? String(localized: "Open Settings") : String(localized: "Allow Access") }
 
     private var subtitle: String {
         switch status {
         case .limited:
             let count = visibleCount ?? 0
             let seen = count == 0
-                ? "Сейчас не выбрано ни одного фото."
-                : "Сейчас открыто только \(count.formatted(.number.locale(DS.Format.locale))) фото."
-            return seen + " Премиум ищет дубликаты, тяжёлые видео и\u{00A0}мусор во\u{00A0}всей галерее — без полного доступа он их\u{00A0}не\u{00A0}увидит"
+                ? String(localized: "No photos are selected right now.")
+                : String(localized: "Only \(count) photos are shared right now.")
+            return seen + " " + String(localized: "Premium looks for duplicates, large videos and\u{00A0}junk across your whole library. Without full access, it can\u{00A0}not\u{00A0}see them")
         case .denied, .restricted:
-            return "Доступ к фото закрыт — Премиуму нечего чистить. Откройте его, это три касания"
+            return String(localized: "Photo access is off, so Premium has nothing to clean. Turn it on, it only takes three taps")
         case .notDetermined, .authorized:
-            return "Премиум ищет дубликаты, тяжёлые видео и\u{00A0}мусор во\u{00A0}всей галерее. В\u{00A0}окне iOS выберите «Полный доступ»"
+            return String(localized: "Premium looks for duplicates, large videos and\u{00A0}junk across your whole library. In\u{00A0}the iOS prompt, choose “Allow Full Access”")
         }
     }
 
@@ -87,7 +87,7 @@ struct PaywallAccessGate: View {
             HStack(spacing: DS.Spacing.xxs + 2) {
                 DSGlyphView(glyph: .shield, size: 13, color: DS.Palette.textSecondary)
                     .frame(width: 14, height: 14)
-                Text("Фото не покидают ваш iPhone")
+                Text("Your photos never leave your iPhone")
             }
             .dsFont(DS.Typography.caption)
             .foregroundStyle(DS.Palette.textSecondary)
@@ -203,12 +203,12 @@ private struct LockedGalleryHero: View {
         switch status {
         case .limited:
             visibleCount == 0
-                ? "Не выбрано ни одного фото"
-                : "Открыто \(visibleCount.formatted(.number.locale(DS.Format.locale))) фото"
+                ? String(localized: "No photos selected")
+                : String(localized: "\(visibleCount ?? 0) photos shared")
         case .denied, .restricted:
-            "Доступ закрыт"
+            String(localized: "Access is off")
         case .notDetermined, .authorized:
-            "Галерея пока закрыта"
+            String(localized: "No library access yet")
         }
     }
 

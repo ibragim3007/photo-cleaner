@@ -94,23 +94,23 @@ struct StorageReadout: View {
     private var text: Text {
         switch mode {
         case .free:
-            return Text(storage.freeFormatted).foregroundStyle(DS.Palette.textPrimary)
-                + Text(" свободно").foregroundStyle(DS.Palette.textSecondary)
+            let free = Text(storage.freeFormatted).foregroundStyle(DS.Palette.textPrimary)
+            return Text("\(free) free", comment: "Storage chip: \"12 GB free\"").foregroundStyle(DS.Palette.textSecondary)
         case .alarm where storage.isLow:
-            return Text("Осталось ").foregroundStyle(DS.Palette.textSecondary)
-                + Text(storage.freeFormatted).fontWeight(.bold).foregroundStyle(alarmRed)
+            let free = Text(storage.freeFormatted).fontWeight(.bold).foregroundStyle(alarmRed)
+            return Text("\(free) left", comment: "Storage chip: \"1.2 GB left\"").foregroundStyle(DS.Palette.textSecondary)
         case .alarm:
-            return Text(storage.usedFormatted).foregroundStyle(DS.Palette.textPrimary)
-                + Text(" занято · ").foregroundStyle(DS.Palette.textSecondary)
-                + Text(storage.usedPercent).fontWeight(.bold).foregroundStyle(alarmRed)
+            let used = Text(storage.usedFormatted).foregroundStyle(DS.Palette.textPrimary)
+            let percent = Text(storage.usedPercent).fontWeight(.bold).foregroundStyle(alarmRed)
+            return Text("\(used) used · \(percent)", comment: "Storage chip: \"110 GB used · 92%\"").foregroundStyle(DS.Palette.textSecondary)
         }
     }
 
     var accessibilityText: String {
         switch mode {
-        case .free: "Свободно \(storage.freeFormatted)"
-        case .alarm where storage.isLow: "Осталось всего \(storage.freeFormatted)"
-        case .alarm: "Занято \(storage.usedFormatted), \(storage.usedPercent) памяти"
+        case .free: String(localized: "\(storage.freeFormatted) available")
+        case .alarm where storage.isLow: String(localized: "Only \(storage.freeFormatted) left")
+        case .alarm: String(localized: "\(storage.usedFormatted) used, \(storage.usedPercent) of storage")
         }
     }
 }

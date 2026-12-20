@@ -108,7 +108,7 @@ struct VaultCodeEntry: View {
             }
         }
         .accessibilityElement()
-        .accessibilityLabel("Введено цифр: \(code.count) из \(VaultPasscode.length)")
+        .accessibilityLabel("\(code.count) of \(VaultPasscode.length) digits entered")
     }
 
     // MARK: Keypad
@@ -124,7 +124,7 @@ struct VaultCodeEntry: View {
             }
             HStack(spacing: DS.Spacing.xl) {
                 if biometry != .none {
-                    sideKey(systemName: biometry.symbol, label: biometry.title) {
+                    sideKey(systemName: biometry.symbol, label: "\(biometry.title)") {
                         DSHaptics.shared.play(.tap)
                         onBiometry()
                     }
@@ -132,7 +132,7 @@ struct VaultCodeEntry: View {
                     Color.clear.frame(width: keySize, height: keySize)
                 }
                 digitKey(0)
-                sideKey(systemName: "delete.left", label: "Стереть", action: deleteLast)
+                sideKey(systemName: "delete.left", label: "Delete", action: deleteLast)
                     .opacity(code.isEmpty ? 0 : 1)
                     .disabled(code.isEmpty)
                     .animation(.smooth(duration: 0.15), value: code.isEmpty)
@@ -155,7 +155,7 @@ struct VaultCodeEntry: View {
         .accessibilityLabel("\(digit)")
     }
 
-    private func sideKey(systemName: String, label: String, action: @escaping () -> Void) -> some View {
+    private func sideKey(systemName: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: 24, weight: .medium))
@@ -220,7 +220,7 @@ private struct ShakeEffect: GeometryEffect {
 #Preview {
     VStack {
         VaultEmblem()
-        VaultCodeEntry(title: "Введите код", message: "Чтобы открыть сейф", biometry: .faceID) { _ in .reject }
+        VaultCodeEntry(title: "Enter passcode", message: "To open your vault", biometry: .faceID) { _ in .reject }
     }
     .padding()
     .dsScreenBackground()

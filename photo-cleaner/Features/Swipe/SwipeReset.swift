@@ -26,8 +26,8 @@ struct SwipeResetToolbarButton: View {
                 .padding(.horizontal, 2)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel("Начать заново")
-        .accessibilityHint("Сбрасывает прогресс свайпа")
+        .accessibilityLabel("Start Over")
+        .accessibilityHint("Resets your swipe progress")
     }
 }
 
@@ -44,7 +44,7 @@ struct SwipeResetLink: View {
         } label: {
             HStack(spacing: DS.Spacing.xs) {
                 DSGlyphView(glyph: .restart, size: 15, weight: 0.12, color: DS.Palette.textSecondary)
-                Text("Начать заново")
+                Text("Start Over")
             }
             .font(.system(size: 15, weight: .semibold, design: .rounded))
             .foregroundStyle(DS.Palette.textSecondary)
@@ -53,7 +53,7 @@ struct SwipeResetLink: View {
             .contentShape(Capsule())
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))
-        .accessibilityHint("Сбрасывает прогресс свайпа")
+        .accessibilityHint("Resets your swipe progress")
     }
 }
 
@@ -62,8 +62,8 @@ struct SwipeResetLink: View {
 /// «Начать заново?»: exactly what goes back into the deck, and that nothing gets deleted.
 struct SwipeResetSheet: View {
     let summary: SwipeResetSummary
-    /// What the deck holds, in a form that works after a number: «фото», «видео».
-    let noun: String
+    /// What the deck holds.
+    let media: SwipeMediaKind
     let swatch: DS.Swatch
     let onConfirm: () -> Void
 
@@ -76,10 +76,12 @@ struct SwipeResetSheet: View {
                 .padding(.top, DS.Spacing.xs)
 
             VStack(spacing: DS.Spacing.xs) {
-                Text("Начать заново?")
+                Text("Start Over?")
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("Колода соберётся с самого начала. Сами \(noun) останутся в галерее — ничего не удалится.")
+                Text(media == .photos
+                     ? "The deck will start from the very beginning. Your photos stay in your library, and nothing gets deleted."
+                     : "The deck will start from the very beginning. Your videos stay in your library, and nothing gets deleted.")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
                     .multilineTextAlignment(.center)
@@ -104,12 +106,12 @@ struct SwipeResetSheet: View {
             }
 
             VStack(spacing: DS.Spacing.s) {
-                Button("Начать заново") {
+                Button("Start Over") {
                     dismiss()
                     onConfirm()
                 }
                 .buttonStyle(.dsPrimary)
-                Button("Отмена") { dismiss() }
+                Button("Cancel") { dismiss() }
                     .buttonStyle(.dsPlain)
             }
             .padding(.top, DS.Spacing.xs)
@@ -134,20 +136,20 @@ struct SwipeResetSheet: View {
     private var rows: [Row] {
         var rows: [Row] = []
         if summary.kept > 0 {
-            rows.append(Row(icon: .symbol("checkmark"), swatch: .keep, title: "Оставленные",
-                            detail: "Снова будут в колоде · \(summary.kept)"))
+            rows.append(Row(icon: .symbol("checkmark"), swatch: .keep, title: String(localized: "Kept"),
+                            detail: String(localized: "Back in the deck · \(summary.kept)")))
         }
         if summary.delete > 0 {
-            rows.append(Row(icon: .glyph(.trash), swatch: .delete, title: "Отмеченные к удалению",
-                            detail: "Отметки снимутся · \(summary.delete)"))
+            rows.append(Row(icon: .glyph(.trash), swatch: .delete, title: String(localized: "Marked for deletion"),
+                            detail: String(localized: "Marks will be cleared · \(summary.delete)")))
         }
         if summary.compress > 0 {
-            rows.append(Row(icon: .glyph(.squeeze), swatch: .grape, title: "Отмеченные к сжатию",
-                            detail: "Отметки снимутся · \(summary.compress)"))
+            rows.append(Row(icon: .glyph(.squeeze), swatch: .grape, title: String(localized: "Marked for compression"),
+                            detail: String(localized: "Marks will be cleared · \(summary.compress)")))
         }
         if rows.isEmpty, summary.swiped > 0 {
-            rows.append(Row(icon: .symbol("arrow.uturn.backward"), swatch: .ocean, title: "Просмотренные",
-                            detail: "Вернутся в колоду · \(summary.swiped)"))
+            rows.append(Row(icon: .symbol("arrow.uturn.backward"), swatch: .ocean, title: String(localized: "Already viewed"),
+                            detail: String(localized: "Back in the deck · \(summary.swiped)")))
         }
         return rows
     }
@@ -190,6 +192,6 @@ private struct ResetRow: View {
 
 #Preview("Reset — photos") {
     Color.clear.sheet(isPresented: .constant(true)) {
-        SwipeResetSheet(summary: .init(kept: 214, delete: 37, compress: 5), noun: "фото", swatch: .ocean) {}
+        SwipeResetSheet(summary: .init(kept: 214, delete: 37, compress: 5), media: .photos, swatch: .ocean) {}
     }
 }

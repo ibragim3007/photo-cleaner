@@ -130,12 +130,12 @@ struct PremiumOfferTests {
         let week = offer.plans[0], month = offer.plans[1], year = offer.plans[2]
 
         #expect(week.priceText == "599 ₽")
-        #expect(week.period.title == "Неделя")
-        #expect(normalized(week.billingText) == "599 ₽ в неделю")
-        #expect(normalized(month.billingText) == "999 ₽ в месяц")
-        #expect(month.period.title == "Месяц")
-        #expect(normalized(year.billingText) == "1 990 ₽ в год")
-        #expect(year.period.title == "Год")
+        #expect(week.period.title == "Week")
+        #expect(normalized(week.billingText) == "599 ₽ per week")
+        #expect(normalized(month.billingText) == "999 ₽ per month")
+        #expect(month.period.title == "Month")
+        #expect(normalized(year.billingText) == "1 990 ₽ per year")
+        #expect(year.period.title == "Year")
         // Whole-ruble prices give whole-ruble weeks.
         #expect(normalized(year.weeklyPriceText) == "38 ₽")
         #expect(normalized(week.weeklyPriceText) == "599 ₽")
@@ -153,9 +153,9 @@ struct PremiumOfferTests {
 
     @Test func longerPeriodsAreNamedWithTheirLength() {
         let quarter = PremiumPeriod(value: 3, unit: .month)
-        #expect(normalized(quarter.title) == "3 месяца")
-        #expect(normalized(quarter.billingSuffix) == "за 3 месяца")
-        #expect(normalized(PremiumPeriod(value: 6, unit: .month).title) == "6 месяцев")
+        #expect(normalized(quarter.title) == "3 months")
+        #expect(normalized(quarter.billingSuffix) == "every 3 months")
+        #expect(normalized(PremiumPeriod(value: 6, unit: .month).title) == "6 months")
         #expect(PremiumPeriod.week < PremiumPeriod.month && PremiumPeriod.month < quarter && quarter < PremiumPeriod.year)
     }
 
@@ -165,19 +165,19 @@ struct PremiumOfferTests {
         let package = Fixture.package(.weekly, trialDays: 3)
 
         let eligible = try #require(PremiumPlan(package: package, isIntroEligible: true))
-        #expect(normalized(eligible.introText ?? "") == "3 дня бесплатно")
-        #expect(normalized(eligible.termsText) == "3 дня бесплатно, затем 599 ₽ в неделю")
+        #expect(normalized(eligible.introText ?? "") == "3 days free")
+        #expect(normalized(eligible.termsText) == "3 days free, then 599 ₽ per week")
 
         let used = try #require(PremiumPlan(package: package, isIntroEligible: false))
         #expect(used.introText == nil)
-        #expect(normalized(used.termsText) == "599 ₽ в неделю")
+        #expect(normalized(used.termsText) == "599 ₽ per week")
     }
 
     @Test func eligibilityIsMatchedByProduct() throws {
         let offering = Fixture.offering("default", [.weekly, .yearly], trialDays: 7)
         let offer = try #require(PremiumOffer(offering: offering, introEligibleProducts: [Fixture.yearly]))
         #expect(offer.plan(id: "$rc_weekly")?.introText == nil)
-        #expect(normalized(offer.plan(id: "$rc_annual")?.introText ?? "") == "7 дней бесплатно")
+        #expect(normalized(offer.plan(id: "$rc_annual")?.introText ?? "") == "7 days free")
     }
 
     private func normalized(_ text: String) -> String {

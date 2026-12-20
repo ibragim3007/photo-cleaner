@@ -18,12 +18,12 @@ enum PremiumHook: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .premium: "Премиум"
-        case .unlimited: "Без лимитов"
-        case .similar: "Все похожие"
-        case .periods: "По месяцам"
-        case .limit: "Снять лимит"
-        case .similarLimit: "Все похожие"
+        case .premium: String(localized: "Premium")
+        case .unlimited: String(localized: "No Limits")
+        case .similar: String(localized: "All Similar")
+        case .periods: String(localized: "By Month")
+        case .limit: String(localized: "Remove Limit")
+        case .similarLimit: String(localized: "All Similar")
         }
     }
 
@@ -74,9 +74,9 @@ struct PremiumHomeButton: View {
         Button(action: action) { label }
             .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))
             .animation(DS.Motion.standard, value: hook)
-            .accessibilityLabel("Премиум")
+            .accessibilityLabel("Premium")
             .accessibilityValue(hook == .premium ? "" : hook.title)
-            .accessibilityHint("Открывает Премиум")
+            .accessibilityHint("Opens Premium")
             .task(id: hook) {
                 guard !reduceMotion else { return }
                 try? await Task.sleep(for: .milliseconds(250))
@@ -141,7 +141,7 @@ struct PremiumStatusBadge: View {
         HStack(spacing: 6) {
             DSGlyphView(glyph: .gem, size: 16, weight: 0.1, color: DS.Swatch.gold.ink)
             if !isCompact {
-                Text("Премиум")
+                Text("Premium")
                     .font(.system(.footnote, design: .rounded, weight: .bold))
                     .foregroundStyle(DS.Swatch.gold.ink)
             }
@@ -153,7 +153,7 @@ struct PremiumStatusBadge: View {
         .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: isCompact ? 0 : DS.Line.hairline))
         .fixedSize()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Премиум активен")
+        .accessibilityLabel("Premium is active")
     }
 }
 
@@ -161,7 +161,7 @@ struct PremiumStatusBadge: View {
     ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.xl) {
             PremiumHomeButton(hook: .unlimited) {}
-            Text("Что чистим?").dsFont(DS.Typography.display)
+            Text("What should we clean?").dsFont(DS.Typography.display)
             PremiumStatusBadge()
         }
         .padding(.horizontal, DS.Spacing.screen)

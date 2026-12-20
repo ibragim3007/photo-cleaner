@@ -34,8 +34,8 @@ struct DSMoreButton: View {
             .animation(DS.Motion.press, value: isOpen)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
-        .accessibilityLabel("Ещё")
-        .accessibilityValue(isOpen ? "Открыто" : "")
+        .accessibilityLabel("More")
+        .accessibilityValue(isOpen ? "Expanded" : "")
     }
 }
 
@@ -140,11 +140,11 @@ struct DSMenuRowButtonStyle: PrimitiveButtonStyle {
     VStack(alignment: .trailing, spacing: DS.Spacing.m) {
         DSMoreButton(isOpen: true) {}
         DSActionMenuPanel {
-            Button {} label: { DSMenuLabel(title: "Спрятать в сейф", glyph: .lock, swatch: .vault) }
-            Button {} label: { DSMenuLabel(title: "Поделиться", glyph: .share) }
-            Button {} label: { DSMenuLabel(title: "Сжать 3 фото", glyph: .squeeze, swatch: .grape) }
+            Button {} label: { DSMenuLabel(title: String(localized: "Hide in Vault"), glyph: .lock, swatch: .vault) }
+            Button {} label: { DSMenuLabel(title: String(localized: "Share"), glyph: .share) }
+            Button {} label: { DSMenuLabel(title: "Compress 3 photos", glyph: .squeeze, swatch: .grape) }
             DSMenuDivider()
-            Button(role: .destructive) {} label: { DSMenuLabel(title: "Начать заново", glyph: .restart, swatch: .delete) }
+            Button(role: .destructive) {} label: { DSMenuLabel(title: String(localized: "Start over"), glyph: .restart, swatch: .delete) }
         }
     }
     .padding()

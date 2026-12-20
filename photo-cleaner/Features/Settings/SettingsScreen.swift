@@ -32,7 +32,7 @@ struct SettingsScreen: View {
                 }
 
                 group {
-                    row("hand.draw.fill", swatch: .ocean, title: "Свайпы") { showsSwipes = true }
+                    row("hand.draw.fill", swatch: .ocean, title: "Swipes") { showsSwipes = true }
                     divider
                     vaultRow
                 }
@@ -42,18 +42,18 @@ struct SettingsScreen: View {
                     .dsAppear(index: 3)
 
                 group {
-                    row("hand.raised.fill", swatch: .lagoon, title: "Конфиденциальность", trailing: .external) {
+                    row("hand.raised.fill", swatch: .lagoon, title: "Privacy Policy", trailing: .external) {
                         open(AppLinks.privacy)
                     }
                     divider
-                    row("doc.text.fill", swatch: .sky, title: "Условия использования", trailing: .external) {
+                    row("doc.text.fill", swatch: .sky, title: "Terms of Use", trailing: .external) {
                         open(AppLinks.terms)
                     }
                 }
                 .dsAppear(index: 4)
 
                 group {
-                    row("trash.fill", swatch: .delete, title: "Удалить аккаунт", isDestructive: true, trailing: .none) {
+                    row("trash.fill", swatch: .delete, title: "Delete Account", isDestructive: true, trailing: .none) {
                         confirmsDeletion = true
                     }
                 }
@@ -67,7 +67,7 @@ struct SettingsScreen: View {
         }
         .scrollIndicators(.hidden)
         .dsScreenBackground()
-        .navigationTitle("Настройки")
+        .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         .dsToast($toast)
         .sheet(isPresented: $confirmsDeletion) {
@@ -106,7 +106,7 @@ struct SettingsScreen: View {
             DSIconBadge(systemName: "lock.fill", tint: DS.Swatch.vault.ink)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("Сейф на главном")
+                Text("Vault on Home Screen")
                     .dsFont(DS.Typography.body)
                     .foregroundStyle(DS.Palette.textPrimary)
                 Text(vaultRowDetail)
@@ -121,7 +121,7 @@ struct SettingsScreen: View {
             DSToggle(
                 isOn: Binding(get: { !vaultLock.isHidden }, set: setVaultShown),
                 swatch: .vault,
-                accessibilityLabel: "Сейф на главном"
+                accessibilityLabel: String(localized: "Vault on Home Screen")
             )
         }
         .padding(.horizontal, DS.Spacing.m)
@@ -131,15 +131,15 @@ struct SettingsScreen: View {
     }
 
     private var vaultRowDetail: String {
-        if !vaultLock.isHidden { return "Зажмите карточку сейфа на главном, чтобы скрыть" }
-        return vaultLock.isSetUp ? "Скрыт · вернуть по коду" : "Скрыт с главного экрана"
+        if !vaultLock.isHidden { return String(localized: "Touch and hold the vault card on the Home screen to hide it") }
+        return vaultLock.isSetUp ? String(localized: "Hidden · bring back with passcode") : String(localized: "Hidden from the Home screen")
     }
 
     private func setVaultShown(_ shown: Bool) {
         guard shown else {
             DSHaptics.shared.play(.save)
             withAnimation(DS.Motion.standard) { vaultLock.hide() }
-            toast = DSToastMessage(symbol: "eye.slash.fill", text: "Сейф скрыт с главного экрана", swatch: .vault)
+            toast = DSToastMessage(symbol: "eye.slash.fill", text: String(localized: "Vault hidden from the Home screen"), swatch: .vault)
             return
         }
         // No code yet — nothing to guard, so no reason to ask.
@@ -157,7 +157,7 @@ struct SettingsScreen: View {
             if vaultLock.isSetUp { try? await Task.sleep(for: .milliseconds(380)) }
             DSHaptics.shared.play(.keep)
             withAnimation(.spring(response: 0.34, dampingFraction: 0.68)) { vaultLock.reveal() }
-            toast = DSToastMessage(symbol: "lock.fill", text: "Сейф снова на главном", swatch: .vault)
+            toast = DSToastMessage(symbol: "lock.fill", text: String(localized: "Vault is back on the Home screen"), swatch: .vault)
         }
     }
 
@@ -173,7 +173,7 @@ struct SettingsScreen: View {
             HStack(spacing: DS.Spacing.s) {
                 DSIconBadge(systemName: "star.fill", tint: .white)
 
-                Text("Оценить приложение")
+                Text("Rate the App")
                     .dsFont(DS.Typography.body)
                     .fontWeight(.semibold)
                     .foregroundStyle(.white)
@@ -193,7 +193,7 @@ struct SettingsScreen: View {
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
         .padding(.horizontal, DS.Spacing.screen)
-        .accessibilityLabel("Оценить приложение")
+        .accessibilityLabel("Rate the App")
         .accessibilityAddTraits(.isButton)
     }
 
@@ -218,7 +218,7 @@ struct SettingsScreen: View {
     private func row(
         _ systemName: String,
         swatch: DS.Swatch,
-        title: String,
+        title: LocalizedStringKey,
         isDestructive: Bool = false,
         trailing: Trailing = .chevron,
         action: @escaping () -> Void
@@ -290,7 +290,7 @@ struct SettingsScreen: View {
         if let url {
             openURL(url)
         } else {
-            toast = DSToastMessage(symbol: "clock.fill", text: "Документ скоро появится")
+            toast = DSToastMessage(symbol: "clock.fill", text: String(localized: "The document is coming soon"))
         }
     }
 }
@@ -319,10 +319,10 @@ private struct DeleteAccountSheet: View {
                 .padding(.top, DS.Spacing.xs)
 
             VStack(spacing: DS.Spacing.xs) {
-                Text("Удалить аккаунт?")
+                Text("Delete Account?")
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("Сотрём прогресс, историю очистки и настройки на этом iPhone. Фото и видео в галерее останутся на месте.")
+                Text("We'll erase your progress, cleanup history and settings on this iPhone. Photos and videos in your library will stay put.")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
                     .multilineTextAlignment(.center)
@@ -330,9 +330,9 @@ private struct DeleteAccountSheet: View {
             }
 
             VStack(spacing: DS.Spacing.s) {
-                Button("Удалить", action: onConfirm)
+                Button("Delete", action: onConfirm)
                     .buttonStyle(.dsDestructiveSolid)
-                Button("Отмена") { dismiss() }
+                Button("Cancel") { dismiss() }
                     .buttonStyle(.dsPlain)
             }
             .padding(.top, DS.Spacing.xs)

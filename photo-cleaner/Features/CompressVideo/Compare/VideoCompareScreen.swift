@@ -86,7 +86,7 @@ struct VideoCompareScreen: View {
 
     private var topBar: some View {
         HStack {
-            glassButton(label: "Закрыть") {
+            glassButton(label: "Close") {
                 Image(systemName: "xmark")
                     .font(.system(size: 15, weight: .bold, design: .rounded))
             } action: {
@@ -96,10 +96,10 @@ struct VideoCompareScreen: View {
             Spacer()
 
             VStack(spacing: 2) {
-                Text("До и после")
+                Text("Before and After")
                     .dsFont(DS.Typography.headline)
                 if pairs.count > 1 {
-                    Text("\(index + 1) из \(pairs.count)")
+                    Text("\(index + 1) of \(pairs.count)")
                         .dsFont(DS.Typography.caption)
                         .monospacedDigit()
                         .foregroundStyle(DS.Palette.textSecondary)
@@ -111,7 +111,7 @@ struct VideoCompareScreen: View {
 
             Spacer()
 
-            glassButton(label: controller.isMuted ? "Включить звук" : "Выключить звук") {
+            glassButton(label: controller.isMuted ? "Unmute" : "Mute") {
                 DSGlyphView(glyph: controller.isMuted ? .soundOff : .soundOn, size: 20, color: DS.Palette.textPrimary)
                     .contentTransition(.opacity)
             } action: {
@@ -124,7 +124,7 @@ struct VideoCompareScreen: View {
     }
 
     private func glassButton<Label: View>(
-        label: String,
+        label: LocalizedStringKey,
         @ViewBuilder content: () -> Label,
         action: @escaping () -> Void
     ) -> some View {
@@ -145,7 +145,7 @@ struct VideoCompareScreen: View {
         if !hintSeen {
             HStack(spacing: DS.Spacing.xs) {
                 DSGlyphView(glyph: .compare, size: 16, color: DS.Palette.textSecondary)
-                Text("Двигайте шторку · двойное касание — приблизить")
+                Text("Drag the slider · double-tap to zoom")
             }
             .dsFont(DS.Typography.caption)
             .foregroundStyle(DS.Palette.textSecondary)
@@ -178,7 +178,7 @@ struct VideoCompareScreen: View {
                         }
                         .buttonStyle(.dsPressable)
                         .id(pair.id)
-                        .accessibilityLabel("Видео \(DS.Format.duration(pair.duration)), \(DS.Format.reduction(pair.savedShare))")
+                        .accessibilityLabel("Video \(DS.Format.duration(pair.duration)), \(DS.Format.reduction(pair.savedShare))")
                         .accessibilityAddTraits(isSelected ? .isSelected : [])
                     }
                 }
@@ -247,12 +247,12 @@ private struct VideoCompareCard: View {
         }
         .frame(width: size.width, height: size.height)
         .overlay(alignment: .topLeading) {
-            tag(title: "До", detail: DS.Format.resolution(shortSide: pair.originalShortSide), accent: false)
+            tag(title: "Before", detail: DS.Format.resolution(shortSide: pair.originalShortSide), accent: false)
                 .padding(DS.Spacing.s)
                 .opacity(split > 0.22 ? 1 : 0)
         }
         .overlay(alignment: .topTrailing) {
-            tag(title: "После", detail: DS.Format.resolution(shortSide: pair.compressedShortSide), accent: true)
+            tag(title: "After", detail: DS.Format.resolution(shortSide: pair.compressedShortSide), accent: true)
                 .padding(DS.Spacing.s)
                 .opacity(split < 0.78 ? 1 : 0)
         }
@@ -275,7 +275,7 @@ private struct VideoCompareCard: View {
                 .buttonStyle(.dsPressable)
                 .padding(DS.Spacing.s)
                 .transition(.scale(scale: 0.7).combined(with: .opacity))
-                .accessibilityLabel("Уменьшить")
+                .accessibilityLabel("Zoom Out")
             }
         }
         .animation(.easeOut(duration: 0.15), value: split > 0.22)
@@ -301,8 +301,8 @@ private struct VideoCompareCard: View {
         .sensoryFeedback(.selection, trigger: zoom)
         .sensoryFeedback(.impact(weight: .light), trigger: isDragging) { _, new in new }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Сравнение до и после")
-        .accessibilityValue("Оригинал \(DS.Format.bytes(pair.originalBytes)), сжатое \(DS.Format.bytes(pair.compressedBytes))")
+        .accessibilityLabel("Before and after comparison")
+        .accessibilityValue("Original \(DS.Format.bytes(pair.originalBytes)), compressed \(DS.Format.bytes(pair.compressedBytes))")
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: split = min(0.96, split + 0.1)
@@ -330,7 +330,7 @@ private struct VideoCompareCard: View {
                                 .contentTransition(.numericText())
                         }
                         .frame(width: 64, height: 64)
-                        Text("Загружаем оригинал из iCloud")
+                        Text("Downloading the original from iCloud")
                             .dsFont(DS.Typography.caption)
                             .foregroundStyle(DS.Palette.textOnColor)
                     }
@@ -344,9 +344,9 @@ private struct VideoCompareCard: View {
                 DS.Palette.scrim
                 VStack(spacing: DS.Spacing.s) {
                     DSGlyphView(glyph: .compare, size: 34, color: DS.Palette.textOnColor)
-                    Text("Не удалось открыть видео")
+                    Text("Couldn't open the video")
                         .dsFont(DS.Typography.headline)
-                    Text("Возможно, его уже удалили из медиатеки")
+                    Text("It may have been deleted from your library")
                         .dsFont(DS.Typography.caption)
                 }
                 .multilineTextAlignment(.center)
@@ -393,7 +393,7 @@ private struct VideoCompareCard: View {
 
     // MARK: Tags
 
-    private func tag(title: String, detail: String, accent: Bool) -> some View {
+    private func tag(title: LocalizedStringKey, detail: String, accent: Bool) -> some View {
         HStack(spacing: DS.Spacing.xxs) {
             Text(title)
             Text(detail)
@@ -416,7 +416,7 @@ private struct VideoCompareStats: View {
     var body: some View {
         HStack(spacing: DS.Spacing.s) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Размер файла")
+                Text("File Size")
                     .dsFont(DS.Typography.overline)
                     .foregroundStyle(DS.Palette.textSecondary)
                 HStack(spacing: DS.Spacing.xs) {
@@ -445,7 +445,7 @@ private struct VideoCompareStats: View {
         }
         .animation(DS.Motion.standard, value: pair.id)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Было \(DS.Format.bytes(pair.originalBytes)), стало \(DS.Format.bytes(pair.compressedBytes)), \(DS.Format.reduction(pair.savedShare))")
+        .accessibilityLabel("Was \(DS.Format.bytes(pair.originalBytes)), now \(DS.Format.bytes(pair.compressedBytes)), \(DS.Format.reduction(pair.savedShare))")
     }
 }
 
@@ -472,7 +472,7 @@ private struct VideoCompareTransport: View {
             .buttonStyle(.dsPressable)
             .disabled(controller.phase != .ready)
             .opacity(controller.phase == .ready ? 1 : DS.Opacity.disabled)
-            .accessibilityLabel(controller.isPaused ? "Воспроизвести" : "Пауза")
+            .accessibilityLabel(controller.isPaused ? Text("Play") : Text("Pause"))
 
             scrubber
 
@@ -518,7 +518,7 @@ private struct VideoCompareTransport: View {
         .frame(height: 36)
         .disabled(controller.phase != .ready)
         .accessibilityElement()
-        .accessibilityLabel("Позиция")
+        .accessibilityLabel("Position")
         .accessibilityValue(DS.Format.duration(controller.elapsed))
         .accessibilityAdjustableAction { direction in
             switch direction {

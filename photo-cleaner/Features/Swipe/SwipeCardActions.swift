@@ -11,9 +11,9 @@ struct SwipeCardActions: View {
     var body: some View {
         ShareLink(
             item: ShareablePhoto(asset: asset),
-            preview: SharePreview("Фото", image: Image(uiImage: preview ?? UIImage()))
+            preview: SharePreview("Photo", image: Image(uiImage: preview ?? UIImage()))
         ) {
-            DSMenuLabel(title: "Поделиться", glyph: .share)
+            DSMenuLabel(title: String(localized: "Share"), glyph: .share)
         }
     }
 }
@@ -74,14 +74,14 @@ struct SwipeTrashButton: View {
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
         .disabled(isEmpty)
         .opacity(isEmpty ? DS.Opacity.disabled : 1)
-        .accessibilityLabel("Отмеченные фото")
+        .accessibilityLabel("Marked photos")
         .accessibilityValue(accessibilityValue)
     }
 
     private var accessibilityValue: String {
         var parts: [String] = []
-        if count > 0 { parts.append("к удалению \(count) фото, \(size)") }
-        if compressCount > 0 { parts.append("к сжатию \(compressCount)") }
-        return parts.isEmpty ? "Пусто" : parts.joined(separator: "; ")
+        if count > 0 { parts.append(String(localized: "\(count) photos to delete, \(size)")) }
+        if compressCount > 0 { parts.append(String(localized: "\(compressCount) to compress")) }
+        return parts.isEmpty ? String(localized: "Empty") : parts.joined(separator: "; ")
     }
 }

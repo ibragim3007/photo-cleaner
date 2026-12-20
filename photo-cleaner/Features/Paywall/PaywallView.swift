@@ -188,25 +188,25 @@ struct PaywallView: View {
 
     /// Why the paywall is up, when it came from a limit.
     private var context: String? {
-        let waiting = unsortedCount.flatMap { $0 > 0 ? $0.formatted(.number.locale(DS.Format.locale)) : nil }
+        let waiting = unsortedCount.flatMap { $0 > 0 ? $0 : nil }
         switch source {
         case .dailyLimit, .dailyDone:
-            return waiting.map { "Лимит на сегодня исчерпан · ещё \($0) фото" } ?? "Лимит на сегодня исчерпан"
+            return waiting.map { String(localized: "Today's limit is used up · \($0) more photos") } ?? String(localized: "Today's limit is used up")
         case .videoLimit, .videoDone:
-            return waiting.map { "Лимит на сегодня исчерпан · ещё \($0) видео" } ?? "Лимит на сегодня исчерпан"
+            return waiting.map { String(localized: "Today's limit is used up · \($0) more videos") } ?? String(localized: "Today's limit is used up")
         case .similar:
-            return waiting.map { "Ещё \($0) похожих фото закрыты" } ?? "Остальные группы закрыты"
+            return waiting.map { String(localized: "\($0) more similar photos are locked") } ?? String(localized: "The other groups are locked")
         case .period:
-            return "Периоды доступны в Премиум"
+            return String(localized: "Periods are available with Premium")
         case .similarDelete, .junkDelete:
-            return waiting.map { "Отмечено \($0) фото · удаление в Премиум" } ?? "Удаление доступно в Премиум"
+            return waiting.map { String(localized: "\($0) photos marked · deleting is in Premium") } ?? String(localized: "Deleting is available with Premium")
         case .videoDelete:
-            return waiting.map { "Отмечено \($0) видео · удаление в Премиум" } ?? "Удаление доступно в Премиум"
+            return waiting.map { String(localized: "\($0) videos marked · deleting is in Premium") } ?? String(localized: "Deleting is available with Premium")
         case .compress:
             let left = CompressCredits.shared.balance
             return left > 0
-                ? "Бесплатно осталось \(left) · сжимайте сколько угодно с Премиум"
-                : "Бесплатные сжатия на сегодня кончились"
+                ? String(localized: "\(left) free left · compress as much as you want with Premium")
+                : String(localized: "No free compressions left today")
         case .home, .onboarding, .launch:
             return nil
         }
@@ -235,7 +235,7 @@ struct PaywallView: View {
 
             VStack(spacing: DS.Spacing.xxs) {
                 // Onboarding's sum also holds compression and Live Photos — not junk, but space.
-                Text(source == .onboarding ? "Можно освободить" : "В вашей галерее мусор на")
+                Text(source == .onboarding ? "You can free up" : "Junk in your library")
                     .dsFont(DS.Typography.headline)
                     .foregroundStyle(DS.Palette.textSecondary)
                 CountingBytesText(bytes: shownBytes)
@@ -244,7 +244,7 @@ struct PaywallView: View {
                     .foregroundStyle(DS.Palette.accentInk)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
-                Text("Это место для ≈\u{00A0}\(numbers.photosWorth.formatted(.number.locale(DS.Format.locale))) новых фото")
+                Text("That's room for ≈\u{00A0}\(numbers.photosWorth) new photos")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
                     .multilineTextAlignment(.center)
@@ -260,11 +260,11 @@ struct PaywallView: View {
             StorageGauge(storage: storage)
                 .dsAppear(index: 1)
             VStack(spacing: DS.Spacing.xs) {
-                Text(storage.usedFraction > 0.7 ? "Ваш iPhone почти заполнен" : "Чистите без ограничений")
+                Text(storage.usedFraction > 0.7 ? "Your iPhone is almost full" : "Clean without limits")
                     .dsFont(DS.Typography.display)
                     .foregroundStyle(DS.Palette.textPrimary)
                     .multilineTextAlignment(.center)
-                Text("Осталось \(storage.freeFormatted) — Премиум найдёт и уберёт лишнее, пока место не кончилось")
+                Text("Only \(storage.freeFormatted) left. Premium finds and clears the clutter before you run out of space")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
                     .multilineTextAlignment(.center)
@@ -280,7 +280,7 @@ struct PaywallView: View {
                 .dsTile(.gold, radius: DS.Radius.xl)
                 .accessibilityHidden(true)
                 .dsAppear(index: 1)
-            Text("Чистите без ограничений")
+            Text("Clean without limits")
                 .dsFont(DS.Typography.display)
                 .foregroundStyle(DS.Palette.textPrimary)
                 .multilineTextAlignment(.center)
@@ -290,16 +290,16 @@ struct PaywallView: View {
 
     private var benefits: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            benefit("infinity", "Без дневных лимитов")
-            benefit("square.on.square.fill", "Все дубликаты и похожие")
-            benefit("play.rectangle.fill", "Видео, скриншоты и любые месяцы")
+            benefit("infinity", "No daily limits")
+            benefit("square.on.square.fill", "All duplicates and similar photos")
+            benefit("play.rectangle.fill", "Videos, screenshots and any month")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(DS.Spacing.m)
         .dsSurface()
     }
 
-    private func benefit(_ symbol: String, _ text: String) -> some View {
+    private func benefit(_ symbol: String, _ text: LocalizedStringKey) -> some View {
         HStack(spacing: DS.Spacing.s) {
             Image(systemName: symbol)
                 .font(.system(size: 14, weight: .bold))
@@ -323,7 +323,7 @@ struct PaywallView: View {
             noteView
             if let selectedPlan {
                 purchaseButton(
-                    title: hasFindings ? "Освободить \(DS.Format.bytes(reclaimable))" : "Снять ограничения",
+                    title: hasFindings ? String(localized: "Free Up \(DS.Format.bytes(reclaimable))") : String(localized: "Remove Limits"),
                     plan: selectedPlan
                 )
                 trialTerms(selectedPlan)
@@ -367,7 +367,7 @@ struct PaywallView: View {
     @ViewBuilder
     private var offerPlaceholder: some View {
         if case .failed(let message) = premium.offerState, previewOffer == nil {
-            Button("Повторить") { Task { await loadOffer() } }
+            Button("Try Again") { Task { await loadOffer() } }
                 .buttonStyle(.dsPrimary)
             Text(message)
                 .dsFont(DS.Typography.caption)
@@ -377,8 +377,8 @@ struct PaywallView: View {
             Button {} label: { ProgressView().tint(DS.Palette.onAccent) }
                 .buttonStyle(.dsPrimary)
                 .disabled(true)
-                .accessibilityLabel("Загружаем тарифы")
-            Text("Загружаем тарифы…")
+                .accessibilityLabel("Loading plans")
+            Text("Loading plans…")
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.textSecondary)
         }
@@ -432,13 +432,13 @@ struct PaywallView: View {
 
     /// «Забрать за 999 ₽» — the price on the button, so there's nothing to guess.
     private func giftButtonTitle(_ gift: PremiumPlan) -> String {
-        gift.introText == nil ? "Забрать за \(gift.priceText)" : "Начать бесплатно"
+        gift.introText == nil ? String(localized: "Claim for \(gift.priceText)") : String(localized: "Start for Free")
     }
 
     private var giftSubtitle: String {
         hasFindings
-            ? "Освободите \(DS.Format.bytes(reclaimable)) и чистите без лимитов."
-            : "Все функции — без лимитов."
+            ? String(localized: "Free up \(DS.Format.bytes(reclaimable)) and clean without limits.")
+            : String(localized: "Every feature, no limits.")
     }
 
     private func select(_ plan: PremiumPlan) {
@@ -481,7 +481,7 @@ struct PaywallView: View {
 
     private var restoreButton: some View {
         Button(action: restore) {
-            Text("Восстановить покупки")
+            Text("Restore Purchases")
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.textSecondary)
                 .padding(.vertical, DS.Spacing.xxs)
@@ -503,7 +503,7 @@ struct PaywallView: View {
         .opacity(showsClose ? 1 : 0)
         .allowsHitTesting(showsClose)
         .animation(.easeOut(duration: 0.4), value: showsClose)
-        .accessibilityLabel("Закрыть")
+        .accessibilityLabel("Close")
     }
 
     // MARK: - Actions
@@ -585,7 +585,7 @@ struct PaywallView: View {
     private func purchase(_ plan: PremiumPlan) {
         guard let offer else { return }
         guard premium.canPurchase else {
-            note = "Покупки недоступны в этой сборке"
+            note = String(localized: "Purchases aren't available in this build")
             return
         }
         let offering = offer.offeringID
@@ -601,7 +601,7 @@ struct PaywallView: View {
                 break
             case .pending:
                 PaywallAnalytics.purchasePending(source, plan: plan, offering: offering)
-                note = "Покупка ждёт подтверждения. Премиум включится сам, как только она пройдёт"
+                note = String(localized: "Your purchase is awaiting approval. Premium turns on by itself once it goes through")
             case .failed(let message):
                 PaywallAnalytics.purchaseFailed(source, plan: plan, offering: offering)
                 note = message
@@ -619,7 +619,7 @@ struct PaywallView: View {
                 PaywallAnalytics.restored(source)
                 unlock()
             case .nothingFound:
-                note = "Покупок не найдено"
+                note = String(localized: "No purchases found")
             case .failed(let message):
                 note = message
             }
@@ -657,7 +657,7 @@ struct PaywallView: View {
 #Preview("Неделя + месяц") {
     PaywallView(source: .home, insights: .demo, previewOffer: PremiumOffer(offeringID: "ab_weekly_monthly", plans: [
         .demo("$rc_weekly", .week, 599, "599 ₽"),
-        .demo("$rc_monthly", .month, 999, "999 ₽", introText: "3\u{00A0}дня бесплатно"),
+        .demo("$rc_monthly", .month, 999, "999 ₽", introText: "3\u{00A0}days free"),
     ]))
 }
 

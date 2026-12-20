@@ -25,9 +25,9 @@ final class AlbumModel: NSObject, PHPhotoLibraryChangeObserver {
     /// «24 фото · 3 видео».
     var summary: String {
         var parts: [String] = []
-        if photoCount > 0 { parts.append("\(photoCount) фото") }
-        if videoCount > 0 { parts.append("\(videoCount) видео") }
-        return parts.isEmpty ? "Пусто" : parts.joined(separator: " · ")
+        if photoCount > 0 { parts.append(String(localized: "\(photoCount) photos")) }
+        if videoCount > 0 { parts.append(String(localized: "\(videoCount) videos")) }
+        return parts.isEmpty ? String(localized: "Empty") : parts.joined(separator: " · ")
     }
 
     func load() {

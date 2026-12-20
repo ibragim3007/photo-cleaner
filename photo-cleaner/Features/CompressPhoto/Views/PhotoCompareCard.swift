@@ -39,15 +39,15 @@ struct PhotoCompareCard: View {
             }
             .frame(width: size.width, height: size.height)
             .overlay(alignment: .topLeading) {
-                label(title: "До", value: DS.Format.bytes(originalBytes), isLoading: false)
+                label(title: "Before", value: DS.Format.bytes(originalBytes), isLoading: false)
                     .padding(DS.Spacing.s)
                     .opacity(split > 0.18 ? 1 : 0)
             }
             .overlay(alignment: .topTrailing) {
                 label(
-                    title: "После",
+                    title: "After",
                     value: compressedBytes.map {
-                        PhotoEncoder.isWorthReplacing(original: originalBytes, with: $0) ? DS.Format.bytes($0) : "не легче"
+                        PhotoEncoder.isWorthReplacing(original: originalBytes, with: $0) ? DS.Format.bytes($0) : String(localized: "not smaller")
                     } ?? "",
                     isLoading: compressedBytes == nil || isRendering,
                     isAccent: true
@@ -81,8 +81,8 @@ struct PhotoCompareCard: View {
         .sensoryFeedback(.selection, trigger: zoom)
         .sensoryFeedback(.impact(weight: .light), trigger: isDragging) { _, new in new }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Сравнение до и после")
-        .accessibilityValue("До \(DS.Format.bytes(originalBytes)), после \(compressedBytes.map(DS.Format.bytes) ?? "считаем")")
+        .accessibilityLabel("Before and after comparison")
+        .accessibilityValue("Before \(DS.Format.bytes(originalBytes)), after \(compressedBytes.map(DS.Format.bytes) ?? String(localized: "calculating"))")
     }
 
     private func layer(_ image: UIImage?, size: CGSize) -> some View {
@@ -139,7 +139,7 @@ struct PhotoCompareCard: View {
 
     // MARK: Labels
 
-    private func label(title: String, value: String, isLoading: Bool, isAccent: Bool = false) -> some View {
+    private func label(title: LocalizedStringKey, value: String, isLoading: Bool, isAccent: Bool = false) -> some View {
         HStack(spacing: DS.Spacing.xxs) {
             Text(title)
                 .opacity(0.8)

@@ -47,8 +47,8 @@ struct PremiumAccessTests {
             Issue.record("expected a failed offer, got \(premium.offerState)")
             return
         }
-        #expect(await premium.purchase(.demo("$rc_weekly", .week, 599, "599 ₽")) == .failed("Покупки недоступны в этой сборке"))
-        #expect(await premium.restore() == .failed("Покупки недоступны в этой сборке"))
+        #expect(await premium.purchase(.demo("$rc_weekly", .week, 599, "599 ₽")) == .failed("Purchases aren't available in this build"))
+        #expect(await premium.restore() == .failed("Purchases aren't available in this build"))
         premium.trackImpression(of: .demo)  // no-op, no crash
         #expect(!premium.isPremium)
     }
@@ -67,15 +67,15 @@ struct PremiumAccessTests {
 
     @Test func failuresSayWhatToDo() {
         #expect(PremiumAccess.outcome(for: Self.nsError(.networkError))
-            == .failed("Нет связи с App Store. Проверьте интернет и попробуйте ещё раз"))
+            == .failed("Can't connect to the App Store. Check your internet connection and try again"))
         #expect(PremiumAccess.outcome(for: Self.nsError(.offlineConnectionError))
-            == .failed("Нет связи с App Store. Проверьте интернет и попробуйте ещё раз"))
+            == .failed("Can't connect to the App Store. Check your internet connection and try again"))
         #expect(PremiumAccess.outcome(for: Self.nsError(.purchaseNotAllowedError))
-            == .failed("Покупки на этом iPhone запрещены. Проверьте ограничения в «Экранном времени»"))
+            == .failed("Purchases are blocked on this iPhone. Check your Screen Time restrictions"))
         #expect(PremiumAccess.outcome(for: Self.nsError(.productNotAvailableForPurchaseError))
-            == .failed("Этот тариф сейчас недоступен. Попробуйте позже"))
+            == .failed("This plan isn't available right now. Try again later"))
         #expect(PremiumAccess.outcome(for: URLError(.notConnectedToInternet))
-            == .failed("Не удалось связаться с App Store. Попробуйте ещё раз"))
+            == .failed("Couldn't reach the App Store. Try again"))
     }
 
     // MARK: - Helpers

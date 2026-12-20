@@ -15,7 +15,7 @@ struct CompressProgressView: View {
         // Tighter than before: the «посвайпайте» card needs the room.
         VStack(spacing: DS.Spacing.l) {
             DSKeepOpenNotice(
-                message: "Сжатие идёт, только пока приложение открыто. Экран не погаснет сам",
+                message: String(localized: "Compression only runs while the app is open. The screen won't lock on its own"),
                 swatch: .ocean,
                 isActive: !viewModel.isCancelling,
                 nudge: returns
@@ -42,7 +42,7 @@ struct CompressProgressView: View {
                             .font(.system(size: 44, weight: .bold, design: .rounded))
                             .monospacedDigit()
                             .contentTransition(.numericText(value: progress))
-                        Text("\(min(viewModel.finishedCount + 1, viewModel.jobs.count)) из \(viewModel.jobs.count)")
+                        Text("\(min(viewModel.finishedCount + 1, viewModel.jobs.count)) of \(viewModel.jobs.count)")
                             .dsFont(DS.Typography.caption)
                             .monospacedDigit()
                             .contentTransition(.numericText())
@@ -56,7 +56,7 @@ struct CompressProgressView: View {
             .frame(width: 204, height: 204)
 
             VStack(spacing: DS.Spacing.xs) {
-                Text(viewModel.isCancelling ? "Останавливаем…" : viewModel.waitingBehind != nil ? "В очереди" : "Сжимаем видео")
+                Text(viewModel.isCancelling ? "Stopping…" : viewModel.waitingBehind != nil ? "Queued" : "Compressing videos")
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
                     .contentTransition(.opacity)
@@ -71,11 +71,11 @@ struct CompressProgressView: View {
 
             HStack(spacing: DS.Spacing.xs) {
                 DSGlyphView(glyph: .feather, size: 16, color: DS.Swatch.keep.ink)
-                Text("Уже сэкономлено ")
-                    .foregroundStyle(DS.Palette.textSecondary)
-                + Text(DS.Format.bytes(viewModel.savedBytes))
+                let saved = Text(DS.Format.bytes(viewModel.savedBytes))
                     .foregroundStyle(DS.Palette.textPrimary)
                     .fontWeight(.semibold)
+                Text("Already saved \(saved)")
+                    .foregroundStyle(DS.Palette.textSecondary)
                 }
                 .dsFont(DS.Typography.callout)
                 .monospacedDigit()
@@ -98,7 +98,7 @@ struct CompressProgressView: View {
 
             jobStrip
 
-            Button("Отменить") { viewModel.cancel() }
+            Button("Cancel") { viewModel.cancel() }
                 .buttonStyle(.dsSecondary)
                 .disabled(viewModel.isCancelling)
                 .padding(.horizontal, DS.Spacing.screen)
@@ -120,12 +120,12 @@ struct CompressProgressView: View {
 
     private func statusLine(for job: CompressJob?) -> String {
         // Two heavy jobs at once would overheat the phone: this one starts after the other.
-        if let waiting = viewModel.waitingBehind { return "Начнём после \(waiting) — так телефон не перегреется" }
+        if let waiting = viewModel.waitingBehind { return String(localized: "Starts after \(waiting) so your phone doesn't overheat") }
         return switch job?.state {
-        case .downloading(let p) where p > 0: "Загружаем из iCloud · \(Int(p * 100))%"
-        case .downloading: "Готовим видео…"
-        case .saving: "Сохраняем в медиатеку…"
-        default: "Копии сохраняются рядом с оригиналами"
+        case .downloading(let p) where p > 0: String(localized: "Downloading from iCloud · \(Int(p * 100))%")
+        case .downloading: String(localized: "Preparing videos…")
+        case .saving: String(localized: "Saving to your library…")
+        default: String(localized: "Copies are saved next to the originals")
         }
     }
 

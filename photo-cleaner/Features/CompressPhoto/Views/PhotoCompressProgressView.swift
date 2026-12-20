@@ -20,7 +20,7 @@ struct PhotoCompressProgressView: View {
         // Tighter than before: the «посвайпайте» card needs the room.
         VStack(spacing: DS.Spacing.l) {
             DSKeepOpenNotice(
-                message: "\(viewModel.runRemovesLive ? "Обработка" : "Сжатие") идёт, только пока приложение открыто. Экран не погаснет сам",
+                message: viewModel.runRemovesLive ? String(localized: "Processing only runs while the app is open. The screen won't lock on its own") : String(localized: "Compression only runs while the app is open. The screen won't lock on its own"),
                 swatch: .ocean,
                 isActive: showsNotice,
                 nudge: returns
@@ -56,7 +56,7 @@ struct PhotoCompressProgressView: View {
                                 .font(.system(size: 44, weight: .bold, design: .rounded))
                                 .monospacedDigit()
                                 .contentTransition(.numericText(value: progress))
-                            Text("\(min(viewModel.finishedCount + 1, viewModel.jobs.count)) из \(viewModel.jobs.count)")
+                            Text("\(min(viewModel.finishedCount + 1, viewModel.jobs.count)) of \(viewModel.jobs.count)")
                                 .dsFont(DS.Typography.caption)
                                 .monospacedDigit()
                                 .contentTransition(.numericText())
@@ -87,11 +87,11 @@ struct PhotoCompressProgressView: View {
 
             HStack(spacing: DS.Spacing.xs) {
                 DSGlyphView(glyph: .feather, size: 16, color: DS.Swatch.keep.ink)
-                Text("Сэкономим ")
-                    .foregroundStyle(DS.Palette.textSecondary)
-                + Text(DS.Format.bytes(viewModel.savedBytes))
+                let saved = Text(DS.Format.bytes(viewModel.savedBytes))
                     .foregroundStyle(DS.Palette.textPrimary)
                     .fontWeight(.semibold)
+                Text("Saving \(saved)")
+                    .foregroundStyle(DS.Palette.textSecondary)
             }
             .dsFont(DS.Typography.callout)
             .monospacedDigit()
@@ -116,7 +116,7 @@ struct PhotoCompressProgressView: View {
 
             jobStrip
 
-            Button("Отменить") { viewModel.cancel() }
+            Button("Cancel") { viewModel.cancel() }
                 .buttonStyle(.dsSecondary)
                 .disabled(viewModel.isCancelling || isReplacing)
                 .padding(.horizontal, DS.Spacing.screen)
@@ -136,23 +136,24 @@ struct PhotoCompressProgressView: View {
     }
 
     private func title(isReplacing: Bool) -> String {
-        if viewModel.isCancelling { return "Останавливаем…" }
-        if isReplacing { return "Ставим на место" }
-        if viewModel.waitingBehind != nil { return "В очереди" }
-        return viewModel.runRemovesLive ? "Убираем Live" : "Сжимаем фото"
+        if viewModel.isCancelling { return String(localized: "Stopping…") }
+        if isReplacing { return String(localized: "Putting them back") }
+        if viewModel.waitingBehind != nil { return String(localized: "Queued") }
+        return viewModel.runRemovesLive ? String(localized: "Removing Live") : String(localized: "Compressing photos")
     }
 
     private func statusLine(for job: PhotoJob?, isReplacing: Bool) -> String {
         if isReplacing {
-            let copies = viewModel.runRemovesLive ? "фото без Live" : "сжатые фото"
-            return "Подтвердите замену — оригиналы уйдут в «Недавно удалённые», а \(copies) займут их место"
+            return viewModel.runRemovesLive
+                ? String(localized: "Confirm the replacement. The originals go to Recently Deleted, and the photos without Live take their place")
+                : String(localized: "Confirm the replacement. The originals go to Recently Deleted, and the compressed photos take their place")
         }
         // Two heavy jobs at once would overheat the phone: this one starts after the other.
-        if let waiting = viewModel.waitingBehind { return "Начнём после \(waiting) — так телефон не перегреется" }
+        if let waiting = viewModel.waitingBehind { return String(localized: "Starts after \(waiting) so your phone doesn't overheat") }
         switch job?.state {
-        case .downloading(let p) where p > 0: return "Загружаем из iCloud · \(Int(p * 100))%"
-        case .downloading: return "Готовим фото…"
-        default: return "Медиатека не изменится, пока вы не подтвердите замену"
+        case .downloading(let p) where p > 0: return String(localized: "Downloading from iCloud · \(Int(p * 100))%")
+        case .downloading: return String(localized: "Preparing photos…")
+        default: return String(localized: "Your library won't change until you confirm the replacement")
         }
     }
 

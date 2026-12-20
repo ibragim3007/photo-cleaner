@@ -72,7 +72,7 @@ struct VideoFan: View {
         }
         .frame(height: cardSize.height + 24)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Выбрано видео: \(videos.count)")
+        .accessibilityLabel("\(videos.count) videos selected")
     }
 
     private func card(_ video: LibraryVideo) -> some View {
@@ -114,7 +114,7 @@ struct SizeComparisonCard: View {
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text(isEstimate ? "Освободится" : "Сэкономлено")
+                    Text(isEstimate ? "Will free up" : "Saved")
                         .dsFont(DS.Typography.overline)
                         .foregroundStyle(DS.Palette.textSecondary)
                     Text((isEstimate && saved > 0 ? "≈ " : "") + DS.Format.bytes(saved))
@@ -138,9 +138,9 @@ struct SizeComparisonCard: View {
             }
 
             VStack(spacing: DS.Spacing.s) {
-                bar(title: "Сейчас", bytes: before, fraction: 1, color: DS.Palette.textTertiary)
+                bar(title: "Now", bytes: before, fraction: 1, color: DS.Palette.textTertiary)
                 bar(
-                    title: "После",
+                    title: "After",
                     bytes: after,
                     fraction: before > 0 ? Double(after) / Double(before) : 1,
                     color: swatch.fill
@@ -151,10 +151,10 @@ struct SizeComparisonCard: View {
         .dsSurface()
         .animation(DS.Motion.standard, value: after)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Сейчас \(DS.Format.bytes(before)), после \(DS.Format.bytes(after)), освободится \(DS.Format.bytes(saved))")
+        .accessibilityLabel("Now \(DS.Format.bytes(before)), after \(DS.Format.bytes(after)), frees up \(DS.Format.bytes(saved))")
     }
 
-    private func bar(title: String, bytes: Int64, fraction: Double, color: Color) -> some View {
+    private func bar(title: LocalizedStringKey, bytes: Int64, fraction: Double, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(title)
@@ -255,7 +255,7 @@ struct CompressJobRow: View {
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityHint(opensComparison ? "Сравнить до и после" : "")
+        .accessibilityHint(opensComparison ? Text("Compare before and after") : Text(verbatim: ""))
     }
 
     private var resolution: String {
@@ -268,9 +268,9 @@ struct CompressJobRow: View {
     private var subtitle: String {
         switch job.state {
         case .done(let newBytes): "\(DS.Format.bytes(job.video.bytes)) → \(DS.Format.bytes(newBytes))"
-        case .skipped: "Уже сжато оптимально"
+        case .skipped: String(localized: "Already optimally compressed")
         case .failed(let reason): reason
-        case .cancelled: "Отменено"
+        case .cancelled: String(localized: "Cancelled")
         default: DS.Format.bytes(job.video.bytes)
         }
     }
@@ -322,19 +322,19 @@ struct VideoCompareTeaser: View {
                     .background(Circle().fill(DS.Palette.accent))
                     .overlay(Circle().strokeBorder(DS.Palette.textOnColor, lineWidth: 2))
             }
-            .overlay(alignment: .topLeading) { tag("До", accent: false) }
-            .overlay(alignment: .topTrailing) { tag("После", accent: true) }
+            .overlay(alignment: .topLeading) { tag("Before", accent: false) }
+            .overlay(alignment: .topTrailing) { tag("After", accent: true) }
             .frame(height: 150)
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: DS.Radius.l, topTrailingRadius: DS.Radius.l, style: .continuous))
 
             HStack(spacing: DS.Spacing.s) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Сравните качество")
+                    Text("Compare the quality")
                         .dsFont(DS.Typography.headline)
                         .foregroundStyle(DS.Palette.textPrimary)
                     Text(count > 1
-                         ? "Оригинал и сжатая копия рядом · \(count) видео"
-                         : "Оригинал и сжатая копия рядом, кадр в кадр")
+                         ? "Original and compressed copy side by side · \(count) videos"
+                         : "Original and compressed copy side by side, frame by frame")
                         .dsFont(DS.Typography.caption)
                         .foregroundStyle(DS.Palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -350,11 +350,11 @@ struct VideoCompareTeaser: View {
         }
         .dsSurface()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Сравнить качество до и после")
+        .accessibilityLabel("Compare quality before and after")
         .accessibilityAddTraits(.isButton)
     }
 
-    private func tag(_ title: String, accent: Bool) -> some View {
+    private func tag(_ title: LocalizedStringKey, accent: Bool) -> some View {
         Text(title)
             .font(.system(size: 12, weight: .bold, design: .rounded))
             .foregroundStyle(accent ? DS.Palette.onAccent : DS.Palette.textOnColor)

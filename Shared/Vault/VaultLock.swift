@@ -65,7 +65,7 @@ final class VaultLock {
         return .unlocked
     }
 
-    func unlockWithBiometrics(reason: String = "Откройте сейф") async -> Bool {
+    func unlockWithBiometrics(reason: String = String(localized: "Open your vault")) async -> Bool {
         guard await verifyWithBiometrics(reason: reason) else { return false }
         isUnlocked = true
         return true
@@ -93,7 +93,7 @@ final class VaultLock {
 
     /// «Забыли код?»: the iPhone's own Face ID or passcode lets you set a new one.
     func verifyOwnerForReset() async -> Bool {
-        await verifyOwner(reason: "Подтвердите, что это вы, чтобы задать новый код сейфа")
+        await verifyOwner(reason: String(localized: "Confirm it's you to set a new vault passcode"))
     }
 
     /// The iPhone's own Face ID or passcode.

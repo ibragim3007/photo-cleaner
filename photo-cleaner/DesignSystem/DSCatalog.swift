@@ -27,11 +27,11 @@ struct DSCatalog: View {
             Text("Title").dsFont(DS.Typography.title)
             Text("Card title").dsFont(DS.Typography.cardTitle)
             Text("Headline").dsFont(DS.Typography.headline)
-            Text("Body — основной текст").dsFont(DS.Typography.body)
-            Text("Callout — поясняющий текст").dsFont(DS.Typography.callout)
-            Text("Caption — подписи").dsFont(DS.Typography.caption)
+            Text(verbatim: "Body — main text").dsFont(DS.Typography.body)
+            Text(verbatim: "Callout — supporting text").dsFont(DS.Typography.callout)
+            Text(verbatim: "Caption — captions").dsFont(DS.Typography.caption)
             Text("Overline").dsFont(DS.Typography.overline)
-            Text("1,2 ГБ").dsFont(DS.Typography.number)
+            Text(verbatim: "1.2 GB").dsFont(DS.Typography.number)
         }
         .foregroundStyle(DS.Palette.textPrimary)
     }
@@ -194,8 +194,8 @@ struct DSCatalog: View {
                 DSIconBadge(systemName: "photo", tint: DS.Palette.accentInk)
                 DSIconBadge(systemName: "trash", tint: DS.Swatch.delete.ink)
                 DSGlossyBadge(systemName: "heart.fill", swatch: .keep, style: .light, size: DS.Size.iconBadge)
-                DSTag(text: "Скоро")
-                DSTag(text: "Новое", tint: DS.Palette.accentInk)
+                DSTag(text: "Soon")
+                DSTag(text: "New", tint: DS.Palette.accentInk)
             }
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 8), spacing: DS.Spacing.xs) {
@@ -204,7 +204,7 @@ struct DSCatalog: View {
                 }
             }
 
-            DSKeepOpenNotice(message: "Сжатие идёт, только пока приложение открыто. Экран не погаснет сам", swatch: .grape)
+            DSKeepOpenNotice(message: "Compression only runs while the app is open", swatch: .grape)
 
             CatalogControls()
                 .padding(DS.Spacing.m)
@@ -217,8 +217,8 @@ struct DSCatalog: View {
             DSEmptyState(
                 systemName: "checkmark",
                 tint: DS.Palette.Tint.keep,
-                title: "Готово",
-                message: "Пример пустого состояния"
+                title: "Done",
+                message: "Empty state example"
             )
             .padding(.vertical, DS.Spacing.l)
             .dsSurface()
@@ -260,7 +260,7 @@ private struct CatalogControls: View {
     var body: some View {
         VStack(spacing: DS.Spacing.l) {
             DSSegmentedPicker(selection: $option, options: [0, 1]) { index, _ in
-                Text(index == 0 ? "Без потерь" : "Компактно").dsFont(DS.Typography.button)
+                Text(verbatim: index == 0 ? "Lossless" : "Compact").dsFont(DS.Typography.button)
             }
             DSViewModeToggle(mode: $viewMode)
                 .background(Capsule().fill(DS.Palette.surfaceMuted))

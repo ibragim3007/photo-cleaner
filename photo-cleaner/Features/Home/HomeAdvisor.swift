@@ -279,10 +279,10 @@ final class HomeAdvisor {
 
     #if DEBUG
     private static let demoOptions: [Option] = [
-        (1_100_000_000, HomeRecommendation(kind: .similar, title: "Похожие и дубли", value: "1,1 ГБ", detail: "38\u{00A0}групп")),
-        (4_200_000_000, HomeRecommendation(kind: .heavyVideos, title: "Тяжёлые видео", value: "4,2 ГБ", detail: "12\u{00A0}роликов")),
-        (640_000_000, HomeRecommendation(kind: .junk, title: "Неудачные кадры", value: "640 МБ", detail: "214\u{00A0}снимков")),
-        (0, HomeRecommendation(kind: .dailyPortion, title: "Порция на сегодня", value: "50\u{00A0}фото", detail: "≈\u{00A0}3\u{00A0}мин")),
+        (1_100_000_000, HomeRecommendation(kind: .similar, title: "Similar and duplicates", value: "1.1 GB", detail: "38\u{00A0}groups")),
+        (4_200_000_000, HomeRecommendation(kind: .heavyVideos, title: "Large videos", value: "4.2 GB", detail: "12\u{00A0}videos")),
+        (640_000_000, HomeRecommendation(kind: .junk, title: "Bad shots", value: "640 MB", detail: "214\u{00A0}photos")),
+        (0, HomeRecommendation(kind: .dailyPortion, title: "Today's batch", value: "50\u{00A0}photos", detail: "≈\u{00A0}3\u{00A0}min")),
     ]
     #endif
 
@@ -320,9 +320,9 @@ final class HomeAdvisor {
             let count = digest.heavyVideoCount
             options.append((digest.heavyVideoBytes, HomeRecommendation(
                 kind: .heavyVideos,
-                title: "Тяжёлые видео",
+                title: String(localized: "Large videos"),
                 value: DS.Format.bytes(digest.heavyVideoBytes),
-                detail: "\(count)\u{00A0}\(DS.Format.plural(count, "ролик", "ролика", "роликов"))"
+                detail: String(localized: "\(count)\u{00A0}videos", comment: "Recommendation detail")
             )))
         }
 
@@ -331,16 +331,16 @@ final class HomeAdvisor {
                 let count = numbers.similarGroups
                 options.append((numbers.similarBytes, HomeRecommendation(
                     kind: .similar,
-                    title: "Похожие и дубли",
+                    title: String(localized: "Similar and duplicates"),
                     value: DS.Format.bytes(numbers.similarBytes),
-                    detail: "\(count)\u{00A0}\(DS.Format.plural(count, "группа", "группы", "групп"))"
+                    detail: String(localized: "\(count)\u{00A0}groups")
                 )))
             } else if digest.recentPhotos >= Threshold.freshPhotos {
                 options.append((freshSeriesWeight, HomeRecommendation(
                     kind: .freshSeries,
-                    title: "Серии новых кадров",
-                    value: "\(digest.recentPhotos)\u{00A0}фото",
-                    detail: "за\u{00A0}3\u{00A0}дня"
+                    title: String(localized: "Bursts of new shots"),
+                    value: String(localized: "\(digest.recentPhotos)\u{00A0}photos"),
+                    detail: String(localized: "in\u{00A0}3\u{00A0}days")
                 )))
             }
         }
@@ -349,9 +349,9 @@ final class HomeAdvisor {
             let count = numbers.junkCount
             options.append((numbers.junkBytes, HomeRecommendation(
                 kind: .junk,
-                title: "Неудачные кадры",
+                title: String(localized: "Bad shots"),
                 value: DS.Format.bytes(numbers.junkBytes),
-                detail: "\(count)\u{00A0}\(DS.Format.plural(count, "снимок", "снимка", "снимков"))"
+                detail: String(localized: "\(count)\u{00A0}shots", comment: "Number of photos")
             )))
         }
 
@@ -359,9 +359,9 @@ final class HomeAdvisor {
             let count = digest.weekScreenshots
             options.append((digest.weekScreenshotBytes, HomeRecommendation(
                 kind: .screenshots,
-                title: "Скриншоты за неделю",
+                title: String(localized: "This week's screenshots"),
                 value: DS.Format.bytes(digest.weekScreenshotBytes),
-                detail: "\(count)\u{00A0}\(DS.Format.plural(count, "скриншот", "скриншота", "скриншотов"))"
+                detail: String(localized: "\(count)\u{00A0}screenshots")
             )))
         }
 
@@ -374,9 +374,9 @@ final class HomeAdvisor {
         let minutes = max(1, Int((Double(portion) * secondsPerSwipe / 60).rounded()))
         options.append((0, HomeRecommendation(
             kind: .dailyPortion,
-            title: "Порция на сегодня",
-            value: "\(portion)\u{00A0}фото",
-            detail: "≈\u{00A0}\(minutes)\u{00A0}мин"
+            title: String(localized: "Today's batch"),
+            value: String(localized: "\(portion)\u{00A0}photos"),
+            detail: String(localized: "≈\u{00A0}\(minutes)\u{00A0}min")
         )))
         return options
     }

@@ -5,7 +5,7 @@ import SwiftUI
 struct RecentlyDeletedPath: View {
     var swatch: DS.Swatch = .grape
 
-    private let steps = ["Фото", "Коллекции", "Недавно удалённые"]
+    private let steps = [String(localized: "Photos", comment: "Photos app tab name"), String(localized: "Collections", comment: "Photos app tab name"), String(localized: "Recently Deleted", comment: "Photos app album name")]
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -16,7 +16,7 @@ struct RecentlyDeletedPath: View {
                 .foregroundStyle(DS.Palette.textSecondary)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Путь: \(steps.joined(separator: ", "))")
+        .accessibilityLabel("Path: \(steps.joined(separator: ", "))")
     }
 
     private func row(chipPadding: CGFloat) -> some View {

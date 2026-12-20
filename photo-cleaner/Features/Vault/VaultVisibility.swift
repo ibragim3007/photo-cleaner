@@ -6,7 +6,7 @@ import SwiftUI
 /// Face ID stands in for the code when it's on. Calls `onVerified` once it's the owner.
 struct VaultCodeCheck: View {
     let title: String
-    var prompt = "Введите код"
+    var prompt = String(localized: "Enter passcode")
     /// What the Face ID prompt says it's for.
     let reason: String
     /// The lock screen opens the vault with the code; everyone else only checks it.
@@ -44,7 +44,7 @@ struct VaultCodeCheck: View {
     private func pauseText(now: Date) -> String {
         guard let pausedUntil else { return "" }
         let seconds = max(0, Int(pausedUntil.timeIntervalSince(now).rounded(.up)))
-        return seconds >= 60 ? "Слишком много попыток. Ещё \(seconds / 60) мин" : "Слишком много попыток. Ещё \(seconds) с"
+        return seconds >= 60 ? String(localized: "Too many attempts. Try again in \(seconds / 60) min") : String(localized: "Too many attempts. Try again in \(seconds) sec")
     }
 
     private func check(_ code: String) -> VaultCodeFeedback {
@@ -55,8 +55,8 @@ struct VaultCodeCheck: View {
         case .wrong(let left):
             isError = true
             message = left > 0 && left <= 3
-                ? "Неверный код. \(left == 1 ? "Осталась 1 попытка" : "Осталось \(left) попытки")"
-                : "Неверный код"
+                ? String(localized: "Wrong passcode. \(left) attempts left")
+                : String(localized: "Wrong passcode")
             return .reject
         case .paused(let until):
             pausedUntil = until
@@ -94,7 +94,7 @@ struct VaultSheetCloseButton: View {
                 .contentShape(.circle)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
-        .accessibilityLabel("Закрыть")
+        .accessibilityLabel("Close")
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -119,17 +119,17 @@ struct VaultRevealSheet: View {
             VaultEmblem(size: 64, isOpen: isOpen)
 
             VaultCodeCheck(
-                title: "Вернуть сейф",
-                prompt: "Введите код — и сейф снова появится на главном",
-                reason: "Сейф снова появится на главном экране",
+                title: String(localized: "Bring Back Vault"),
+                prompt: String(localized: "Enter your passcode and the vault is back on the Home screen"),
+                reason: String(localized: "The vault will be back on the Home screen"),
                 onVerified: finish
             )
 
             Spacer(minLength: 0)
 
-            Button("Забыли код?") {
+            Button("Forgot Passcode?") {
                 Task {
-                    guard await lock.verifyOwner(reason: "Подтвердите, что это вы, чтобы вернуть сейф на главный экран") else { return }
+                    guard await lock.verifyOwner(reason: String(localized: "Confirm it's you to bring the vault back to the Home screen")) else { return }
                     finish()
                 }
             }
@@ -172,10 +172,10 @@ struct VaultHideSheet: View {
                 .padding(.top, DS.Spacing.xs)
 
             VStack(spacing: DS.Spacing.xs) {
-                Text("Скрыть сейф?")
+                Text("Hide Vault?")
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("Карточка уйдёт с главного экрана, а кнопка «Спрятать» — с фото. Всё, что внутри, останется под замком.")
+                Text("The card leaves the Home screen and the Hide button leaves your photos. Everything inside stays locked.")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
                     .multilineTextAlignment(.center)
@@ -185,12 +185,12 @@ struct VaultHideSheet: View {
             VaultReturnGuide(needsCode: lock.isSetUp)
 
             VStack(spacing: DS.Spacing.s) {
-                Button("Скрыть") {
+                Button("Hide") {
                     dismiss()
                     onConfirm()
                 }
                 .buttonStyle(DSPrimaryButtonStyle(swatch: .vault))
-                Button("Отмена") { dismiss() }
+                Button("Cancel") { dismiss() }
                     .buttonStyle(.dsPlain)
             }
             .padding(.top, DS.Spacing.xs)
@@ -233,14 +233,14 @@ struct VaultReturnGuide: View {
             HStack(spacing: 6) {
                 DSGlyphView(glyph: .gear, size: 13, weight: 0.09, color: DS.Palette.textSecondary)
                     .frame(width: 13, height: 13)
-                Text("Как вернуть — в настройках")
+                Text("How to bring it back: Settings")
                     .dsFont(DS.Typography.caption)
                     .foregroundStyle(DS.Palette.textSecondary)
             }
 
             HStack(spacing: DS.Spacing.s) {
                 VaultGlyphBadge(glyph: .lock, size: 32)
-                Text("Сейф на главном")
+                Text("Vault on Home Screen")
                     .dsFont(DS.Typography.body)
                     .foregroundStyle(DS.Palette.textPrimary)
                 Spacer(minLength: DS.Spacing.xs)
@@ -256,7 +256,7 @@ struct VaultReturnGuide: View {
                     Image(systemName: "key.fill")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(DS.Swatch.vault.ink)
-                    Text("Включите и введите код сейфа")
+                    Text("Turn it on and enter your vault passcode")
                         .dsFont(DS.Typography.caption)
                         .foregroundStyle(DS.Palette.textSecondary)
                 }
@@ -270,8 +270,8 @@ struct VaultReturnGuide: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(needsCode
-            ? "Как вернуть: Настройки, «Сейф на главном» — включите и введите код сейфа"
-            : "Как вернуть: Настройки, «Сейф на главном» — включите")
+            ? Text("To bring it back: Settings, turn on Vault on Home Screen and enter your vault passcode")
+            : Text("To bring it back: Settings, turn on Vault on Home Screen"))
         .task {
             // One demonstration flick once the sheet has risen, then it rests «on».
             try? await Task.sleep(for: .milliseconds(900))

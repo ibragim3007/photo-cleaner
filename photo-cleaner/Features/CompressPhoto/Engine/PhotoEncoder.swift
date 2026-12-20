@@ -226,9 +226,9 @@ nonisolated enum PhotoCompressionError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unavailable: "Фото недоступно"
-        case .unsupported: "Формат не поддерживается"
-        case .livePhoto: "Не удалось сохранить Live Photo"
+        case .unavailable: String(localized: "Photo unavailable")
+        case .unsupported: String(localized: "Format not supported")
+        case .livePhoto: String(localized: "Couldn't save the Live Photo")
         }
     }
 }

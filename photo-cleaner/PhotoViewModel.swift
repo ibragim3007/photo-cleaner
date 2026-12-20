@@ -190,7 +190,7 @@ final class PhotoViewModel: ObservableObject {
         }
         history = steps
         if !queued.isEmpty || !steps.isEmpty {
-            toast = DSToastMessage(symbol: "arrow.clockwise", text: "Продолжаем с того же места", swatch: .ocean)
+            toast = DSToastMessage(symbol: "arrow.clockwise", text: String(localized: "Picking up where you left off"), swatch: .ocean)
         }
         return steps.map(\.asset)
     }
@@ -289,7 +289,7 @@ final class PhotoViewModel: ObservableObject {
                 didChange = true
             } else {
                 kept.insert(id)
-                showToast(symbol: "checkmark", text: "Это фото уже лёгкое — оставили как есть", swatch: .grape)
+                showToast(symbol: "checkmark", text: String(localized: "This photo is already small, so we left it as is"), swatch: .grape)
             }
         }
         history.append(SwipeRecord(asset: asset, direction: .down, didChange: didChange))
@@ -426,7 +426,7 @@ final class PhotoViewModel: ObservableObject {
                 }
                 toast = .album(album, choice == .album(album) ? .added : .created)
             } catch {
-                showToast(symbol: "exclamationmark", text: "Не удалось добавить в альбом", swatch: .delete)
+                showToast(symbol: "exclamationmark", text: String(localized: "Couldn't add to the album"), swatch: .delete)
             }
         }
     }

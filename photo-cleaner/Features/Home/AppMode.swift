@@ -14,24 +14,24 @@ enum AppMode: String, CaseIterable, Identifiable, Hashable {
     /// Tile and navigation title — kept to two words.
     var title: String {
         switch self {
-        case .swipePhotos: "Свайп фото"
-        case .swipeVideos: "Свайп видео"
-        case .compressPhotos: "Сжать фото"
-        case .compressVideos: "Сжать видео"
-        case .similarPhotos: "Похожие"
-        case .junkPhotos: "Мусорные фото"
+        case .swipePhotos: String(localized: "Swipe Photos")
+        case .swipeVideos: String(localized: "Swipe Videos")
+        case .compressPhotos: String(localized: "Compress Photos")
+        case .compressVideos: String(localized: "Compress Videos")
+        case .similarPhotos: String(localized: "Similar")
+        case .junkPhotos: String(localized: "Junk Photos")
         }
     }
 
     /// One-line explanation for VoiceOver.
     var accessibilityHint: String {
         switch self {
-        case .swipePhotos: "Свайп влево удаляет фото, вправо — оставляет, вниз — сжимает"
-        case .swipeVideos: "Свайп влево удаляет видео, вправо — оставляет, вниз — сжимает"
-        case .compressPhotos: "Уменьшает размер фото, оставляя их на прежних местах в галерее"
-        case .compressVideos: "Уменьшает размер видео"
-        case .similarPhotos: "Находит дубликаты и похожие фото и предлагает оставить лучшее"
-        case .junkPhotos: "Находит размытые, тёмные и случайные снимки"
+        case .swipePhotos: String(localized: "Swipe left to delete a photo, right to keep it, down to compress it")
+        case .swipeVideos: String(localized: "Swipe left to delete a video, right to keep it, down to compress it")
+        case .compressPhotos: String(localized: "Makes photos smaller and keeps them in the same place in your library")
+        case .compressVideos: String(localized: "Makes videos smaller")
+        case .similarPhotos: String(localized: "Finds duplicates and similar photos and suggests the best one to keep")
+        case .junkPhotos: String(localized: "Finds blurry, dark and accidental shots")
         }
     }
 

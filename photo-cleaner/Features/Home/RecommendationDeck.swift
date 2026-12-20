@@ -128,7 +128,7 @@ struct RecommendationDeck: View {
         withAnimation(.smooth(duration: 0.4)) { advisor.skipCurrent() }
         if let skipped = advisor.skipped {
             AccessibilityNotification.Announcement(
-                "\(skipped.snooze.headline): \(skipped.recommendation.title). Можно вернуть."
+                String(localized: "\(skipped.snooze.headline): \(skipped.recommendation.title). You can bring it back.")
             ).post()
         }
     }
@@ -217,9 +217,9 @@ struct RecommendationDeck: View {
 
 #Preview("Deck") {
     let advisor = HomeAdvisor(preview: [
-        HomeRecommendation(kind: .similar, title: "Похожие и дубли", value: "1,1 ГБ", detail: "38 групп"),
-        HomeRecommendation(kind: .heavyVideos, title: "Тяжёлые видео", value: "4,2 ГБ", detail: "12 роликов"),
-        HomeRecommendation(kind: .dailyPortion, title: "Порция на сегодня", value: "50 фото", detail: "≈ 3 мин"),
+        HomeRecommendation(kind: .similar, title: "Similar and duplicates", value: "1.1 GB", detail: "38 groups"),
+        HomeRecommendation(kind: .heavyVideos, title: "Large videos", value: "4.2 GB", detail: "12 videos"),
+        HomeRecommendation(kind: .dailyPortion, title: "Today's batch", value: "50 photos", detail: "≈ 3 min"),
     ])
     return RecommendationDeck(advisor: advisor) { _ in }
         .padding(DS.Spacing.screen)

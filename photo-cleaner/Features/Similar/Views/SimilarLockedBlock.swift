@@ -26,7 +26,7 @@ struct SimilarLockedBlock: View {
                         .foregroundStyle(DS.Palette.textPrimary)
                         .minimumScaleFactor(0.7)
                         .lineLimit(1)
-                    Text("ещё можно освободить")
+                    Text("more you can free up")
                         .dsFont(DS.Typography.headline)
                         .foregroundStyle(DS.Palette.textSecondary)
                 }
@@ -39,7 +39,7 @@ struct SimilarLockedBlock: View {
                 if quota.isExhausted {
                     TimelineView(.periodic(from: .now, by: 30)) { context in
                         Label(
-                            "Сегодня разобрано \(quota.used) из \(quota.limit) · новые \(DS.Format.countdown(to: quota.renewsAt, from: context.date))",
+                            "\(quota.used) of \(quota.limit) sorted today · more \(DS.Format.countdown(to: quota.renewsAt, from: context.date))",
                             systemImage: "clock.fill"
                         )
                     }
@@ -55,23 +55,21 @@ struct SimilarLockedBlock: View {
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.98))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Ещё можно освободить примерно \(DS.Format.bytes(summary.bytes)). \(detail). Открыть с Премиум")
+        .accessibilityLabel("You can free up about \(DS.Format.bytes(summary.bytes)) more. \(detail). Unlock with Premium")
         .accessibilityAddTraits(.isButton)
     }
 
     /// «248 похожих фото в 37 группах».
     private var detail: String {
-        let photos = summary.photos.formatted(.number.locale(DS.Format.locale))
-        let photoNoun = DS.Format.plural(summary.photos, "похожее фото", "похожих фото", "похожих фото")
-        let groupNoun = DS.Format.plural(summary.groups, "группе", "группах", "группах")
-        return "Ещё \(photos) \(photoNoun) в \(summary.groups) \(groupNoun) — откройте все с Премиум"
+        let photos = String(localized: "\(summary.photos) more similar photos", comment: "Part of: \"248 more similar photos in 37 groups\"")
+        return String(localized: "\(photos) in \(summary.groups) groups. Unlock them all with Premium")
     }
 
     private var premiumChip: some View {
         HStack(spacing: 6) {
             Image(systemName: "lock.fill")
                 .font(.system(size: 11, weight: .bold))
-            Text("Премиум")
+            Text("Premium")
                 .dsFont(DS.Typography.overline)
         }
         .foregroundStyle(DS.Swatch.gold.ink)
@@ -82,7 +80,7 @@ struct SimilarLockedBlock: View {
 
     private var cta: some View {
         HStack(spacing: DS.Spacing.xs) {
-            Text("Открыть все")
+            Text("Unlock All")
             Image(systemName: "arrow.right")
         }
         .dsFont(DS.Typography.button)

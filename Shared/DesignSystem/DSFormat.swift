@@ -1,33 +1,40 @@
 import Foundation
 
 extension DS {
-    /// Russian-locale formatters so numbers and dates look the same everywhere.
+    /// Formatters that follow the app's language, so numbers and dates look the same everywhere.
     enum Format {
-        static let locale = Locale(identifier: "ru_RU")
+        /// The language the app is running in, with the user's region.
+        static var locale: Locale { .autoupdatingCurrent }
 
-        /// "0 МБ", "840 КБ", "4,2 МБ", "128 МБ", "1,3 ГБ".
+        /// "0 MB", "840 KB", "4.2 MB", "128 MB", "1.3 GB".
+        /// A counted phrase without its number — «свайпов» from «25 свайпов» — for words set
+        /// beside a big number. The catalog needs the number in every plural form, so it's dropped here.
+        static func unitWord(_ phrase: String) -> String {
+            String(phrase.drop { !$0.isLetter })
+        }
+
         static func bytes(_ bytes: Int64) -> String {
             let value = Double(max(0, bytes))
             switch value {
             case 0:
-                return "0 МБ"
+                return String(localized: "\(number(0, digits: 0)) MB", comment: "File size in megabytes")
             case ..<1_000_000:
-                return "\(number(value / 1_000, digits: 0)) КБ"
+                return String(localized: "\(number(value / 1_000, digits: 0)) KB", comment: "File size in kilobytes")
             case ..<1_000_000_000:
                 let mb = value / 1_000_000
-                return "\(number(mb, digits: mb < 10 ? 1 : 0)) МБ"
+                return String(localized: "\(number(mb, digits: mb < 10 ? 1 : 0)) MB", comment: "File size in megabytes")
             default:
                 let gb = value / 1_000_000_000
-                return "\(number(gb, digits: gb < 10 ? 1 : 0)) ГБ"
+                return String(localized: "\(number(gb, digits: gb < 10 ? 1 : 0)) GB", comment: "File size in gigabytes")
             }
         }
 
-        /// "14 мая 2023".
+        /// "May 14, 2023" / "14 мая 2023".
         static func date(_ date: Date) -> String {
             dateFormatter.string(from: date)
         }
 
-        /// Standalone month name, 1-based: monthName(11) → "Ноябрь".
+        /// Standalone month name, 1-based: monthName(11) → "November".
         static func monthName(_ month: Int) -> String {
             let names = dateFormatter.standaloneMonthSymbols ?? []
             guard names.indices.contains(month - 1) else { return "" }
@@ -35,15 +42,15 @@ extension DS {
             return name.prefix(1).uppercased() + name.dropFirst()
         }
 
-        /// "через 5 ч 12 мин", "через 40 мин", "меньше чем через минуту".
+        /// "in 5h 12m", "in 40 min", "in less than a minute".
         static func countdown(to date: Date, from now: Date = .now) -> String {
             let minutes = max(0, Int(date.timeIntervalSince(now) / 60))
             let (h, m) = (minutes / 60, minutes % 60)
             switch (h, m) {
-            case (0, 0): return "меньше чем через минуту"
-            case (0, _): return "через \(m) мин"
-            case (_, 0): return "через \(h) ч"
-            default: return "через \(h) ч \(m) мин"
+            case (0, 0): return String(localized: "in less than a minute")
+            case (0, _): return String(localized: "in \(m) min", comment: "Countdown, minutes only")
+            case (_, 0): return String(localized: "in \(h) h", comment: "Countdown, hours only")
+            default: return String(localized: "in \(h) h \(m) min", comment: "Countdown, hours and minutes")
             }
         }
 
@@ -65,10 +72,10 @@ extension DS {
             }
         }
 
-        /// "24 Мп", "8,1 Мп", "0,8 Мп".
+        /// "24 MP", "8.1 MP", "0.8 MP".
         static func megapixels(_ value: Double) -> String {
             let digits = value < 10 && abs(value - value.rounded()) > 0.05 ? 1 : 0
-            return "\(number(value, digits: digits)) Мп"
+            return String(localized: "\(number(value, digits: digits)) MP", comment: "Camera megapixels")
         }
 
         /// "−46%".
@@ -76,23 +83,19 @@ extension DS {
             "−\(Int((share * 100).rounded()))%"
         }
 
-        /// Russian plural form: plural(3, "копия", "копии", "копий") → "копии".
-        static func plural(_ count: Int, _ one: String, _ few: String, _ many: String) -> String {
-            let (mod10, mod100) = (count % 10, count % 100)
-            if mod10 == 1 && mod100 != 11 { return one }
-            if (2...4).contains(mod10) && !(12...14).contains(mod100) { return few }
-            return many
-        }
-
         private static func number(_ value: Double, digits: Int) -> String {
             value.formatted(.number.precision(.fractionLength(digits)).locale(locale))
         }
 
-        private static let dateFormatter: DateFormatter = {
+        private static var dateFormatter: DateFormatter {
             let formatter = DateFormatter()
             formatter.locale = locale
-            formatter.dateFormat = "d MMMM yyyy"
+            if locale.language.languageCode == .russian {
+                formatter.dateFormat = "d MMMM yyyy"
+            } else {
+                formatter.setLocalizedDateFormatFromTemplate("d MMMM yyyy")
+            }
             return formatter
-        }()
+        }
     }
 }

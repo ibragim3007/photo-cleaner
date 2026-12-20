@@ -114,9 +114,9 @@ final class VideoSwipeViewModel {
         // Nothing left but kept or queued videos is "all clean", not "no videos".
         libraryState = all.isEmpty ? .empty : .ready
         if !restored.isEmpty || hasQueue {
-            toast = DSToastMessage(symbol: "arrow.clockwise", text: "Продолжаем с того же места", swatch: .sunset)
+            toast = DSToastMessage(symbol: "arrow.clockwise", text: String(localized: "Picking up where you left off"), swatch: .sunset)
         } else if !fresh.isEmpty {
-            toast = DSToastMessage(symbol: "arrow.down.circle.fill", text: "Сначала — самые тяжёлые видео", swatch: .sunset)
+            toast = DSToastMessage(symbol: "arrow.down.circle.fill", text: String(localized: "Largest videos first"), swatch: .sunset)
         }
     }
 
@@ -214,9 +214,9 @@ final class VideoSwipeViewModel {
             return nil
         case .down:
             let saved = estimatedSavings(for: video)
-            return saved > 0 ? "≈ −\(DS.Format.bytes(saved))" : "Уже лёгкое"
+            return saved > 0 ? "≈ −\(DS.Format.bytes(saved))" : String(localized: "Already small")
         case .right:
-            return "Оставить"
+            return String(localized: "Keep")
         }
     }
 
@@ -328,7 +328,7 @@ final class VideoSwipeViewModel {
                 }
                 toast = .album(album, choice == .album(album) ? .added : .created)
             } catch {
-                toast = DSToastMessage(symbol: "exclamationmark", text: "Не удалось добавить в альбом", swatch: .delete)
+                toast = DSToastMessage(symbol: "exclamationmark", text: String(localized: "Couldn't add to the album"), swatch: .delete)
             }
         }
         if case .album(let album) = choice { return (true, album.id) }
@@ -360,7 +360,7 @@ final class VideoSwipeViewModel {
                 freedSoFar += freed
             }
             if announce {
-                toast = DSToastMessage(symbol: "trash.fill", text: "Освобождено \(DS.Format.bytes(freed))", swatch: .delete)
+                toast = DSToastMessage(symbol: "trash.fill", text: String(localized: "\(DS.Format.bytes(freed)) freed"), swatch: .delete)
             }
         } catch {
             // The user declined the system prompt — everything stays queued.
@@ -419,9 +419,9 @@ extension LibraryVideo {
     /// "Слоу-мо", "Таймлапс", "Киноэффект" or nil for a regular video.
     var kindTitle: String? {
         let subtypes = asset.mediaSubtypes
-        if subtypes.contains(.videoHighFrameRate) { return "Слоу-мо" }
-        if subtypes.contains(.videoTimelapse) { return "Таймлапс" }
-        if subtypes.contains(.videoCinematic) { return "Киноэффект" }
+        if subtypes.contains(.videoHighFrameRate) { return String(localized: "Slo-mo") }
+        if subtypes.contains(.videoTimelapse) { return String(localized: "Time-lapse") }
+        if subtypes.contains(.videoCinematic) { return String(localized: "Cinematic") }
         return nil
     }
 

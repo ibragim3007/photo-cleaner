@@ -85,8 +85,8 @@ struct PhotoCompressSetupView: View {
                         DSGlyphView(glyph: viewModel.preset.glyph, size: 20, color: DS.Palette.onAccent)
                     }
                     Text(viewModel.preset == .removeLive
-                         ? "Убрать Live у \(viewModel.selectedLiveCount) фото"
-                         : "Сжать \(viewModel.selection.count) фото")
+                         ? "Remove Live from \(viewModel.selectedLiveCount) photos"
+                         : "Compress \(viewModel.selection.count) photos")
                         .contentTransition(.numericText())
                 }
             }
@@ -134,7 +134,7 @@ struct PhotoCompressSetupView: View {
             HStack(spacing: DS.Spacing.s) {
                 HStack(spacing: DS.Spacing.xxs) {
                     Image(systemName: "hand.tap")
-                    Text("Двойное касание — зум")
+                    Text("Double-tap to zoom")
                 }
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.textTertiary)
@@ -151,21 +151,21 @@ struct PhotoCompressSetupView: View {
 
     private var sampleSwitcher: some View {
         HStack(spacing: DS.Spacing.xxs) {
-            switcherButton("chevron.left", label: "Предыдущее фото") { viewModel.showSample(offset: -1) }
-            Text("\(min(viewModel.sampleIndex, viewModel.selection.count - 1) + 1) из \(viewModel.selection.count)")
+            switcherButton("chevron.left", label: "Previous photo") { viewModel.showSample(offset: -1) }
+            Text("\(min(viewModel.sampleIndex, viewModel.selection.count - 1) + 1) of \(viewModel.selection.count)")
                 .dsFont(DS.Typography.caption)
                 .fontWeight(.semibold)
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .foregroundStyle(DS.Palette.textSecondary)
                 .frame(minWidth: 52)
-            switcherButton("chevron.right", label: "Следующее фото") { viewModel.showSample(offset: 1) }
+            switcherButton("chevron.right", label: "Next photo") { viewModel.showSample(offset: 1) }
         }
         .animation(.snappy, value: viewModel.sampleIndex)
         .sensoryFeedback(.selection, trigger: viewModel.sampleIndex)
     }
 
-    private func switcherButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+    private func switcherButton(_ symbol: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 13, weight: .heavy, design: .rounded))
@@ -184,21 +184,21 @@ struct PhotoCompressSetupView: View {
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
             CompressFeatureRow(
                 glyph: .frame,
-                title: "Исходное разрешение",
-                detail: "Каждый пиксель на месте",
+                title: String(localized: "Original resolution"),
+                detail: String(localized: "Every pixel stays put"),
                 swatch: .ocean,
                 trailing: viewModel.resolutionChange?.from
             )
             CompressFeatureRow(
                 glyph: .chip,
-                title: "Формат HEIC",
-                detail: "Современное сжатие: снимок тот же, места меньше",
+                title: String(localized: "HEIC format"),
+                detail: String(localized: "Modern compression: same shot, less space"),
                 swatch: .ocean
             )
             CompressFeatureRow(
                 glyph: .gem,
-                title: "Без компромиссов",
-                detail: "Метаданные, HDR и глубина сохранятся. Уже лёгкие фото пропустим",
+                title: String(localized: "No compromises"),
+                detail: String(localized: "Metadata, HDR and depth are kept. Photos that are already light get skipped"),
                 swatch: .ocean
             )
 
@@ -218,9 +218,9 @@ struct PhotoCompressSetupView: View {
         let total = viewModel.selection.count
         guard skipped > 0 else { return nil }
         if skipped == total {
-            return "Эти фото уже сжаты эффективно. Чтобы уменьшить их, выберите «Компактно»."
+            return String(localized: "These photos are already efficiently compressed. To shrink them, choose Compact.")
         }
-        return "Примерно \(skipped) из \(total) фото уже сжаты эффективно — их пропустим."
+        return String(localized: "About \(skipped) of \(total) photos are already efficiently compressed, so we'll skip them.")
     }
 
     private func skipBanner(_ text: String) -> some View {
@@ -246,7 +246,7 @@ struct PhotoCompressSetupView: View {
 
         return VStack(alignment: .leading, spacing: DS.Spacing.m) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Степень сжатия")
+                Text("Compression level")
                     .dsFont(DS.Typography.headline)
                     .foregroundStyle(DS.Palette.textPrimary)
                 Spacer()
@@ -265,13 +265,13 @@ struct PhotoCompressSetupView: View {
                     step: 0.05,
                     swatch: .ocean,
                     marks: [0.1, 0.3, 0.5, 0.7, 0.9],
-                    accessibilityLabel: "Степень сжатия",
+                    accessibilityLabel: "Compression level",
                     valueText: { "\(Int(($0 * 100).rounded()))%" }
                 )
                 HStack {
-                    Text("Качество")
+                    Text("Quality")
                     Spacer()
-                    Text("Размер")
+                    Text("Size")
                 }
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.textTertiary)
@@ -289,8 +289,8 @@ struct PhotoCompressSetupView: View {
             if let change = viewModel.resolutionChange {
                 CompressFeatureRow(
                     glyph: .frame,
-                    title: "Разрешение",
-                    detail: change.from == change.to ? "Остаётся исходным" : "Для экрана телефона хватит с запасом",
+                    title: String(localized: "Resolution"),
+                    detail: change.from == change.to ? String(localized: "Stays the same") : String(localized: "Plenty for a phone screen"),
                     swatch: .ocean,
                     trailing: change.from == change.to ? change.from : "\(change.from) → \(change.to)"
                 )
@@ -317,19 +317,19 @@ struct PhotoCompressSetupView: View {
 
         var title: String {
             switch self {
-            case .subtle: "Почти незаметно"
-            case .balanced: "Баланс"
-            case .compact: "Заметно легче"
-            case .maximum: "Максимум"
+            case .subtle: String(localized: "Barely noticeable")
+            case .balanced: String(localized: "Balanced")
+            case .compact: String(localized: "Much lighter")
+            case .maximum: String(localized: "Maximum")
             }
         }
 
         var detail: String {
             switch self {
-            case .subtle: "Разницу видно только при сильном увеличении"
-            case .balanced: "Отличное качество для просмотра и печати"
-            case .compact: "Мелкие детали мягче, зато фото в разы легче"
-            case .maximum: "Для архива и отправки в мессенджерах"
+            case .subtle: String(localized: "You'll only see a difference when zoomed way in")
+            case .balanced: String(localized: "Great quality for viewing and printing")
+            case .compact: String(localized: "Fine details get softer, but photos get several times lighter")
+            case .maximum: String(localized: "For archiving and sending in messaging apps")
             }
         }
 
@@ -351,20 +351,20 @@ struct PhotoCompressSetupView: View {
         return VStack(alignment: .leading, spacing: DS.Spacing.m) {
             CompressFeatureRow(
                 glyph: .live,
-                title: "Только движение",
-                detail: "Уберём видео из Live Photo — останется обычное фото",
+                title: String(localized: "Motion only"),
+                detail: String(localized: "We'll remove the video from the Live Photo and keep a regular photo"),
                 swatch: .ocean,
                 trailing: "\(viewModel.selectedLiveCount) Live"
             )
             CompressFeatureRow(
                 glyph: .gem,
-                title: "Снимок без изменений",
-                detail: "Тот же файл: качество, разрешение, формат и метаданные не тронем",
+                title: String(localized: "Photo stays the same"),
+                detail: String(localized: "Same file: quality, resolution, format and metadata stay untouched"),
                 swatch: .ocean
             )
 
             if plain > 0 {
-                skipBanner("Обычные фото без Live в выборке не тронем: \(plain)")
+                skipBanner(String(localized: "Regular photos without Live in the selection stay untouched: \(plain)"))
             }
         }
         .padding(DS.Spacing.l)
@@ -378,20 +378,20 @@ struct PhotoCompressSetupView: View {
         HStack(spacing: DS.Spacing.s) {
             DSGlyphBadge(glyph: .live, swatch: .ocean, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Сохранить Live Photo")
+                Text("Keep Live Photo")
                     .dsFont(DS.Typography.callout)
                     .fontWeight(.semibold)
                     .foregroundStyle(DS.Palette.textPrimary)
                 Text(viewModel.keepsLive
-                     ? "Движение останется — сожмём только снимок"
-                     : "Останется обычное фото — места освободится больше")
+                     ? "The motion stays, and only the photo gets compressed"
+                     : "You'll keep a regular photo and free up more space")
                     .dsFont(DS.Typography.caption)
                     .foregroundStyle(DS.Palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
             }
             Spacer(minLength: DS.Spacing.xs)
-            DSToggle(isOn: $viewModel.keepsLive, swatch: .ocean, accessibilityLabel: "Сохранить Live Photo")
+            DSToggle(isOn: $viewModel.keepsLive, swatch: .ocean, accessibilityLabel: String(localized: "Keep Live Photo"))
         }
         .padding(DS.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -404,7 +404,9 @@ struct PhotoCompressSetupView: View {
     private var safetyNote: some View {
         HStack(alignment: .top, spacing: DS.Spacing.s) {
             DSGlyphView(glyph: .gridSpot, size: 20, color: DS.Swatch.keep.ink)
-            Text("\(viewModel.preset == .removeLive ? "Фото без Live" : "Сжатые фото") встанут на место оригиналов: та же дата, геопозиция, избранное и альбомы. Оригиналы 30 дней хранятся в «Недавно удалённых».")
+            Text(viewModel.preset == .removeLive
+                 ? "Photos without Live will replace the originals with the same date, location, favorites and albums. Originals stay in Recently Deleted for 30 days."
+                 : "Compressed photos will replace the originals with the same date, location, favorites and albums. Originals stay in Recently Deleted for 30 days.")
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

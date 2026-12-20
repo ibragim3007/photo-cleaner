@@ -18,7 +18,7 @@ struct ComingSoonView: View {
                 Text(mode.title)
                     .dsFont(DS.Typography.display)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("Скоро")
+                Text("Coming Soon")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
             }
@@ -26,7 +26,7 @@ struct ComingSoonView: View {
 
             Spacer()
 
-            Button("На главную") { dismiss() }
+            Button("Back to Home") { dismiss() }
                 .buttonStyle(.dsSecondary)
                 .padding(.horizontal, DS.Spacing.screen)
                 .padding(.bottom, DS.Spacing.l)

@@ -154,7 +154,7 @@ struct OnboardingProgressBar: View {
             animateCurrent()
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Шаг \(current + 1) из \(count)")
+        .accessibilityLabel("Step \(current + 1) of \(count)")
     }
 
     private func animateCurrent() {

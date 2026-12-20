@@ -200,8 +200,8 @@ struct CleanupTip: Identifiable {
         if let deleted, deleted.bytes >= 50_000_000 {
             tips.append(CleanupTip(
                 kind: .recentlyDeleted,
-                title: "\(DS.Format.bytes(deleted.bytes)) ещё не освободились",
-                body: "Они ждут в «Недавно удалённых». Фото → Коллекции → Недавно удалённые → Удалить все",
+                title: String(localized: "\(DS.Format.bytes(deleted.bytes)) not freed up yet"),
+                body: String(localized: "They're waiting in Recently Deleted. Photos → Collections → Recently Deleted → Delete All"),
                 mode: nil,
                 fireDate: at(days: 1, hour: 20, from: deleted.latest)
             ))
@@ -212,8 +212,8 @@ struct CleanupTip: Identifiable {
             let minutes = max(1, Int(storage.free / 170_000_000))
             tips.append(CleanupTip(
                 kind: .lowStorage,
-                title: "Осталось \(storage.freeFormatted)",
-                body: "Это примерно \(minutes)\u{00A0}мин видео в\u{00A0}4K. Освободим место, пока камера не остановилась?",
+                title: String(localized: "Only \(storage.freeFormatted) left"),
+                body: String(localized: "That's about \(minutes)\u{00A0}min of 4K\u{00A0}video. Free up space before your camera stops recording?"),
                 mode: .swipeVideos,
                 fireDate: at(days: 1, hour: 10)
             ))
@@ -223,10 +223,10 @@ struct CleanupTip: Identifiable {
             let count = digest.heavyVideoCount
             tips.append(CleanupTip(
                 kind: .heavyVideos,
-                title: "Можно освободить \(DS.Format.bytes(digest.heavyVideoBytes))",
+                title: String(localized: "You can free up \(DS.Format.bytes(digest.heavyVideoBytes))"),
                 body: count == 1
-                    ? "Одно видео весит больше всех. Оно ещё нужно?"
-                    : "\(count)\u{00A0}\(DS.Format.plural(count, "видео занимает", "видео занимают", "видео занимают")) больше всего места. Разберите их за минуту",
+                    ? String(localized: "One video takes up more space than anything else. Do you still need it?")
+                    : String(localized: "\(count)\u{00A0}videos take up the most space. Sort them in a minute"),
                 mode: .swipeVideos,
                 fireDate: at(days: 2, hour: 19, minute: 30)
             ))
@@ -236,8 +236,8 @@ struct CleanupTip: Identifiable {
             let count = digest.recentPhotos
             tips.append(CleanupTip(
                 kind: .freshPhotos,
-                title: "\(count)\u{00A0}\(DS.Format.plural(count, "новое фото", "новых фото", "новых фото")) за пару дней",
-                body: "Наверняка там серии похожих кадров. Оставим лучшие, остальное — в корзину",
+                title: String(localized: "\(count)\u{00A0}new photos in a couple of days"),
+                body: String(localized: "There are probably bursts of similar shots. Keep the best and trash the rest"),
                 mode: .similarPhotos,
                 fireDate: at(days: 1, hour: 20)
             ))
@@ -247,8 +247,8 @@ struct CleanupTip: Identifiable {
             let count = digest.weekScreenshots
             tips.append(CleanupTip(
                 kind: .screenshots,
-                title: "\(count)\u{00A0}\(DS.Format.plural(count, "скриншот", "скриншота", "скриншотов")) за неделю",
-                body: "\(DS.Format.bytes(digest.weekScreenshotBytes)) того, что обычно нужно один раз. Разберите свайпами",
+                title: String(localized: "\(count)\u{00A0}screenshots this week"),
+                body: String(localized: "\(DS.Format.bytes(digest.weekScreenshotBytes)) of stuff you usually need only once. Sort them with swipes"),
                 mode: .swipePhotos,
                 fireDate: at(days: 3, hour: 11)
             ))

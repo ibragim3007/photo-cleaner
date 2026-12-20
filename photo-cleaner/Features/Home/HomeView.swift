@@ -182,12 +182,12 @@ struct HomeView: View {
                     .contentShape(Rectangle().inset(by: -DS.Spacing.xs))
             }
             .buttonStyle(DSPressableButtonStyle())
-            .accessibilityHint("Память и настройки приложения")
+            .accessibilityHint("Storage and app settings")
         }
     }
 
     private var screenTitle: some View {
-        Text("Что чистим?")
+        Text("What should we clean?")
             .dsFont(DS.Typography.display)
             .foregroundStyle(DS.Palette.textPrimary)
             .accessibilityAddTraits(.isHeader)
@@ -201,7 +201,7 @@ struct HomeView: View {
                 .contentShape(.circle)
         }
         .buttonStyle(DSPressableButtonStyle())
-        .accessibilityLabel("Настройки")
+        .accessibilityLabel("Settings")
     }
 
     /// Keep the gem when the full label does not fit beside the title.
@@ -327,10 +327,10 @@ struct HomeView: View {
             withAnimation(.spring(response: 0.5, dampingFraction: 0.86)) { vaultLock.hide() }
             VaultLibrary.shared.toast = DSToastMessage(
                 symbol: "eye.slash.fill",
-                text: "Сейф скрыт",
+                text: String(localized: "Vault hidden"),
                 swatch: .vault,
                 // A change of mind right away needs no code — it was you a second ago.
-                action: .init(title: "Вернуть") {
+                action: .init(title: String(localized: "Undo")) {
                     DSHaptics.shared.play(.undo)
                     withAnimation(.spring(response: 0.5, dampingFraction: 0.86)) { VaultLock.shared.reveal() }
                 },
@@ -341,15 +341,11 @@ struct HomeView: View {
 
     // MARK: Tile figures
 
-    private static func count(_ value: Int, _ one: String, _ few: String, _ many: String) -> String {
-        "\(value.formatted(.number.locale(DS.Format.locale))) \(DS.Format.plural(value, one, few, many))"
-    }
-
     /// Every video in the library: «7 видео · 403 МБ».
     private var videoFigure: ModeTile.Figure {
         guard let videos = estimate?.videos else { return .loading }
-        guard videos.count > 0 else { return .clean("Видео нет") }
-        return .found(count: Self.count(videos.count, "видео", "видео", "видео"), bytes: videos.bytes)
+        guard videos.count > 0 else { return .clean(String(localized: "No videos")) }
+        return .found(count: String(localized: "\(videos.count) videos"), bytes: videos.bytes)
     }
 
     /// The last junk scan: «312 фото · 1,1 ГБ».
@@ -357,8 +353,8 @@ struct HomeView: View {
         if junk.isSearching { return .searching }
         guard let numbers = advisor.numbers else { return .loading }
         guard numbers.junkScanned else { return .unchecked }
-        guard numbers.junkCount > 0 else { return .clean("Мусора нет") }
-        return .found(count: Self.count(numbers.junkCount, "фото", "фото", "фото"), bytes: numbers.junkBytes)
+        guard numbers.junkCount > 0 else { return .clean(String(localized: "No junk")) }
+        return .found(count: String(localized: "\(numbers.junkCount) photos"), bytes: numbers.junkBytes)
     }
 
     /// The last similar scan: «46 групп · 1,4 ГБ» — what deleting all but the best frees.
@@ -366,8 +362,8 @@ struct HomeView: View {
         if similar.isSearching { return .searching }
         guard let numbers = advisor.numbers else { return .loading }
         guard numbers.similarScanned else { return .unchecked }
-        guard numbers.similarGroups > 0 else { return .clean("Похожих нет") }
-        return .found(count: Self.count(numbers.similarGroups, "группа", "группы", "групп"), bytes: numbers.similarBytes)
+        guard numbers.similarGroups > 0 else { return .clean(String(localized: "No similar photos")) }
+        return .found(count: String(localized: "\(numbers.similarGroups) groups"), bytes: numbers.similarBytes)
     }
 }
 

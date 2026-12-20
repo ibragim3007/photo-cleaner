@@ -62,7 +62,7 @@ struct AlbumPickerSheet: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: DS.Spacing.s) {
-            Text(isNaming ? "Новый альбом" : "В альбом")
+            Text(isNaming ? "New Album" : "Add to Album")
                 .dsFont(DS.Typography.title)
                 .foregroundStyle(DS.Palette.textPrimary)
                 .contentTransition(.opacity)
@@ -80,7 +80,7 @@ struct AlbumPickerSheet: View {
                     .contentShape(Circle())
             }
             .buttonStyle(DSPressableButtonStyle(pressedScale: 0.88))
-            .accessibilityLabel(isNaming ? "К альбомам" : "Новый альбом")
+            .accessibilityLabel(isNaming ? Text("Back to Albums") : Text("New Album"))
         }
     }
 
@@ -149,9 +149,9 @@ struct AlbumPickerSheet: View {
     }
 
     private func detail(for tile: Tile) -> String {
-        if memberOf.contains(tile.id) { return "Уже здесь" }
-        guard let count = tile.count else { return "Новый" }
-        return count == 0 ? "Пусто" : "\(count)"
+        if memberOf.contains(tile.id) { return String(localized: "Already here") }
+        guard let count = tile.count else { return String(localized: "New") }
+        return count == 0 ? String(localized: "Empty") : "\(count)"
     }
 
     // MARK: Naming
@@ -176,7 +176,7 @@ struct AlbumPickerSheet: View {
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                TextField("Название", text: $newTitle)
+                TextField("Name", text: $newTitle)
                     .font(.system(.title3, design: .rounded, weight: .semibold))
                     .foregroundStyle(DS.Palette.textPrimary)
                     .tint(DS.Palette.accent)
@@ -189,7 +189,7 @@ struct AlbumPickerSheet: View {
                         RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
                             .fill(DS.Palette.surfaceMuted)
                     )
-                Text("Это фото станет первым в альбоме")
+                Text("This photo will be the first in the album")
                     .dsFont(DS.Typography.caption)
                     .foregroundStyle(DS.Palette.textSecondary)
                     .padding(.leading, DS.Spacing.xxs)
@@ -204,10 +204,10 @@ struct AlbumPickerSheet: View {
     }
 
     private var buttonTitle: String {
-        if isNaming { return "Создать и добавить" }
-        guard let tile = selectedTile else { return "Добавить" }
-        if memberOf.contains(tile.id) { return "Готово" }
-        return "Добавить в «\(tile.title)»"
+        if isNaming { return String(localized: "Create and Add") }
+        guard let tile = selectedTile else { return String(localized: "Add") }
+        if memberOf.contains(tile.id) { return String(localized: "Done") }
+        return String(localized: "Add to “\(tile.title)”")
     }
 
     private var canConfirm: Bool {

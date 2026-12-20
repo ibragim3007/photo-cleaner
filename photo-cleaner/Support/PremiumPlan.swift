@@ -42,10 +42,10 @@ struct PremiumPeriod: Hashable, Comparable {
     var title: String {
         guard value > 1 else {
             return switch unit {
-            case .day: "День"
-            case .week: "Неделя"
-            case .month: "Месяц"
-            case .year: "Год"
+            case .day: String(localized: "Day", comment: "Subscription period")
+            case .week: String(localized: "Week", comment: "Subscription period")
+            case .month: String(localized: "Month", comment: "Subscription period")
+            case .year: String(localized: "Year", comment: "Subscription period")
             }
         }
         return duration
@@ -55,24 +55,23 @@ struct PremiumPeriod: Hashable, Comparable {
     var billingSuffix: String {
         guard value > 1 else {
             return switch unit {
-            case .day: "в день"
-            case .week: "в неделю"
-            case .month: "в месяц"
-            case .year: "в год"
+            case .day: String(localized: "per day")
+            case .week: String(localized: "per week")
+            case .month: String(localized: "per month")
+            case .year: String(localized: "per year")
             }
         }
-        return "за \(duration)"
+        return String(localized: "every \(duration)", comment: "Billing: \"$29.99 every 3 months\"")
     }
 
     /// «3 дня», «1 неделя», «6 месяцев».
     var duration: String {
-        let word = switch unit {
-        case .day: DS.Format.plural(value, "день", "дня", "дней")
-        case .week: DS.Format.plural(value, "неделя", "недели", "недель")
-        case .month: DS.Format.plural(value, "месяц", "месяца", "месяцев")
-        case .year: DS.Format.plural(value, "год", "года", "лет")
+        switch unit {
+        case .day: String(localized: "\(value)\u{00A0}days")
+        case .week: String(localized: "\(value)\u{00A0}weeks")
+        case .month: String(localized: "\(value)\u{00A0}months")
+        case .year: String(localized: "\(value)\u{00A0}years")
         }
-        return "\(value)\u{00A0}\(word)"
     }
 
     static func < (lhs: PremiumPeriod, rhs: PremiumPeriod) -> Bool { lhs.days < rhs.days }
@@ -146,7 +145,7 @@ struct PremiumPlan: Identifiable {
     /// The line under the buy button: «3 дня бесплатно, затем 599 ₽ в неделю».
     var termsText: String {
         guard let introText else { return billingText }
-        return "\(introText), затем \(billingText)"
+        return String(localized: "\(introText), then \(billingText)")
     }
 
     /// How much cheaper a week is here than on `reference`: 0.94 for a year against a week.
@@ -182,9 +181,9 @@ struct PremiumPlan: Identifiable {
         let total = PremiumPeriod(value: period.value * max(1, discount.numberOfPeriods), unit: period.unit)
         switch discount.paymentMode {
         case .freeTrial:
-            return "\(total.duration) бесплатно"
+            return String(localized: "\(total.duration) free")
         case .payUpFront:
-            return "\(discount.localizedPriceString) за \(total.duration)"
+            return String(localized: "\(discount.localizedPriceString) for \(total.duration)")
         case .payAsYouGo:
             return "\(discount.localizedPriceString) \(period.billingSuffix) · \(total.duration)"
         }

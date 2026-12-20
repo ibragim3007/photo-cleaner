@@ -15,14 +15,14 @@ struct DSViewModeToggle: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            segment(.grid, glyph: .grid, label: "Сетка")
-            segment(.swipe, glyph: .cards, label: "Свайпы")
+            segment(.grid, glyph: .grid, label: "Grid")
+            segment(.swipe, glyph: .cards, label: "Swipe")
         }
         .padding(2)
         .sensoryFeedback(.selection, trigger: mode)
     }
 
-    private func segment(_ value: DSViewMode, glyph: DSGlyph, label: String) -> some View {
+    private func segment(_ value: DSViewMode, glyph: DSGlyph, label: LocalizedStringKey) -> some View {
         let isOn = mode == value
         return Button {
             guard !isOn else { return }
@@ -100,9 +100,9 @@ private struct SwipeModeTipBubble: View {
             HStack(spacing: DS.Spacing.xs) {
                 DSGlyphView(glyph: .cards, size: 20, weight: 0.1, color: swatch.onFill)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Можно свайпами")
+                    Text("Try swiping")
                         .dsFont(DS.Typography.headline)
-                    Text("Влево и вправо — по одному фото")
+                    Text("Left and right, one photo at a time")
                         .dsFont(DS.Typography.caption)
                 }
                 .foregroundStyle(swatch.onFill)
@@ -123,7 +123,7 @@ private struct SwipeModeTipBubble: View {
             .padding(.top, 7)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
-        .accessibilityLabel("Подсказка: фото можно разбирать свайпами, переключатель справа вверху")
+        .accessibilityLabel("Tip: you can sort photos by swiping. The switch is in the top right corner")
     }
 }
 

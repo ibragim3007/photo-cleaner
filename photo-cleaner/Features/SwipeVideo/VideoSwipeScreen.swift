@@ -69,7 +69,7 @@ struct VideoSwipeScreen: View {
                         compress: viewModel.compressQueue.count,
                         swiped: viewModel.history.count
                     ),
-                    noun: "видео",
+                    media: .videos,
                     swatch: .sunset,
                     onConfirm: reset
                 )
@@ -109,11 +109,11 @@ struct VideoSwipeScreen: View {
             DSEmptyState(
                 systemName: "video.badge.exclamationmark",
                 tint: DS.Palette.Tint.sunset,
-                title: "Нужен доступ к видео",
-                message: "Разрешите доступ к медиатеке в настройках, чтобы разобрать видео"
+                title: String(localized: "Video access needed"),
+                message: String(localized: "Allow access to your library in Settings to sort your videos")
             ) {
                 VStack(spacing: DS.Spacing.xs) {
-                    Button("Открыть настройки", action: viewModel.openSettings)
+                    Button("Open Settings", action: viewModel.openSettings)
                         .buttonStyle(DSPrimaryButtonStyle())
                     if let tour {
                         TourContinueButton(isQuiet: true, action: tour.onFinish)
@@ -125,8 +125,8 @@ struct VideoSwipeScreen: View {
             DSEmptyState(
                 systemName: "video.slash",
                 tint: DS.Palette.Tint.sunset,
-                title: "Видео нет",
-                message: "Когда в медиатеке появятся видео, их можно будет разобрать здесь"
+                title: String(localized: "No videos"),
+                message: String(localized: "When videos show up in your library, you can sort them here")
             ) {
                 if let tour {
                     TourContinueButton(swatch: .ocean, action: tour.onFinish)
@@ -186,7 +186,7 @@ struct VideoSwipeScreen: View {
                         DSHaptics.shared.play(.tap)
                         confirmsReset = true
                     } label: {
-                        DSMenuLabel(title: "Начать заново", glyph: .restart, swatch: .delete)
+                        DSMenuLabel(title: String(localized: "Start over"), glyph: .restart, swatch: .delete)
                     }
                 }
             },
@@ -213,7 +213,7 @@ struct VideoSwipeScreen: View {
             VideoCardPlayback.configureAudio(muted: viewModel.isMuted)
         } label: {
             DSMenuLabel(
-                title: viewModel.isMuted ? "Включить звук" : "Выключить звук",
+                title: viewModel.isMuted ? String(localized: "Unmute") : String(localized: "Mute"),
                 glyph: viewModel.isMuted ? .soundOn : .soundOff,
                 swatch: .sky
             )
@@ -227,10 +227,10 @@ struct VideoSwipeScreen: View {
                 .dsTile(AppMode.swipeVideos.swatch, radius: DS.Radius.xl)
 
             VStack(spacing: DS.Spacing.xxs) {
-                Text("Ищем тяжёлые видео")
+                Text("Looking for large videos")
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("Считаем, сколько места занимает каждое")
+                Text("Measuring how much space each one takes")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
             }
@@ -247,18 +247,18 @@ struct VideoSwipeScreen: View {
     @ViewBuilder
     private var progressHeader: some View {
         if let count = viewModel.tour {
-            SwipeCountHeader(position: count.position, total: count.limit, done: count.used, swatch: .ocean, accessibilityPrefix: "Видео ")
+            SwipeCountHeader(position: count.position, total: count.limit, done: count.used, swatch: .ocean, accessibilityPrefix: String(localized: "Video "))
         } else {
             let quota = viewModel.quota
             let isDaily = !quota.isUnlimited
             let total = isDaily ? quota.limit : viewModel.videos.count
             let done = isDaily ? quota.used : viewModel.currentIndex
-            Text("Все видео")
+            Text("All Videos")
                 .font(.system(size: 17, weight: .semibold, design: .rounded))
                 .foregroundStyle(DS.Palette.textPrimary)
                 .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
-                .accessibilityValue("\(isDaily ? "Сегодня " : "")\(min(done + 1, total)) из \(total)")
+                .accessibilityValue(isDaily ? Text("Today \(min(done + 1, total)) of \(total)") : Text("\(min(done + 1, total)) of \(total)"))
         }
     }
 
@@ -269,7 +269,7 @@ struct VideoSwipeScreen: View {
         SwipeTourFinish(
             mode: .swipeVideos,
             swiped: viewModel.tour?.used ?? 0,
-            noun: "видео",
+            media: .videos,
             hasQueue: viewModel.hasQueue,
             freed: viewModel.freedSoFar,
             onContinue: tour.onFinish
@@ -295,7 +295,7 @@ struct VideoSwipeScreen: View {
                             .font(.system(size: 48, weight: .heavy, design: .rounded))
                             .monospacedDigit()
                             .foregroundStyle(DS.Palette.textPrimary)
-                        Text("видео сегодня")
+                        Text("videos today")
                             .dsFont(DS.Typography.caption)
                             .foregroundStyle(DS.Palette.textSecondary)
                     }
@@ -305,11 +305,11 @@ struct VideoSwipeScreen: View {
                 .dsAppear(index: 0)
 
                 VStack(spacing: DS.Spacing.xs) {
-                    Text("На сегодня всё!")
+                    Text("That's all for today!")
                         .dsFont(DS.Typography.display)
                         .foregroundStyle(DS.Palette.textPrimary)
                     TimelineView(.periodic(from: .now, by: 30)) { context in
-                        Text("Ещё \(quota.nextLimit) видео — \(DS.Format.countdown(to: quota.renewsAt, from: context.date))")
+                        Text("\(quota.nextLimit) more videos \(DS.Format.countdown(to: quota.renewsAt, from: context.date))")
                     }
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
@@ -337,7 +337,7 @@ struct VideoSwipeScreen: View {
                         DSHaptics.shared.play(.undo)
                         withAnimation(DS.Motion.standard) { _ = viewModel.undo() }
                     } label: {
-                        Label("Вернуть последнее видео", systemImage: "arrow.uturn.backward")
+                        Label("Undo Last Video", systemImage: "arrow.uturn.backward")
                             .dsFont(DS.Typography.caption)
                             .foregroundStyle(DS.Palette.textSecondary)
                     }
@@ -357,7 +357,7 @@ struct VideoSwipeScreen: View {
         if viewModel.hasQueue {
             ScrollView {
                 VStack(spacing: DS.Spacing.l) {
-                    DSSectionHeader(title: "Все видео просмотрены", subtitle: "Осталось подтвердить удаление и сжатие")
+                    DSSectionHeader(title: String(localized: "You've seen all your videos"), subtitle: String(localized: "Just confirm deleting and compressing"))
                         .padding(.top, DS.Spacing.xs)
                         .dsAppear(index: 0)
                     VideoSwipeSummary(viewModel: viewModel)
@@ -377,10 +377,10 @@ struct VideoSwipeScreen: View {
                     .dsAppear(index: 0)
 
                 VStack(spacing: DS.Spacing.xs) {
-                    Text("Всё чисто")
+                    Text("All clean")
                         .dsFont(DS.Typography.display)
                         .foregroundStyle(DS.Palette.textPrimary)
-                    Text("Вы просмотрели все видео")
+                    Text("You've gone through all your videos")
                         .dsFont(DS.Typography.callout)
                         .foregroundStyle(DS.Palette.textSecondary)
                 }
@@ -388,7 +388,7 @@ struct VideoSwipeScreen: View {
 
                 Spacer()
 
-                Button("На главную") { dismiss() }
+                Button("Back to Home") { dismiss() }
                     .buttonStyle(.dsSecondary)
 
                 resetLink
@@ -413,7 +413,7 @@ extension VideoSwipeScreen {
             try? await Task.sleep(for: .milliseconds(300))
             DSHaptics.shared.play(.deal)
             await viewModel.resetProgress()
-            viewModel.toast = DSToastMessage(symbol: "arrow.counterclockwise", text: "Начинаем заново", swatch: .ocean)
+            viewModel.toast = DSToastMessage(symbol: "arrow.counterclockwise", text: String(localized: "Starting over"), swatch: .ocean)
         }
     }
 }

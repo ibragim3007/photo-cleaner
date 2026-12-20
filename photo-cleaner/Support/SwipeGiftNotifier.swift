@@ -41,25 +41,25 @@ enum SwipeGiftNotifier {
 
         // Today's gift still closed (the app was opened past midnight): this morning too.
         if let gift = quota.pendingGift, let date = at(morningHour, on: today), date > .now {
-            await add("today", title: "🎁 \(gift.daily) свайпов на сегодня", body: "Подарок уже ждёт — откройте его в CleanMe", at: date, center: center)
+            await add("today", title: String(localized: "🎁 \(gift.daily) swipes for today"), body: String(localized: "Your gift is waiting. Open it in CleanMe"), at: date, center: center)
         }
 
         // Tomorrow: the streak goes on only if today had a swipe.
         let tomorrowDay = swipedToday ? quota.streak + 1 : 1
         let tomorrowPortion = limits.dailyPortion(streakDay: tomorrowDay)
         if let date = calendar.date(byAdding: .day, value: 1, to: today).flatMap({ at(morningHour, on: $0) }) {
-            let title = tomorrowDay > 1 ? "🔥 День \(tomorrowDay) — \(tomorrowPortion) свайпов" : "🎁 \(tomorrowPortion) свайпов на сегодня"
+            let title = tomorrowDay > 1 ? String(localized: "🔥 Day \(tomorrowDay): \(tomorrowPortion) swipes") : String(localized: "🎁 \(tomorrowPortion) swipes for today")
             let body = tomorrowDay > 1
-                ? "Серия растёт — подарок уже ждёт. Откройте его в CleanMe"
-                : "Новый подарок уже ждёт. Откройте его и почистите галерею"
+                ? String(localized: "Your streak is growing and a gift is waiting. Open it in CleanMe")
+                : String(localized: "A new gift is waiting. Open it and tidy up your library")
             await add("tomorrow", title: title, body: body, at: date, center: center)
         }
 
         if let date = calendar.date(byAdding: .day, value: 2, to: today).flatMap({ at(morningHour, on: $0) }) {
             await add(
                 "dayAfter",
-                title: "🎁 Свайпы ждут",
-                body: "\(limits.freeDaily) свайпов на сегодня — откройте подарок и продолжите разбор",
+                title: String(localized: "🎁 Your swipes are waiting"),
+                body: String(localized: "\(limits.freeDaily) swipes for today. Open your gift and keep sorting"),
                 at: date,
                 center: center
             )
@@ -71,8 +71,8 @@ enum SwipeGiftNotifier {
             let next = limits.dailyPortion(streakDay: quota.streakDay + 1)
             await add(
                 "evening",
-                title: "🔥 Серия \(streak) \(DS.Format.plural(streak, "день", "дня", "дней")) сгорит в полночь",
-                body: "Один свайп — и завтра будет \(next) свайпов",
+                title: String(localized: "🔥 Your \(streak)-day streak ends at midnight"),
+                body: String(localized: "One swipe, and tomorrow you'll get \(next) swipes"),
                 at: date,
                 center: center
             )

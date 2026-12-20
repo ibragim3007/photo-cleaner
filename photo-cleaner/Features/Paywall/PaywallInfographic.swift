@@ -126,7 +126,7 @@ struct StorageGauge: View {
                     .font(.system(size: 46, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("занято")
+                Text("used")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
             }
@@ -136,7 +136,7 @@ struct StorageGauge: View {
             withAnimation(.spring(response: 1.1, dampingFraction: 0.85).delay(0.2)) { fills = true }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Занято \(storage.usedPercent) памяти")
+        .accessibilityLabel("\(storage.usedPercent) of storage used")
     }
 }
 
@@ -173,7 +173,7 @@ struct PaywallPlanTile: View {
                     .dsFont(DS.Typography.caption)
                     .foregroundStyle(DS.Palette.textSecondary)
                 // Kept for the week too (hidden), so both tiles stand the same height.
-                Text("\(plan.weeklyPriceText) в неделю")
+                Text("\(plan.weeklyPriceText) per week")
                     .dsFont(DS.Typography.caption)
                     .foregroundStyle(DS.Palette.textTertiary)
                     .lineLimit(1)
@@ -197,7 +197,7 @@ struct PaywallPlanTile: View {
             }
             .overlay(alignment: .top) {
                 if isDiscounted {
-                    Text("Выгода \(DS.Format.reduction(saving).dropFirst())")
+                    Text("Save \(DS.Format.reduction(saving).dropFirst())")
                         .dsFont(DS.Typography.overline)
                         .foregroundStyle(DS.Swatch.keep.onFill)
                         .padding(.horizontal, DS.Spacing.s)
@@ -259,20 +259,20 @@ struct FreeSpaceComparison: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            Text("Свободно на iPhone")
+            Text("Free on iPhone")
                 .dsFont(DS.Typography.overline)
                 .foregroundStyle(DS.Palette.textSecondary)
-            bar(label: "Сейчас", bytes: storage.free, swatch: .delete, delay: 0.6)
-            bar(label: "После", bytes: after, swatch: .keep, delay: 0.9)
+            bar(label: "Now", bytes: storage.free, swatch: .delete, delay: 0.6)
+            bar(label: "After", bytes: after, swatch: .keep, delay: 0.9)
         }
         .padding(DS.Spacing.m)
         .dsSurface()
         .onAppear { grows = true }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Свободно сейчас \(DS.Format.bytes(storage.free)), после чистки \(DS.Format.bytes(after))")
+        .accessibilityLabel("Free now \(DS.Format.bytes(storage.free)), after cleanup \(DS.Format.bytes(after))")
     }
 
-    private func bar(label: String, bytes: Int64, swatch: DS.Swatch, delay: Double) -> some View {
+    private func bar(label: LocalizedStringKey, bytes: Int64, swatch: DS.Swatch, delay: Double) -> some View {
         HStack(spacing: DS.Spacing.s) {
             Text(label)
                 .dsFont(DS.Typography.caption)

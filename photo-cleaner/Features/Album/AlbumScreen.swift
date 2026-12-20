@@ -28,10 +28,10 @@ struct AlbumScreen: View {
                 .navigationSubtitle(model.isLoaded ? model.summary : "")
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button("Закрыть", systemImage: "xmark") { dismiss() }
+                        Button("Close", systemImage: "xmark") { dismiss() }
                     }
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Открыть в Фото", systemImage: "arrow.up.forward.app") {
+                        Button("Open in Photos", systemImage: "arrow.up.forward.app") {
                             if let url = URL(string: "photos-redirect://") { openURL(url) }
                         }
                     }
@@ -55,10 +55,10 @@ struct AlbumScreen: View {
             DSEmptyState(
                 systemName: album.isMoments ? "star" : "rectangle.stack",
                 tint: album.isMoments ? DS.Palette.Tint.sun : DS.Palette.Tint.keep,
-                title: "Здесь пока пусто",
+                title: String(localized: "Nothing here yet"),
                 message: album.isMoments
-                    ? "Свайпните фото или видео вверх — оно окажется здесь"
-                    : "Добавляйте фото кнопкой альбома на карточке"
+                    ? String(localized: "Swipe a photo or video up and it lands here")
+                    : String(localized: "Add photos with the album button on the card")
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
@@ -91,14 +91,14 @@ struct AlbumScreen: View {
     @ViewBuilder
     private func menu(for asset: PHAsset) -> some View {
         if asset.mediaType == .image {
-            ShareLink(item: ShareablePhoto(asset: asset), preview: SharePreview("Фото")) {
-                Label("Поделиться", systemImage: "square.and.arrow.up")
+            ShareLink(item: ShareablePhoto(asset: asset), preview: SharePreview("Photo")) {
+                Label("Share", systemImage: "square.and.arrow.up")
             }
         }
         Button(role: .destructive) {
             Task { await model.remove(asset) }
         } label: {
-            Label("Убрать из альбома", systemImage: album.isMoments ? "star.slash" : "rectangle.stack.badge.minus")
+            Label("Remove from Album", systemImage: album.isMoments ? "star.slash" : "rectangle.stack.badge.minus")
         }
     }
 }
@@ -161,11 +161,11 @@ private struct AlbumGridCell: View {
     }
 
     private var accessibilityText: String {
-        var parts = [asset.mediaType == .video ? "Видео" : "Фото"]
+        var parts = [asset.mediaType == .video ? String(localized: "Video") : String(localized: "Photo")]
         if let date = asset.creationDate {
             parts.append(date.formatted(date: .long, time: .omitted))
         }
-        if asset.isFavorite { parts.append("избранное") }
+        if asset.isFavorite { parts.append(String(localized: "favorite")) }
         return parts.joined(separator: ", ")
     }
 }

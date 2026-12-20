@@ -25,7 +25,7 @@ struct CompressCreditsBar: View {
                 .dsTile(swatch, radius: DS.Radius.m - 2)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("\(balance) \(DS.Format.plural(balance, "бесплатное сжатие", "бесплатных сжатия", "бесплатных сжатий"))")
+                Text("\(balance) free compressions")
                     .dsFont(DS.Typography.headline)
                     .foregroundStyle(DS.Palette.textPrimary)
                     .lineLimit(1)
@@ -42,7 +42,7 @@ struct CompressCreditsBar: View {
                 Button(action: onUpgrade) {
                     HStack(spacing: 4) {
                         DSGlyphView(glyph: .gem, size: 12, weight: 0.12, color: DS.Swatch.gold.onFill)
-                        Text(balance > 0 ? "Все" : "Премиум")
+                        Text(balance > 0 ? "All" : "Premium")
                     }
                     .font(.system(size: 14, weight: .bold, design: .rounded))
                     .foregroundStyle(DS.Swatch.gold.onFill)
@@ -51,7 +51,7 @@ struct CompressCreditsBar: View {
                     .background(Capsule().fill(DS.Swatch.gold.fill))
                 }
                 .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))
-                .accessibilityLabel("Сжать все с Премиум")
+                .accessibilityLabel("Compress all with Premium")
                 .transition(.scale.combined(with: .opacity))
             } else {
                 slots
@@ -78,15 +78,15 @@ struct CompressCreditsBar: View {
     @ViewBuilder
     private var subtitle: some View {
         if isOver, balance > 0 {
-            Text("Выбрано \(selected) — уберите \(selected - balance) или сожмите все с Премиум")
+            Text("\(selected) selected. Deselect \(selected - balance) or compress all with Premium")
         } else if balance == 0 {
             TimelineView(.periodic(from: .now, by: 30)) { context in
-                Text("Следующее — \(DS.Format.countdown(to: credits.nextAt, from: context.date))")
+                Text("Next one \(DS.Format.countdown(to: credits.nextAt, from: context.date))")
             }
         } else if credits.isFull {
-            Text("Копилка полна — новые не добавятся")
+            Text("Your stash is full. No new ones will be added")
         } else {
-            Text("+1 каждый день, копится до \(CompressCredits.cap)")
+            Text("+1 every day, up to \(CompressCredits.cap)")
         }
     }
 

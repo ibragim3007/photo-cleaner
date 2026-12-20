@@ -26,14 +26,14 @@ struct JunkScreen: View {
                             total: swipeSession.total,
                             done: swipeSession.done,
                             swatch: .amber,
-                            accessibilityPrefix: "\(viewModel.tab.title), фото "
+                            accessibilityPrefix: String(localized: "\(viewModel.tab.title), photo ")
                         )
                     }
                 }
                 if !isSwiping, viewModel.libraryState == .ready, !viewModel.visiblePhotos.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
                         // Short, like the compress screens: the title and the view toggle share the bar.
-                        Button(viewModel.allSelected ? "Снять" : "Все") {
+                        Button(viewModel.allSelected ? "Deselect" : "All") {
                             withAnimation(DS.Motion.standard) { viewModel.toggleAll() }
                         }
                         .fontWeight(.semibold)
@@ -85,10 +85,10 @@ struct JunkScreen: View {
             DSEmptyState(
                 systemName: "photo.badge.exclamationmark",
                 tint: DS.Palette.Tint.amber,
-                title: "Нужен доступ к фото",
-                message: "Разрешите полный доступ к медиатеке в настройках, чтобы найти неудачные снимки"
+                title: String(localized: "Photo access needed"),
+                message: String(localized: "Allow full access to your library in Settings to find bad shots")
             ) {
-                Button("Открыть настройки", action: viewModel.openSettings)
+                Button("Open Settings", action: viewModel.openSettings)
                     .buttonStyle(DSPrimaryButtonStyle())
             }
 
@@ -96,15 +96,15 @@ struct JunkScreen: View {
             DSEmptyState(
                 systemName: "sparkles",
                 tint: DS.Palette.Tint.amber,
-                title: "Мусора нет",
-                message: "Размытых, тёмных и случайных снимков не нашлось — медиатека в порядке"
+                title: String(localized: "No junk found"),
+                message: String(localized: "No blurry, dark or accidental shots found. Your library is in good shape")
             ) {
                 Button {
                     Task { await viewModel.scan() }
                 } label: {
                     HStack(spacing: DS.Spacing.xs) {
                         if viewModel.isRefreshing { ProgressView() }
-                        Text(viewModel.isRefreshing ? "Проверяем…" : "Проверить снова")
+                        Text(viewModel.isRefreshing ? "Checking…" : "Check Again")
                     }
                 }
                 .buttonStyle(.dsSecondary)
@@ -128,8 +128,8 @@ struct JunkScreen: View {
                         DSEmptyState(
                             systemName: "checkmark.seal",
                             tint: DS.Palette.Tint.amber,
-                            title: "Здесь пусто",
-                            message: "В этой категории всё разобрано"
+                            title: String(localized: "Nothing here"),
+                            message: String(localized: "Everything in this category is sorted")
                         )
                         .padding(.top, DS.Spacing.xl)
                     } else {
@@ -186,14 +186,14 @@ struct JunkScreen: View {
         let next = viewModel.nextTab
 
         let message = switch (selected.isEmpty, kept > 0) {
-        case (false, true): "Удалить \(selected.count) · \(DS.Format.bytes(bytes)), оставить \(kept)"
-        case (false, false): "Удалить \(selected.count) · \(DS.Format.bytes(bytes))"
-        case (true, _): "Все фото остаются"
+        case (false, true): String(localized: "Delete \(selected.count) · \(DS.Format.bytes(bytes)), keep \(kept)")
+        case (false, false): String(localized: "Delete \(selected.count) · \(DS.Format.bytes(bytes))")
+        case (true, _): String(localized: "All photos stay")
         }
 
         return SwipeReviewFinish(
             mode: .junkPhotos,
-            title: viewModel.tab.title + " разобраны",
+            title: String(localized: "\(viewModel.tab.title): all sorted"),
             message: message,
             onUndo: swipeSession.canUndo ? { undoLastSwipe() } : nil,
             onRestart: { swipeSession.restart() },
@@ -207,7 +207,7 @@ struct JunkScreen: View {
                         } else {
                             ProActionIcon()
                         }
-                        Text("Удалить \(selected.count) фото")
+                        Text("Delete \(selected.count) photos")
                     }
                 }
                 .buttonStyle(.dsDestructive)
@@ -218,7 +218,7 @@ struct JunkScreen: View {
                     withAnimation(DS.Motion.standard) { viewModel.tab = next }
                 } label: {
                     HStack(spacing: DS.Spacing.xs) {
-                        Text("Дальше: \(next.title.lowercased()) · \(viewModel.photos(in: next).count)")
+                        Text("Next: \(next.title.lowercased()) · \(viewModel.photos(in: next).count)")
                         Image(systemName: "arrow.right")
                     }
                 }
@@ -247,12 +247,12 @@ struct JunkScreen: View {
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.96))
         .accessibilityLabel("\(photo.category.photoLabel), \(DS.Format.bytes(photo.bytes))")
-        .accessibilityValue(isSelected ? "Будет удалено" : "Останется")
+        .accessibilityValue(isSelected ? Text("Will be deleted") : Text("Will stay"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .contextMenu {
-            Button(isSelected ? "Не удалять" : "Удалить", systemImage: isSelected ? "arrow.uturn.backward" : "trash",
+            Button(isSelected ? "Don't Delete" : "Delete", systemImage: isSelected ? "arrow.uturn.backward" : "trash",
                    role: isSelected ? nil : .destructive) { viewModel.toggle(photo) }
-            Button("Оставить навсегда", systemImage: "checkmark.circle") { viewModel.keep(photo) }
+            Button("Keep Forever", systemImage: "checkmark.circle") { viewModel.keep(photo) }
         } preview: {
             SimilarPhotoPreview(photo: photo.card)
         }
@@ -265,7 +265,7 @@ struct JunkScreen: View {
         let count = viewModel.photos.count
         return HStack(alignment: .center, spacing: DS.Spacing.s) {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text("Можно освободить")
+                Text("You can free up")
                     .dsFont(DS.Typography.overline)
                     .foregroundStyle(DS.Swatch.amber.onFill)
                 Text(DS.Format.bytes(bytes))
@@ -274,7 +274,7 @@ struct JunkScreen: View {
                     .contentTransition(.numericText(value: Double(bytes)))
                     .foregroundStyle(DS.Swatch.amber.onFill)
                 HStack(spacing: DS.Spacing.xs) {
-                    Text("\(count) \(DS.Format.plural(count, "неудачный снимок", "неудачных снимка", "неудачных снимков"))")
+                    Text("\(count) bad shots")
                         .monospacedDigit()
                         .contentTransition(.numericText())
                     if viewModel.isRefreshing {
@@ -295,7 +295,7 @@ struct JunkScreen: View {
         .padding(.vertical, DS.Spacing.m)
         .dsTile(.amber, radius: DS.Radius.xl)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Можно освободить \(DS.Format.bytes(bytes)), \(count) неудачных снимков")
+        .accessibilityLabel("You can free up \(DS.Format.bytes(bytes)), \(count) bad shots")
     }
 
     private var tabs: some View {
@@ -349,7 +349,7 @@ struct JunkScreen: View {
         let bytes = viewModel.selectedBytes
         return HStack(spacing: DS.Spacing.s) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(count) фото")
+                Text("\(count) photos")
                     .dsFont(DS.Typography.headline)
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(count)))
@@ -374,7 +374,7 @@ struct JunkScreen: View {
                                 .font(.system(size: 15, weight: .bold, design: .rounded))
                         }
                     }
-                    Text("Удалить")
+                    Text("Delete")
                 }
             }
             .buttonStyle(.dsDestructive)
@@ -399,20 +399,20 @@ struct JunkScanningView: View {
     var waitingBehind: String? = nil
 
     private var title: String {
-        if waitingBehind != nil { return "В очереди" }
+        if waitingBehind != nil { return String(localized: "Queued") }
         return switch progress.phase {
-        case .reading: "Читаем медиатеку"
-        case .analyzing: "Ищем неудачные кадры"
-        case .checking: "Перепроверяем размытые"
+        case .reading: String(localized: "Reading your library")
+        case .analyzing: String(localized: "Looking for bad shots")
+        case .checking: String(localized: "Double-checking blurry shots")
         }
     }
 
     private var detail: String {
-        if let waitingBehind { return "Начнём после \(waitingBehind)" }
+        if let waitingBehind { return String(localized: "Starts after \(waitingBehind)") }
         let locale = DS.Format.locale
         // Before a phase knows its size, show the overall share — still a real number.
         guard progress.total > 0 else { return progress.overall.formatted(.percent.precision(.fractionLength(0)).locale(locale)) }
-        return "\(progress.done.formatted(.number.locale(locale))) из \(progress.total.formatted(.number.locale(locale)))"
+        return String(localized: "\(progress.done) of \(progress.total)")
     }
 
     var body: some View {
@@ -437,7 +437,7 @@ struct JunkScanningView: View {
 
             HStack(spacing: 6) {
                 DSGlyphView(glyph: .shield, size: 16, weight: 0.1, color: DS.Palette.Tint.amber)
-                Text("Фото не покидают iPhone")
+                Text("Photos never leave your iPhone")
                     .dsFont(DS.Typography.caption)
                     .foregroundStyle(DS.Palette.textTertiary)
             }

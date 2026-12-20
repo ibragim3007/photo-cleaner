@@ -77,13 +77,13 @@ struct RecommendationHistory: Codable, Equatable {
                 date = calendar.date(byAdding: .day, value: 1, to: date) ?? date.addingTimeInterval(86_400)
             }
             until = date
-            headline = calendar.isDate(date, inSameDayAs: now) ? "Скрыли до утра" : "Скрыли до завтра"
+            headline = calendar.isDate(date, inSameDayAs: now) ? String(localized: "Hidden until morning") : String(localized: "Hidden until tomorrow")
         case 2:
             until = now.addingTimeInterval(3 * 86_400)
-            headline = "Скрыли на 3 дня"
+            headline = String(localized: "Hidden for 3 days")
         default:
             until = now.addingTimeInterval(7 * 86_400)
-            headline = "Скрыли на неделю"
+            headline = String(localized: "Hidden for a week")
         }
 
         entry.skips += 1

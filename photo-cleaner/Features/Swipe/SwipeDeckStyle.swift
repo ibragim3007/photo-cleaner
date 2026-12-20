@@ -59,26 +59,28 @@ struct SwipeDeckStyle {
         style.up = self[map.action(for: .up).intent]
         style.down = self[map.action(for: .down).intent]
         style.gestures = map
-        let parts = SwipeDirection.allCases.map { "\($0.phrase) — \(map.action(for: $0).phrase)" }
-        style.cardHint = "Свайп " + parts.joined(separator: ", ")
+        let parts = SwipeDirection.allCases.map {
+            String(localized: "\($0.phrase) to \(map.action(for: $0).phrase)", comment: "Swipe hint part: \"left to delete\"")
+        }
+        style.cardHint = String(localized: "Swipe \(parts.joined(separator: ", "))", comment: "Swipe hint: \"Swipe left to delete, right to keep\"")
         return style
     }
 
     private static let delete = SwipeActionStyle(
-        swatch: .delete, icon: .symbol("xmark"), label: "Удалить", accessibilityLabel: "Удалить"
+        swatch: .delete, icon: .symbol("xmark"), label: String(localized: "Delete"), accessibilityLabel: String(localized: "Delete")
     )
     private static let keep = SwipeActionStyle(
-        swatch: .keep, icon: .symbol("heart.fill"), label: "Оставить", accessibilityLabel: "Оставить"
+        swatch: .keep, icon: .symbol("heart.fill"), label: String(localized: "Keep"), accessibilityLabel: String(localized: "Keep")
     )
     /// Opens the album sheet first; the card goes once an album is picked.
     private static let moments = SwipeActionStyle(
         swatch: .gold,
         icon: .symbol("rectangle.stack.fill"),
-        label: "В альбом",
-        accessibilityLabel: "В альбом"
+        label: String(localized: "To Album"),
+        accessibilityLabel: String(localized: "Add to Album")
     )
     private static let compress = SwipeActionStyle(
-        swatch: .grape, icon: .glyph(.squeeze), label: "Сжать", accessibilityLabel: "Сжать"
+        swatch: .grape, icon: .glyph(.squeeze), label: String(localized: "Compress"), accessibilityLabel: String(localized: "Compress")
     )
 
     /// «Свайп фото»: up keeps the photo and puts it in an album, down queues it for compression.
@@ -87,7 +89,7 @@ struct SwipeDeckStyle {
         right: keep,
         up: moments,
         down: compress,
-        cardHint: "Свайп влево — удалить, вправо — оставить, вверх — в альбом, вниз — сжать",
+        cardHint: String(localized: "Swipe left to delete, right to keep, up to add to an album, down to compress"),
         trashHint: .photos
     )
 
@@ -97,7 +99,7 @@ struct SwipeDeckStyle {
         right: keep,
         up: moments,
         down: compress,
-        cardHint: "Свайп влево — удалить, вправо — оставить, вверх — в альбом, вниз — сжать",
+        cardHint: String(localized: "Swipe left to delete, right to keep, up to add to an album, down to compress"),
         // The timeline runs along the bottom edge, under the date.
         captionLift: 18,
         // Compressing is the point of most video swipes, so it gets a button as well.
@@ -112,24 +114,26 @@ struct SwipeDeckStyle {
         right: keep,
         up: delete,
         down: delete,
-        cardHint: "Свайп влево — удалить, вправо — оставить",
+        cardHint: String(localized: "Swipe left to delete, right to keep"),
         allowsVertical: false
     )
 
     /// Swiping through a grid that picks what to compress: right picks it, left passes.
-    static func compress(_ swatch: DS.Swatch, noun: String, captionLift: CGFloat = 0) -> SwipeDeckStyle {
+    static func compress(_ swatch: DS.Swatch, media: SwipeMediaKind, captionLift: CGFloat = 0) -> SwipeDeckStyle {
         let pass = SwipeActionStyle(
-            swatch: .pass, icon: .symbol("xmark"), label: "Не сжимать", accessibilityLabel: "Не сжимать"
+            swatch: .pass, icon: .symbol("xmark"), label: String(localized: "Skip"), accessibilityLabel: String(localized: "Don't Compress")
         )
         let pick = SwipeActionStyle(
-            swatch: swatch, icon: .glyph(.squeeze), label: "Сжать", accessibilityLabel: "Сжать"
+            swatch: swatch, icon: .glyph(.squeeze), label: String(localized: "Compress"), accessibilityLabel: String(localized: "Compress")
         )
         return SwipeDeckStyle(
             left: pass,
             right: pick,
             up: pick,
             down: pick,
-            cardHint: "Свайп вправо — сжать \(noun), влево — не сжимать",
+            cardHint: media == .photos
+                ? String(localized: "Swipe right to compress the photo, left to skip")
+                : String(localized: "Swipe right to compress the video, left to skip"),
             captionLift: captionLift,
             allowsVertical: false
         )
@@ -179,4 +183,9 @@ struct SwipeActionBadge: View {
             DSGlyphView(glyph: glyph, size: size * 0.46, weight: 0.13, color: color)
         }
     }
+}
+
+/// What a deck holds, for sentences that name it.
+enum SwipeMediaKind {
+    case photos, videos
 }

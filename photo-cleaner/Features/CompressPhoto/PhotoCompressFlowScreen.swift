@@ -24,7 +24,7 @@ struct PhotoCompressFlowScreen: View {
         .animation(DS.Motion.standard, value: viewModel.phase == .setup)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .dsScreenBackground()
-        .navigationTitle(viewModel.phase == .setup ? "Настройка" : "")
+        .navigationTitle(viewModel.phase == .setup ? String(localized: "Settings") : "")
         .navigationBarTitleDisplayMode(.inline)
         // Leaving mid-run is fine — the run carries on behind the snackbar.
         // The result waits for «Готово».

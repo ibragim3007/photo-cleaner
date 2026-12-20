@@ -90,7 +90,7 @@ final class AlbumShelf {
             let assets = PHAsset.fetchAssets(in: collection, options: nil)
             let cover = PHAsset.fetchKeyAssets(in: collection, options: nil)?.firstObject ?? assets.lastObject
             entries.append(Entry(
-                album: PhotoAlbum(id: collection.localIdentifier, title: collection.localizedTitle ?? "Без названия"),
+                album: PhotoAlbum(id: collection.localIdentifier, title: collection.localizedTitle ?? String(localized: "Untitled")),
                 count: assets.count,
                 cover: cover
             ))

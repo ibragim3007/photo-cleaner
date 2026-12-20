@@ -21,7 +21,7 @@ final class ForegroundWork {
     /// Starts guarding the job. `reminderTitle` is the notification shown if iOS is about to pause it.
     func begin(reminderTitle: String) {
         end()
-        reminder = (reminderTitle, "Свёрнутые приложения iOS ставит на паузу. Откройте приложение, чтобы закончить")
+        reminder = (reminderTitle, String(localized: "iOS pauses apps in the background. Open the app to finish"))
         UIApplication.shared.isIdleTimerDisabled = true
         taskID = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
             // Called on the main thread a few seconds before iOS suspends the app.

@@ -13,15 +13,15 @@ nonisolated enum MediaShrinker {
 
         var title: String {
             switch self {
-            case .gentle: "Бережно"
-            case .strong: "Сильнее"
+            case .gentle: String(localized: "Gentle")
+            case .strong: String(localized: "Stronger")
             }
         }
 
         var detail: String {
             switch self {
-            case .gentle: "Без заметной разницы"
-            case .strong: "Ещё легче, для телефона хватит"
+            case .gentle: String(localized: "No visible difference")
+            case .strong: String(localized: "Even lighter, still fine on a phone")
             }
         }
 

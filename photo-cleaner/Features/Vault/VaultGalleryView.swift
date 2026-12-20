@@ -95,7 +95,7 @@ struct VaultGalleryView: View {
             isPresented: Binding(get: { !pendingDelete.isEmpty }, set: { if !$0 { pendingDelete = [] } }),
             titleVisibility: .visible
         ) {
-            Button("Удалить навсегда", role: .destructive) {
+            Button("Delete Forever", role: .destructive) {
                 let targets = pendingDelete
                 pendingDelete = []
                 if opened != nil, targets.contains(where: { $0.id == opened?.id }) { opened = nil }
@@ -103,14 +103,16 @@ struct VaultGalleryView: View {
                 exitSelection()
             }
         } message: {
-            Text(pendingDelete.count == 1
-                 ? "\(pendingDelete[0].isVideo ? "Видео" : "Фото") сотрётся из сейфа, копии в галерее нет. Это нельзя отменить"
-                 : "Файлы сотрутся из сейфа, копий в галерее нет. Это нельзя отменить")
+            Text(pendingDelete.count != 1
+                 ? "The files will be erased from the vault, and there are no copies in your library. This can't be undone"
+                 : pendingDelete[0].isVideo
+                 ? "The video will be erased from the vault, and there's no copy in your library. This can't be undone"
+                 : "The photo will be erased from the vault, and there's no copy in your library. This can't be undone")
         }
         .alert(namingAlbum?.title ?? "", isPresented: Binding(get: { namingAlbum != nil }, set: { if !$0 { namingAlbum = nil } })) {
-            TextField("Название", text: $albumTitle)
-            Button(namingAlbum?.confirm ?? "Готово") { finishNamingAlbum() }
-            Button("Отмена", role: .cancel) { namingAlbum = nil }
+            TextField("Name", text: $albumTitle)
+            Button(namingAlbum?.confirm ?? String(localized: "Done")) { finishNamingAlbum() }
+            Button("Cancel", role: .cancel) { namingAlbum = nil }
         }
     }
 
@@ -118,7 +120,7 @@ struct VaultGalleryView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-            Text(isSelecting ? (selection.isEmpty ? "Выберите" : "Выбрано: \(selection.count)") : "Сейф")
+            Text(isSelecting ? (selection.isEmpty ? "Select Items" : "\(selection.count) Selected") : "Vault")
                 .dsFont(DS.Typography.display)
                 .foregroundStyle(DS.Palette.textPrimary)
                 .contentTransition(.numericText())
@@ -133,14 +135,18 @@ struct VaultGalleryView: View {
     }
 
     private var summary: String {
-        guard library.isLoaded else { return "Открываем…" }
+        guard library.isLoaded else { return String(localized: "Opening…") }
         let items = library.items
-        guard !items.isEmpty else { return "Под кодом\(lock.canUseBiometrics ? " и \(lock.biometry.title)" : "") · только на этом iPhone" }
+        guard !items.isEmpty else {
+            return lock.canUseBiometrics
+                ? String(localized: "Passcode and \(lock.biometry.title) · only on this iPhone")
+                : String(localized: "Passcode-protected · only on this iPhone")
+        }
         let videos = items.filter(\.isVideo).count
         let photos = items.count - videos
         var parts: [String] = []
-        if photos > 0 { parts.append("\(photos) фото") }
-        if videos > 0 { parts.append("\(videos) видео") }
+        if photos > 0 { parts.append(String(localized: "\(photos) photos")) }
+        if videos > 0 { parts.append(String(localized: "\(videos) videos")) }
         parts.append(DS.Format.bytes(items.reduce(0) { $0 + $1.bytes }))
         return parts.joined(separator: " · ")
     }
@@ -152,15 +158,15 @@ struct VaultGalleryView: View {
         return HStack(spacing: DS.Spacing.s) {
             VaultGlyphBadge(glyph: .trash, swatch: .sunset)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Оригиналы ещё в галерее")
+                Text("Originals are still in your library")
                     .dsFont(DS.Typography.headline)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("\(count) \(DS.Format.plural(count, "спрятан", "спрятаны", "спрятаны")) через «Поделиться»")
+                Text("\(count) hidden via Share")
                     .dsFont(DS.Typography.caption)
                     .foregroundStyle(DS.Palette.textSecondary)
             }
             Spacer(minLength: 0)
-            Button("Убрать") { Task { await library.removePendingOriginals() } }
+            Button("Remove") { Task { await library.removePendingOriginals() } }
                 .font(.system(size: 15, weight: .semibold, design: .rounded))
                 .foregroundStyle(DS.Swatch.sunset.onFill)
                 .padding(.horizontal, DS.Spacing.m)
@@ -171,7 +177,7 @@ struct VaultGalleryView: View {
         .padding(DS.Spacing.m)
         .dsSurface()
         .contextMenu {
-            Button("Оставить в галерее", systemImage: "xmark") { library.dismissPendingOriginals() }
+            Button("Keep in Library", systemImage: "xmark") { library.dismissPendingOriginals() }
         }
         .padding(.horizontal, DS.Spacing.screen)
         .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))
@@ -186,8 +192,8 @@ struct VaultGalleryView: View {
                 ForEach(library.albums) { album in
                     chip(.album(album.id))
                         .contextMenu {
-                            Button("Переименовать", systemImage: "pencil") { startNamingAlbum(.rename(album)) }
-                            Button("Удалить альбом", systemImage: "trash", role: .destructive) {
+                            Button("Rename", systemImage: "pencil") { startNamingAlbum(.rename(album)) }
+                            Button("Delete Album", systemImage: "trash", role: .destructive) {
                                 if filter == .album(album.id) { filter = .all }
                                 library.deleteAlbum(album)
                             }
@@ -196,7 +202,7 @@ struct VaultGalleryView: View {
                 Button {
                     startNamingAlbum(.new(for: []))
                 } label: {
-                    Label("Альбом", systemImage: "plus")
+                    Label("Album", systemImage: "plus")
                         .font(.system(size: 15, weight: .semibold, design: .rounded))
                         .foregroundStyle(DS.Palette.textSecondary)
                         .padding(.horizontal, DS.Spacing.s)
@@ -205,7 +211,7 @@ struct VaultGalleryView: View {
                         .contentShape(.capsule)
                 }
                 .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))
-                .accessibilityLabel("Новый альбом")
+                .accessibilityLabel("New Album")
             }
             .padding(.horizontal, DS.Spacing.screen)
         }
@@ -261,7 +267,7 @@ struct VaultGalleryView: View {
             DSEmptyState(
                 systemName: filter.symbol ?? "rectangle.stack",
                 tint: DS.Palette.Tint.vault,
-                title: "Пока ничего",
+                title: String(localized: "Nothing yet"),
                 message: filter.emptyMessage
             )
             .padding(.top, DS.Spacing.xxxl)
@@ -342,7 +348,7 @@ struct VaultGalleryView: View {
             VaultThumbnail(item: item, isPreview: true)
                 .frame(width: width, height: width / ratio)
         }
-        .accessibilityLabel(item.isVideo ? "Видео" : "Фото")
+        .accessibilityLabel(item.isVideo ? Text("Video") : Text("Photo"))
         .accessibilityValue(item.capturedAt.map { DS.Format.date($0) } ?? "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
@@ -350,16 +356,16 @@ struct VaultGalleryView: View {
     @ViewBuilder
     private func itemMenu(_ items: [VaultItem]) -> some View {
         Section {
-            Button("Вернуть в галерею", systemImage: "arrow.uturn.backward") { restore(items) }
-            Button("Поделиться", systemImage: "square.and.arrow.up") { share(items) }
+            Button("Restore to Library", systemImage: "arrow.uturn.backward") { restore(items) }
+            Button("Share", systemImage: "square.and.arrow.up") { share(items) }
             let favorite = items.allSatisfy(\.isFavorite)
-            Button(favorite ? "Убрать из избранного" : "В избранное", systemImage: favorite ? "heart.slash" : "heart") {
+            Button(favorite ? "Remove from Favorites" : "Add to Favorites", systemImage: favorite ? "heart.slash" : "heart") {
                 library.toggleFavorite(items)
             }
-            Button("В альбом", systemImage: "rectangle.stack.badge.plus") { sheet = .albums(items) }
-            Button("Сжать", systemImage: "arrow.down.right.and.arrow.up.left") { sheet = .compress(items) }
+            Button("Add to Album", systemImage: "rectangle.stack.badge.plus") { sheet = .albums(items) }
+            Button("Compress", systemImage: "arrow.down.right.and.arrow.up.left") { sheet = .compress(items) }
         }
-        Button("Удалить навсегда", systemImage: "trash", role: .destructive) { pendingDelete = items }
+        Button("Delete Forever", systemImage: "trash", role: .destructive) { pendingDelete = items }
     }
 
     // MARK: Empty
@@ -369,10 +375,10 @@ struct VaultGalleryView: View {
             VaultEmblem(size: 96, isOpen: true)
                 .padding(.top, DS.Spacing.xxl)
             VStack(spacing: DS.Spacing.xs) {
-                Text("Здесь пока пусто")
+                Text("Nothing here yet")
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("Спрячьте фото кнопкой «Спрятать» на любой карточке в свайпах — или добавьте прямо из галереи")
+                Text("Hide photos with the Hide button on any swipe card, or add them right from your library")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
                     .multilineTextAlignment(.center)
@@ -382,7 +388,7 @@ struct VaultGalleryView: View {
             Button {
                 sheet = .importer
             } label: {
-                Label("Добавить из галереи", systemImage: "plus")
+                Label("Add from Library", systemImage: "plus")
             }
             .buttonStyle(DSPrimaryButtonStyle())
         }
@@ -396,7 +402,7 @@ struct VaultGalleryView: View {
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             if isSelecting {
-                Button(visible.allSatisfy { selection.contains($0.id) } ? "Снять всё" : "Выбрать всё") {
+                Button(visible.allSatisfy { selection.contains($0.id) } ? "Deselect All" : "Select All") {
                     if visible.allSatisfy({ selection.contains($0.id) }) {
                         selection.removeAll()
                     } else {
@@ -405,23 +411,23 @@ struct VaultGalleryView: View {
                 }
             } else {
                 Button(action: onClose) {
-                    Label("Закрыть и заблокировать", systemImage: "lock.fill")
+                    Label("Close and Lock", systemImage: "lock.fill")
                 }
-                .accessibilityHint("Сейф снова закроется на код")
+                .accessibilityHint("The vault will lock with your passcode again")
             }
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
             if isSelecting {
-                Button("Готово") { exitSelection() }
+                Button("Done") { exitSelection() }
                     .fontWeight(.semibold)
             } else {
                 Button {
                     sheet = .importer
                 } label: {
-                    Label("Добавить из галереи", systemImage: "plus")
+                    Label("Add from Library", systemImage: "plus")
                 }
                 if !library.items.isEmpty {
-                    Button("Выбрать") {
+                    Button("Select") {
                         withAnimation(DS.Motion.standard) { isSelecting = true }
                     }
                 }
@@ -432,20 +438,20 @@ struct VaultGalleryView: View {
 
     private var settingsMenu: some View {
         Menu {
-            Section("Порядок") {
-                Picker("Порядок", selection: $sortByAdded) {
-                    Label("По дате съёмки", systemImage: "camera").tag(false)
-                    Label("По дате добавления", systemImage: "lock").tag(true)
+            Section("Sort") {
+                Picker("Sort", selection: $sortByAdded) {
+                    Label("By Date Taken", systemImage: "camera").tag(false)
+                    Label("By Date Added", systemImage: "lock").tag(true)
                 }
             }
-            Section("Защита") {
+            Section("Security") {
                 if lock.biometry != .none {
                     Toggle(isOn: Binding(
                         get: { lock.biometricsEnabled },
                         set: { newValue in
                             if newValue {
                                 Task {
-                                    if await VaultPasscode.authenticateWithBiometrics(reason: "Сейф будет открываться по \(lock.biometry.title)") {
+                                    if await VaultPasscode.authenticateWithBiometrics(reason: String(localized: "Unlock the vault with \(lock.biometry.title)")) {
                                         lock.biometricsEnabled = true
                                     }
                                 }
@@ -457,10 +463,10 @@ struct VaultGalleryView: View {
                         Label(lock.biometry.title, systemImage: lock.biometry.symbol)
                     }
                 }
-                Button("Сменить код", systemImage: "key") { sheet = .changeCode }
+                Button("Change Passcode", systemImage: "key") { sheet = .changeCode }
             }
         } label: {
-            Label("Настройки сейфа", systemImage: "ellipsis")
+            Label("Vault Settings", systemImage: "ellipsis")
         }
     }
 
@@ -522,7 +528,7 @@ struct VaultGalleryView: View {
 
     private var deleteTitle: String {
         let count = pendingDelete.count
-        return count == 1 ? "Удалить навсегда?" : "Удалить навсегда \(count) \(DS.Format.plural(count, "файл", "файла", "файлов"))?"
+        return count == 1 ? String(localized: "Delete forever?") : String(localized: "Delete \(count) files forever?")
     }
 
     // MARK: Album naming
@@ -533,15 +539,15 @@ struct VaultGalleryView: View {
 
         var title: String {
             switch self {
-            case .new: "Новый альбом"
-            case .rename: "Переименовать"
+            case .new: String(localized: "New Album")
+            case .rename: String(localized: "Rename")
             }
         }
 
         var confirm: String {
             switch self {
-            case .new: "Создать"
-            case .rename: "Сохранить"
+            case .new: String(localized: "Create")
+            case .rename: String(localized: "Save")
             }
         }
     }
@@ -604,12 +610,12 @@ enum VaultFilter: Hashable {
 
     func title(albums: [VaultAlbum]) -> String {
         switch self {
-        case .all: "Все"
-        case .photos: "Фото"
-        case .videos: "Видео"
+        case .all: String(localized: "All")
+        case .photos: String(localized: "Photos")
+        case .videos: String(localized: "Videos")
         case .live: "Live"
-        case .favorites: "Избранное"
-        case .album(let id): albums.first { $0.id == id }?.title ?? "Альбом"
+        case .favorites: String(localized: "Favorites")
+        case .album(let id): albums.first { $0.id == id }?.title ?? String(localized: "Album")
         }
     }
 
@@ -626,9 +632,9 @@ enum VaultFilter: Hashable {
 
     var emptyMessage: String {
         switch self {
-        case .favorites: "Отмечайте сердечком то, к чему хочется возвращаться"
-        case .album: "Выберите фото и нажмите «В альбом»"
-        default: "Здесь появятся спрятанные файлы этого типа"
+        case .favorites: String(localized: "Tap the heart on anything you want to come back to")
+        case .album: String(localized: "Select photos and tap Add to Album")
+        default: String(localized: "Hidden files of this type will show up here")
         }
     }
 }
@@ -721,11 +727,11 @@ struct VaultActionBar: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            action("Вернуть", icon: .glyph(.restore), action: onRestore)
-            action("Поделиться", icon: .symbol("square.and.arrow.up"), action: onShare)
-            action("В альбом", icon: .symbol("rectangle.stack.badge.plus"), action: onAlbum)
-            action("Сжать", icon: .glyph(.squeeze), action: onCompress)
-            action("Удалить", icon: .glyph(.trash), tint: DS.Palette.Tint.delete, action: onDelete)
+            action("Restore", icon: .glyph(.restore), action: onRestore)
+            action("Share", icon: .symbol("square.and.arrow.up"), action: onShare)
+            action("Add to Album", icon: .symbol("rectangle.stack.badge.plus"), action: onAlbum)
+            action("Compress", icon: .glyph(.squeeze), action: onCompress)
+            action("Delete", icon: .glyph(.trash), tint: DS.Palette.Tint.delete, action: onDelete)
         }
         .padding(.vertical, DS.Spacing.xs)
         .padding(.horizontal, DS.Spacing.xxs)
@@ -736,7 +742,7 @@ struct VaultActionBar: View {
         .animation(DS.Motion.standard, value: isEnabled)
     }
 
-    private func action(_ title: String, icon: DSGlossyBadge.Icon, tint: Color = DS.Palette.textPrimary, action: @escaping () -> Void) -> some View {
+    private func action(_ title: LocalizedStringKey, icon: DSGlossyBadge.Icon, tint: Color = DS.Palette.textPrimary, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Group {

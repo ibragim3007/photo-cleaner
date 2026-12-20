@@ -40,7 +40,7 @@ struct AppRootView: View {
         }
         // First «Спрятать» before the vault exists: set it up, then the hide carries on.
         .sheet(item: $vault.setupRequest) { request in
-            VaultSetupView(context: request.context ?? "Сначала придумаем код — и фото сразу окажется в сейфе") { completed in
+            VaultSetupView(context: request.context ?? String(localized: "First, create a passcode, and the photo goes straight into your vault")) { completed in
                 vault.setupRequest = nil
                 request.resume(completed)
             }

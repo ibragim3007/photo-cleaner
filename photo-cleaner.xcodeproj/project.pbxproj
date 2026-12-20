@@ -227,6 +227,7 @@
 			knownRegions = (
 				en,
 				Base,
+				ru,
 			);
 			mainGroup = 1FCA56F22F0E2512003A41F8;
 			minimizedProjectReferenceProxies = 1;
@@ -319,9 +320,9 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "VaultShare-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = CleanMe;
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID открывает сейф с вашими личными фото.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID unlocks the vault with your private photos.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Доступ нужен, чтобы убрать оригинал из галереи после того, как фото спрятано в сейф.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Access lets us remove the original from your library after a photo is hidden in the vault.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -354,9 +355,9 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "VaultShare-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = CleanMe;
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID открывает сейф с вашими личными фото.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID unlocks the vault with your private photos.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Доступ нужен, чтобы убрать оригинал из галереи после того, как фото спрятано в сейф.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Access lets us remove the original from your library after a photo is hidden in the vault.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -557,8 +558,8 @@
 				INFOPLIST_FILE = "photo-cleaner-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = CleanMe;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID открывает сейф с вашими личными фото.";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Доступ нужен, чтобы найти дубликаты, тяжёлые видео и лишние снимки. Фото анализируются только на iPhone.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID unlocks the vault with your private photos.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Access lets us find duplicates, large videos and extra shots. Photos are analyzed only on your iPhone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -600,8 +601,8 @@
 				INFOPLIST_FILE = "photo-cleaner-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = CleanMe;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID открывает сейф с вашими личными фото.";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Доступ нужен, чтобы найти дубликаты, тяжёлые видео и лишние снимки. Фото анализируются только на iPhone.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID unlocks the vault with your private photos.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Access lets us find duplicates, large videos and extra shots. Photos are analyzed only on your iPhone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

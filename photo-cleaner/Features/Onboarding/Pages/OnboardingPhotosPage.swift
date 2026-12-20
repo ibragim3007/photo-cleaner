@@ -17,8 +17,8 @@ struct OnboardingPhotosPage: View {
     var body: some View {
         VStack(spacing: 0) {
             OnboardingTitle(
-                title: "Доступ к фото",
-                subtitle: isBlocked ? "Сейчас доступ закрыт. Включите его в\u{00A0}Настройках — это три касания" : nil
+                title: String(localized: "Photo Access"),
+                subtitle: isBlocked ? String(localized: "Access is turned off. Turn it on in\u{00A0}Settings. It only takes three taps") : nil
             )
             .onboardingHeading()
             .dsAppear(index: 1)
@@ -30,13 +30,13 @@ struct OnboardingPhotosPage: View {
 
             Group {
                 if isBlocked {
-                    PhotoAccessSettingsGuide(buttonTitle: "Дать доступ")
+                    PhotoAccessSettingsGuide(buttonTitle: String(localized: "Allow Access"))
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 } else {
                     VStack(spacing: DS.Spacing.s) {
-                        OnboardingPoint(icon: .glyph(.shield), swatch: .ocean, text: "Анализ идёт только на iPhone")
+                        OnboardingPoint(icon: .glyph(.shield), swatch: .ocean, text: String(localized: "Analysis happens only on your iPhone"))
                             .dsAppear(index: 2)
-                        OnboardingPoint(icon: .symbol("checkmark"), swatch: .ocean, text: "Удаляем только после вашего «да»")
+                        OnboardingPoint(icon: .symbol("checkmark"), swatch: .ocean, text: String(localized: "Nothing is deleted without your OK"))
                             .dsAppear(index: 3)
                     }
                     .transition(.opacity)
@@ -46,18 +46,18 @@ struct OnboardingPhotosPage: View {
             .padding(.bottom, DS.Spacing.xl)
 
             OnboardingFooter(
-                title: status.isGranted ? "Продолжить" : "Дать доступ",
+                title: status.isGranted ? String(localized: "Continue") : String(localized: "Allow Access"),
                 isBusy: isRequesting,
                 action: primaryAction
             ) {
                 if status == .notDetermined {
-                    Text("В окне iOS выберите «Полный доступ»")
+                    Text("In the iOS prompt, choose “Allow Full Access”")
                         .dsFont(DS.Typography.caption)
                         .foregroundStyle(DS.Palette.textSecondary)
                         .padding(.top, DS.Spacing.xxs)
                         .transition(.opacity)
                 } else if isBlocked {
-                    Button("Продолжить без доступа", action: onContinue)
+                    Button("Continue Without Access", action: onContinue)
                         .dsFont(DS.Typography.button)
                         .foregroundStyle(DS.Palette.textSecondary)
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -88,11 +88,11 @@ struct OnboardingPhotosPage: View {
                 .dsSurface(radius: DS.Radius.xl)
                 .onboardingPop(delay: 0.05, from: 0.85)
 
-            badge(text: "Дубликаты", icon: .glyph(.copies), swatch: .lagoon)
+            badge(text: String(localized: "Duplicates"), icon: .glyph(.copies), swatch: .lagoon)
                 .offset(x: -112, y: -118)
                 .onboardingPop(delay: 0.5)
 
-            badge(text: "Тяжёлые видео", icon: .symbol("play.fill"), swatch: .sunset)
+            badge(text: String(localized: "Large videos"), icon: .symbol("play.fill"), swatch: .sunset)
                 .offset(x: 104, y: -8)
                 .onboardingPop(delay: 0.75)
 
@@ -235,9 +235,9 @@ struct PhotoAccessSettingsGuide: View {
     }
 
     private var steps: [Step] { [
-        Step(id: 1, symbol: "gearshape.fill", swatch: .ocean, text: Self.bold("Нажмите", "«\(buttonTitle)»", "— откроются Настройки")),
-        Step(id: 2, symbol: "photo.on.rectangle.angled", swatch: .ocean, text: Self.bold("Выберите раздел", "«Фото»", "")),
-        Step(id: 3, symbol: "checkmark", swatch: .ocean, text: Self.bold("Отметьте", "«Полный доступ»", "и вернитесь сюда")),
+        Step(id: 1, symbol: "gearshape.fill", swatch: .ocean, text: AttributedString(localized: "Tap **“\(buttonTitle)”** to open Settings")),
+        Step(id: 2, symbol: "photo.on.rectangle.angled", swatch: .ocean, text: AttributedString(localized: "Choose **Photos**")),
+        Step(id: 3, symbol: "checkmark", swatch: .ocean, text: AttributedString(localized: "Select **Full Access** and come back here")),
     ] }
 
     var body: some View {
@@ -258,7 +258,7 @@ struct PhotoAccessSettingsGuide: View {
                 .padding(.horizontal, DS.Spacing.s)
                 .padding(.vertical, DS.Spacing.xs + 2)
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel(Text("Шаг \(step.id): ") + Text(step.text))
+                .accessibilityLabel(Text("Step \(step.id): ") + Text(step.text))
 
                 if step.id < steps.count {
                     Rectangle()
@@ -272,14 +272,6 @@ struct PhotoAccessSettingsGuide: View {
         .dsSurface(radius: DS.Radius.l)
     }
 
-    private static func bold(_ before: String, _ key: String, _ after: String) -> AttributedString {
-        var keyPart = AttributedString(key)
-        keyPart.font = .system(.subheadline, weight: .semibold)
-        var result = AttributedString(before + "\u{00A0}")
-        result += keyPart
-        if !after.isEmpty { result += AttributedString(" " + after) }
-        return result
-    }
 }
 
 /// A brand-blue line that sweeps down the grid while we "look" at the library.

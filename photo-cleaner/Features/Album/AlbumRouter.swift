@@ -27,9 +27,9 @@ extension DSToastMessage {
 
         func text(for title: String) -> String {
             switch self {
-            case .added: "Добавлено в «\(title)»"
-            case .alreadyThere: "Уже в «\(title)»"
-            case .created: "Создан альбом «\(title)»"
+            case .added: String(localized: "Added to “\(title)”")
+            case .alreadyThere: String(localized: "Already in “\(title)”")
+            case .created: String(localized: "Created album “\(title)”")
             }
         }
     }
@@ -41,7 +41,7 @@ extension DSToastMessage {
             symbol: event == .created ? "rectangle.stack.badge.plus" : album.symbol,
             text: event.text(for: album.title),
             swatch: album.swatch,
-            action: Action(title: "Открыть") { AlbumRouter.shared.open(album) },
+            action: Action(title: String(localized: "Open")) { AlbumRouter.shared.open(album) },
             key: "album-\(album.id)"
         )
     }

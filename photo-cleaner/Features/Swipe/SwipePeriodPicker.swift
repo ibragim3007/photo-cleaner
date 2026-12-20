@@ -15,8 +15,8 @@ struct SwipePeriodButton: View {
 
     /// "12 из 50"; past Premium's goal just "62 фото".
     private var countText: String {
-        if quota.canCollectGift, quota.limit == 0 { return "подарок ждёт" }
-        return position > quota.limit ? "\(position) фото" : "\(position) из \(quota.limit)"
+        if quota.canCollectGift, quota.limit == 0 { return String(localized: "a gift is waiting") }
+        return position > quota.limit ? String(localized: "\(position) photos") : String(localized: "\(position) of \(quota.limit)")
     }
 
     var body: some View {
@@ -37,8 +37,8 @@ struct SwipePeriodButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))
-        .accessibilityLabel("\(period.title). Сегодня \(countText)")
-        .accessibilityHint("Выбрать период")
+        .accessibilityLabel("\(period.title). Today \(countText)")
+        .accessibilityHint("Choose a period")
     }
 }
 
@@ -65,7 +65,7 @@ struct SwipePeriodPanel: View {
                     quickRow
                     if let catalog {
                         if catalog.months.isEmpty {
-                            Text("В медиатеке нет фото с датой")
+                            Text("No dated photos in your library")
                                 .dsFont(DS.Typography.callout)
                                 .foregroundStyle(DS.Palette.textSecondary)
                                 .frame(maxWidth: .infinity)
@@ -125,7 +125,7 @@ struct SwipePeriodPanel: View {
                     .font(.system(size: 22, weight: .heavy, design: .rounded))
                     .foregroundStyle(DS.Palette.textPrimary)
                 Spacer()
-                Text("\(total.formatted(.number.locale(DS.Format.locale))) фото")
+                Text("\(total) photos")
                     .dsFont(DS.Typography.caption)
                     .foregroundStyle(DS.Palette.textTertiary)
             }
@@ -164,16 +164,16 @@ struct SwipePeriodPanel: View {
                 .padding(DS.Spacing.xs)
             }
         }
-        .accessibilityLabel("Считаем фото")
+        .accessibilityLabel("Counting photos")
     }
 
     // MARK: Today
 
     private var footerTitle: String {
         if quota.isPremium {
-            return quota.isGoalReached ? "Сегодня: \(quota.used) фото" : "Цель: \(quota.used) из \(quota.limit)"
+            return quota.isGoalReached ? String(localized: "Today: \(quota.used) photos") : String(localized: "Goal: \(quota.used) of \(quota.limit)")
         }
-        return "Сегодня: \(quota.used) из \(quota.limit)"
+        return String(localized: "Today: \(quota.used) of \(quota.limit)")
     }
 
     private var footer: some View {
@@ -189,16 +189,16 @@ struct SwipePeriodPanel: View {
                 Group {
                     if quota.isExhausted {
                         TimelineView(.periodic(from: .now, by: 30)) { context in
-                            Text("Новый подарок \(DS.Format.countdown(to: quota.renewsAt, from: context.date))")
+                            Text("New gift \(DS.Format.countdown(to: quota.renewsAt, from: context.date))")
                         }
                     } else if quota.isPremium {
-                        Text(quota.isGoalReached ? "Цель на сегодня выполнена" : "Ещё \(quota.remaining) до цели")
+                        Text(quota.isGoalReached ? "Today's goal reached" : "\(quota.remaining) more to your goal")
                     } else if let gift = quota.pendingGift {
-                        Text("Подарок ждёт: ещё \(gift.daily) свайпов")
+                        Text("A gift is waiting: \(gift.daily) more swipes")
                     } else if quota.reserve > 0 {
-                        Text("Ещё \(quota.remaining) · из них \(quota.reserve) бонусных")
+                        Text("\(quota.remaining) left · \(quota.reserve) of them bonus")
                     } else {
-                        Text("Ещё \(quota.remaining) на сегодня")
+                        Text("\(quota.remaining) left for today")
                     }
                 }
                 .dsFont(DS.Typography.caption)
@@ -240,17 +240,17 @@ private struct QuickPeriodTile: View {
 
     private var title: String {
         switch period {
-        case .lastWeek: "Неделя"
-        case .lastMonth: "Месяц"
-        default: "Все фото"
+        case .lastWeek: String(localized: "Week")
+        case .lastMonth: String(localized: "Month")
+        default: String(localized: "All Photos")
         }
     }
 
     private var detail: String {
         guard let stats else { return " " }
-        if stats.total == 0 { return "нет фото" }
-        if stats.isDone { return "разобрано" }
-        return "осталось \(stats.remaining.formatted(.number.locale(DS.Format.locale)))"
+        if stats.total == 0 { return String(localized: "no photos") }
+        if stats.isDone { return String(localized: "sorted") }
+        return String(localized: "\(stats.remaining) left")
     }
 
     var body: some View {
@@ -292,7 +292,7 @@ private struct QuickPeriodTile: View {
             .animation(DS.Motion.press, value: isSelected)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
-        .accessibilityLabel("\(period.title), \(detail)\(isLocked ? ", Премиум" : "")")
+        .accessibilityLabel(isLocked ? String(localized: "\(period.title), \(detail), Premium") : "\(period.title), \(detail)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -317,10 +317,10 @@ private struct MonthRow: View {
     }
 
     private var detail: String {
-        let total = "\(stats.total.formatted(.number.locale(DS.Format.locale))) фото"
-        if stats.isDone { return "\(total) · всё разобрано" }
+        let total = String(localized: "\(stats.total) photos")
+        if stats.isDone { return String(localized: "\(total) · all sorted") }
         if stats.remaining == stats.total { return total }
-        return "\(total) · осталось \(stats.remaining.formatted(.number.locale(DS.Format.locale)))"
+        return String(localized: "\(total) · \(stats.remaining) left")
     }
 
     var body: some View {
@@ -334,7 +334,7 @@ private struct MonthRow: View {
                             .dsFont(DS.Typography.headline)
                             .foregroundStyle(DS.Palette.textPrimary)
                         if isCurrentMonth {
-                            Text("сейчас")
+                            Text("now")
                                 .font(.system(size: 10, weight: .bold, design: .rounded))
                                 .foregroundStyle(DS.Palette.onAccent)
                                 .padding(.horizontal, 6)
@@ -371,7 +371,7 @@ private struct MonthRow: View {
             .contentShape(RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous))
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
-        .accessibilityLabel("\(DS.Format.monthName(month.month)) \(month.year), \(detail)\(isLocked ? ", Премиум" : "")")
+        .accessibilityLabel(isLocked ? String(localized: "\(DS.Format.monthName(month.month)) \(String(month.year)), \(detail), Premium") : "\(DS.Format.monthName(month.month)) \(String(month.year)), \(detail)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -414,7 +414,7 @@ struct SwipeStreakChip: View {
                 .font(.system(size: compact ? 13 : 16, weight: .bold))
                 .foregroundStyle(DS.Palette.Tint.sunset)
                 .symbolEffect(.bounce, options: .nonRepeating, value: days)
-            Text(compact ? "\(days)" : "\(days) \(DS.Format.plural(days, "день", "дня", "дней")) подряд")
+            Text(compact ? "\(days)" : "\(days)-day streak")
                 .font(.system(size: compact ? 14 : 16, weight: .heavy, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(DS.Palette.Tint.sunset)
@@ -423,6 +423,6 @@ struct SwipeStreakChip: View {
         .padding(.vertical, compact ? 5 : DS.Spacing.xs)
         .background(Capsule().fill(DS.Swatch.sunset.soft))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Серия: \(days) \(DS.Format.plural(days, "день", "дня", "дней")) подряд")
+        .accessibilityLabel("Streak: \(days) days in a row")
     }
 }

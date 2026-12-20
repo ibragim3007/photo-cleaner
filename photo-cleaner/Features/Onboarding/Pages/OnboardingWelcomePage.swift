@@ -54,7 +54,7 @@ struct OnboardingWelcomePage: View {
             Spacer(minLength: DS.Spacing.l)
 
             VStack(alignment: .leading, spacing: DS.Spacing.m) {
-                Text("Освободите память iPhone")
+                Text("Free Up Space on Your iPhone")
                     .font(.system(size: 40, weight: .heavy, design: .rounded))
                     .tracking(-0.8)
                     .foregroundStyle(DS.Palette.textPrimary)
@@ -64,7 +64,7 @@ struct OnboardingWelcomePage: View {
 
                 HStack(spacing: DS.Spacing.xs) {
                     DSGlyphView(glyph: .shield, size: 16, weight: 0.11, style: DS.Palette.accentInk)
-                    Text("Фото в безопасности — доступ есть только у вас")
+                    Text("Your photos stay safe. Only you have access")
                         .dsFont(DS.Typography.caption)
                         .foregroundStyle(DS.Palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -76,7 +76,7 @@ struct OnboardingWelcomePage: View {
             .padding(.horizontal, DS.Spacing.screen + DS.Spacing.xxs)
             .padding(.bottom, DS.Spacing.xl)
 
-            OnboardingFooter(title: "Навести порядок", action: onContinue)
+            OnboardingFooter(title: String(localized: "Clean Up My Photos"), action: onContinue)
                 .introReveal(isRevealed, order: 3)
         }
         .allowsHitTesting(isRevealed)

@@ -39,29 +39,29 @@ extension SimilarScope {
     /// "Последние 3 месяца", "С 2024 года", "Вся медиатека".
     var title: String {
         switch self {
-        case .recent(months: 12): "Последний год"
-        case let .recent(months): "Последние \(months) \(DS.Format.plural(months, "месяц", "месяца", "месяцев"))"
-        case let .since(year): "С \(year) года"
-        case .all: "Вся медиатека"
+        case .recent(months: 12): String(localized: "Last Year")
+        case let .recent(months): String(localized: "Last \(months) Months")
+        case let .since(year): String(localized: "Since \(String(year))")
+        case .all: String(localized: "Whole Library")
         }
     }
 
     /// Fits under the navigation title: "3 месяца", "Год", "С 2024", "Все фото".
     var shortTitle: String {
         switch self {
-        case .recent(months: 12): "Год"
-        case let .recent(months): "\(months) \(DS.Format.plural(months, "месяц", "месяца", "месяцев"))"
-        case let .since(year): "С \(year)"
-        case .all: "Все фото"
+        case .recent(months: 12): String(localized: "Year", comment: "Short scope title")
+        case let .recent(months): String(localized: "\(months) months", comment: "Short scope title")
+        case let .since(year): String(localized: "From \(String(year))", comment: "Short scope title")
+        case .all: String(localized: "All Photos")
         }
     }
 
     /// Ends a sentence: "…за последние 3 месяца", "…с 2024 года", "" for the whole library.
     var phrase: String {
         switch self {
-        case .recent(months: 12): "за последний год"
-        case let .recent(months): "за последние \(months) \(DS.Format.plural(months, "месяц", "месяца", "месяцев"))"
-        case let .since(year): "с \(year) года"
+        case .recent(months: 12): String(localized: "from the last year")
+        case let .recent(months): String(localized: "from the last \(months) months")
+        case let .since(year): String(localized: "since \(String(year))")
         case .all: ""
         }
     }
@@ -101,10 +101,10 @@ extension SimilarScopeOption {
     var addedTitle: String? {
         switch added {
         case nil: nil
-        case let .year(year): "\(year) год"
+        case let .year(year): String(localized: "Year \(String(year))")
         case let .months(year, 1): "\(DS.Format.monthName(1)) \(year)"
         case let .months(year, through): "\(DS.Format.monthName(1)) – \(DS.Format.monthName(through).lowercased()) \(year)"
-        case .undated: "Фото без даты"
+        case .undated: String(localized: "Undated Photos")
         }
     }
 }
@@ -253,13 +253,13 @@ nonisolated enum SimilarScanPace {
     /// "меньше минуты", "≈ 4 мин", "≈ 1 ч 20 мин".
     static func estimate(photos: Int) -> String {
         let seconds = Double(photos) / photosPerSecond
-        guard seconds > 60 else { return "меньше минуты" }
+        guard seconds > 60 else { return String(localized: "under a minute") }
         let minutes = Int((seconds / 60).rounded(.up))
         let (h, m) = (minutes / 60, minutes % 60)
         switch (h, m) {
-        case (0, _): return "≈ \(m) мин"
-        case (_, 0): return "≈ \(h) ч"
-        default: return "≈ \(h) ч \(m) мин"
+        case (0, _): return String(localized: "≈ \(m) min")
+        case (_, 0): return String(localized: "≈ \(h) h")
+        default: return String(localized: "≈ \(h) h \(m) min")
         }
     }
 }

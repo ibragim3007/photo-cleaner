@@ -136,7 +136,7 @@ final class VaultLibrary {
                   let item = await Task.detached(priority: .userInitiated, operation: { try? store.add(draft) }).value
             else {
                 rollback(added)
-                toast = DSToastMessage(symbol: "exclamationmark", text: "Не удалось спрятать — фото осталось в галерее", swatch: .delete)
+                toast = DSToastMessage(symbol: "exclamationmark", text: String(localized: "Couldn't hide it. The photo is still in your library"), swatch: .delete)
                 return .failed
             }
             added.append(item)
@@ -160,9 +160,9 @@ final class VaultLibrary {
         if announce {
             toast = DSToastMessage(
                 symbol: "lock.fill",
-                text: added.count == 1 ? "\(added[0].isVideo ? "Видео" : "Фото") в сейфе" : "В сейфе: \(added.count)",
+                text: added.count == 1 ? (added[0].isVideo ? String(localized: "Video is in your vault") : String(localized: "Photo is in your vault")) : String(localized: "\(added.count) items in your vault"),
                 swatch: .vault,
-                action: .init(title: "Открыть") { [weak self] in self?.isPresented = true },
+                action: .init(title: String(localized: "Open")) { [weak self] in self?.isPresented = true },
                 key: "vault.hide"
             )
         }
@@ -256,7 +256,7 @@ final class VaultLibrary {
         var status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         if status == .notDetermined { status = await PHPhotoLibrary.requestAuthorization(for: .readWrite) }
         guard status == .authorized || status == .limited else {
-            toast = DSToastMessage(symbol: "exclamationmark", text: "Нужен доступ к фото в настройках", swatch: .delete)
+            toast = DSToastMessage(symbol: "exclamationmark", text: String(localized: "Allow photo access in Settings"), swatch: .delete)
             return false
         }
 
@@ -290,7 +290,7 @@ final class VaultLibrary {
                 }
             }
         } catch {
-            toast = DSToastMessage(symbol: "exclamationmark", text: "Не удалось вернуть в галерею", swatch: .delete)
+            toast = DSToastMessage(symbol: "exclamationmark", text: String(localized: "Couldn't restore to your library"), swatch: .delete)
             return false
         }
 
@@ -301,7 +301,7 @@ final class VaultLibrary {
         DSHaptics.shared.play(.save)
         toast = DSToastMessage(
             symbol: "arrow.up.forward",
-            text: restored.count == 1 ? "Вернули в галерею" : "Вернули в галерею: \(restored.count)",
+            text: restored.count == 1 ? String(localized: "Restored to your library") : String(localized: "\(restored.count) restored to your library"),
             swatch: .keep
         )
         return true
@@ -320,7 +320,7 @@ final class VaultLibrary {
         DSHaptics.shared.play(.delete)
         toast = DSToastMessage(
             symbol: "trash.fill",
-            text: ids.count == 1 ? "Удалено навсегда" : "Удалено навсегда: \(ids.count)",
+            text: ids.count == 1 ? String(localized: "Deleted forever") : String(localized: "\(ids.count) deleted forever"),
             swatch: .delete
         )
     }
@@ -370,7 +370,7 @@ final class VaultLibrary {
         DSHaptics.shared.play(remove ? .tap : .save)
         toast = DSToastMessage(
             symbol: remove ? "minus" : "rectangle.stack.fill",
-            text: remove ? "Убрано из «\(album.title)»" : "Добавлено в «\(album.title)»",
+            text: remove ? String(localized: "Removed from “\(album.title)”") : String(localized: "Added to “\(album.title)”"),
             swatch: .vault,
             key: "vault.album"
         )
@@ -432,7 +432,7 @@ final class VaultLibrary {
         DSHaptics.shared.play(saved > 0 ? .save : .tap)
         toast = DSToastMessage(
             symbol: saved > 0 ? "arrow.down.right.and.arrow.up.left" : "checkmark",
-            text: saved > 0 ? "Сжато: −\(DS.Format.bytes(saved))" : "Уже лёгкие — оставили как есть",
+            text: saved > 0 ? String(localized: "Compressed: −\(DS.Format.bytes(saved))") : String(localized: "Already small, so we left them as is"),
             swatch: saved > 0 ? .grape : .vault
         )
         return saved
@@ -459,8 +459,8 @@ final class VaultLibrary {
         store.clearPendingRemovals(Set(pending.map(\.id)))
         withAnimation(DS.Motion.standard) { pendingRemovals = [] }
         toast = assets.isEmpty
-            ? DSToastMessage(symbol: "checkmark", text: "В галерее их уже нет", swatch: .vault)
-            : DSToastMessage(symbol: "checkmark", text: "Оригиналы убраны из галереи", swatch: .keep)
+            ? DSToastMessage(symbol: "checkmark", text: String(localized: "They're no longer in your library"), swatch: .vault)
+            : DSToastMessage(symbol: "checkmark", text: String(localized: "Originals removed from your library"), swatch: .keep)
     }
 
     func dismissPendingOriginals() {

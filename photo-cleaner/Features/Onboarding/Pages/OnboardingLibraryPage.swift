@@ -55,8 +55,8 @@ struct OnboardingLibraryPage: View {
     private var loading: some View {
         VStack(spacing: 0) {
             OnboardingTitle(
-                title: "Изучаем медиатеку",
-                subtitle: "Фото не\u{00A0}покидают ваш iPhone"
+                title: String(localized: "Looking through your library"),
+                subtitle: String(localized: "Photos never\u{00A0}leave your iPhone")
             )
             .onboardingHeading()
             .dsAppear(index: 1)
@@ -134,22 +134,19 @@ struct OnboardingLibraryPage: View {
         case .videos:
             guard let estimate else { return nil }
             let count = estimate.heavyVideos.count + estimate.compressibleVideos.count
-            return count == 0 ? "нет" : "\(Self.number(count)) \(DS.Format.plural(count, "ролик", "ролика", "роликов"))"
+            return count == 0 ? String(localized: "none") : String(localized: "\(count) clips")
         case .live:
             guard let count = estimate?.livePhotos.count else { return nil }
-            return count == 0 ? "нет" : "\(Self.number(count)) \(DS.Format.plural(count, "фото", "фото", "фото"))"
+            return count == 0 ? String(localized: "none") : String(localized: "\(count) photos")
         case .series:
             guard let count = estimate?.series.count else { return nil }
-            return count == 0 ? "нет" : "\(Self.number(count)) \(DS.Format.plural(count, "кадр", "кадра", "кадров"))"
+            return count == 0 ? String(localized: "none") : String(localized: "\(count) frames")
         case .screenshots:
             guard let count = estimate?.screenshots.count else { return nil }
-            return count == 0 ? "нет" : "\(Self.number(count)) \(DS.Format.plural(count, "снимок", "снимка", "снимков"))"
+            return count == 0 ? String(localized: "none") : String(localized: "\(count) shots", comment: "Number of photos")
         }
     }
 
-    private static func number(_ value: Int) -> String {
-        value.formatted(.number.locale(DS.Format.locale))
-    }
 
     // MARK: Work
 
@@ -230,11 +227,11 @@ struct OnboardingLibraryPage: View {
 
         var title: String {
             switch self {
-            case .library: "Считаем фото и видео"
-            case .videos: "Проверяем видео"
-            case .series: "Находим серии и дубли"
-            case .live: "Проверяем Live-фото"
-            case .screenshots: "Проверяем скриншоты"
+            case .library: String(localized: "Counting photos and videos")
+            case .videos: String(localized: "Checking videos")
+            case .series: String(localized: "Finding bursts and duplicates")
+            case .live: String(localized: "Checking Live Photos")
+            case .screenshots: String(localized: "Checking screenshots")
             }
         }
 
@@ -387,7 +384,7 @@ private struct OnboardingLibraryReport: View {
                 } else {
                     VStack(spacing: DS.Spacing.l) {
                         OnboardingTitle(
-                            title: "Ваша медиатека",
+                            title: String(localized: "Your Library"),
                             subtitle: "\(DS.Format.bytes(breakdown.totalBytes)) · \(StorageBreakdownCard.filesText(breakdown.totalCount))"
                         )
                         .padding(.horizontal, DS.Spacing.xxs)
@@ -421,7 +418,7 @@ private struct OnboardingLibraryReport: View {
 
     /// The next step is the swipe try-out on the user's own photos — unless there are none.
     private var continueTitle: String {
-        breakdown.photoCount > 0 ? "Попробовать \(OnboardingTour.cardCount) свайпов" : "Продолжить"
+        breakdown.photoCount > 0 ? String(localized: "Try \(OnboardingTour.cardCount) Swipes") : String(localized: "Continue")
     }
 
     // MARK: Pie
@@ -509,8 +506,8 @@ private struct OnboardingLibraryReport: View {
             DSIconBadge(systemName: "photo.on.rectangle.angled", tint: DS.Palette.accentInk, size: .large)
                 .onboardingPop(delay: 0.1)
             OnboardingTitle(
-                title: "Медиатека пока пустая",
-                subtitle: "Когда появятся фото и\u{00A0}видео, подскажем, что можно убрать"
+                title: String(localized: "Your library is empty for now"),
+                subtitle: String(localized: "Once you have photos and\u{00A0}videos, we'll suggest what to clear")
             )
         }
         .padding(.horizontal, DS.Spacing.screen + DS.Spacing.xxs)
@@ -546,11 +543,11 @@ private struct OnboardingCleanupCard: View {
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Можно освободить")
+                    Text("You can free up")
                         .dsFont(DS.Typography.overline)
                         .foregroundStyle(DS.Palette.textSecondary)
                     Spacer()
-                    Text("\(breakdown.shareText(estimate.bytes)) медиатеки")
+                    Text("\(breakdown.shareText(estimate.bytes)) of your library")
                         .dsFont(DS.Typography.caption)
                         .foregroundStyle(DS.Palette.accentInk)
                         .padding(.horizontal, DS.Spacing.xs)
@@ -571,7 +568,7 @@ private struct OnboardingCleanupCard: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Можно освободить примерно \(DS.Format.bytes(estimate.bytes))")
+                .accessibilityLabel("You can free up about \(DS.Format.bytes(estimate.bytes))")
 
                 photosLine
             }
@@ -599,8 +596,8 @@ private struct OnboardingCleanupCard: View {
 
     private var photosLine: some View {
         let photos = LibraryCleanupEstimate.photosWorth(estimate.bytes)
-        let number = photos.formatted(.number.locale(DS.Format.locale))
-        return Text("Хватит ещё на\u{00A0}\(Text("\(number)\u{00A0}\(DS.Format.plural(photos, "новое фото", "новых фото", "новых фото"))").foregroundStyle(DS.Palette.textPrimary).fontWeight(.semibold))")
+        let amount = Text(String(localized: "\(photos)\u{00A0}new photos")).foregroundStyle(DS.Palette.textPrimary).fontWeight(.semibold)
+        return Text("Enough room for\u{00A0}\(amount)")
             .dsFont(DS.Typography.callout)
             .foregroundStyle(DS.Palette.textSecondary)
             .monospacedDigit()
@@ -621,28 +618,28 @@ private struct OnboardingCleanupCard: View {
     private var rows: [Row] {
         let all = [
             Row(
-                id: "videos", symbol: "play.fill", swatch: .sunset, title: "Тяжёлые видео",
-                detail: "\(Self.count(estimate.heavyVideos.count, "ролик", "ролика", "роликов")) от\u{00A0}100\u{00A0}МБ",
+                id: "videos", symbol: "play.fill", swatch: .sunset, title: String(localized: "Large videos"),
+                detail: String(localized: "\(estimate.heavyVideos.count) clips over\u{00A0}100\u{00A0}MB"),
                 bytes: estimate.heavyVideos.bytes
             ),
             Row(
-                id: "compress", symbol: "arrow.down.right.and.arrow.up.left", swatch: .lagoon, title: "Сжатие видео",
-                detail: "\(Self.count(estimate.compressibleVideos.count, "ролик", "ролика", "роликов")) станут вдвое легче",
+                id: "compress", symbol: "arrow.down.right.and.arrow.up.left", swatch: .lagoon, title: String(localized: "Video Compression"),
+                detail: String(localized: "\(estimate.compressibleVideos.count) clips will get half as heavy"),
                 bytes: estimate.compressibleVideos.bytes
             ),
             Row(
-                id: "live", symbol: "livephoto", swatch: .sky, title: "Live-фото",
-                detail: "\(Self.count(estimate.livePhotos.count, "фото", "фото", "фото")) без\u{00A0}движения",
+                id: "live", symbol: "livephoto", swatch: .sky, title: String(localized: "Live Photos"),
+                detail: String(localized: "\(estimate.livePhotos.count) photos without\u{00A0}motion"),
                 bytes: estimate.livePhotos.bytes
             ),
             Row(
-                id: "series", symbol: "square.on.square.fill", swatch: .grape, title: "Серии и дубли",
-                detail: "\(Self.count(estimate.series.count, "лишний кадр", "лишних кадра", "лишних кадров"))",
+                id: "series", symbol: "square.on.square.fill", swatch: .grape, title: String(localized: "Bursts and duplicates"),
+                detail: String(localized: "\(estimate.series.count) extra shots"),
                 bytes: estimate.series.bytes
             ),
             Row(
-                id: "screenshots", symbol: "camera.viewfinder", swatch: .amber, title: "Скриншоты",
-                detail: Self.count(estimate.screenshots.count, "снимок экрана", "снимка экрана", "снимков экрана"),
+                id: "screenshots", symbol: "camera.viewfinder", swatch: .amber, title: String(localized: "Screenshots"),
+                detail: String(localized: "\(estimate.screenshots.count) screen captures"),
                 bytes: estimate.screenshots.bytes
             ),
         ]
@@ -673,9 +670,6 @@ private struct OnboardingCleanupCard: View {
         .accessibilityElement(children: .combine)
     }
 
-    private static func count(_ value: Int, _ one: String, _ few: String, _ many: String) -> String {
-        "\(value.formatted(.number.locale(DS.Format.locale))) \(DS.Format.plural(value, one, few, many))"
-    }
 
     // MARK: All clear
 
@@ -683,10 +677,10 @@ private struct OnboardingCleanupCard: View {
         HStack(spacing: DS.Spacing.s) {
             OnboardingIconBadge(icon: .symbol("checkmark"), swatch: .keep, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Лишнего почти нет")
+                Text("Hardly any clutter")
                     .dsFont(DS.Typography.headline)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("Медиатека в\u{00A0}порядке — подскажем, когда появится что убрать")
+                Text("Your library is in\u{00A0}good shape. We'll let you know when there's something to clear")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

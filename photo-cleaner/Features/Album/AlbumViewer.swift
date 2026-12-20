@@ -36,13 +36,13 @@ struct AlbumViewer: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if let current {
                     if current.mediaType == .image {
-                        ShareLink(item: ShareablePhoto(asset: current), preview: SharePreview("Фото")) {
+                        ShareLink(item: ShareablePhoto(asset: current), preview: SharePreview("Photo")) {
                             Image(systemName: "square.and.arrow.up")
                         }
-                        .accessibilityLabel("Поделиться")
+                        .accessibilityLabel("Share")
                     }
                     Button(
-                        "Убрать из альбома",
+                        "Remove from Album",
                         systemImage: model.album.isMoments ? "star.slash" : "rectangle.stack.badge.minus"
                     ) {
                         remove(current)
@@ -148,7 +148,7 @@ private struct AlbumViewerPage: View {
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.92))
         .disabled(isLoadingVideo)
-        .accessibilityLabel("Воспроизвести")
+        .accessibilityLabel("Play")
     }
 
     private func stop() {

@@ -95,7 +95,7 @@ struct SwipeGiftReveal: View {
                 .contentTransition(.identity)
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
-            Text(DS.Format.plural(gift.total, "свайп", "свайпа", "свайпов"))
+            Text(DS.Format.unitWord(String(localized: "\(gift.total) swipes")))
                 .font(.system(size: 22, weight: .heavy, design: .rounded))
                 .foregroundStyle(DS.Palette.textPrimary)
         }
@@ -103,7 +103,7 @@ struct SwipeGiftReveal: View {
         .opacity(boxGone ? 1 : 0)
         .scaleEffect(boxGone ? 1 : 0.4)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(gift.total) \(DS.Format.plural(gift.total, "свайп", "свайпа", "свайпов"))")
+        .accessibilityLabel("\(gift.total) swipes")
     }
 
     // MARK: What's inside
@@ -131,12 +131,12 @@ struct SwipeGiftReveal: View {
 
     private var chips: some View {
         HStack(spacing: DS.Spacing.xs) {
-            chip(icon: AnyView(DSGlyphView(glyph: .cards, size: 13, weight: 0.12, style: swatch.ink)), text: "\(gift.base) на день")
+            chip(icon: AnyView(DSGlyphView(glyph: .cards, size: 13, weight: 0.12, style: swatch.ink)), text: String(localized: "\(gift.base) per day"))
             if gift.streakBonus > 0 {
-                chip(icon: AnyView(Image(systemName: "flame.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(swatch.ink)), text: "+\(gift.streakBonus) за серию")
+                chip(icon: AnyView(Image(systemName: "flame.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(swatch.ink)), text: String(localized: "+\(gift.streakBonus) for your streak"))
             }
             if gift.isWelcome {
-                chip(icon: AnyView(Image(systemName: "gift.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(swatch.ink)), text: "+\(gift.welcomeBonus) бонус")
+                chip(icon: AnyView(Image(systemName: "gift.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(swatch.ink)), text: String(localized: "+\(gift.welcomeBonus) bonus"))
             }
         }
     }
@@ -159,13 +159,13 @@ struct SwipeGiftReveal: View {
     private var ladder: some View {
         VStack(spacing: DS.Spacing.m) {
             SwipeStreakLadder(today: gift.streakDay)
-            Text("Хватит одного свайпа в день, чтобы серия росла. Пропустили день — снова \(limits.freeDaily).")
+            Text("One swipe a day keeps your streak growing. Miss a day and you're back to \(limits.freeDaily).")
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.textSecondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             if gift.isWelcome {
-                Text("Бонусные свайпы не сгорают — их тратим, когда кончатся дневные.")
+                Text("Bonus swipes never expire. They're used once your daily ones run out.")
                     .dsFont(DS.Typography.caption)
                     .foregroundStyle(DS.Palette.textSecondary)
                     .multilineTextAlignment(.center)
@@ -184,7 +184,7 @@ struct SwipeGiftReveal: View {
             } label: {
                 HStack(spacing: DS.Spacing.xs) {
                     DSGlyphView(glyph: .cards, size: 20, weight: 0.11, style: swatch.onFill)
-                    Text("Начать свайпать")
+                    Text("Start Swiping")
                 }
             }
             .buttonStyle(DSPrimaryButtonStyle(swatch: swatch))
@@ -194,7 +194,7 @@ struct SwipeGiftReveal: View {
                 withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { showsLadder.toggle() }
             } label: {
                 HStack(spacing: 6) {
-                    Text(showsLadder ? "Понятно" : "Как получить больше")
+                    Text(showsLadder ? "Got It" : "How to Get More")
                     Image(systemName: "chevron.up")
                         .font(.system(size: 12, weight: .heavy))
                         .rotationEffect(.degrees(showsLadder ? 180 : 0))
@@ -224,34 +224,34 @@ struct SwipeGiftReveal: View {
         .padding(.top, DS.Spacing.xs)
         .opacity(showsDetails ? 1 : 0)
         .allowsHitTesting(showsDetails)
-        .accessibilityLabel("Закрыть")
+        .accessibilityLabel("Close")
     }
 
     // MARK: Copy
 
     private var headline: String {
         if gift.isWelcome {
-            return "У вас \(gift.total) бесплатных \(DS.Format.plural(gift.total, "свайп", "свайпа", "свайпов"))!"
+            return String(localized: "You've got \(gift.total) free swipes!")
         }
         if gift.streakDay >= 2 {
-            return "\(gift.streakDay) \(DS.Format.plural(gift.streakDay, "день", "дня", "дней")) подряд!"
+            return String(localized: "\(gift.streakDay)-day streak!")
         }
-        return "Свайпы на сегодня"
+        return String(localized: "Today's swipes")
     }
 
     private var message: String {
         let top = limits.maxDailyPortion
         if gift.isWelcome {
-            return "\(gift.daily) на сегодня и \(gift.welcomeBonus) в подарок за старт. Свайпайте каждый день — до \(top) в день."
+            return String(localized: "\(gift.daily) for today plus \(gift.welcomeBonus) as a welcome gift. Swipe every day to get up to \(top) a day.")
         }
         let tomorrow = limits.dailyPortion(streakDay: gift.streakDay + 1)
         if gift.streakDay >= 7 {
-            return "Это максимум — \(top) в день. Заходите завтра, чтобы его сохранить."
+            return String(localized: "That's the max: \(top) a day. Come back tomorrow to keep it.")
         }
         if tomorrow > gift.daily {
-            return "Свайпните хотя бы одно фото — и завтра будет \(tomorrow). С 7-го дня — \(top)."
+            return String(localized: "Swipe at least one photo and you'll get \(tomorrow) tomorrow. From day 7: \(top).")
         }
-        return "Держите серию — с 7-го дня будет \(top) в день."
+        return String(localized: "Keep your streak going. From day 7, you'll get \(top) a day.")
     }
 
     // MARK: Choreography

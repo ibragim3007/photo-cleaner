@@ -13,19 +13,19 @@ struct FeatureStory: Identifiable {
 
     static let all: [FeatureStory] = [
         FeatureStory(
-            mode: .swipePhotos, title: "Свайп фото",
-            task: "Смахните влево\u{00A0}— удалить, вправо\u{00A0}— оставить",
-            done: "Так разбирается вся галерея"
+            mode: .swipePhotos, title: String(localized: "Swipe Photos"),
+            task: String(localized: "Swipe left to\u{00A0}delete, right to\u{00A0}keep"),
+            done: String(localized: "That's how you sort your whole library")
         ),
         FeatureStory(
-            mode: .similarPhotos, title: "Похожие",
-            task: "Лучший кадр уже отмечен\u{00A0}— можно выбрать другой",
-            done: "Копии ушли, остался один кадр"
+            mode: .similarPhotos, title: String(localized: "Similar"),
+            task: String(localized: "The best shot is already picked. You can choose another\u{00A0}one"),
+            done: String(localized: "The copies are gone, one shot is left")
         ),
         FeatureStory(
-            mode: .compressVideos, title: "Сжатие видео",
-            task: "Нажмите «Сжать»",
-            done: "Потяните разделитель\u{00A0}— качество то\u{00A0}же"
+            mode: .compressVideos, title: String(localized: "Video Compression"),
+            task: String(localized: "Tap Compress"),
+            done: String(localized: "Drag the divider. Same\u{00A0}quality")
         ),
     ]
 }
@@ -75,7 +75,7 @@ struct FeatureStoriesView: View {
             .padding(.bottom, DS.Spacing.xs)
         }
         .overlay(alignment: .bottom) {
-            OnboardingFooter(title: "Продолжить", action: onContinue)
+            OnboardingFooter(title: String(localized: "Continue"), action: onContinue)
                 .opacity(showsFooter ? 1 : 0)
                 .offset(y: showsFooter ? 0 : 12)
                 .allowsHitTesting(showsFooter)
@@ -97,7 +97,7 @@ struct FeatureStoriesView: View {
         .animation(.spring(response: 0.5, dampingFraction: 0.85), value: progress)
         .animation(.spring(response: 0.5, dampingFraction: 0.85), value: index)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Возможность \(index + 1) из \(stories.count)")
+        .accessibilityLabel("Feature \(index + 1) of \(stories.count)")
     }
 
     // MARK: Caption

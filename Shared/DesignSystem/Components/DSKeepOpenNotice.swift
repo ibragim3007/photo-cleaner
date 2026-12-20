@@ -6,7 +6,7 @@ import SwiftUI
 /// right now on your phone". Bump `nudge` to shake the card and outline it in the swatch
 /// color — used when the person comes back from the background mid-job.
 struct DSKeepOpenNotice: View {
-    var title = "Не сворачивайте приложение"
+    var title = String(localized: "Keep the app open")
     let message: String
     var swatch: DS.Swatch = .ocean
     /// Spins the indicator inside the phone; pause it when the job stops.
@@ -106,8 +106,8 @@ struct DSShakeEffect: GeometryEffect {
 #Preview {
     @Previewable @State var nudge = 0
     VStack(spacing: DS.Spacing.l) {
-        DSKeepOpenNotice(message: "Сжатие идёт, только пока приложение открыто. Экран не погаснет сам", swatch: .grape, nudge: nudge)
-        DSKeepOpenNotice(message: "Сжатие идёт, только пока приложение открыто. Экран не погаснет сам", swatch: .sky, isActive: false)
+        DSKeepOpenNotice(message: "Compression only runs while the app is open. The screen won't lock on its own", swatch: .grape, nudge: nudge)
+        DSKeepOpenNotice(message: "Compression only runs while the app is open. The screen won't lock on its own", swatch: .sky, isActive: false)
         Button("Nudge") { nudge += 1 }.buttonStyle(.dsSecondary)
     }
     .padding(DS.Spacing.screen)

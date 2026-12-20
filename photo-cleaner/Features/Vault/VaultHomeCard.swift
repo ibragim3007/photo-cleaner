@@ -20,7 +20,7 @@ struct VaultHomeCard: View {
                     .frame(width: DS.Size.iconBadge, height: DS.Size.iconBadge)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Сейф")
+                    Text("Vault")
                         .dsFont(DS.Typography.cardTitle)
                         .foregroundStyle(DS.Palette.textPrimary)
                     Text(subtitle)
@@ -48,12 +48,12 @@ struct VaultHomeCard: View {
         .contextMenu { menu }
         .animation(.snappy, value: library.storedCount)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Сейф")
+        .accessibilityLabel("Vault")
         .accessibilityValue(subtitle)
-        .accessibilityHint("Личные фото и видео под кодом")
+        .accessibilityHint("Private photos and videos behind a passcode")
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction(named: lock.isSetUp ? "Сменить код" : "Придумать код") { changeCode() }
-        .accessibilityAction(named: "Скрыть сейф") { hide() }
+        .accessibilityAction(named: lock.isSetUp ? Text("Change Passcode") : Text("Create a Passcode")) { changeCode() }
+        .accessibilityAction(named: "Hide Vault") { hide() }
         .onAppear {
             library.refreshCount()
             lock.refresh()
@@ -66,21 +66,21 @@ struct VaultHomeCard: View {
     private var menu: some View {
         Section {
             Button(action: changeCode) {
-                Label(lock.isSetUp ? "Сменить код" : "Придумать код", systemImage: "key")
+                Label(lock.isSetUp ? "Change Passcode" : "Create a Passcode", systemImage: "key")
                 Text(changeCodeDetail)
             }
         }
         Section {
             Button(action: hide) {
-                Label("Скрыть сейф", systemImage: "eye.slash")
-                Text("Вернуть — в настройках")
+                Label("Hide Vault", systemImage: "eye.slash")
+                Text("You can bring it back in Settings")
             }
         }
     }
 
     private var changeCodeDetail: String {
-        guard lock.isSetUp else { return "4 цифры, чтобы открывать сейф" }
-        return lock.canUseBiometrics ? "Нужен код или \(lock.biometry.title)" : "Нужен текущий код"
+        guard lock.isSetUp else { return String(localized: "4 digits to open your vault") }
+        return lock.canUseBiometrics ? String(localized: "Requires your passcode or \(lock.biometry.title)") : String(localized: "Requires your current passcode")
     }
 
     private func changeCode() {
@@ -93,7 +93,11 @@ struct VaultHomeCard: View {
 
     private var subtitle: String {
         let count = library.storedCount
-        guard lock.isSetUp, count > 0 else { return "Личные фото под кодом\(lock.biometry == .faceID ? " и Face ID" : "")" }
-        return "\(count) \(DS.Format.plural(count, "файл", "файла", "файлов")) под замком"
+        guard lock.isSetUp, count > 0 else {
+            return lock.biometry == .faceID
+                ? String(localized: "Private photos behind a passcode and Face ID")
+                : String(localized: "Private photos behind a passcode")
+        }
+        return String(localized: "\(count) files under lock")
     }
 }

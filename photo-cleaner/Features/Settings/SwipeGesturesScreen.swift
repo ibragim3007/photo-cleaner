@@ -23,7 +23,7 @@ struct SwipeGesturesScreen: View {
                     .padding(.horizontal, DS.Spacing.screen)
                     .dsAppear(index: 1)
 
-                Text("Для «Свайп фото» и\u{00A0}«Свайп видео»")
+                Text("For Swipe Photos and\u{00A0}Swipe Videos")
                     .dsFont(DS.Typography.caption)
                     .foregroundStyle(DS.Palette.textTertiary)
                     .multilineTextAlignment(.center)
@@ -33,12 +33,12 @@ struct SwipeGesturesScreen: View {
         }
         .scrollIndicators(.hidden)
         .dsScreenBackground()
-        .navigationTitle("Свайпы")
+        .navigationTitle("Swipes")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if !map.isStandard {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Сбросить", action: reset)
+                    Button("Reset", action: reset)
                 }
             }
         }
@@ -54,7 +54,7 @@ struct SwipeGesturesScreen: View {
                     .font(.system(size: 13, weight: .heavy, design: .rounded))
                     .foregroundStyle(selectedAction.style.swatch.ink)
                     .contentTransition(.symbolEffect(.replace))
-                Text("Свайп \(selected.phrase)")
+                Text("Swipe \(selected.phrase)")
                     .dsFont(DS.Typography.headline)
                     .foregroundStyle(DS.Palette.textPrimary)
                     .contentTransition(.opacity)
@@ -238,7 +238,7 @@ private struct SwipeCompass: View {
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
         .scaleEffect(isOn ? 1.06 : 1)
         .offset(center(of: direction))
-        .accessibilityLabel("Свайп \(direction.phrase)")
+        .accessibilityLabel("Swipe \(direction.phrase)")
         .accessibilityValue(style.label)
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }

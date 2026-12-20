@@ -297,7 +297,7 @@ private struct SwipeDemo: View {
     /// Freed space, from the first delete on. Until then its place stays empty,
     /// so the pile doesn't shift when it shows up.
     private var chip: some View {
-        DemoChip(icon: .symbol("arrow.down"), swatch: .keep, text: "Освобождено \(DS.Format.bytes(freed))")
+        DemoChip(icon: .symbol("arrow.down"), swatch: .keep, text: String(localized: "\(DS.Format.bytes(freed)) freed"))
             .opacity(freed > 0 ? 1 : 0)
             .scaleEffect(freed > 0 ? 1 : 0.8)
             .animation(.spring(response: 0.4, dampingFraction: 0.7), value: freed > 0)
@@ -352,10 +352,10 @@ private struct SwipeDemo: View {
         .allowsHitTesting(isTop)
         .accessibilityElement(children: .ignore)
         .accessibilityHidden(!isTop)
-        .accessibilityLabel("Фото, \(DS.Format.bytes(card.bytes))")
-        .accessibilityHint("Смахните влево, чтобы удалить, вправо — чтобы оставить")
-        .accessibilityAction(named: "Удалить") { throwTop(.left) }
-        .accessibilityAction(named: "Оставить") { throwTop(.right) }
+        .accessibilityLabel("Photo, \(DS.Format.bytes(card.bytes))")
+        .accessibilityHint("Swipe left to delete, right to keep")
+        .accessibilityAction(named: "Delete") { throwTop(.left) }
+        .accessibilityAction(named: "Keep") { throwTop(.right) }
     }
 
     private var dragGesture: some Gesture {
@@ -416,10 +416,10 @@ private struct SwipeDemo: View {
             SwipeActionBadge(icon: .symbol(freed > 0 ? "checkmark" : "heart.fill"), swatch: .keep, size: 76)
 
             VStack(spacing: DS.Spacing.xxs) {
-                Text(freed > 0 ? "Освобождено \(DS.Format.bytes(freed))" : "Всё оставили")
+                Text(freed > 0 ? "\(DS.Format.bytes(freed)) freed" : "You kept everything")
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("Удалено \(deleted) · оставлено \(kept)")
+                Text("\(deleted) deleted · \(kept) kept")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
             }
@@ -604,9 +604,9 @@ private struct SimilarDemo: View {
     }
 
     private let shots = [
-        Shot(image: "story-pug-blur", bytes: 3_100_000, note: "Смазано"),
-        Shot(image: "story-pug", bytes: 3_400_000, note: "Чётко"),
-        Shot(image: "story-pug-dark", bytes: 4_300_000, note: "Темно"),
+        Shot(image: "story-pug-blur", bytes: 3_100_000, note: String(localized: "demo.blurry", defaultValue: "Blurry", comment: "Tag on a demo photo")),
+        Shot(image: "story-pug", bytes: 3_400_000, note: String(localized: "Sharp")),
+        Shot(image: "story-pug-dark", bytes: 4_300_000, note: String(localized: "demo.dark", defaultValue: "Dark", comment: "Tag on a demo photo")),
     ]
 
     @State private var scan: CGFloat = 0
@@ -634,9 +634,9 @@ private struct SimilarDemo: View {
     }
 
     private var chipText: String {
-        if !scanned { return "Ищем похожие…" }
-        if cleaned { return "−\(copies) копии · \(DS.Format.bytes(freed))" }
-        return "\(shots.count) похожих кадра"
+        if !scanned { return String(localized: "Looking for similar…") }
+        if cleaned { return String(localized: "−\(copies) copies · \(DS.Format.bytes(freed))") }
+        return String(localized: "\(shots.count) similar shots")
     }
 
     /// Gone once the copies are deleted (the next demo comes up on its own);
@@ -645,7 +645,7 @@ private struct SimilarDemo: View {
         DemoActionButton(
             icon: .glyph(.trash),
             swatch: .delete,
-            title: "Удалить \(copies) копии · \(DS.Format.bytes(freed))",
+            title: String(localized: "Delete \(copies) copies · \(DS.Format.bytes(freed))"),
             action: clean
         )
         .disabled(!scanned || cleaned)
@@ -680,9 +680,9 @@ private struct SimilarDemo: View {
                 .opacity(gone ? 0 : 1)
                 .position(x: x, y: center.y)
                 .zIndex(isKeeper ? 1 : 0)
-                .accessibilityLabel("Кадр \(index + 1), \(shots[index].note.lowercased())")
+                .accessibilityLabel("Shot \(index + 1), \(shots[index].note.lowercased())")
                 .accessibilityAddTraits(isKeeper && scanned ? .isSelected : [])
-                .accessibilityHint(scanned && !cleaned ? "Оставить этот кадр" : "")
+                .accessibilityHint(scanned && !cleaned ? Text("Keep this shot") : Text(verbatim: ""))
             }
 
             ScanBar(progress: scan, width: tile.width * 3 + gap * 2, height: tile.height)
@@ -858,7 +858,7 @@ private struct VideoCompressDemo: View {
 
     /// The saving, once compressed. Until then its place stays empty, so the card doesn't shift.
     private var chip: some View {
-        DemoChip(icon: .symbol("arrow.down"), swatch: .keep, text: "Сэкономлено \(DS.Format.bytes(before - after)) · −\(saving)%")
+        DemoChip(icon: .symbol("arrow.down"), swatch: .keep, text: String(localized: "Saved \(DS.Format.bytes(before - after)) · −\(saving)%"))
             .opacity(phase == .done ? 1 : 0)
             .scaleEffect(phase == .done ? 1 : 0.8)
             .accessibilityHidden(phase != .done)
@@ -885,9 +885,9 @@ private struct VideoCompressDemo: View {
             .contentShape(Rectangle())
             .onTapGesture { if phase == .idle { clip.toggle() } }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Видео \(length), \(DS.Format.bytes(before))")
+            .accessibilityLabel("Video \(length), \(DS.Format.bytes(before))")
             .accessibilityAddTraits(.isButton)
-            .accessibilityHint(clip.isPlaying ? "Пауза" : "Воспроизвести")
+            .accessibilityHint(clip.isPlaying ? Text("Pause") : Text("Play"))
             .accessibilityAction { if phase == .idle { clip.toggle() } }
     }
 
@@ -896,7 +896,7 @@ private struct VideoCompressDemo: View {
     @ViewBuilder
     private var actionButton: some View {
         if phase != .done {
-            DemoActionButton(icon: .glyph(.squeeze), swatch: swatch, title: "Сжать", nudgeAfter: .seconds(0.6), action: compress)
+            DemoActionButton(icon: .glyph(.squeeze), swatch: swatch, title: String(localized: "Compress"), nudgeAfter: .seconds(0.6), action: compress)
                 .disabled(phase != .idle)
                 .transition(.opacity.combined(with: .scale(scale: 0.9)))
         }

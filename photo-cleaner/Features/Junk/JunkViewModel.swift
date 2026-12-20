@@ -135,7 +135,7 @@ final class JunkViewModel {
         let started = LibraryStamp.now
         // A compression or another scan may be running: this one waits its turn. A quiet
         // rescan also steps aside for a compression started meanwhile, then starts over.
-        let scanned = await HeavyWork.shared.perform(inBackground ? .refresh : .job, for: self, title: "поиска мусора") { [self] () -> [JunkPhoto]? in
+        let scanned = await HeavyWork.shared.perform(inBackground ? .refresh : .job, for: self, title: String(localized: "the junk search")) { [self] () -> [JunkPhoto]? in
             let task = Task.detached(priority: inBackground ? .utility : .userInitiated) { [self] in
                 JunkScanner.scan(kept: kept) { progress in
                     Task { @MainActor in self.progress = progress }
@@ -201,7 +201,7 @@ final class JunkViewModel {
             selection.remove(photo.id)
         }
         DSHaptics.shared.play(.keep)
-        toast = DSToastMessage(symbol: "checkmark", text: "Фото останется", swatch: .keep)
+        toast = DSToastMessage(symbol: "checkmark", text: String(localized: "The photo will stay"), swatch: .keep)
     }
 
     /// A photo went into the vault from a swipe card: it's out of the library and the findings.
@@ -246,7 +246,7 @@ final class JunkViewModel {
         DSHaptics.shared.play(.delete)
         toast = DSToastMessage(
             symbol: "trash.fill",
-            text: "Удалено \(targets.count) фото · \(DS.Format.bytes(freed))",
+            text: String(localized: "Deleted \(targets.count) photos · \(DS.Format.bytes(freed))"),
             swatch: .delete
         )
     }
@@ -274,17 +274,17 @@ extension JunkViewModel: BackgroundJob {
         switch libraryState {
         case .loading where scanRun != nil:
             if let waitingBehind {
-                return BackgroundJobStatus(title: "Поиск мусора в очереди", detail: "Начнём после \(waitingBehind)", progress: 0)
+                return BackgroundJobStatus(title: String(localized: "Junk search is queued"), detail: String(localized: "Starts after \(waitingBehind)"), progress: 0)
             }
-            return BackgroundJobStatus(title: "Ищем мусорные фото", detail: progress.snackbarDetail, progress: progress.overall)
+            return BackgroundJobStatus(title: String(localized: "Looking for junk photos"), detail: progress.snackbarDetail, progress: progress.overall)
         case .ready where scanRun == nil:
             guard !photos.isEmpty else {
-                return BackgroundJobStatus(title: "Мусора нет", detail: "Медиатека в порядке", progress: nil)
+                return BackgroundJobStatus(title: String(localized: "No junk found"), detail: String(localized: "Your library is in good shape"), progress: nil)
             }
             let bytes = photos.reduce(Int64(0)) { $0 + $1.bytes }
             return BackgroundJobStatus(
-                title: "Нашли \(photos.count) \(DS.Format.plural(photos.count, "снимок", "снимка", "снимков"))",
-                detail: "Можно освободить \(DS.Format.bytes(bytes))",
+                title: String(localized: "Found \(photos.count) shots", comment: "Junk search result"),
+                detail: String(localized: "You can free up \(DS.Format.bytes(bytes))"),
                 progress: nil
             )
         default:
@@ -301,9 +301,9 @@ extension JunkViewModel: BackgroundJob {
 private extension JunkScanProgress {
     var snackbarDetail: String {
         switch phase {
-        case .reading: "Читаем медиатеку"
-        case .analyzing: total > 0 ? "Проверяем · \(done) из \(total)" : "Проверяем фото"
-        case .checking: "Перепроверяем находки"
+        case .reading: String(localized: "Reading your library")
+        case .analyzing: total > 0 ? String(localized: "Checking · \(done) of \(total)") : String(localized: "Checking photos")
+        case .checking: String(localized: "Double-checking results")
         }
     }
 }

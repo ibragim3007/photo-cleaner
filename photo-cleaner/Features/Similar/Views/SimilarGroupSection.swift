@@ -45,14 +45,14 @@ struct SimilarGroupSection: View {
     private var title: String {
         let count = group.photos.count
         switch group.kind {
-        case .duplicate: return "\(count) \(DS.Format.plural(count, "копия", "копии", "копий"))"
-        case .similar: return "\(count) похожих"
+        case .duplicate: return String(localized: "\(count) copies")
+        case .similar: return String(localized: "\(count) similar")
         }
     }
 
     /// Sizes are on every card, so the date is enough here.
     private var subtitle: String {
-        group.date.map(DS.Format.date) ?? "Без даты"
+        group.date.map(DS.Format.date) ?? String(localized: "No date")
     }
 
     private var header: some View {
@@ -69,7 +69,7 @@ struct SimilarGroupSection: View {
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(DS.Swatch.keep.ink)
                             .transition(.scale.combined(with: .opacity))
-                            .accessibilityLabel("Проверено")
+                            .accessibilityLabel("Reviewed")
                     }
                 }
                 Text(subtitle)
@@ -87,21 +87,21 @@ struct SimilarGroupSection: View {
             Spacer(minLength: DS.Spacing.xs)
 
             HStack(spacing: DS.Spacing.xs) {
-                GroupHeaderButton(title: "Оставить все", systemImage: "checkmark", swatch: .keep, action: onKeepAll)
-                    .accessibilityHint("Ничего из группы не будет удалено, группа уйдёт из списка")
+                GroupHeaderButton(title: String(localized: "Keep All"), systemImage: "checkmark", swatch: .keep, action: onKeepAll)
+                    .accessibilityHint("Nothing in this group will be deleted, and the group leaves the list")
 
                 if selectedCount > 0 {
                     GroupHeaderButton(
-                        title: "Удалить \(selectedCount)",
+                        title: String(localized: "Delete \(selectedCount)"),
                         systemImage: ProGate.isOpen ? "trash.fill" : "lock.fill",
                         swatch: .delete,
                         isLoading: isDeleting,
                         action: onDelete
                     )
-                    .accessibilityHint("Удаляет отмеченные фото, остальные из группы останутся")
+                    .accessibilityHint("Deletes the marked photos, the rest of the group stays")
                     .transition(.scale(scale: 0.85).combined(with: .opacity))
                 } else {
-                    GroupHeaderButton(title: "Выбрать", swatch: .ocean, action: onSelectSuggested)
+                    GroupHeaderButton(title: String(localized: "Select"), swatch: .ocean, action: onSelectSuggested)
                         .transition(.scale(scale: 0.85).combined(with: .opacity))
                 }
             }
@@ -126,22 +126,22 @@ struct SimilarGroupSection: View {
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.96))
         .accessibilityLabel(accessibilityLabel(photo, isBest: isBest))
-        .accessibilityValue(isSelected ? "Будет удалено" : "Останется")
+        .accessibilityValue(isSelected ? Text("Will be deleted") : Text("Will stay"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .contextMenu {
             if !isBest {
-                Button("Сделать лучшим", systemImage: "star") { onMakeBest(photo) }
+                Button("Make Best", systemImage: "star") { onMakeBest(photo) }
             }
-            Button(isSelected ? "Не удалять" : "Удалить", systemImage: isSelected ? "arrow.uturn.backward" : "trash",
+            Button(isSelected ? "Don't Delete" : "Delete", systemImage: isSelected ? "arrow.uturn.backward" : "trash",
                    role: isSelected ? nil : .destructive) { onToggle(photo) }
-            Button("Оставить всю группу", systemImage: "checkmark.circle") { onKeepAll() }
+            Button("Keep Whole Group", systemImage: "checkmark.circle") { onKeepAll() }
         } preview: {
             SimilarPhotoPreview(photo: photo)
         }
     }
 
     private func accessibilityLabel(_ photo: SimilarPhoto, isBest: Bool) -> String {
-        var parts = [isBest ? "Лучшее фото, \(group.reason.title.lowercased())" : "Фото"]
+        var parts = [isBest ? String(localized: "Best photo, \(group.reason.title.lowercased())") : String(localized: "Photo")]
         parts.append(DS.Format.bytes(photo.bytes))
         parts.append(DS.Format.megapixels(photo.megapixels))
         return parts.joined(separator: ", ")
@@ -211,7 +211,7 @@ struct BestBadge: View {
         HStack(spacing: 6) {
             DSGlyphView(glyph: .sparkle, size: 16, weight: 0.12, color: DS.Swatch.keep.fill)
             VStack(alignment: .leading, spacing: 0) {
-                Text("Лучшее")
+                Text("Best")
                     .font(.system(size: 12, weight: .heavy, design: .rounded))
                     .foregroundStyle(DS.Palette.textOnColor)
                 Text(reason.title)

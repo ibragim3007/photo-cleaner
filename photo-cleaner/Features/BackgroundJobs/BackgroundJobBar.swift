@@ -56,7 +56,7 @@ struct BackgroundJobBar: View {
             .animation(.snappy, value: status)
 
             if status.isFinished {
-                Text("Открыть")
+                Text("Open")
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
                     .foregroundStyle(mode.tint)
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
@@ -79,18 +79,18 @@ struct BackgroundJobBar: View {
         .animation(DS.Motion.standard, value: status.isFinished)
         .sensoryFeedback(.success, trigger: status.isFinished) { _, isFinished in isFinished }
         .confirmationDialog(cancelTitle, isPresented: $confirmsCancel, titleVisibility: .visible) {
-            Button("Остановить", role: .destructive) {
+            Button("Stop", role: .destructive) {
                 DSHaptics.shared.play(.tap)
                 BackgroundJobs.shared.cancel(job)
             }
-            Button("Продолжить", role: .cancel) {}
+            Button("Continue", role: .cancel) {}
         } message: {
             Text(cancelMessage)
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
-        .accessibilityHint(status.isFinished ? "Открыть результат" : "Вернуться к экрану")
-        .accessibilityAction(named: status.isFinished ? "Скрыть" : "Остановить") { close() }
+        .accessibilityHint(status.isFinished ? Text("Open the result") : Text("Go back to the screen"))
+        .accessibilityAction(named: status.isFinished ? Text("Dismiss") : Text("Stop")) { close() }
     }
 
     // MARK: Parts
@@ -120,7 +120,7 @@ struct BackgroundJobBar: View {
                 .contentShape(.circle)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.88))
-        .accessibilityLabel(status.isFinished ? "Скрыть" : "Остановить")
+        .accessibilityLabel(status.isFinished ? Text("Dismiss") : Text("Stop"))
     }
 
     // MARK: Actions
@@ -141,16 +141,16 @@ struct BackgroundJobBar: View {
 
     private var cancelTitle: String {
         switch mode {
-        case .compressPhotos, .compressVideos: "Остановить сжатие?"
-        default: "Остановить поиск?"
+        case .compressPhotos, .compressVideos: String(localized: "Stop compressing?")
+        default: String(localized: "Stop searching?")
         }
     }
 
     private var cancelMessage: String {
         switch mode {
-        case .compressPhotos: "Медиатека не изменится — сжатые копии пропадут"
-        case .compressVideos: "Уже сжатые видео останутся, остальные — без изменений"
-        default: "В следующий раз поиск начнётся заново"
+        case .compressPhotos: String(localized: "Your library won't change, and the compressed copies will be discarded")
+        case .compressVideos: String(localized: "Videos already compressed will stay, the rest won't change")
+        default: String(localized: "Next time, the search will start over")
         }
     }
 }
@@ -173,7 +173,7 @@ struct ReopenedJobScreen: View {
                                 Image(systemName: "chevron.down")
                                     .fontWeight(.semibold)
                             }
-                            .accessibilityLabel("Свернуть")
+                            .accessibilityLabel("Minimize")
                         }
                     }
                 }

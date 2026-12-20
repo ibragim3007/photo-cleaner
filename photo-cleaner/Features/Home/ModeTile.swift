@@ -36,7 +36,7 @@ struct ModeTile: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(mode.title)
             .accessibilityValue(accessibilityValue)
-            .accessibilityHint(isHighlighted ? "Здесь можно освободить больше всего места. \(mode.accessibilityHint)" : mode.accessibilityHint)
+            .accessibilityHint(isHighlighted ? String(localized: "This is where you can free up the most space. \(mode.accessibilityHint)") : mode.accessibilityHint)
             .accessibilityAddTraits(.isButton)
     }
 
@@ -69,13 +69,13 @@ struct ModeTile: View {
         if let swipeBalance {
             HStack(spacing: DS.Spacing.xxs) {
                 if swipeBalance.remaining > 0 {
-                    Text("\(swipeBalance.remaining) \(DS.Format.plural(swipeBalance.remaining, "свайп", "свайпа", "свайпов"))")
+                    Text("\(swipeBalance.remaining) swipes")
                     if swipeBalance.streak > 0 {
                         Image(systemName: "flame.fill")
                         Text("\(swipeBalance.streak)")
                     }
                 } else {
-                    Text("Новые завтра")
+                    Text("More tomorrow")
                 }
             }
         } else {
@@ -85,16 +85,16 @@ struct ModeTile: View {
             case .searching:
                 HStack {
                     SearchingDots(color: mode.tint)
-                    Text("Ищем…")
+                    Text("Searching…")
                 }
             case .loading:
-                Text("000 фото · 0,0 ГБ").redacted(reason: .placeholder)
+                Text("000 photos · 0.0 GB").redacted(reason: .placeholder)
             case .clean(let text):
                 Text(text)
             case .unlimited:
-                Text("Без лимита")
+                Text("No limit")
             case .unchecked:
-                Text("Проверить")
+                Text("Check")
             case nil:
                 EmptyView()
             }
@@ -104,15 +104,15 @@ struct ModeTile: View {
     private var accessibilityValue: String {
         if let swipeBalance {
             return swipeBalance.remaining > 0
-                ? "Осталось \(swipeBalance.remaining) \(DS.Format.plural(swipeBalance.remaining, "свайп", "свайпа", "свайпов"))"
-                : "Новые свайпы завтра"
+                ? String(localized: "\(swipeBalance.remaining) swipes left")
+                : String(localized: "New swipes tomorrow")
         }
         switch figure {
         case .found(let count, let bytes): return "\(count), \(DS.Format.bytes(bytes))"
-        case .searching: return "Ищем"
+        case .searching: return String(localized: "Searching")
         case .clean(let text): return text
-        case .unlimited: return "Без лимита"
-        case .unchecked: return "Ещё не проверяли"
+        case .unlimited: return String(localized: "No limit")
+        case .unchecked: return String(localized: "Not checked yet")
         case .loading, nil: return ""
         }
     }

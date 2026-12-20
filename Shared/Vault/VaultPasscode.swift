@@ -124,7 +124,7 @@ nonisolated enum VaultPasscode {
     /// Face ID / Touch ID prompt. True when it was the owner.
     static func authenticateWithBiometrics(reason: String) async -> Bool {
         let context = LAContext()
-        context.localizedFallbackTitle = "Ввести код"
+        context.localizedFallbackTitle = String(localized: "Enter Passcode")
         return (try? await context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason)) ?? false
     }
 

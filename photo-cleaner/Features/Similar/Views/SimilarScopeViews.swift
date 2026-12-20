@@ -79,7 +79,7 @@ struct SimilarScopeChooser: View {
                 ModeIllustration(mode: .similarPhotos, size: 104, ground: .surface)
                     .padding(.bottom, DS.Spacing.xxs)
             }
-            Text(style == .firstScan ? "С чего начнём?" : "Где искать")
+            Text(style == .firstScan ? "Where should we start?" : "Where to look")
                 .dsFont(DS.Typography.title)
                 .foregroundStyle(DS.Palette.textPrimary)
             Text(message)
@@ -92,16 +92,15 @@ struct SimilarScopeChooser: View {
     }
 
     private var message: String {
-        let count = libraryCount.formatted(.number.locale(DS.Format.locale))
         return style == .firstScan
-            ? "В медиатеке \(count) фото. Начните с недавних — так быстрее, и телефон не будет греться. Остальное проверите потом одним касанием."
-            : "Проверенные фото второй раз не изучаются, поэтому расширить период быстро — время нужно только на новые."
+            ? String(localized: "Your library has \(libraryCount) photos. Start with recent ones: it's faster and your phone won't heat up. You can check the rest later with one tap.")
+            : String(localized: "Photos already checked aren't analyzed again, so widening the period is quick. Only new photos take time.")
     }
 
     private var note: some View {
         HStack(alignment: .top, spacing: DS.Spacing.xs) {
             DSGlyphView(glyph: .shield, size: 16, weight: 0.1, color: DS.Palette.textTertiary)
-            Text("Дубликаты новых фото ищем и среди уже проверенных — копия из старого альбома не потеряется.")
+            Text("Duplicates of new photos are searched among checked ones too, so a copy from an old album won't slip through.")
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -119,7 +118,7 @@ struct SimilarScopeChooser: View {
             HStack(spacing: DS.Spacing.xs) {
                 Image(systemName: isUnchanged ? "checkmark" : "sparkle.magnifyingglass")
                     .font(.system(size: 16, weight: .bold))
-                Text(isUnchanged ? "Готово" : "Начать поиск")
+                Text(isUnchanged ? "Done" : "Start Search")
                 if !isUnchanged, let option = selectedOption {
                     Text("· \(option.duration)")
                         .opacity(0.8)
@@ -150,9 +149,9 @@ private struct SimilarScopeRow: View {
     }
 
     private var detail: String {
-        let photos = "\(option.photos.formatted(.number.locale(DS.Format.locale))) фото"
-        if option.photos == 0 { return "нет фото" }
-        if option.newPhotos == 0 { return "\(photos) · уже проверено" }
+        let photos = String(localized: "\(option.photos) photos")
+        if option.photos == 0 { return String(localized: "no photos") }
+        if option.newPhotos == 0 { return String(localized: "\(photos) · already checked") }
         return "\(photos) · \(option.duration)"
     }
 
@@ -168,9 +167,9 @@ private struct SimilarScopeRow: View {
                             .foregroundStyle(DS.Palette.textPrimary)
                             .lineLimit(1)
                         if isRecommended {
-                            tag("Советуем")
+                            tag("Recommended")
                         } else if isCurrent {
-                            tag("Сейчас")
+                            tag("Current")
                         }
                     }
                     Text(detail)
@@ -181,7 +180,7 @@ private struct SimilarScopeRow: View {
                         HStack(spacing: 4) {
                             Image(systemName: "thermometer.medium")
                                 .font(.system(size: 11, weight: .bold))
-                            Text("Долго — телефон может нагреться")
+                            Text("Slow, your phone may heat up")
                         }
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
                         .foregroundStyle(DS.Swatch.amber.ink)
@@ -202,7 +201,7 @@ private struct SimilarScopeRow: View {
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(option.scope.title), \(detail)\(isRecommended ? ", советуем" : "")")
+        .accessibilityLabel(isRecommended ? String(localized: "\(option.scope.title), \(detail), recommended") : "\(option.scope.title), \(detail)")
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
@@ -227,9 +226,9 @@ struct SimilarScopeBadge: View {
 
     private var figure: (big: String, small: String) {
         switch scope {
-        case let .recent(months): ("\(months)", "мес")
-        case let .since(year): ("’\(String(format: "%02d", year % 100))", "с года")
-        case .all: ("∞", "всё")
+        case let .recent(months): ("\(months)", String(localized: "mo", comment: "Short for months, under a number"))
+        case let .since(year): ("’\(String(format: "%02d", year % 100))", String(localized: "since", comment: "Under a short year: ’24"))
+        case .all: ("∞", String(localized: "all", comment: "Under the ∞ sign"))
         }
     }
 
@@ -302,7 +301,7 @@ struct SimilarScopeTitle: View {
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))
         .accessibilityLabel("\(title), \(scope.title)")
-        .accessibilityHint("Выбрать период поиска")
+        .accessibilityHint("Choose the search period")
     }
 }
 
@@ -316,8 +315,8 @@ struct SimilarMoreCard: View {
 
     private var detail: String {
         let added = max(0, option.newPhotos)
-        guard added > 0 else { return "уже проверено — быстро" }
-        return "\(added.formatted(.number.locale(DS.Format.locale))) фото · \(option.duration)"
+        guard added > 0 else { return String(localized: "already checked, quick") }
+        return String(localized: "\(added) photos · \(option.duration)")
     }
 
     var body: some View {
@@ -326,7 +325,7 @@ struct SimilarMoreCard: View {
                 SimilarScopeBadge(scope: option.scope, size: 48)
 
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text("Проверить ещё")
+                    Text("Check More")
                         .dsFont(DS.Typography.overline)
                         .foregroundStyle(DS.Palette.textSecondary)
                     Text(option.addedTitle ?? option.scope.title)
@@ -355,7 +354,7 @@ struct SimilarMoreCard: View {
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Проверить ещё: \(option.addedTitle ?? option.scope.title), \(detail)")
+        .accessibilityLabel("Check more: \(option.addedTitle ?? option.scope.title), \(detail)")
         .accessibilityAddTraits(.isButton)
     }
 }

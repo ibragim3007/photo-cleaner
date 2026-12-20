@@ -61,7 +61,7 @@ struct PhotoSwipeScreen: View {
                     // The try-out has no periods: just how far along it is.
                     if viewModel.hasMoreCards {
                         ToolbarItem(placement: .principal) {
-                            SwipeCountHeader(position: count.position, total: count.limit, done: count.used, swatch: .ocean, accessibilityPrefix: "Фото ")
+                            SwipeCountHeader(position: count.position, total: count.limit, done: count.used, swatch: .ocean, accessibilityPrefix: String(localized: "Photo "))
                         }
                     }
                 } else {
@@ -106,7 +106,7 @@ struct PhotoSwipeScreen: View {
         }
         .toolbar(openedGift == nil ? .automatic : .hidden, for: .navigationBar)
         .sheet(isPresented: $confirmsReset) {
-            SwipeResetSheet(summary: resetSummary, noun: "фото", swatch: .ocean, onConfirm: reset)
+            SwipeResetSheet(summary: resetSummary, media: .photos, swatch: .ocean, onConfirm: reset)
         }
         // The free portion just ran out: let the celebration land, then offer Premium.
         .onChange(of: viewModel.quota.isExhausted) { wasExhausted, isExhausted in
@@ -159,11 +159,11 @@ struct PhotoSwipeScreen: View {
             DSEmptyState(
                 systemName: "photo.badge.exclamationmark",
                 tint: DS.Palette.accent,
-                title: "Нужен доступ к фото",
-                message: "Разрешите доступ в настройках, чтобы начать чистку"
+                title: String(localized: "Photo access needed"),
+                message: String(localized: "Allow access in Settings to start cleaning")
             ) {
                 VStack(spacing: DS.Spacing.xs) {
-                    Button("Открыть настройки", action: viewModel.openSettings)
+                    Button("Open Settings", action: viewModel.openSettings)
                         .buttonStyle(.dsPrimary)
                     if let tour {
                         TourContinueButton(isQuiet: true, action: tour.onFinish)
@@ -281,7 +281,7 @@ struct PhotoSwipeScreen: View {
                         .ignoresSafeArea(edges: .bottom)
                         .onTapGesture { setPicker(open: false) }
                         .transition(.opacity)
-                        .accessibilityLabel("Закрыть")
+                        .accessibilityLabel("Close")
                         .accessibilityAddTraits(.isButton)
 
                     SwipePeriodPanel(
@@ -342,7 +342,7 @@ struct PhotoSwipeScreen: View {
             DSHaptics.shared.play(.tap)
             confirmsReset = true
         } label: {
-            DSMenuLabel(title: "Начать заново", glyph: .restart, swatch: .delete)
+            DSMenuLabel(title: String(localized: "Start over"), glyph: .restart, swatch: .delete)
         }
     }
 
@@ -353,7 +353,7 @@ struct PhotoSwipeScreen: View {
         SwipeTourFinish(
             mode: .swipePhotos,
             swiped: viewModel.tour?.used ?? 0,
-            noun: "фото",
+            media: .photos,
             hasQueue: !viewModel.deletionQueue.isEmpty || !viewModel.compressQueue.isEmpty,
             pending: viewModel.deletionQueueBytes,
             freed: freedBytes,
@@ -397,9 +397,9 @@ struct PhotoSwipeScreen: View {
         // Deleted photos don't vanish: say where they went, one tap from the album.
         viewModel.toast = DSToastMessage(
             symbol: "trash.fill",
-            text: "Фото в «Недавно удалённых»",
+            text: String(localized: "Photos are in Recently Deleted"),
             swatch: .grape,
-            action: .init(title: "Открыть") {
+            action: .init(title: String(localized: "Open")) {
                 if let url = URL(string: "photos-redirect://") { UIApplication.shared.open(url) }
             }
         )
@@ -422,10 +422,10 @@ struct PhotoSwipeScreen: View {
                 .dsTile(.ocean, radius: DS.Radius.xl)
 
             VStack(spacing: DS.Spacing.xs) {
-                Text(hasQueue ? "Готово" : isEmpty ? "Здесь пусто" : "Всё чисто")
+                Text(hasQueue ? "Done" : isEmpty ? "Nothing here" : "All clean")
                     .dsFont(DS.Typography.display)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text(hasQueue ? doneSummary : isEmpty ? "За этот период нет фото для разбора" : viewModel.period.finishedMessage)
+                Text(hasQueue ? doneSummary : isEmpty ? String(localized: "No photos to sort for this period") : viewModel.period.finishedMessage)
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
                     .multilineTextAlignment(.center)
@@ -468,7 +468,7 @@ struct PhotoSwipeScreen: View {
     }
 
     private var pickAnotherLabel: some View {
-        Label("Выбрать другой период", systemImage: "calendar")
+        Label("Choose Another Period", systemImage: "calendar")
     }
 
     /// Today's portion is swiped: celebrate, then either count down to the next one and
@@ -486,7 +486,7 @@ struct PhotoSwipeScreen: View {
                         .font(.system(size: 48, weight: .heavy, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(DS.Palette.textPrimary)
-                    Text("фото сегодня")
+                    Text("photos today")
                         .dsFont(DS.Typography.caption)
                         .foregroundStyle(DS.Palette.textSecondary)
                 }
@@ -494,15 +494,15 @@ struct PhotoSwipeScreen: View {
             .frame(width: 190, height: 190)
 
             VStack(spacing: DS.Spacing.xs) {
-                Text(quota.isPremium ? "Цель выполнена!" : "На сегодня всё!")
+                Text(quota.isPremium ? "Goal reached!" : "That's all for today!")
                     .dsFont(DS.Typography.display)
                     .foregroundStyle(DS.Palette.textPrimary)
                 Group {
                     if quota.isPremium {
-                        Text("Можно продолжить или вернуться завтра")
+                        Text("Keep going or come back tomorrow")
                     } else {
                         TimelineView(.periodic(from: .now, by: 30)) { context in
-                            Text("Завтра подарок на \(quota.nextLimit) \(DS.Format.plural(quota.nextLimit, "свайп", "свайпа", "свайпов")) — \(DS.Format.countdown(to: quota.renewsAt, from: context.date))")
+                            Text("Tomorrow's gift: \(quota.nextLimit) swipes \(DS.Format.countdown(to: quota.renewsAt, from: context.date))")
                         }
                     }
                 }
@@ -544,7 +544,7 @@ struct PhotoSwipeScreen: View {
                     DSHaptics.shared.play(.undo)
                     withAnimation(DS.Motion.standard) { _ = viewModel.undo() }
                 } label: {
-                    Label("Вернуть последнее фото", systemImage: "arrow.uturn.backward")
+                    Label("Undo Last Photo", systemImage: "arrow.uturn.backward")
                         .dsFont(DS.Typography.caption)
                         .foregroundStyle(DS.Palette.textSecondary)
                 }
@@ -576,10 +576,10 @@ struct PhotoSwipeScreen: View {
             .frame(height: 200)
 
             VStack(spacing: DS.Spacing.xs) {
-                Text("Подарок ждёт")
+                Text("A gift is waiting")
                     .dsFont(DS.Typography.display)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text(gift.map { "Внутри \($0.daily) \(DS.Format.plural($0.daily, "свайп", "свайпа", "свайпов")) на сегодня" } ?? "Внутри свайпы на сегодня")
+                Text(gift.map { String(localized: "\($0.daily) swipes for today inside") } ?? String(localized: "Today's swipes are inside"))
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
                     .multilineTextAlignment(.center)
@@ -588,7 +588,7 @@ struct PhotoSwipeScreen: View {
             Spacer()
 
             Button(action: openGift) {
-                Text("Открыть подарок")
+                Text("Open the Gift")
             }
             .buttonStyle(DSPrimaryButtonStyle(swatch: SwipeGiftCard.swatch))
 
@@ -610,7 +610,7 @@ struct PhotoSwipeScreen: View {
 
     private var continueLabel: some View {
         HStack(spacing: DS.Spacing.xs) {
-            Text("Продолжить")
+            Text("Continue")
             Image(systemName: "arrow.right")
         }
     }
@@ -631,7 +631,7 @@ struct PhotoSwipeScreen: View {
             try? await Task.sleep(for: .milliseconds(300))
             DSHaptics.shared.play(.deal)
             viewModel.resetProgress()
-            viewModel.toast = DSToastMessage(symbol: "arrow.counterclockwise", text: "Начинаем заново", swatch: .ocean)
+            viewModel.toast = DSToastMessage(symbol: "arrow.counterclockwise", text: String(localized: "Starting over"), swatch: .ocean)
             await viewModel.refreshCatalog()
         }
     }
@@ -652,7 +652,7 @@ struct PhotoSwipeScreen: View {
                     Button(action: openCompress) {
                         HStack(spacing: DS.Spacing.xs) {
                             DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: DS.Palette.onAccent)
-                            Text("Сжать \(compressCount) фото")
+                            Text("Compress \(compressCount) photos")
                                 .contentTransition(.numericText())
                         }
                     }
@@ -666,13 +666,13 @@ struct PhotoSwipeScreen: View {
                     } label: {
                         // What it frees rides along in the button: «Удалить 11 фото (28 МБ)».
                         let bytes = viewModel.deletionQueueBytes
-                        Text(bytes > 0 ? "Удалить \(count) фото (\(DS.Format.bytes(bytes)))" : "Удалить \(count) фото")
+                        Text(bytes > 0 ? "Delete \(count) photos (\(DS.Format.bytes(bytes)))" : "Delete \(count) photos")
                             .contentTransition(.numericText())
                     }
                     .buttonStyle(.dsDestructive)
                     .disabled(viewModel.isCleaning)
 
-                    NavigationLink("Проверить") {
+                    NavigationLink("Review") {
                         DeletionQueueView(viewModel: viewModel)
                     }
                     .buttonStyle(.dsSecondary)
@@ -686,12 +686,12 @@ private extension PhotoSwipeScreen {
     var doneSummary: String {
         var parts: [String] = []
         if !viewModel.deletionQueue.isEmpty {
-            parts.append("удалить \(viewModel.deletionQueue.count) · \(viewModel.spaceToBeFreedFormatted)")
+            parts.append(String(localized: "delete \(viewModel.deletionQueue.count) · \(viewModel.spaceToBeFreedFormatted)"))
         }
         if !viewModel.compressQueue.isEmpty {
-            parts.append("сжать \(viewModel.compressQueue.count)")
+            parts.append(String(localized: "compress \(viewModel.compressQueue.count)"))
         }
-        return "Фото: " + parts.joined(separator: " · ")
+        return String(localized: "Photos: \(parts.joined(separator: " · "))")
     }
 }
 
@@ -752,7 +752,7 @@ struct PreviewDeckHost: View {
             items: Array(items[min(index, items.count)...]),
             load: { item, _ in
                 guard let image = UIImage(named: item.image) else { return nil }
-                return SwipeCardContent(image: image, title: "15 дек.", subtitle: "3,4 МБ", isFavorite: item.id == 1)
+                return SwipeCardContent(image: image, title: "Dec 15", subtitle: "3.4 MB", isFavorite: item.id == 1)
             },
             onSwipe: { _, direction in
                 history.append(direction)
@@ -764,9 +764,9 @@ struct PreviewDeckHost: View {
                 index -= 1
                 return last
             },
-            trashButton: SwipeTrashButton(count: queued + history.filter { $0 == .left }.count, size: "12 МБ", compressCount: 3, open: {})
+            trashButton: SwipeTrashButton(count: queued + history.filter { $0 == .left }.count, size: "12 MB", compressCount: 3, open: {})
         ) { _, _ in
-            Button {} label: { DSMenuLabel(title: "Поделиться", glyph: .share) }
+            Button {} label: { DSMenuLabel(title: "Share", glyph: .share) }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             SwipeDailyProgress(fraction: Double(22 + index) / 150)
@@ -817,8 +817,8 @@ private struct QueueThumbStrip: View {
         }
         .animation(DS.Motion.standard, value: assets.map(\.localIdentifier))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("К удалению: \(assets.count) фото")
-        .accessibilityHint("Открывает проверку")
+        .accessibilityLabel("\(assets.count) photos to delete")
+        .accessibilityHint("Opens the review")
     }
 }
 

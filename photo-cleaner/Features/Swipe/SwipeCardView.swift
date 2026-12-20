@@ -201,7 +201,7 @@ struct SwipeCardView<Media: View>: View {
                         .minimumScaleFactor(0.85)
                     Spacer(minLength: 0)
                     if content.isFavorite {
-                        Image(systemName: "heart.fill").accessibilityLabel("Избранное")
+                        Image(systemName: "heart.fill").accessibilityLabel("Favorite")
                     }
                 }
                 .font(.system(size: 14, weight: .medium, design: .rounded))

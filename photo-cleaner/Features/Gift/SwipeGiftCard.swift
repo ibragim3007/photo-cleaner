@@ -53,22 +53,22 @@ struct SwipeGiftCard: View {
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title). \(subtitle)")
-        .accessibilityHint("Открыть подарок")
+        .accessibilityHint("Open the gift")
         .accessibilityAddTraits(.isButton)
     }
 
     // MARK: Copy
 
     private var title: String {
-        gift.isWelcome ? "Для вас подарок" : "Свайпы на сегодня"
+        gift.isWelcome ? String(localized: "A gift for you") : String(localized: "Today's swipes")
     }
 
     private var subtitle: String {
-        if gift.isWelcome { return "Внутри свайпы для старта" }
+        if gift.isWelcome { return String(localized: "Swipes to get you started") }
         if gift.streakDay > 1 {
-            return "Серия продолжается — сегодня больше"
+            return String(localized: "Your streak continues, so you get more today")
         }
-        return "Заходите каждый день — их станет больше"
+        return String(localized: "Come back every day to get more")
     }
 
     // MARK: Parts
@@ -77,7 +77,7 @@ struct SwipeGiftCard: View {
         HStack(spacing: DS.Spacing.xxs) {
             Image(systemName: gift.streakDay > 1 ? "flame.fill" : "gift.fill")
                 .font(.system(size: 11, weight: .bold))
-            Text(gift.streakDay > 1 ? "День \(gift.streakDay)" : "Подарок")
+            Text(gift.streakDay > 1 ? "Day \(gift.streakDay)" : "Gift")
         }
         .dsFont(DS.Typography.overline)
         .foregroundStyle(Self.swatch.onFill.opacity(0.85))
@@ -85,7 +85,7 @@ struct SwipeGiftCard: View {
 
     private var openPill: some View {
         HStack(spacing: 6) {
-            Text("Открыть")
+            Text("Open")
             Image(systemName: "arrow.right")
                 .font(.system(size: 13, weight: .heavy))
         }

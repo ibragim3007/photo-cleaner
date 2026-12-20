@@ -77,7 +77,7 @@ struct VaultLockView: View {
                         .contentShape(.circle)
                 }
                 .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
-                .accessibilityLabel("Закрыть")
+                .accessibilityLabel("Close")
                 Spacer()
             }
 
@@ -86,7 +86,7 @@ struct VaultLockView: View {
             VaultEmblem(size: 76, isOpen: isOpening)
 
             if resettingCode {
-                VaultCodeEntry(title: "Новый код", message: "Старый код больше не подойдёт") { code in
+                VaultCodeEntry(title: String(localized: "New passcode"), message: String(localized: "Your old passcode will stop working")) { code in
                     lock.changeCode(to: code)
                     resettingCode = false
                     _ = lock.unlock(code: code)
@@ -94,7 +94,7 @@ struct VaultLockView: View {
                 }
                 .transition(.opacity)
             } else {
-                VaultCodeCheck(title: "Сейф", reason: "Откройте сейф", opensVault: true) {
+                VaultCodeCheck(title: String(localized: "Vault"), reason: String(localized: "Open your vault"), opensVault: true) {
                     isOpening = true
                 }
             }
@@ -102,7 +102,7 @@ struct VaultLockView: View {
             Spacer(minLength: 0)
 
             if !resettingCode {
-                Button("Забыли код?") {
+                Button("Forgot Passcode?") {
                     Task {
                         guard await lock.verifyOwnerForReset() else { return }
                         withAnimation(DS.Motion.standard) { resettingCode = true }

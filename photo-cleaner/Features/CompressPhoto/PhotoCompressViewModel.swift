@@ -68,8 +68,8 @@ final class PhotoCompressViewModel {
 
         var title: String {
             switch self {
-            case .all: "Все"
-            case .screenshots: "Скриншоты"
+            case .all: String(localized: "All")
+            case .screenshots: String(localized: "Screenshots")
             case .live: "Live"
             }
         }
@@ -123,9 +123,9 @@ final class PhotoCompressViewModel {
 
         var title: String {
             switch self {
-            case .gentle: "Бережно"
-            case .compact: "Компактно"
-            case .removeLive: "Без Live"
+            case .gentle: String(localized: "Gentle")
+            case .compact: String(localized: "Compact")
+            case .removeLive: String(localized: "No Live")
             }
         }
 
@@ -287,7 +287,7 @@ final class PhotoCompressViewModel {
     /// The current / last run only drops Live Photo motion.
     private(set) var runRemovesLive = false
     /// What this run does, in the genitive — for whoever waits behind it.
-    private var runTitle: String { runRemovesLive ? "обработки Live-фото" : "сжатия фото" }
+    private var runTitle: String { runRemovesLive ? String(localized: "Live Photo processing") : String(localized: "photo compression") }
     /// Still in line behind another heavy job: what it waits for («сжатия видео»).
     var waitingBehind: String? { HeavyWork.shared.waitingBehind(self) }
     var toast: DSToastMessage?
@@ -408,7 +408,7 @@ final class PhotoCompressViewModel {
         phase = .running
         DSHaptics.shared.play(.deal)
 
-        keepAlive.begin(reminderTitle: runRemovesLive ? "Фото без Live — на паузе" : "Сжатие фото на паузе")
+        keepAlive.begin(reminderTitle: runRemovesLive ? String(localized: "Removing Live is paused") : String(localized: "Photo compression is paused"))
         // Leaving the screen doesn't stop the run: the snackbar follows it.
         BackgroundJobs.shared.track(self)
         runTask = Task { [weak self] in
@@ -520,7 +520,7 @@ final class PhotoCompressViewModel {
             if Task.isCancelled || error is CancellationError {
                 jobs[index].state = .cancelled
             } else {
-                jobs[index].state = .failed((error as? LocalizedError)?.errorDescription ?? "Не удалось сжать")
+                jobs[index].state = .failed((error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't compress"))
             }
         }
     }
@@ -551,7 +551,7 @@ final class PhotoCompressViewModel {
             if Task.isCancelled || error is CancellationError {
                 jobs[index].state = .cancelled
             } else {
-                jobs[index].state = .failed((error as? LocalizedError)?.errorDescription ?? "Не удалось убрать Live")
+                jobs[index].state = .failed((error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't remove Live"))
             }
         }
     }
@@ -630,23 +630,23 @@ extension PhotoCompressViewModel: BackgroundJob {
         case .running:
             if !isCancelling, let waitingBehind {
                 return BackgroundJobStatus(
-                    title: runRemovesLive ? "Фото без Live — в очереди" : "Сжатие фото в очереди",
-                    detail: "Начнём после \(waitingBehind)",
+                    title: runRemovesLive ? String(localized: "Removing Live is queued") : String(localized: "Photo compression is queued"),
+                    detail: String(localized: "Starts after \(waitingBehind)"),
                     progress: 0
                 )
             }
             let saved = savedBytes > 0 ? " · −\(DS.Format.bytes(savedBytes))" : ""
-            let title = runRemovesLive ? "Убираем Live" : "Сжимаем фото"
+            let title = runRemovesLive ? String(localized: "Removing Live") : String(localized: "Compressing photos")
             return BackgroundJobStatus(
-                title: isCancelling ? "Останавливаем…" : title,
-                detail: "\(min(finishedCount + 1, jobs.count)) из \(jobs.count)\(saved)",
+                title: isCancelling ? String(localized: "Stopping…") : title,
+                detail: String(localized: "\(min(finishedCount + 1, jobs.count)) of \(jobs.count)") + saved,
                 progress: overallProgress,
                 canCancel: !isCancelling
             )
         case .replacing:
             return BackgroundJobStatus(
-                title: "Подтвердите замену",
-                detail: "Оригиналы уйдут в «Недавно удалённые»",
+                title: String(localized: "Confirm the replacement"),
+                detail: String(localized: "The originals will go to Recently Deleted"),
                 progress: overallProgress,
                 canCancel: false
             )
@@ -655,13 +655,13 @@ extension PhotoCompressViewModel: BackgroundJob {
             case .cancelled:
                 return nil
             case .declined:
-                return BackgroundJobStatus(title: "Замена не подтверждена", detail: "Откройте, чтобы повторить", progress: nil)
+                return BackgroundJobStatus(title: String(localized: "Replacement not confirmed"), detail: String(localized: "Open to try again"), progress: nil)
             case .failed:
-                return BackgroundJobStatus(title: "Не удалось заменить", detail: "Посмотрите подробности", progress: nil)
+                return BackgroundJobStatus(title: String(localized: "Couldn't replace"), detail: String(localized: "See the details"), progress: nil)
             case .none, .replaced:
                 return BackgroundJobStatus(
-                    title: savedBytes > 0 ? "Фото сжаты" : "Сжатие закончено",
-                    detail: savedBytes > 0 ? "Сэкономлено \(DS.Format.bytes(savedBytes))" : "Посмотрите результат",
+                    title: savedBytes > 0 ? String(localized: "Photos compressed") : String(localized: "Compression finished"),
+                    detail: savedBytes > 0 ? String(localized: "Saved \(DS.Format.bytes(savedBytes))") : String(localized: "See the result"),
                     progress: nil
                 )
             }

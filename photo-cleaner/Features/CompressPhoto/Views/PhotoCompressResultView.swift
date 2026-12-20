@@ -74,21 +74,21 @@ struct PhotoCompressResultView: View {
                 } label: {
                     HStack(spacing: DS.Spacing.xs) {
                         DSGlyphView(glyph: .gridSpot, size: 20, color: DS.Palette.onAccent)
-                        Text("Заменить \(viewModel.readyJobs.count) фото")
+                        Text("Replace \(viewModel.readyJobs.count) photos")
                     }
                 }
                 .buttonStyle(DSPrimaryButtonStyle())
-                Button("Не заменять", action: onDone)
+                Button("Don't Replace", action: onDone)
                     .buttonStyle(.dsSecondary)
 
             case .replaced:
-                Button("Готово", action: onDone)
+                Button("Done", action: onDone)
                     .buttonStyle(DSPrimaryButtonStyle())
-                Button("Посмотреть в «Фото»", action: viewModel.openPhotosApp)
+                Button("View in Photos", action: viewModel.openPhotosApp)
                     .buttonStyle(.dsSecondary)
 
             default:
-                Button("Готово", action: onDone)
+                Button("Done", action: onDone)
                     .buttonStyle(.dsSecondary)
             }
         }
@@ -101,29 +101,30 @@ struct PhotoCompressResultView: View {
     private func title(saved: Int64) -> String {
         switch viewModel.outcome {
         case .replaced where saved > 0: return "−\(DS.Format.bytes(saved))"
-        case .declined: return "Фото не заменены"
-        case .cancelled: return "Отменено"
-        case .failed: return "Не получилось"
-        default: return viewModel.failedCount > 0 ? "Не получилось" : "Уже оптимально"
+        case .declined: return String(localized: "Photos not replaced")
+        case .cancelled: return String(localized: "Cancelled")
+        case .failed: return String(localized: "Didn't work")
+        default: return viewModel.failedCount > 0 ? String(localized: "Didn't work") : String(localized: "Already optimal")
         }
     }
 
     private var summary: String {
         switch viewModel.outcome {
         case .declined:
-            let copies = viewModel.runRemovesLive ? "Копии без Live" : "Сжатые копии"
-            return "Медиатека не изменилась. \(copies) готовы — замените, когда будете готовы"
+            return viewModel.runRemovesLive
+                ? String(localized: "Your library hasn't changed. The copies without Live are ready. Replace them whenever you like")
+                : String(localized: "Your library hasn't changed. The compressed copies are ready. Replace them whenever you like")
         case .cancelled:
-            return "Ничего не изменилось — все фото на месте"
+            return String(localized: "Nothing changed. All photos are still there")
         case .failed(let reason):
-            return "Медиатека не изменилась. \(reason)"
+            return String(localized: "Your library hasn't changed. \(reason)")
         default:
             var parts: [String] = []
             let replaced = viewModel.replacedJobs.count
-            if replaced > 0 { parts.append("Заменено фото: \(replaced)") }
-            if viewModel.skippedCount > 0 { parts.append("уже оптимальны: \(viewModel.skippedCount)") }
-            if viewModel.failedCount > 0 { parts.append("с ошибкой: \(viewModel.failedCount)") }
-            if parts.isEmpty { return "Фото уже сжаты эффективно — делать ничего не пришлось" }
+            if replaced > 0 { parts.append(String(localized: "\(replaced) photos replaced")) }
+            if viewModel.skippedCount > 0 { parts.append(String(localized: "\(viewModel.skippedCount) already optimal")) }
+            if viewModel.failedCount > 0 { parts.append(String(localized: "\(viewModel.failedCount) failed")) }
+            if parts.isEmpty { return String(localized: "Your photos are already compressed efficiently. Nothing to do") }
             let text = parts.joined(separator: " · ")
             return text.prefix(1).uppercased() + text.dropFirst()
         }
@@ -132,11 +133,11 @@ struct PhotoCompressResultView: View {
     private var note: String? {
         switch viewModel.outcome {
         case .replaced where !viewModel.replacedJobs.isEmpty:
-            "Фото на прежних местах в галерее. Оригиналы — в «Недавно удалённых»: очистите альбом, чтобы место освободилось сразу, или верните их в течение 30 дней."
+            String(localized: "Photos are in the same place in your library. The originals are in Recently Deleted: empty that album to free up space right away, or restore them within 30 days.")
         case .declined:
             viewModel.runRemovesLive
-                ? "Оригиналы не тронуты. Если не заменять, копии без Live просто удалятся."
-                : "Оригиналы не тронуты. Если не заменять, сжатые копии просто удалятся."
+                ? String(localized: "The originals are untouched. If you don't replace them, the copies without Live are simply deleted.")
+                : String(localized: "The originals are untouched. If you don't replace them, the compressed copies are simply deleted.")
         default:
             nil
         }
@@ -174,7 +175,7 @@ private struct PhotoJobRow: View {
     }
 
     private var headline: String {
-        let kind = job.photo.isLive ? "Live Photo" : (job.photo.isScreenshot ? "Скриншот" : "Фото")
+        let kind = job.photo.isLive ? "Live Photo" : (job.photo.isScreenshot ? String(localized: "Screenshot") : String(localized: "Photo"))
         let source = DS.Format.megapixels(job.photo.megapixels)
         guard let output = job.outputMegapixels, abs(output - job.photo.megapixels) > 0.2 else {
             return "\(kind) · \(source)"
@@ -186,9 +187,9 @@ private struct PhotoJobRow: View {
         switch job.state {
         case .ready(let newBytes), .replaced(let newBytes):
             "\(DS.Format.bytes(job.photo.bytes)) → \(DS.Format.bytes(newBytes))"
-        case .skipped: "Уже сжато оптимально"
+        case .skipped: String(localized: "Already optimally compressed")
         case .failed(let reason): reason
-        case .cancelled: "Отменено"
+        case .cancelled: String(localized: "Cancelled")
         default: DS.Format.bytes(job.photo.bytes)
         }
     }

@@ -33,10 +33,10 @@ enum SwipeAction: String, CaseIterable, Identifiable {
     /// How it reads after «Свайп влево — …».
     var phrase: String {
         switch self {
-        case .delete: "удалить"
-        case .keep: "оставить"
-        case .moments: "в\u{00A0}альбом"
-        case .compress: "сжать"
+        case .delete: String(localized: "delete")
+        case .keep: String(localized: "keep")
+        case .moments: String(localized: "add to\u{00A0}album")
+        case .compress: String(localized: "compress")
         }
     }
 }
@@ -45,10 +45,10 @@ extension SwipeDirection {
     /// «влево», «вверх»… — after «Свайп».
     var phrase: String {
         switch self {
-        case .left: "влево"
-        case .right: "вправо"
-        case .up: "вверх"
-        case .down: "вниз"
+        case .left: String(localized: "left")
+        case .right: String(localized: "right")
+        case .up: String(localized: "up")
+        case .down: String(localized: "down")
         }
     }
 }

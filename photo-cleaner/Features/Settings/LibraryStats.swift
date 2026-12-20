@@ -122,7 +122,7 @@ final class LibraryStats {
 
         if breakdown == nil { state = .scanning(0) }
         // A quiet refresh: waits for a compression or a scan, and steps aside for one started meanwhile.
-        let scanned = await HeavyWork.shared.perform(.refresh, for: self, title: "подсчёта медиатеки") {
+        let scanned = await HeavyWork.shared.perform(.refresh, for: self, title: String(localized: "counting your library")) {
             await Self.scan(keeping: Self.heaviestCount) { progress in
                 Task { @MainActor in LibraryStats.shared.report(progress) }
             }
@@ -370,19 +370,18 @@ extension MediaBreakdown {
 extension MediaBreakdown.Kind {
     var title: String {
         switch self {
-        case .videos: "Видео"
-        case .photos: "Фото"
+        case .videos: String(localized: "Videos")
+        case .photos: String(localized: "Photos")
         case .live: "Live Photos"
-        case .screenshots: "Скриншоты"
+        case .screenshots: String(localized: "Screenshots")
         }
     }
 
     func countText(_ count: Int) -> String {
-        let number = count.formatted(.number.locale(DS.Format.locale))
         return switch self {
-        case .videos: "\(number) \(DS.Format.plural(count, "видео", "видео", "видео"))"
-        case .photos, .live: "\(number) \(DS.Format.plural(count, "снимок", "снимка", "снимков"))"
-        case .screenshots: "\(number) \(DS.Format.plural(count, "скриншот", "скриншота", "скриншотов"))"
+        case .videos: String(localized: "\(count) videos")
+        case .photos, .live: String(localized: "\(count) shots", comment: "Number of photos")
+        case .screenshots: String(localized: "\(count) screenshots")
         }
     }
 

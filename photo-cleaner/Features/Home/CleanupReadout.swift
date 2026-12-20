@@ -36,16 +36,18 @@ struct CleanupReadout: View {
 
     private var text: Text {
         if standing.isClean {
-            return Text("Всё чисто").foregroundStyle(DS.Palette.textPrimary)
+            return Text("All clean").foregroundStyle(DS.Palette.textPrimary)
         }
         let amount = Text(standing.reclaimableFormatted).foregroundStyle(DS.Palette.textPrimary)
-        return Text("Можно освободить \(amount)").foregroundStyle(DS.Palette.textSecondary)
+        return Text("You can free up \(amount)").foregroundStyle(DS.Palette.textSecondary)
     }
 
     var accessibilityText: String {
-        if standing.isClean { return "Всё чисто" }
-        let done = standing.freed > 0 ? ", очищено \(standing.percent)" : ""
-        return "Можно освободить \(standing.reclaimableFormatted)\(done)"
+        if standing.isClean { return String(localized: "All clean") }
+        if standing.freed > 0 {
+            return String(localized: "You can free up \(standing.reclaimableFormatted), \(standing.percent) cleaned")
+        }
+        return String(localized: "You can free up \(standing.reclaimableFormatted)")
     }
 }
 

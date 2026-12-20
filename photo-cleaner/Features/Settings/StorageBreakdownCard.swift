@@ -33,7 +33,7 @@ struct StorageBreakdownCard: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-            Text("Медиатека")
+            Text("Library")
                 .dsFont(DS.Typography.overline)
                 .foregroundStyle(DS.Palette.textSecondary)
 
@@ -45,7 +45,7 @@ struct StorageBreakdownCard: View {
             }
 
             if let device {
-                Text("На iPhone свободно \(device.freeFormatted) из \(DS.Format.bytes(device.total))")
+                Text("\(device.freeFormatted) of \(DS.Format.bytes(device.total)) free on iPhone")
                     .dsFont(DS.Typography.caption)
                     .foregroundStyle(DS.Palette.textTertiary)
                     .monospacedDigit()
@@ -55,7 +55,7 @@ struct StorageBreakdownCard: View {
     }
 
     static func filesText(_ count: Int) -> String {
-        "\(count.formatted(.number.locale(DS.Format.locale))) \(DS.Format.plural(count, "файл", "файла", "файлов"))"
+        String(localized: "\(count) files")
     }
 
     // MARK: Bar
@@ -115,9 +115,9 @@ struct StorageBreakdownCard: View {
         let text: Text
         if let kind = breakdown.kinds.first(where: { "\($0)" == selection }) {
             let bytes = breakdown.bucket(kind).bytes
-            text = Text("\(Text(kind.title).foregroundStyle(DS.Palette.textPrimary)) · \(DS.Format.bytes(bytes)) · \(share(bytes, of: breakdown)) медиатеки")
+            text = Text("\(Text(kind.title).foregroundStyle(DS.Palette.textPrimary)) · \(DS.Format.bytes(bytes)) · \(share(bytes, of: breakdown)) of library")
         } else if let top = breakdown.kinds.first {
-            text = Text("Тяжелее всего — \(Text(top.title).foregroundStyle(DS.Palette.textPrimary)), \(Text(share(breakdown.bucket(top).bytes, of: breakdown)).foregroundStyle(DS.Palette.textPrimary)) медиатеки")
+            text = Text("Largest: \(Text(top.title).foregroundStyle(DS.Palette.textPrimary)), \(Text(share(breakdown.bucket(top).bytes, of: breakdown)).foregroundStyle(DS.Palette.textPrimary)) of library")
         } else {
             text = Text("")
         }
@@ -142,7 +142,7 @@ struct StorageBreakdownCard: View {
         case .idle, .scanning:
             VStack(spacing: DS.Spacing.xxs) {
                 ForEach(MediaBreakdown.Kind.allCases, id: \.self) { kind in
-                    row(id: nil, color: kind.swatch.fill, title: kind.title, detail: "Считаем…", value: "—")
+                    row(id: nil, color: kind.swatch.fill, title: kind.title, detail: String(localized: "Counting…"), value: "—")
                         .redacted(reason: .placeholder)
                 }
                 scanningNote
@@ -225,18 +225,18 @@ struct StorageBreakdownCard: View {
 
     private var scanningText: String {
         if case .scanning(let progress) = state, progress > 0 {
-            return "Считаем медиатеку · \(Int((progress * 100).rounded()))%"
+            return String(localized: "Counting your library · \(Int((progress * 100).rounded()))%")
         }
-        return "Считаем медиатеку…"
+        return String(localized: "Counting your library…")
     }
 
     private var noAccess: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            Text("Разрешите доступ к фото, чтобы увидеть, сколько места занимают снимки и видео")
+            Text("Allow photo access to see how much space your photos and videos take up")
                 .dsFont(DS.Typography.callout)
                 .foregroundStyle(DS.Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Button("Разрешить доступ", action: onRequestAccess)
+            Button("Allow Access", action: onRequestAccess)
                 .dsFont(DS.Typography.button)
                 .foregroundStyle(DS.Palette.accentInk)
         }
@@ -261,7 +261,7 @@ struct LibraryInsightsCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.l) {
-            Text("В цифрах")
+            Text("By the Numbers")
                 .dsFont(DS.Typography.headline)
                 .foregroundStyle(DS.Palette.textPrimary)
                 .accessibilityAddTraits(.isHeader)
@@ -275,7 +275,7 @@ struct LibraryInsightsCard: View {
 
             if !yearRows.isEmpty {
                 VStack(alignment: .leading, spacing: DS.Spacing.s) {
-                    Text("По годам")
+                    Text("By Year")
                         .dsFont(DS.Typography.headline)
                         .foregroundStyle(DS.Palette.textPrimary)
                     VStack(spacing: DS.Spacing.xs) {
@@ -305,20 +305,20 @@ struct LibraryInsightsCard: View {
         var result: [Stat] = []
         let stills = stills
         if stills.count > 0 {
-            result.append(Stat(value: DS.Format.bytes(stills.bytes / Int64(stills.count)), title: "Средний снимок", swatch: .ocean))
+            result.append(Stat(value: DS.Format.bytes(stills.bytes / Int64(stills.count)), title: String(localized: "Average photo"), swatch: .ocean))
         }
         let videos = breakdown.bucket(.videos)
         if videos.count > 0 {
-            result.append(Stat(value: DS.Format.bytes(videos.bytes / Int64(videos.count)), title: "Среднее видео", swatch: .sunset))
-            result.append(Stat(value: Self.runningTime(breakdown.videoSeconds), title: "Всех видео подряд", swatch: .grape))
+            result.append(Stat(value: DS.Format.bytes(videos.bytes / Int64(videos.count)), title: String(localized: "Average video"), swatch: .sunset))
+            result.append(Stat(value: Self.runningTime(breakdown.videoSeconds), title: String(localized: "All videos back to back"), swatch: .grape))
         }
-        result.append(Stat(value: breakdown.favorites.formatted(.number.locale(DS.Format.locale)), title: "В избранном", swatch: .gold))
+        result.append(Stat(value: breakdown.favorites.formatted(.number.locale(DS.Format.locale)), title: String(localized: "Favorites"), swatch: .gold))
         if let oldest = breakdown.oldest {
-            result.append(Stat(value: Self.monthYear.string(from: oldest).capitalized(with: DS.Format.locale), title: "Самый первый снимок", swatch: .lagoon))
+            result.append(Stat(value: Self.monthYear.string(from: oldest).capitalized(with: DS.Format.locale), title: String(localized: "Very first photo"), swatch: .lagoon))
         }
         let thisYear = Calendar.current.component(.year, from: .now)
         let fresh = breakdown.years[thisYear]?.count ?? 0
-        result.append(Stat(value: fresh.formatted(.number.locale(DS.Format.locale)), title: "Снято в \(thisYear)", swatch: .sky))
+        result.append(Stat(value: fresh.formatted(.number.locale(DS.Format.locale)), title: String(localized: "Taken in \(String(thisYear))"), swatch: .sky))
         return result
     }
 
@@ -360,7 +360,7 @@ struct LibraryInsightsCard: View {
             $0.count += breakdown.years[$1]!.count
             $0.bytes += breakdown.years[$1]!.bytes
         }
-        if older.count > 0 { rows.append(YearRow(title: "Раньше", bucket: older)) }
+        if older.count > 0 { rows.append(YearRow(title: String(localized: "Earlier"), bucket: older)) }
         return rows
     }
 
@@ -392,7 +392,7 @@ struct LibraryInsightsCard: View {
                 .frame(width: 64, alignment: .trailing)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(row.title): \(DS.Format.bytes(row.bucket.bytes)), \(row.bucket.count) файлов")
+        .accessibilityLabel("\(row.title): \(DS.Format.bytes(row.bucket.bytes)), \(row.bucket.count) files")
     }
 
     // MARK: Formatting
@@ -409,10 +409,10 @@ struct LibraryInsightsCard: View {
         let minutes = Int(seconds / 60)
         let (h, m) = (minutes / 60, minutes % 60)
         switch (h, m) {
-        case (0, 0): return "< 1 мин"
-        case (0, _): return "\(m) мин"
-        case (_, 0): return "\(h) ч"
-        default: return "\(h) ч \(m) мин"
+        case (0, 0): return String(localized: "< 1 min")
+        case (0, _): return String(localized: "\(m) min")
+        case (_, 0): return String(localized: "\(h) h")
+        default: return String(localized: "\(h) h \(m) min")
         }
     }
 }
@@ -468,6 +468,6 @@ struct HeaviestMediaStrip: View {
             .clipShape(shape)
             .overlay(shape.strokeBorder(DS.Palette.hairline, lineWidth: 1))
             .accessibilityElement()
-            .accessibilityLabel("\(item.isVideo ? "Видео" : "Фото"), \(DS.Format.bytes(item.bytes))")
+            .accessibilityLabel("\(item.isVideo ? String(localized: "Video") : String(localized: "Photo")), \(DS.Format.bytes(item.bytes))")
     }
 }

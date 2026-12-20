@@ -34,19 +34,19 @@ struct PhotoCompressScreen: View {
                                 total: swipeSession.total,
                                 done: swipeSession.done,
                                 swatch: .sky,
-                                accessibilityPrefix: "Фото "
+                                accessibilityPrefix: String(localized: "Photo ")
                             )
                         }
                     }
                     if !viewModel.selection.isEmpty {
                         ToolbarItem(placement: .topBarTrailing) {
-                            SwipeCompressCounter(count: viewModel.selection.count, noun: "фото", swatch: .sky, tint: DS.Palette.Tint.sky, action: openSetup)
+                            SwipeCompressCounter(count: viewModel.selection.count, media: .photos, swatch: .sky, tint: DS.Palette.Tint.sky, action: openSetup)
                         }
                         ToolbarSpacer(.fixed, placement: .topBarTrailing)
                     }
                 } else if viewModel.libraryState == .ready {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button(viewModel.allVisibleSelected ? "Снять" : "Все") {
+                        Button(viewModel.allVisibleSelected ? "Deselect" : "All") {
                             withAnimation(DS.Motion.standard) { viewModel.toggleSelectAll() }
                         }
                         .fontWeight(.semibold)
@@ -91,10 +91,10 @@ struct PhotoCompressScreen: View {
             DSEmptyState(
                 systemName: "photo.badge.exclamationmark",
                 tint: DS.Palette.Tint.sky,
-                title: "Нужен доступ к фото",
-                message: "Разрешите полный доступ к медиатеке в настройках, чтобы сжимать фото"
+                title: String(localized: "Photo access needed"),
+                message: String(localized: "Allow full access to your library in Settings to compress photos")
             ) {
-                Button("Открыть настройки", action: viewModel.openSettings)
+                Button("Open Settings", action: viewModel.openSettings)
                     .buttonStyle(DSPrimaryButtonStyle())
             }
 
@@ -102,8 +102,8 @@ struct PhotoCompressScreen: View {
             DSEmptyState(
                 systemName: "photo.on.rectangle",
                 tint: DS.Palette.Tint.sky,
-                title: "Сжимать нечего",
-                message: "Когда в медиатеке появятся фото, их можно будет сжать здесь"
+                title: String(localized: "Nothing to compress"),
+                message: String(localized: "When photos show up in your library, you can compress them here")
             )
 
         case .ready where viewMode == .swipe:
@@ -152,7 +152,7 @@ struct PhotoCompressScreen: View {
     }
 
     private func accessibilityLabel(for photo: LibraryPhoto) -> String {
-        var parts = [photo.isLive ? "Live Photo" : (photo.isScreenshot ? "Скриншот" : "Фото")]
+        var parts = [photo.isLive ? "Live Photo" : (photo.isScreenshot ? String(localized: "Screenshot") : String(localized: "Photo"))]
         parts.append(DS.Format.bytes(photo.bytes))
         parts.append(DS.Format.megapixels(photo.megapixels))
         return parts.joined(separator: ", ")
@@ -178,7 +178,7 @@ struct PhotoCompressScreen: View {
             session: swipeSession,
             source: swipeSource,
             items: { viewModel.visiblePhotos },
-            style: .compress(.sky, noun: "фото"),
+            style: .compress(.sky, media: .photos),
             picks: .right,
             isSelected: { viewModel.selection.contains($0.id) },
             setSelected: { photo, isOn in
@@ -186,13 +186,13 @@ struct PhotoCompressScreen: View {
             },
             load: { photo, pixels in
                 var meta = [DS.Format.bytes(photo.bytes), DS.Format.megapixels(photo.megapixels)]
-                if photo.isLive { meta.insert("Live Photo", at: 0) } else if photo.isScreenshot { meta.insert("Скриншот", at: 0) }
+                if photo.isLive { meta.insert("Live Photo", at: 0) } else if photo.isScreenshot { meta.insert(String(localized: "Screenshot"), at: 0) }
                 return await .asset(photo.asset, pixels: pixels, subtitle: meta.joined(separator: " · "))
             },
             caption: { photo, direction in
                 guard direction == .right else { return nil }
                 let saved = photo.bytes - viewModel.estimatedBytes(for: photo)
-                return saved > 0 ? "≈ −\(DS.Format.bytes(saved))" : "Уже лёгкое"
+                return saved > 0 ? "≈ −\(DS.Format.bytes(saved))" : String(localized: "Already small")
             },
             vault: .asset { viewModel.forgetHidden($0.id) },
             finish: { swipeFinish }
@@ -203,10 +203,10 @@ struct PhotoCompressScreen: View {
         let count = viewModel.selection.count
         return SwipeReviewFinish(
             mode: .compressPhotos,
-            title: "Все фото просмотрены",
+            title: String(localized: "You've seen all your photos"),
             message: count == 0
-                ? "Ничего не выбрано для сжатия"
-                : "Выбрано \(count) фото · \(DS.Format.bytes(viewModel.selectedBytes))",
+                ? String(localized: "Nothing selected for compression")
+                : String(localized: "\(count) photos selected · \(DS.Format.bytes(viewModel.selectedBytes))"),
             onUndo: swipeSession.canUndo ? { undoLastSwipe() } : nil,
             onRestart: { swipeSession.restart() },
             onGrid: { viewMode = .grid }
@@ -215,7 +215,7 @@ struct PhotoCompressScreen: View {
                 Button(action: openSetup) {
                     HStack(spacing: DS.Spacing.xs) {
                         DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: DS.Palette.onAccent)
-                        Text("Сжать \(count) фото")
+                        Text("Compress \(count) photos")
                     }
                 }
                 .buttonStyle(DSPrimaryButtonStyle())
@@ -242,12 +242,12 @@ struct PhotoCompressScreen: View {
             .frame(width: 128, height: 128)
 
             VStack(spacing: DS.Spacing.xxs) {
-                Text("Взвешиваем фото")
+                Text("Weighing your photos")
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
                 Text(progress.total > 0
-                     ? "\(progress.done.formatted(.number.locale(DS.Format.locale))) из \(progress.total.formatted(.number.locale(DS.Format.locale)))"
-                     : "Читаем медиатеку…")
+                     ? "\(progress.done) of \(progress.total)"
+                     : "Reading your library…")
                     .dsFont(DS.Typography.callout)
                     .monospacedDigit()
                     .contentTransition(.numericText())
@@ -263,7 +263,7 @@ struct PhotoCompressScreen: View {
     private var header: some View {
         HStack(alignment: .center, spacing: DS.Spacing.s) {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text("Фото занимают")
+                Text("Photos take up")
                     .dsFont(DS.Typography.overline)
                     .foregroundStyle(DS.Swatch.sky.onFill.opacity(0.85))
                 Text(DS.Format.bytes(viewModel.totalBytes))
@@ -271,7 +271,7 @@ struct PhotoCompressScreen: View {
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(viewModel.totalBytes)))
                     .foregroundStyle(DS.Swatch.sky.onFill)
-                Text("\(viewModel.photos.count.formatted(.number.locale(DS.Format.locale))) фото · тяжёлые сверху")
+                Text("\(viewModel.photos.count) photos · largest first")
                     .dsFont(DS.Typography.caption)
                     .foregroundStyle(DS.Swatch.sky.onFill.opacity(0.85))
             }
@@ -283,7 +283,7 @@ struct PhotoCompressScreen: View {
         .padding(.vertical, DS.Spacing.m)
         .dsTile(.sky, radius: DS.Radius.xl)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Фото занимают \(DS.Format.bytes(viewModel.totalBytes)), \(viewModel.photos.count) фото")
+        .accessibilityLabel("Photos take up \(DS.Format.bytes(viewModel.totalBytes)), \(viewModel.photos.count) photos")
     }
 
     // MARK: Selection bar
@@ -291,7 +291,7 @@ struct PhotoCompressScreen: View {
     private var selectionBar: some View {
         HStack(spacing: DS.Spacing.s) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(viewModel.selection.count) фото")
+                Text("\(viewModel.selection.count) photos")
                     .dsFont(DS.Typography.headline)
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(viewModel.selection.count)))
@@ -308,7 +308,7 @@ struct PhotoCompressScreen: View {
 
             Button(action: openSetup) {
                 HStack(spacing: DS.Spacing.xs) {
-                    Text("Далее")
+                    Text("Next")
                     Image(systemName: "arrow.right")
                         .font(.system(size: 15, weight: .heavy, design: .rounded))
                 }

@@ -35,13 +35,13 @@ struct ShareFlowView: View {
             case .loading: loading
             case .choose: choose
             case .setup:
-                VaultSetupView(context: "Придумайте код — и \(nounPhrase) окажутся в сейфе") { completed in
+                VaultSetupView(context: setupContext) { completed in
                     if completed { Task { await hide() } } else { step = .choose }
                 }
-            case .hiding: working(title: "Прячем в сейф", detail: "Шифруем на этом iPhone", swatch: .vault)
+            case .hiding: working(title: "Hiding in your vault", detail: "Encrypting on this iPhone", swatch: .vault)
             case .hidden(let outcome): hiddenView(outcome)
             case .compressSetup: compressSetup
-            case .compressing: working(title: "Сжимаем", detail: "\(Int(progress * 100))%", swatch: .grape)
+            case .compressing: working(title: "Compressing", detail: "\(Int(progress * 100))%", swatch: .grape)
             case .compressed: compressedView
             case .failed(let message): failed(message)
             }
@@ -62,32 +62,44 @@ struct ShareFlowView: View {
     private var videoCount: Int { media.filter(\.isVideo).count }
     private var totalBytes: Int64 { media.reduce(0) { $0 + $1.bytes } }
 
-    /// "3 фото", "1 видео", "2 фото и 1 видео".
+    /// "3 photos", "1 video", "2 photos and 1 video".
     private var countText: String {
-        var parts: [String] = []
-        if photoCount > 0 { parts.append("\(photoCount) фото") }
-        if videoCount > 0 { parts.append("\(videoCount) видео") }
-        return parts.joined(separator: " и ")
+        let photos = String(localized: "\(photoCount) photos")
+        let videos = String(localized: "\(videoCount) videos")
+        if videoCount == 0 { return photos }
+        if photoCount == 0 { return videos }
+        return String(localized: "\(photos) and \(videos)", comment: "Shared items: \"2 photos and 1 video\"")
     }
 
-    /// For sentences: "фото", "видео", "файлы".
-    private var nounPhrase: String {
-        if videoCount == 0 { return "фото" }
-        if photoCount == 0 { return "видео" }
-        return "файлы"
+    private var setupContext: String {
+        let one = media.count == 1
+        if videoCount == 0 {
+            return one ? String(localized: "Create a passcode, and the photo goes into your vault") : String(localized: "Create a passcode, and the photos go into your vault")
+        }
+        if photoCount == 0 {
+            return one ? String(localized: "Create a passcode, and the video goes into your vault") : String(localized: "Create a passcode, and the videos go into your vault")
+        }
+        return String(localized: "Create a passcode, and the files go into your vault")
+    }
+
+    private var hiddenTitle: String {
+        let one = media.count == 1
+        if videoCount == 0 { return one ? String(localized: "Photo is in your vault") : String(localized: "Photos are in your vault") }
+        if photoCount == 0 { return one ? String(localized: "Video is in your vault") : String(localized: "Videos are in your vault") }
+        return String(localized: "Files are in your vault")
     }
 
     // MARK: Loading
 
     private func load() async {
         media = await SharedMediaLoader.load(providers)
-        step = media.isEmpty ? .failed("Не удалось открыть эти файлы") : .choose
+        step = media.isEmpty ? .failed(String(localized: "Couldn't open these files")) : .choose
     }
 
     private var loading: some View {
         VStack(spacing: DS.Spacing.m) {
             ProgressView()
-            Text("Открываем…")
+            Text("Opening…")
                 .dsFont(DS.Typography.callout)
                 .foregroundStyle(DS.Palette.textSecondary)
         }
@@ -115,8 +127,8 @@ struct ShareFlowView: View {
                 choiceCard(
                     glyph: .lock,
                     swatch: .vault,
-                    title: "Спрятать в сейф",
-                    detail: "Зашифруем под код и уберём из галереи"
+                    title: String(localized: "Hide in Vault"),
+                    detail: String(localized: "Encrypted behind your passcode and removed from your library")
                 ) {
                     step = VaultPasscode.isSet ? .hiding : .setup
                     if VaultPasscode.isSet { Task { await hide() } }
@@ -126,8 +138,8 @@ struct ShareFlowView: View {
                 choiceCard(
                     glyph: .squeeze,
                     swatch: .grape,
-                    title: "Сжать",
-                    detail: saved > 0 ? "Освободит ≈ \(DS.Format.bytes(saved)) — качество на вид то же" : "Уменьшим размер почти без потери качества"
+                    title: String(localized: "Compress"),
+                    detail: saved > 0 ? String(localized: "Frees up ≈ \(DS.Format.bytes(saved)), looks just the same") : String(localized: "Smaller files with almost no loss in quality")
                 ) {
                     step = .compressSetup
                 }
@@ -150,7 +162,7 @@ struct ShareFlowView: View {
                     .contentShape(.circle)
             }
             .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
-            .accessibilityLabel("Закрыть")
+            .accessibilityLabel("Close")
             Spacer()
         }
         .padding(.top, DS.Spacing.s)
@@ -200,7 +212,7 @@ struct ShareFlowView: View {
             return true
         }.value
         guard added else {
-            step = .failed("Не удалось спрятать — попробуйте ещё раз")
+            step = .failed(String(localized: "Couldn't hide them. Try again"))
             return
         }
 
@@ -233,22 +245,22 @@ struct ShareFlowView: View {
         let one = media.count == 1
         let note: String = switch outcome {
         case .removed: one
-            ? "Из галереи убрано. Оригинал ещё 30 дней лежит в «Недавно удалённых» — его можно очистить"
-            : "Из галереи убрано. Оригиналы ещё 30 дней лежат в «Недавно удалённых» — их можно очистить"
-        case .partly: "Часть оригиналов ещё в галерее — CleanMe предложит убрать их, когда откроете сейф"
+            ? String(localized: "Removed from your library. The original stays in Recently Deleted for 30 days, and you can clear it from there")
+            : String(localized: "Removed from your library. The originals stay in Recently Deleted for 30 days, and you can clear them from there")
+        case .partly: String(localized: "Some originals are still in your library. CleanMe will offer to remove them when you open the vault")
         case .declined: one
-            ? "Оригинал остался в галерее — удалите его сами, если нужно"
-            : "Оригиналы остались в галерее — удалите их сами, если нужно"
+            ? String(localized: "The original is still in your library. Delete it yourself if you like")
+            : String(localized: "The originals are still in your library. Delete them yourself if you like")
         case .notFound: one
-            ? "Оригинал ещё в галерее — откройте сейф в CleanMe, и он уберёт его одним нажатием"
-            : "Оригиналы ещё в галерее — откройте сейф в CleanMe, и он уберёт их одним нажатием"
+            ? String(localized: "The original is still in your library. Open the vault in CleanMe to remove it in one tap")
+            : String(localized: "The originals are still in your library. Open the vault in CleanMe to remove them in one tap")
         }
         return result(
             emblem: VaultEmblem(size: 96),
-            title: "\(nounPhrase.capitalizedFirst) в сейфе",
+            title: hiddenTitle,
             detail: note
         ) {
-            Button("Готово", action: onDone)
+            Button("Done", action: onDone)
                 .buttonStyle(DSPrimaryButtonStyle())
         }
     }
@@ -273,7 +285,7 @@ struct ShareFlowView: View {
                         .contentShape(.circle)
                 }
                 .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
-                .accessibilityLabel("Назад")
+                .accessibilityLabel("Back")
                 Spacer()
             }
             .padding(.top, DS.Spacing.s)
@@ -283,7 +295,7 @@ struct ShareFlowView: View {
                 .dsTile(.grape, radius: DS.Radius.xl)
 
             VStack(spacing: DS.Spacing.xxs) {
-                Text("Сжать \(countText)")
+                Text("Compress \(countText)")
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
                 Text(level.detail)
@@ -298,11 +310,11 @@ struct ShareFlowView: View {
             }
 
             HStack(spacing: DS.Spacing.m) {
-                sizeColumn("Сейчас", totalBytes, tint: DS.Palette.textPrimary)
+                sizeColumn("Now", totalBytes, tint: DS.Palette.textPrimary)
                 Image(systemName: "arrow.right")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(DS.Palette.textTertiary)
-                sizeColumn("Будет ≈", estimatedAfter(level), tint: DS.Palette.Tint.grape)
+                sizeColumn("After ≈", estimatedAfter(level), tint: DS.Palette.Tint.grape)
             }
             .padding(DS.Spacing.m)
             .frame(maxWidth: .infinity)
@@ -315,7 +327,7 @@ struct ShareFlowView: View {
             } label: {
                 HStack(spacing: DS.Spacing.xs) {
                     DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: DS.Palette.onAccent)
-                    Text("Сжать")
+                    Text("Compress")
                 }
             }
             .buttonStyle(DSPrimaryButtonStyle())
@@ -324,7 +336,7 @@ struct ShareFlowView: View {
         .padding(.bottom, DS.Spacing.l)
     }
 
-    private func sizeColumn(_ title: String, _ bytes: Int64, tint: Color) -> some View {
+    private func sizeColumn(_ title: LocalizedStringKey, _ bytes: Int64, tint: Color) -> some View {
         VStack(spacing: 2) {
             Text(title)
                 .dsFont(DS.Typography.caption)
@@ -368,10 +380,10 @@ struct ShareFlowView: View {
             if results.isEmpty {
                 result(
                     emblem: DSGlyphView(glyph: .sparkle, size: 44, weight: 0.11, color: DS.Swatch.grape.onFill).frame(width: 96, height: 96).dsTile(.grape, radius: DS.Radius.xl),
-                    title: "Уже лёгкие",
-                    detail: "Сжать сильнее без потери качества не выйдет — оставили как есть"
+                    title: String(localized: "Already light"),
+                    detail: String(localized: "They can't get smaller without losing quality, so we left them as they are")
                 ) {
-                    Button("Готово", action: onDone).buttonStyle(DSPrimaryButtonStyle())
+                    Button("Done", action: onDone).buttonStyle(DSPrimaryButtonStyle())
                 }
             } else {
                 result(
@@ -379,12 +391,14 @@ struct ShareFlowView: View {
                     title: "−\(DS.Format.bytes(before - after))",
                     detail: savedToLibrary
                         ? (results.count == 1
-                            ? (canReplace ? "Сжатая версия заняла место оригинала в галерее" : "Сжатая копия сохранена в галерею")
-                            : (canReplace ? "Сжатые версии заняли место оригиналов в галерее" : "Сжатые копии сохранены в галерею"))
-                        : "\(DS.Format.bytes(before)) → \(DS.Format.bytes(after))\(results.count < media.count ? ". Остальные уже лёгкие" : "")"
+                            ? (canReplace ? String(localized: "The compressed version replaced the original in your library") : String(localized: "The compressed copy was saved to your library"))
+                            : (canReplace ? String(localized: "The compressed versions replaced the originals in your library") : String(localized: "The compressed copies were saved to your library")))
+                        : results.count < media.count
+                            ? String(localized: "\(DS.Format.bytes(before)) → \(DS.Format.bytes(after)). The rest are already light")
+                            : "\(DS.Format.bytes(before)) → \(DS.Format.bytes(after))"
                 ) {
                     if savedToLibrary {
-                        Button("Готово", action: onDone).buttonStyle(DSPrimaryButtonStyle())
+                        Button("Done", action: onDone).buttonStyle(DSPrimaryButtonStyle())
                     } else {
                         Button {
                             Task {
@@ -395,14 +409,14 @@ struct ShareFlowView: View {
                                 }
                             }
                         } label: {
-                            Text(canReplace ? "Заменить в галерее" : "Сохранить в галерею")
+                            Text(canReplace ? "Replace in Library" : "Save to Library")
                         }
                         .buttonStyle(DSPrimaryButtonStyle())
 
                         Button {
                             shareURLs = results.map(\.1.url)
                         } label: {
-                            Label(results.count == 1 ? "Отправить сжатое" : "Отправить сжатые", systemImage: "square.and.arrow.up")
+                            Label(results.count == 1 ? "Send Compressed File" : "Send Compressed Files", systemImage: "square.and.arrow.up")
                         }
                         .buttonStyle(.dsSecondary)
                     }
@@ -413,7 +427,7 @@ struct ShareFlowView: View {
 
     // MARK: Shared pieces
 
-    private func working(title: String, detail: String, swatch: DS.Swatch) -> some View {
+    private func working(title: LocalizedStringKey, detail: LocalizedStringKey, swatch: DS.Swatch) -> some View {
         VStack(spacing: DS.Spacing.l) {
             DSProgressRing(progress: step == .compressing ? progress : 0.92, swatch: swatch, lineWidth: 12) {
                 if step == .hiding {
@@ -432,7 +446,7 @@ struct ShareFlowView: View {
                 Text(title)
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text(step == .hiding ? detail : "Не закрывайте это окно")
+                Text(step == .hiding ? detail : "Don't close this window")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
             }
@@ -475,8 +489,8 @@ struct ShareFlowView: View {
     }
 
     private func failed(_ message: String) -> some View {
-        DSEmptyState(systemName: "exclamationmark.triangle", tint: DS.Palette.Tint.delete, title: "Не вышло", message: message) {
-            Button("Закрыть", action: onDone).buttonStyle(.dsSecondary)
+        DSEmptyState(systemName: "exclamationmark.triangle", tint: DS.Palette.Tint.delete, title: String(localized: "Something went wrong"), message: message) {
+            Button("Close", action: onDone).buttonStyle(.dsSecondary)
         }
     }
 }
@@ -514,9 +528,4 @@ private struct ActivitySheet: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
-}
-
-extension String {
-    /// "фото" → "Фото".
-    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }

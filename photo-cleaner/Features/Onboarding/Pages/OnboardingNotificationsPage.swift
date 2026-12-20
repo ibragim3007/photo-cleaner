@@ -34,16 +34,16 @@ struct OnboardingNotificationsPage: View {
 
     /// Shown when there's no photo access or nothing worth a tip yet.
     private static let fallback: [Banner] = [
-        Banner(id: "videos", title: "Можно освободить 1,8\u{00A0}ГБ", text: "6 видео занимают больше всего места", time: "сейчас"),
+        Banner(id: "videos", title: String(localized: "You can free up 1.8\u{00A0}GB"), text: String(localized: "6 videos take up the most space"), time: String(localized: "now")),
         // No number here: it may sit next to the user's real ones.
-        Banner(id: "deleted", title: "Место ещё не вернулось", text: "Очистите «Недавно удалённые»", time: "завтра"),
+        Banner(id: "deleted", title: String(localized: "Space isn't back yet"), text: String(localized: "Empty Recently Deleted"), time: String(localized: "tomorrow")),
     ]
 
     private var canAsk: Bool { status == .notDetermined }
 
     var body: some View {
         VStack(spacing: 0) {
-            OnboardingTitle(title: "Предупредим, пока память не кончилась")
+            OnboardingTitle(title: String(localized: "We'll warn you before storage runs out"))
                 .onboardingHeading()
                 .dsAppear(index: 1)
 
@@ -53,12 +53,12 @@ struct OnboardingNotificationsPage: View {
                 .frame(maxHeight: .infinity)
 
             OnboardingFooter(
-                title: canAsk || status == nil ? "Включить уведомления" : "Продолжить",
+                title: canAsk || status == nil ? String(localized: "Turn On Notifications") : String(localized: "Continue"),
                 isBusy: isRequesting,
                 action: enable
             ) {
                 if canAsk {
-                    Button("Не сейчас", action: onContinue)
+                    Button("Not Now", action: onContinue)
                         .dsFont(DS.Typography.button)
                         .foregroundStyle(DS.Palette.textSecondary)
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -94,7 +94,7 @@ struct OnboardingNotificationsPage: View {
         }
         guard let tips, !tips.isEmpty else { return Self.fallback }
         let real = tips.enumerated().map { index, tip in
-            Banner(id: tip.kind.rawValue, title: tip.title, text: tip.body, time: index == 0 ? "сейчас" : "завтра")
+            Banner(id: tip.kind.rawValue, title: tip.title, text: tip.body, time: index == 0 ? String(localized: "now") : String(localized: "tomorrow"))
         }
         // One real tip + one sample on another topic keeps the stack looking full.
         guard real.count == 1 else { return real }

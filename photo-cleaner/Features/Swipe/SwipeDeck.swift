@@ -208,14 +208,14 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
                         .ignoresSafeArea(edges: .bottom)
                         .onTapGesture { setMenu(open: false) }
                         .transition(.opacity)
-                        .accessibilityLabel("Закрыть")
+                        .accessibilityLabel("Close")
                         .accessibilityAddTraits(.isButton)
                 }
 
                 DSActionMenuPanel {
                     if vault != nil, !VaultLock.shared.isHidden {
                         Button { hideTop(top) } label: {
-                            DSMenuLabel(title: "Спрятать в сейф", glyph: .lock, swatch: .vault)
+                            DSMenuLabel(title: String(localized: "Hide in Vault"), glyph: .lock, swatch: .vault)
                         }
                     }
                     accessory(top, contents[top.id])
@@ -799,7 +799,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
                     .transition(.opacity)
             }
         }
-        .accessibilityLabel("Отменить")
+        .accessibilityLabel("Undo")
         // Level with the centers of the big buttons.
         .padding(.top, (mainButtonSize - undoSize) / 2)
     }
@@ -935,8 +935,8 @@ struct SwipeHideButton: View {
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.92))
         .disabled(isBusy)
-        .accessibilityLabel("Спрятать в сейф")
-        .accessibilityHint("Фото зашифруется в сейфе и уйдёт из галереи")
+        .accessibilityLabel("Hide in Vault")
+        .accessibilityHint("The photo is encrypted in your vault and removed from your library")
     }
 }
 
@@ -954,7 +954,7 @@ struct SwipeHideLabel: View {
                 }
             }
             .frame(width: compact ? 12 : 16, height: compact ? 12 : 16)
-            Text(isBusy ? "Прячем…" : "Спрятать")
+            Text(isBusy ? "Hiding…" : "Hide")
                 .font(.system(size: compact ? 10 : 15, weight: .semibold, design: .rounded))
                 .foregroundStyle(DS.Palette.textOnColor)
                 .contentTransition(.opacity)

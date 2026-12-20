@@ -26,16 +26,16 @@ nonisolated enum BestReason: String, Sendable, Hashable {
 
     var title: String {
         switch self {
-        case .favorite: "В избранном"
-        case .userPick: "Выбрано вами"
-        case .resolution: "Выше разрешение"
-        case .lessCompressed: "Меньше сжато"
-        case .original: "Оригинал"
-        case .sharper: "Самое резкое"
-        case .faces: "Лучше лица"
-        case .aesthetics: "Лучший кадр"
-        case .firstShot: "Первый кадр"
-        case .chosenByUser: "Ваш выбор"
+        case .favorite: String(localized: "Favorited")
+        case .userPick: String(localized: "Your pick")
+        case .resolution: String(localized: "Higher resolution")
+        case .lessCompressed: String(localized: "Less compressed")
+        case .original: String(localized: "Original")
+        case .sharper: String(localized: "Sharpest")
+        case .faces: String(localized: "Best faces")
+        case .aesthetics: String(localized: "Best shot")
+        case .firstShot: String(localized: "First shot")
+        case .chosenByUser: String(localized: "Your choice")
         }
     }
 }

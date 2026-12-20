@@ -42,7 +42,7 @@ struct SwipeCountHeader: View {
     var body: some View {
         let fraction = total > 0 ? CGFloat(done) / CGFloat(total) : 0
         VStack(spacing: 6) {
-            Text("\(position) из \(total)")
+            Text("\(position) of \(total)")
                 .dsFont(DS.Typography.caption)
                 .monospacedDigit()
                 .contentTransition(.numericText())
@@ -59,7 +59,7 @@ struct SwipeCountHeader: View {
         }
         .animation(.snappy, value: done)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(accessibilityPrefix)\(position) из \(total)")
+        .accessibilityLabel("\(accessibilityPrefix)\(position) of \(total)")
     }
 }
 
@@ -71,8 +71,8 @@ struct SwipeCountHeader: View {
 struct SwipeTourFinish<Actions: View>: View {
     let mode: AppMode
     let swiped: Int
-    /// What was swiped, in a form that works after a number: «фото», «видео».
-    let noun: String
+    /// What was swiped.
+    let media: SwipeMediaKind
     /// Swipes queued something that still waits to be confirmed.
     let hasQueue: Bool
     /// What confirming the queue frees — shown on the delete button, so the subtitle steps aside.
@@ -152,20 +152,20 @@ struct SwipeTourFinish<Actions: View>: View {
     }
 
     private var title: String {
-        if swiped == 0 { return "Здесь пока пусто" }
-        if freed > 0 && !hasQueue { return "Место свободно!" }
-        return "Отличная работа!"
+        if swiped == 0 { return String(localized: "Nothing here yet") }
+        if freed > 0 && !hasQueue { return String(localized: "Space freed up!") }
+        return String(localized: "Great job!")
     }
 
     // The footer already says where «Продолжить» leads — the message stays on what happened.
     /// None while the delete button itself says what it frees.
     private var message: String? {
-        if swiped == 0 { return "Новых \(noun) для разбора нет" }
+        if swiped == 0 { return media == .photos ? String(localized: "No new photos to sort") : String(localized: "No new videos to sort") }
         if hasQueue {
-            return pending > 0 ? nil : "Осталось подтвердить — и место освободится"
+            return pending > 0 ? nil : String(localized: "Just confirm and the space will be freed")
         }
-        if freed > 0 { return "Вы освободили \(DS.Format.bytes(freed)) за минуту" }
-        return "Теперь вы знаете, как это работает"
+        if freed > 0 { return String(localized: "You freed up \(DS.Format.bytes(freed)) in a minute") }
+        return String(localized: "Now you know how it works")
     }
 
     // MARK: Footer
@@ -176,7 +176,7 @@ struct SwipeTourFinish<Actions: View>: View {
                 if hasQueue {
                     // The queue's buttons are the main actions; this one only walks past them.
                     Button(action: finish) {
-                        Text("Пока не удалять")
+                        Text("Don't Delete Yet")
                             .font(.system(size: 16, weight: .semibold, design: .rounded))
                             .foregroundStyle(DS.Palette.textSecondary)
                             .padding(.horizontal, DS.Spacing.l)
@@ -197,7 +197,7 @@ struct SwipeTourFinish<Actions: View>: View {
 
     private var continueLabel: some View {
         HStack(spacing: DS.Spacing.xs) {
-            Text("Продолжить")
+            Text("Continue")
             Image(systemName: "arrow.right")
         }
     }
@@ -214,7 +214,7 @@ struct SwipeTourFinish<Actions: View>: View {
 struct TourContinueButton: View {
     var swatch: DS.Swatch = .ocean
     var isQuiet = false
-    var title = "Продолжить"
+    var title = String(localized: "Continue")
     let action: () -> Void
 
     var body: some View {
@@ -250,15 +250,15 @@ struct TourContinueButton: View {
 }
 
 #Preview("Finish — queued") {
-    SwipeTourFinish(mode: .swipePhotos, swiped: 10, noun: "фото", hasQueue: true, onContinue: {}) {
-        Button("Удалить 4 фото") {}
+    SwipeTourFinish(mode: .swipePhotos, swiped: 10, media: .photos, hasQueue: true, onContinue: {}) {
+        Button {} label: { Text(verbatim: "Delete 4 photos") }
             .buttonStyle(.dsDestructive)
     }
     .dsScreenBackground()
 }
 
 #Preview("Finish — freed") {
-    SwipeTourFinish(mode: .swipeVideos, swiped: 10, noun: "видео", hasQueue: false, freed: 1_400_000_000, onContinue: {}) {
+    SwipeTourFinish(mode: .swipeVideos, swiped: 10, media: .videos, hasQueue: false, freed: 1_400_000_000, onContinue: {}) {
         EmptyView()
     }
     .dsScreenBackground()

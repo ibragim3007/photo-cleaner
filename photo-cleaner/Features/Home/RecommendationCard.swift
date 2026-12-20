@@ -33,11 +33,11 @@ struct RecommendationCard: View {
         .buttonStyle(PressTrackingButtonStyle(isPressed: $isPressed))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
-        .accessibilityValue(pageCount > 1 ? "\(page + 1) из \(pageCount)" : "")
+        .accessibilityValue(pageCount > 1 ? String(localized: "\(page + 1) of \(pageCount)") : "")
         .accessibilityHint(mode.accessibilityHint)
         .accessibilityAddTraits(.isButton)
         .modifier(StepAction(onStep: pageCount > 1 ? onStep : nil))
-        .accessibilityAction(named: "Не сейчас") { onSkip?() }
+        .accessibilityAction(named: "Not Now") { onSkip?() }
         // Outside the card's button, so it takes its own taps — but it shrinks with the card.
         .overlay(alignment: .topTrailing) { skipChip }
         .scaleEffect(isPressed ? 0.97 : 1)
@@ -49,9 +49,9 @@ struct RecommendationCard: View {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
             HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
                 if let lowStorage {
-                    Label("Осталось \(lowStorage.freeFormatted)", systemImage: "exclamationmark.triangle.fill")
+                    Label("Only \(lowStorage.freeFormatted) left", systemImage: "exclamationmark.triangle.fill")
                 } else {
-                    Text("С чего начать")
+                    Text("Where to start")
                 }
                 if pageCount > 1 {
                     DSPageDots(
@@ -147,12 +147,12 @@ struct RecommendationCard: View {
                 Circle()
                     .fill(DS.Palette.Tint.delete)
                     .frame(width: 6, height: 6)
-                Text("Осталось \(lowStorage.freeFormatted)")
+                Text("Only \(lowStorage.freeFormatted) left")
             }
             .dsFont(DS.Typography.overline)
             .foregroundStyle(DS.Palette.Tint.delete)
         } else {
-            Text("С чего начать")
+            Text("Where to start")
                 .dsFont(DS.Typography.overline)
                 .foregroundStyle(DS.Palette.textSecondary)
         }
@@ -181,7 +181,7 @@ struct RecommendationCard: View {
     }
 
     private var skipLabel: some View {
-        Text("Не сейчас")
+        Text("Not Now")
             .dsFont(DS.Typography.caption)
             .foregroundStyle(DS.Palette.onAccent)
             .fixedSize()
@@ -196,7 +196,7 @@ struct RecommendationCard: View {
                 if isFeatured {
                     skipLabel
                 } else {
-                    Text("Не сейчас")
+                    Text("Not Now")
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
                         .foregroundStyle(DS.Palette.textSecondary)
                         .padding(.horizontal, 10)
@@ -208,13 +208,13 @@ struct RecommendationCard: View {
             .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
             .padding(.top, isFeatured ? DS.Spacing.m : RecommendationCardMetrics.verticalInset)
             .padding(.trailing, isFeatured ? DS.Spacing.l : RecommendationCardMetrics.trailingInset)
-            .accessibilityLabel("Не сейчас")
-            .accessibilityHint("Скрывает эту подсказку на время")
+            .accessibilityLabel("Not Now")
+            .accessibilityHint("Hides this tip for a while")
         }
     }
 
     private var accessibilityText: String {
-        let lead = lowStorage.map { "Осталось \($0.freeFormatted). " } ?? "С чего начать: "
+        let lead = lowStorage.map { String(localized: "Only \($0.freeFormatted) left.") + " " } ?? String(localized: "Where to start:") + " "
         return "\(lead)\(recommendation.title), \(recommendation.value), \(recommendation.detail)"
     }
 }
@@ -305,7 +305,7 @@ struct RecommendationSkippedCard: View {
             HStack(spacing: 5) {
                 Image(systemName: "arrow.uturn.backward")
                     .font(.system(size: 12, weight: .bold))
-                Text("Вернуть")
+                Text("Bring Back")
             }
             .font(.system(size: 14, weight: .semibold, design: .rounded))
             .foregroundStyle(mode.swatch.ink)
@@ -315,7 +315,7 @@ struct RecommendationSkippedCard: View {
             .contentShape(Capsule())
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.92))
-        .accessibilityLabel("Вернуть подсказку")
+        .accessibilityLabel("Bring back the tip")
     }
 
     /// Drains from full to nothing over the undo window.
@@ -335,9 +335,9 @@ struct RecommendationSkippedCard: View {
     }
 
     private var note: String {
-        if !skipped.hasNext { return "Других подсказок пока нет" }
-        if skipped.snooze.level > 1 { return "Пропускаете не впервые" }
-        return "Раздел остаётся ниже"
+        if !skipped.hasNext { return String(localized: "No other tips for now") }
+        if skipped.snooze.level > 1 { return String(localized: "You've skipped this before") }
+        return String(localized: "The section is still below")
     }
 }
 
@@ -400,14 +400,14 @@ private extension Duration {
     VStack(spacing: DS.Spacing.m) {
         RecommendationCard(
             recommendation: HomeRecommendation(
-                kind: .heavyVideos, title: "Тяжёлые видео", value: "4,2 ГБ", detail: "12 роликов"
+                kind: .heavyVideos, title: "Large videos", value: "4.2 GB", detail: "12 videos"
             ),
             page: 0, pageCount: 3,
             onOpen: {}, onSkip: {}
         )
         RecommendationCard(
             recommendation: HomeRecommendation(
-                kind: .similar, title: "Похожие и дубли", value: "1,1 ГБ", detail: "38 групп"
+                kind: .similar, title: "Similar and duplicates", value: "1.1 GB", detail: "38 groups"
             ),
             lowStorage: DeviceStorage(free: 3_100_000_000, total: 128_000_000_000),
             onOpen: {}, onSkip: {}
@@ -415,9 +415,9 @@ private extension Duration {
         RecommendationSkippedCard(
             skipped: SkippedRecommendation(
                 recommendation: HomeRecommendation(
-                    kind: .junk, title: "Неудачные кадры", value: "640 МБ", detail: "214 снимков"
+                    kind: .junk, title: "Bad shots", value: "640 MB", detail: "214 photos"
                 ),
-                snooze: .init(until: .now, level: 1, previous: .init(), headline: "Скрыли до завтра"),
+                snooze: .init(until: .now, level: 1, previous: .init(), headline: "Hidden until tomorrow"),
                 position: 0,
                 hasNext: true
             ),

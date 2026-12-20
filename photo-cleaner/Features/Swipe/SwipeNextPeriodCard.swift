@@ -57,7 +57,7 @@ nonisolated struct SwipeNextPreview: @unchecked Sendable, Equatable {
                let category = JunkScanner.category(of: metrics) {
                 junk.append(Shot(asset: asset, tag: category.shortTag))
             } else if asset.mediaSubtypes.contains(.photoScreenshot) {
-                screenshots.append(Shot(asset: asset, tag: "Скриншот"))
+                screenshots.append(Shot(asset: asset, tag: String(localized: "Screenshot")))
             }
         }
 
@@ -80,9 +80,9 @@ nonisolated struct SwipeNextPreview: @unchecked Sendable, Equatable {
 private extension JunkCategory {
     nonisolated var shortTag: String {
         switch self {
-        case .blurry: "Размытое"
-        case .dark: "Тёмное"
-        case .empty: "Пустое"
+        case .blurry: String(localized: "photo.blurry", defaultValue: "Blurry", comment: "Tag on one photo")
+        case .dark: String(localized: "photo.dark", defaultValue: "Dark", comment: "Tag on one photo")
+        case .empty: String(localized: "photo.empty", defaultValue: "Empty", comment: "Tag on one photo")
         }
     }
 }
@@ -111,7 +111,7 @@ struct SwipeNextPeriodCard: View {
             VStack(alignment: .leading, spacing: DS.Spacing.s) {
                 HStack(alignment: .center, spacing: DS.Spacing.s) {
                     VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                        Text("Дальше")
+                        Text("Next")
                             .dsFont(DS.Typography.overline)
                             .foregroundStyle(DS.Palette.textSecondary)
                         Text(preview.period.title)
@@ -142,19 +142,19 @@ struct SwipeNextPeriodCard: View {
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Дальше: \(preview.period.title), \(detailText)")
-        .accessibilityHint("Начать разбор этого периода")
+        .accessibilityLabel("Next: \(preview.period.title), \(detailText)")
+        .accessibilityHint("Start sorting this period")
         .accessibilityAddTraits(.isButton)
     }
 
     private var remainingText: String {
-        "\(preview.remaining.formatted(.number.locale(DS.Format.locale))) фото"
+        String(localized: "\(preview.remaining) photos")
     }
 
     private var junkText: String? {
         guard preview.junkCount > 0 else { return nil }
         let n = preview.junkCount
-        return "\(n.formatted(.number.locale(DS.Format.locale))) \(n.ruPlural("похоже", "похожи", "похожи")) на мусор"
+        return String(localized: "\(n) look like junk")
     }
 
     private var detailText: String {
@@ -168,7 +168,7 @@ struct SwipeNextPeriodCard: View {
             let junk = Text(junkText).fontWeight(.semibold).foregroundStyle(DS.Palette.Tint.delete)
             line = Text("\(lead)  ·  \(junk)")
         } else {
-            line = Text("\(lead)  ·  ждут разбора").foregroundStyle(DS.Palette.textSecondary)
+            line = Text("\(lead)  ·  waiting to be sorted").foregroundStyle(DS.Palette.textSecondary)
         }
         return line
             .dsFont(DS.Typography.callout)
@@ -244,18 +244,5 @@ private struct NextShotTile: View {
                 let loaded = await thumbnail(shot.asset, CGSize(width: side, height: side))
                 withAnimation(.easeOut(duration: 0.2)) { image = loaded }
             }
-    }
-}
-
-private extension Int {
-    /// Russian plural: 1 фото «похоже», 2–4 и 5+ — «похожи».
-    func ruPlural(_ one: String, _ few: String, _ many: String) -> String {
-        let n = abs(self) % 100
-        if (11...14).contains(n) { return many }
-        switch n % 10 {
-        case 1: return one
-        case 2...4: return few
-        default: return many
-        }
     }
 }

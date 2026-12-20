@@ -65,26 +65,26 @@ struct PaywallInsights: Equatable {
         let all = [
             Category(
                 kind: .videos,
-                title: "Тяжёлые видео",
-                detail: "\(digest.heavyVideoCount) \(DS.Format.plural(digest.heavyVideoCount, "ролик", "ролика", "роликов"))",
+                title: String(localized: "Large videos"),
+                detail: String(localized: "\(digest.heavyVideoCount) clips"),
                 bytes: digest.heavyVideoBytes
             ),
             Category(
                 kind: .similar,
-                title: "Дубликаты и похожие",
-                detail: "\(numbers.similarGroups) \(DS.Format.plural(numbers.similarGroups, "группа", "группы", "групп"))",
+                title: String(localized: "Duplicates and similar"),
+                detail: String(localized: "\(numbers.similarGroups) groups"),
                 bytes: numbers.similarBytes
             ),
             Category(
                 kind: .junk,
-                title: "Мусорные фото",
-                detail: "\(numbers.junkCount) фото",
+                title: String(localized: "Junk photos"),
+                detail: String(localized: "\(numbers.junkCount) photos"),
                 bytes: numbers.junkBytes
             ),
             Category(
                 kind: .screenshots,
-                title: "Скриншоты за неделю",
-                detail: "\(digest.weekScreenshots) \(DS.Format.plural(digest.weekScreenshots, "снимок", "снимка", "снимков"))",
+                title: String(localized: "This week's screenshots"),
+                detail: String(localized: "\(digest.weekScreenshots) screenshots"),
                 bytes: digest.weekScreenshotBytes
             ),
         ]
@@ -94,33 +94,30 @@ struct PaywallInsights: Equatable {
     /// The onboarding report's own estimate, so the paywall right after it shows the same
     /// number and the same parts rather than the home screen's (narrower) scans.
     static func onboarding(_ estimate: LibraryCleanupEstimate) -> PaywallInsights {
-        func count(_ value: Int, _ one: String, _ few: String, _ many: String) -> String {
-            "\(value.formatted(.number.locale(DS.Format.locale))) \(DS.Format.plural(value, one, few, many))"
-        }
         let all = [
             Category(
-                kind: .videos, title: "Тяжёлые видео",
-                detail: "\(count(estimate.heavyVideos.count, "ролик", "ролика", "роликов")) от\u{00A0}100\u{00A0}МБ",
+                kind: .videos, title: String(localized: "Large videos"),
+                detail: String(localized: "\(estimate.heavyVideos.count) clips over\u{00A0}100\u{00A0}MB"),
                 bytes: estimate.heavyVideos.bytes
             ),
             Category(
-                kind: .compress, title: "Сжатие видео",
-                detail: "\(count(estimate.compressibleVideos.count, "ролик", "ролика", "роликов")) станут вдвое легче",
+                kind: .compress, title: String(localized: "Video Compression"),
+                detail: String(localized: "\(estimate.compressibleVideos.count) clips will get half as heavy"),
                 bytes: estimate.compressibleVideos.bytes
             ),
             Category(
-                kind: .live, title: "Live-фото",
-                detail: "\(count(estimate.livePhotos.count, "фото", "фото", "фото")) без\u{00A0}движения",
+                kind: .live, title: String(localized: "Live Photos"),
+                detail: String(localized: "\(estimate.livePhotos.count) photos without\u{00A0}motion"),
                 bytes: estimate.livePhotos.bytes
             ),
             Category(
-                kind: .similar, title: "Серии и дубли",
-                detail: count(estimate.series.count, "лишний кадр", "лишних кадра", "лишних кадров"),
+                kind: .similar, title: String(localized: "Bursts and duplicates"),
+                detail: String(localized: "\(estimate.series.count) extra shots"),
                 bytes: estimate.series.bytes
             ),
             Category(
-                kind: .screenshots, title: "Скриншоты",
-                detail: count(estimate.screenshots.count, "снимок экрана", "снимка экрана", "снимков экрана"),
+                kind: .screenshots, title: String(localized: "Screenshots"),
+                detail: String(localized: "\(estimate.screenshots.count) screen captures"),
                 bytes: estimate.screenshots.bytes
             ),
         ]
@@ -136,10 +133,10 @@ struct PaywallInsights: Equatable {
     static let demo = PaywallInsights(
         storage: DeviceStorage(free: 21_000_000_000, total: 256_000_000_000),
         categories: [
-            Category(kind: .videos, title: "Тяжёлые видео", detail: "14 роликов", bytes: 6_400_000_000),
-            Category(kind: .similar, title: "Дубликаты и похожие", detail: "58 групп", bytes: 3_100_000_000),
-            Category(kind: .junk, title: "Мусорные фото", detail: "312 фото", bytes: 1_200_000_000),
-            Category(kind: .screenshots, title: "Скриншоты за неделю", detail: "41 снимок", bytes: 380_000_000),
+            Category(kind: .videos, title: "Large videos", detail: "14 videos", bytes: 6_400_000_000),
+            Category(kind: .similar, title: "Duplicates and similar", detail: "58 groups", bytes: 3_100_000_000),
+            Category(kind: .junk, title: "Junk photos", detail: "312 photos", bytes: 1_200_000_000),
+            Category(kind: .screenshots, title: "This week's screenshots", detail: "41 screenshots", bytes: 380_000_000),
         ]
     )
 

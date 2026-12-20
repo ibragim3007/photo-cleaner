@@ -88,7 +88,7 @@ struct VaultViewer: View {
     private var titleView: some View {
         VStack(spacing: 0) {
             if let current {
-                Text(current.capturedAt.map { DS.Format.date($0) } ?? "Без даты")
+                Text(current.capturedAt.map { DS.Format.date($0) } ?? String(localized: "No date"))
                     .font(.system(size: 16, weight: .semibold, design: .rounded))
                     .foregroundStyle(DS.Palette.textPrimary)
                 Text(detail(for: current))
@@ -104,13 +104,13 @@ struct VaultViewer: View {
     private func detail(for item: VaultItem) -> String {
         var parts: [String] = []
         switch item.kind {
-        case .video: parts.append(item.duration.map { "Видео · \(DS.Format.duration($0))" } ?? "Видео")
+        case .video: parts.append(item.duration.map { String(localized: "Video · \(DS.Format.duration($0))") } ?? String(localized: "Video"))
         case .live: parts.append("Live Photo")
         case .photo: break
         }
         parts.append(DS.Format.bytes(item.bytes))
         if let index = pages.firstIndex(where: { $0.id == item.id }), pages.count > 1 {
-            parts.append("\(index + 1) из \(pages.count)")
+            parts.append(String(localized: "\(index + 1) of \(pages.count)"))
         }
         return parts.joined(separator: " · ")
     }
@@ -119,20 +119,20 @@ struct VaultViewer: View {
 
     private func bottomBar(_ item: VaultItem) -> some View {
         HStack(spacing: 0) {
-            barButton("Поделиться", systemImage: "square.and.arrow.up") { actions.share(item) }
-            barButton(item.isFavorite ? "В избранном" : "Избранное", systemImage: item.isFavorite ? "heart.fill" : "heart",
+            barButton("Share", systemImage: "square.and.arrow.up") { actions.share(item) }
+            barButton(item.isFavorite ? "Favorited" : "Favorite", systemImage: item.isFavorite ? "heart.fill" : "heart",
                       tint: item.isFavorite ? DS.Palette.Tint.delete : DS.Palette.textPrimary) {
                 actions.favorite(item)
             }
             .symbolEffect(.bounce, value: item.isFavorite)
-            barButton("Вернуть", glyph: .restore) { actions.restore(item) }
+            barButton("Restore", glyph: .restore) { actions.restore(item) }
             Menu {
-                Button("В альбом", systemImage: "rectangle.stack.badge.plus") { actions.album(item) }
-                Button("Сжать", systemImage: "arrow.down.right.and.arrow.up.left") { actions.compress(item) }
+                Button("Add to Album", systemImage: "rectangle.stack.badge.plus") { actions.album(item) }
+                Button("Compress", systemImage: "arrow.down.right.and.arrow.up.left") { actions.compress(item) }
             } label: {
-                barLabel("Ещё", icon: AnyView(Image(systemName: "ellipsis").font(.system(size: 19, weight: .semibold))), tint: DS.Palette.textPrimary)
+                barLabel("More", icon: AnyView(Image(systemName: "ellipsis").font(.system(size: 19, weight: .semibold))), tint: DS.Palette.textPrimary)
             }
-            barButton("Удалить", glyph: .trash, tint: DS.Palette.Tint.delete) { actions.delete(item) }
+            barButton("Delete", glyph: .trash, tint: DS.Palette.Tint.delete) { actions.delete(item) }
         }
         .padding(.vertical, DS.Spacing.xs)
         .padding(.horizontal, DS.Spacing.xxs)
@@ -140,21 +140,21 @@ struct VaultViewer: View {
         .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
     }
 
-    private func barButton(_ title: String, systemImage: String, tint: Color = DS.Palette.textPrimary, action: @escaping () -> Void) -> some View {
+    private func barButton(_ title: LocalizedStringKey, systemImage: String, tint: Color = DS.Palette.textPrimary, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             barLabel(title, icon: AnyView(Image(systemName: systemImage).font(.system(size: 19, weight: .medium))), tint: tint)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
     }
 
-    private func barButton(_ title: String, glyph: DSGlyph, tint: Color = DS.Palette.textPrimary, action: @escaping () -> Void) -> some View {
+    private func barButton(_ title: LocalizedStringKey, glyph: DSGlyph, tint: Color = DS.Palette.textPrimary, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             barLabel(title, icon: AnyView(DSGlyphView(glyph: glyph, size: 22, weight: 0.1, color: tint)), tint: tint)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
     }
 
-    private func barLabel(_ title: String, icon: AnyView, tint: Color) -> some View {
+    private func barLabel(_ title: LocalizedStringKey, icon: AnyView, tint: Color) -> some View {
         VStack(spacing: 4) {
             icon.foregroundStyle(tint).frame(height: 24)
             Text(title)
@@ -218,7 +218,7 @@ private struct VaultPage: View {
             .padding(.horizontal, DS.Spacing.xs)
             .padding(.vertical, 4)
             .background(Capsule().fill(DS.Palette.surface))
-            .accessibilityLabel("Live Photo: нажмите и удерживайте")
+            .accessibilityLabel("Live Photo: touch and hold")
     }
 
     private func load(size: CGSize) async {

@@ -67,7 +67,7 @@ struct VideoSwipeSummary: View {
         let hasCompression = viewModel.compressSavings > 0
         return HStack(alignment: .center, spacing: DS.Spacing.s) {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text("Освободится")
+                Text("Will free up")
                     .dsFont(DS.Typography.overline)
                 Text((hasCompression ? "≈ " : "") + DS.Format.bytes(viewModel.freedBytes))
                     .dsFont(DS.Typography.display)
@@ -89,16 +89,15 @@ struct VideoSwipeSummary: View {
         .dsTile(AppMode.swipeVideos.swatch, radius: DS.Radius.xl)
         .animation(.snappy, value: viewModel.freedBytes)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Освободится \(DS.Format.bytes(viewModel.freedBytes)). \(heroLine)")
+        .accessibilityLabel("Will free up \(DS.Format.bytes(viewModel.freedBytes)). \(heroLine)")
     }
 
     private var heroLine: String {
         var parts: [String] = []
-        if !viewModel.deleteQueue.isEmpty { parts.append("удалить \(viewModel.deleteQueue.count)") }
-        if !viewModel.compressQueue.isEmpty { parts.append("сжать \(viewModel.compressQueue.count)") }
-        guard !parts.isEmpty else { return "Пока ничего не выбрано" }
-        let text = "Видео: " + parts.joined(separator: " · ")
-        return text
+        if !viewModel.deleteQueue.isEmpty { parts.append(String(localized: "delete \(viewModel.deleteQueue.count)")) }
+        if !viewModel.compressQueue.isEmpty { parts.append(String(localized: "compress \(viewModel.compressQueue.count)")) }
+        guard !parts.isEmpty else { return String(localized: "Nothing selected yet") }
+        return String(localized: "Videos: \(parts.joined(separator: " · "))")
     }
 
     // MARK: Delete
@@ -107,13 +106,13 @@ struct VideoSwipeSummary: View {
         VideoQueueSection(
             icon: .symbol("xmark"),
             swatch: .delete,
-            title: "Удалить",
-            subtitle: "\(viewModel.deleteQueue.count) видео",
+            title: String(localized: "Delete"),
+            subtitle: String(localized: "\(viewModel.deleteQueue.count) videos"),
             amount: "−\(DS.Format.bytes(viewModel.deleteBytes))",
             videos: viewModel.deleteQueue,
             detail: { DS.Format.bytes($0.bytes) },
             onKeep: keep,
-            note: "Видео попадут в «Недавно удалённые» — их можно вернуть в течение 30 дней."
+            note: String(localized: "Videos go to Recently Deleted. You can restore them within 30 days.")
         ) {
             Button {
                 ProGate.run(.videoDelete, paywall: $paywall) {
@@ -126,7 +125,7 @@ struct VideoSwipeSummary: View {
                     } else {
                         ProActionIcon()
                     }
-                    Text("Удалить \(viewModel.deleteQueue.count) видео")
+                    Text("Delete \(viewModel.deleteQueue.count) videos")
                         .contentTransition(.numericText())
                 }
             }
@@ -142,16 +141,16 @@ struct VideoSwipeSummary: View {
         return VideoQueueSection(
             icon: .glyph(.squeeze),
             swatch: .ocean,
-            title: "Сжать",
-            subtitle: "\(viewModel.compressQueue.count) видео · \(DS.Format.bytes(viewModel.compressBytes))",
-            amount: savings > 0 ? "≈ −\(DS.Format.bytes(savings))" : "Уже лёгкие",
+            title: String(localized: "Compress"),
+            subtitle: String(localized: "\(viewModel.compressQueue.count) videos · \(DS.Format.bytes(viewModel.compressBytes))"),
+            amount: savings > 0 ? "≈ −\(DS.Format.bytes(savings))" : String(localized: "Already small"),
             videos: viewModel.compressQueue,
             detail: { video in
                 let saved = viewModel.estimatedSavings(for: video)
                 return saved > 0 ? "−\(DS.Format.bytes(saved))" : DS.Format.bytes(video.bytes)
             },
             onKeep: keep,
-            note: "Качество выберете на следующем шаге. Место освободится, когда после сжатия удалите оригиналы."
+            note: String(localized: "You'll pick the quality in the next step. Space is freed once you delete the originals after compressing.")
         ) {
             Button {
                 // Back to the run that's still going, or a new one.
@@ -162,7 +161,7 @@ struct VideoSwipeSummary: View {
             } label: {
                 HStack(spacing: DS.Spacing.xs) {
                     DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: DS.Palette.onAccent)
-                    Text("Сжать \(viewModel.compressQueue.count) видео")
+                    Text("Compress \(viewModel.compressQueue.count) videos")
                         .contentTransition(.numericText())
                 }
             }
@@ -174,7 +173,7 @@ struct VideoSwipeSummary: View {
     private func keep(_ video: LibraryVideo) {
         DSHaptics.shared.play(.undo)
         withAnimation(DS.Motion.standard) { viewModel.keep(video) }
-        viewModel.toast = DSToastMessage(symbol: "heart.fill", text: "Видео останется", swatch: .keep)
+        viewModel.toast = DSToastMessage(symbol: "heart.fill", text: String(localized: "The video will stay"), swatch: .keep)
     }
 }
 
@@ -192,7 +191,7 @@ struct FreedSpaceCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Видео в медиатеке")
+                Text("Videos in your library")
                     .dsFont(DS.Typography.callout)
                     .fontWeight(.semibold)
                     .foregroundStyle(DS.Palette.textPrimary)
@@ -212,10 +211,10 @@ struct FreedSpaceCard: View {
 
             VStack(spacing: DS.Spacing.xs) {
                 if deleteBytes > 0 {
-                    legend(swatch: .delete, title: "Удаление", value: DS.Format.bytes(deleteBytes))
+                    legend(swatch: .delete, title: "Deleting", value: DS.Format.bytes(deleteBytes))
                 }
                 if compressSavings > 0 {
-                    legend(swatch: .ocean, title: "Сжатие", value: "≈ " + DS.Format.bytes(compressSavings))
+                    legend(swatch: .ocean, title: "To compress", value: "≈ " + DS.Format.bytes(compressSavings))
                 }
             }
             .padding(.top, DS.Spacing.xxs)
@@ -224,7 +223,7 @@ struct FreedSpaceCard: View {
         .dsSurface()
         .animation(DS.Motion.standard, value: freed)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Видео занимают \(DS.Format.bytes(libraryBytes)), после очистки около \(DS.Format.bytes(after))")
+        .accessibilityLabel("Videos take up \(DS.Format.bytes(libraryBytes)), about \(DS.Format.bytes(after)) after cleanup")
     }
 
     private var bar: some View {
@@ -247,7 +246,7 @@ struct FreedSpaceCard: View {
         .frame(height: 14)
     }
 
-    private func legend(swatch: DS.Swatch, title: String, value: String) -> some View {
+    private func legend(swatch: DS.Swatch, title: LocalizedStringKey, value: String) -> some View {
         HStack(spacing: DS.Spacing.xs) {
             Circle().fill(swatch.fill).frame(width: 10, height: 10)
             Text(title)
@@ -394,9 +393,9 @@ private struct QueueThumbnail: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(DSPressableButtonStyle(pressedScale: 0.85))
-                .accessibilityLabel("Оставить видео")
+                .accessibilityLabel("Keep Video")
             }
             .accessibilityElement(children: .contain)
-            .accessibilityLabel("Видео \(DS.Format.duration(video.duration)), \(DS.Format.bytes(video.bytes))")
+            .accessibilityLabel("Video \(DS.Format.duration(video.duration)), \(DS.Format.bytes(video.bytes))")
     }
 }

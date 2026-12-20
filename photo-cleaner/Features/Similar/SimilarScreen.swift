@@ -39,7 +39,7 @@ struct SimilarScreen: View {
                                 total: swipeSession.total,
                                 done: swipeSession.done,
                                 swatch: .lagoon,
-                                accessibilityPrefix: "\(viewModel.tab.title), фото "
+                                accessibilityPrefix: String(localized: "\(viewModel.tab.title), photo ")
                             )
                         }
                     }
@@ -53,7 +53,7 @@ struct SimilarScreen: View {
                 }
                 if !isSwiping, viewModel.libraryState == .ready, !viewModel.openVisibleGroups.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button(viewModel.allSuggestedSelected ? "Снять все" : "Выбрать все") {
+                        Button(viewModel.allSuggestedSelected ? "Deselect All" : "Select All") {
                             withAnimation(DS.Motion.standard) { viewModel.toggleAll() }
                         }
                         .fontWeight(.semibold)
@@ -146,11 +146,11 @@ struct SimilarScreen: View {
             DSEmptyState(
                 systemName: "photo.badge.exclamationmark",
                 tint: DS.Palette.Tint.lagoon,
-                title: "Нужен доступ к фото",
-                message: "Разрешите полный доступ к медиатеке в настройках, чтобы искать дубликаты"
+                title: String(localized: "Photo access needed"),
+                message: String(localized: "Allow full access to your library in Settings to look for duplicates")
             ) {
                 VStack(spacing: DS.Spacing.xs) {
-                    Button("Открыть настройки", action: viewModel.openSettings)
+                    Button("Open Settings", action: viewModel.openSettings)
                         .buttonStyle(DSPrimaryButtonStyle())
                     if let tour {
                         TourContinueButton(isQuiet: true, action: tour.onFinish)
@@ -162,10 +162,10 @@ struct SimilarScreen: View {
             DSEmptyState(
                 systemName: "sparkles",
                 tint: DS.Palette.Tint.lagoon,
-                title: "Всё чисто",
+                title: String(localized: "All clean"),
                 message: viewModel.scope == .all
-                    ? "Дубликатов и похожих снимков не осталось — медиатека в порядке"
-                    : "Дубликатов и похожих снимков \(viewModel.scope.phrase) не осталось"
+                    ? String(localized: "No duplicates or similar photos left. Your library is in good shape")
+                    : String(localized: "No duplicates or similar photos left \(viewModel.scope.phrase)")
             ) {
                 VStack(spacing: DS.Spacing.s) {
                     if let tour {
@@ -179,7 +179,7 @@ struct SimilarScreen: View {
                     } label: {
                         HStack(spacing: DS.Spacing.xs) {
                             if viewModel.isRefreshing { ProgressView() }
-                            Text(viewModel.isRefreshing ? "Проверяем…" : "Проверить снова")
+                            Text(viewModel.isRefreshing ? "Checking…" : "Check Again")
                         }
                     }
                     .buttonStyle(.dsSecondary)
@@ -269,8 +269,11 @@ struct SimilarScreen: View {
             isSelected: { viewModel.selection.contains($0.photo.id) },
             setSelected: { item, isOn in viewModel.setSelected(item, isOn) },
             load: { item, pixels in
-                let kind = item.group.kind == .duplicate ? "Копия" : "Похожий кадр"
-                return await .asset(item.photo.asset, pixels: pixels, subtitle: "\(kind) · \(DS.Format.bytes(item.photo.bytes))")
+                let size = DS.Format.bytes(item.photo.bytes)
+                let subtitle = item.group.kind == .duplicate
+                    ? String(localized: "Copy · \(size)")
+                    : String(localized: "Similar shot · \(size)")
+                return await .asset(item.photo.asset, pixels: pixels, subtitle: subtitle)
             },
             caption: { item, direction in
                 direction == .left ? "−\(DS.Format.bytes(item.photo.bytes))" : nil
@@ -293,10 +296,10 @@ struct SimilarScreen: View {
 
         return SwipeReviewFinish(
             mode: .similarPhotos,
-            title: viewModel.tab.title + " разобраны",
+            title: String(localized: "\(viewModel.tab.title): all sorted"),
             message: photos.isEmpty
-                ? "Лучшие кадры остаются, всё остальное тоже"
-                : "Удалить \(photos.count) фото · \(DS.Format.bytes(bytes)). Лучшие кадры остаются",
+                ? String(localized: "The best shots stay, and so does everything else")
+                : String(localized: "Delete \(photos.count) photos · \(DS.Format.bytes(bytes)). The best shots stay"),
             onUndo: swipeSession.canUndo ? { undoLastSwipe() } : nil,
             onRestart: { swipeSession.restart() },
             onGrid: { viewMode = .grid }
@@ -311,7 +314,7 @@ struct SimilarScreen: View {
                         } else {
                             ProActionIcon()
                         }
-                        Text("Удалить \(photos.count) фото")
+                        Text("Delete \(photos.count) photos")
                     }
                 }
                 .buttonStyle(.dsDestructive)
@@ -322,7 +325,7 @@ struct SimilarScreen: View {
                     withAnimation(DS.Motion.standard) { viewModel.tab = next }
                 } label: {
                     HStack(spacing: DS.Spacing.xs) {
-                        Text("Дальше: \(next.title.lowercased())")
+                        Text("Next: \(next.title.lowercased())")
                         Image(systemName: "arrow.right")
                     }
                 }
@@ -332,7 +335,7 @@ struct SimilarScreen: View {
                     DSHaptics.shared.play(.tap)
                     paywall = .similar
                 } label: {
-                    Text("Ещё \(locked.groups) \(DS.Format.plural(locked.groups, "группа", "группы", "групп")) с Premium")
+                    Text("\(locked.groups) more groups with Premium")
                 }
                 .buttonStyle(DSPrimaryButtonStyle())
             }
@@ -388,7 +391,7 @@ struct SimilarScreen: View {
         return VStack(alignment: .leading, spacing: DS.Spacing.s) {
             HStack(alignment: .center, spacing: DS.Spacing.s) {
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text("Можно освободить")
+                    Text("You can free up")
                         .dsFont(DS.Typography.overline)
                         .foregroundStyle(DS.Swatch.lagoon.onFill.opacity(0.85))
                     Text(DS.Format.bytes(bytes))
@@ -396,7 +399,7 @@ struct SimilarScreen: View {
                         .monospacedDigit()
                         .contentTransition(.numericText(value: Double(bytes)))
                         .foregroundStyle(DS.Swatch.lagoon.onFill)
-                    Text("\(groups.count) \(DS.Format.plural(groups.count, "группа", "группы", "групп")) · \(photos) фото")
+                    Text("\(groups.count) groups · \(photos) photos")
                         .dsFont(DS.Typography.caption)
                         .monospacedDigit()
                         .contentTransition(.numericText())
@@ -417,7 +420,7 @@ struct SimilarScreen: View {
         .padding(.vertical, DS.Spacing.m)
         .dsTile(.lagoon, radius: DS.Radius.xl)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Можно освободить \(DS.Format.bytes(bytes)), \(groups.count) групп, \(photos) фото, проверено \(reviewed) из \(groups.count)")
+        .accessibilityLabel("You can free up \(DS.Format.bytes(bytes)), \(groups.count) groups, \(photos) photos, \(reviewed) of \(groups.count) reviewed")
     }
 
     private var tabs: some View {
@@ -443,8 +446,8 @@ struct SimilarScreen: View {
         return HStack(alignment: .top, spacing: DS.Spacing.s) {
             DSGlyphBadge(glyph: isDuplicates ? .copies : .sparkle, swatch: isDuplicates ? .lagoon : .gold, size: 36)
             Text(isDuplicates
-                 ? "Один и тот же снимок в нескольких копиях. Оставляем лучшую — лишние можно удалить разом или по группам."
-                 : "Серии и почти одинаковые кадры. Мы отметили лучший — проверьте группу и удалите лишнее. Прогресс сохраняется.")
+                 ? "The same photo saved more than once. We keep the best copy, and you can delete the rest all at once or group by group."
+                 : "Bursts and nearly identical shots. We've marked the best one, so check each group and delete the rest. Your progress is saved.")
                 .dsFont(DS.Typography.callout)
                 .foregroundStyle(DS.Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -459,8 +462,8 @@ struct SimilarScreen: View {
         return DSEmptyState(
             systemName: isDuplicates ? "checkmark.seal" : "sparkles",
             tint: DS.Palette.Tint.lagoon,
-            title: isDuplicates ? "Дубликатов нет" : "Похожих нет",
-            message: "Здесь всё разобрано"
+            title: isDuplicates ? String(localized: "No duplicates") : String(localized: "No similar photos"),
+            message: String(localized: "Everything here is sorted")
         )
     }
 
@@ -493,14 +496,14 @@ struct SimilarScreen: View {
         let isDeleting = viewModel.deletingID == SimilarViewModel.bulkDeletionID
         return HStack(spacing: DS.Spacing.s) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(count) фото")
+                Text("\(count) photos")
                     .dsFont(DS.Typography.headline)
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(count)))
                     .foregroundStyle(DS.Palette.textPrimary)
                 Text(viewModel.tab == .duplicates
                      ? DS.Format.bytes(bytes)
-                     : "\(DS.Format.bytes(bytes)) · в проверенных")
+                     : String(localized: "\(DS.Format.bytes(bytes)) · in reviewed groups"))
                     .dsFont(DS.Typography.caption)
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(bytes)))
@@ -522,7 +525,7 @@ struct SimilarScreen: View {
                                 .font(.system(size: 15, weight: .bold, design: .rounded))
                         }
                     }
-                    Text("Удалить")
+                    Text("Delete")
                 }
             }
             .buttonStyle(.dsDestructive)
@@ -552,7 +555,7 @@ struct ReviewProgress: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: DS.Spacing.xs) {
-                Text("Проверено \(reviewed) из \(total)")
+                Text("\(reviewed) of \(total) reviewed")
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(reviewed)))
                 Spacer(minLength: 0)
@@ -560,7 +563,7 @@ struct ReviewProgress: View {
                     ProgressView()
                         .controlSize(.mini)
                         .tint(DS.Swatch.lagoon.onFill)
-                    Text("Ищем новые")
+                    Text("Looking for new ones")
                         .transition(.opacity)
                 }
             }
@@ -592,21 +595,21 @@ struct SimilarScanningView: View {
     var waitingBehind: String? = nil
 
     private var title: String {
-        if waitingBehind != nil { return "В очереди" }
+        if waitingBehind != nil { return String(localized: "Queued") }
         return switch progress.phase {
-        case .reading: "Читаем медиатеку"
-        case .fingerprinting: "Изучаем снимки"
-        case .comparing: "Сравниваем кадры"
-        case .ranking: "Выбираем лучшие"
+        case .reading: String(localized: "Reading your library")
+        case .fingerprinting: String(localized: "Studying your photos")
+        case .comparing: String(localized: "Comparing shots")
+        case .ranking: String(localized: "Picking the best ones")
         }
     }
 
     private var detail: String {
-        if let waitingBehind { return "Начнём после \(waitingBehind)" }
+        if let waitingBehind { return String(localized: "Starts after \(waitingBehind)") }
         let locale = DS.Format.locale
         // Before a phase knows its size, show the overall share — still a real number.
         guard progress.total > 0 else { return progress.overall.formatted(.percent.precision(.fractionLength(0)).locale(locale)) }
-        return "\(progress.done.formatted(.number.locale(locale))) из \(progress.total.formatted(.number.locale(locale)))"
+        return String(localized: "\(progress.done) of \(progress.total)")
     }
 
     var body: some View {
@@ -634,12 +637,12 @@ struct SimilarScanningView: View {
                     Image(systemName: "thermometer.medium")
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(DS.Swatch.amber.ink)
-                    Text("Телефон нагрелся — сканируем бережнее")
+                    Text("Your phone is warm, so we're scanning more gently")
                         .dsFont(DS.Typography.caption)
                         .foregroundStyle(DS.Palette.textSecondary)
                 } else {
                     DSGlyphView(glyph: .shield, size: 16, weight: 0.1, color: DS.Palette.Tint.lagoon)
-                    Text("Фото не покидают iPhone")
+                    Text("Photos never leave your iPhone")
                         .dsFont(DS.Typography.caption)
                         .foregroundStyle(DS.Palette.textTertiary)
                 }
@@ -680,7 +683,7 @@ private struct SimilarBestPeek: View {
                 Image(systemName: "star.fill")
                     .font(.system(size: 8, weight: .black))
                     .foregroundStyle(DS.Swatch.gold.fill)
-                Text("Лучшее")
+                Text("Best")
             }
             .font(.system(size: 10, weight: .heavy, design: .rounded))
             .foregroundStyle(DS.Palette.textOnColor)
@@ -689,6 +692,6 @@ private struct SimilarBestPeek: View {
             .background(Capsule().fill(DS.Palette.scrim))
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Лучшее в группе: \(reason.title.lowercased())")
+        .accessibilityLabel("Best in group: \(reason.title.lowercased())")
     }
 }

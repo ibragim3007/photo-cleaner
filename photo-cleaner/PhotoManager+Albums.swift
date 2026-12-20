@@ -12,7 +12,7 @@ nonisolated struct PhotoAlbum: Identifiable, Hashable, Sendable {
 
 extension PhotoManager {
     /// The app's own album for photos worth remembering (swipe up / ★).
-    static let momentsAlbumTitle = "Лучшие моменты"
+    static let momentsAlbumTitle = String(localized: "Best Moments")
 
     // MARK: Albums
 
@@ -22,7 +22,7 @@ extension PhotoManager {
         var albums: [PhotoAlbum] = []
         result.enumerateObjects { collection, _, _ in
             guard collection.canPerform(.addContent) else { return }
-            albums.append(PhotoAlbum(id: collection.localIdentifier, title: collection.localizedTitle ?? "Без названия"))
+            albums.append(PhotoAlbum(id: collection.localIdentifier, title: collection.localizedTitle ?? String(localized: "Untitled")))
         }
         return albums
     }

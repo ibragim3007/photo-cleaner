@@ -56,7 +56,7 @@ struct VaultSetupView: View {
                 .contentShape(.circle)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
-        .accessibilityLabel(step == .intro ? "Закрыть" : "Назад")
+        .accessibilityLabel(step == .intro ? "Close" : "Back")
         .padding(.top, DS.Spacing.s)
         .opacity(step == .biometrics ? 0 : 1)
     }
@@ -71,10 +71,10 @@ struct VaultSetupView: View {
                 .dsAppear(index: 0)
 
             VStack(spacing: DS.Spacing.xs) {
-                Text("Сейф")
+                Text("Vault")
                     .dsFont(DS.Typography.display)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text(context ?? "Личные фото и видео — под кодом")
+                Text(context ?? "Private photos and videos, behind a passcode")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
             }
@@ -82,9 +82,9 @@ struct VaultSetupView: View {
             .dsAppear(index: 1)
 
             VStack(alignment: .leading, spacing: DS.Spacing.l) {
-                point(.lock, "Шифруется на этом iPhone", "Открыть сейф можно только по коду или Face ID")
-                point(.trash, "Исчезает из галереи", "Оригинал iOS ещё 30 дней хранит в «Недавно удалённых»")
-                point(.restore, "Возвращается в один тап", "Любое фото можно вернуть в галерею")
+                point(.lock, "Encrypted on this iPhone", "Only your passcode or Face ID can open the vault")
+                point(.trash, "Gone from your library", "iOS keeps the original in Recently Deleted for 30 days")
+                point(.restore, "Back in one tap", "Any photo can go back to your library")
             }
             .padding(DS.Spacing.l)
             .dsSurface()
@@ -92,7 +92,7 @@ struct VaultSetupView: View {
 
             Spacer()
 
-            Button("Придумать код") {
+            Button("Create a Passcode") {
                 DSHaptics.shared.play(.tap)
                 step = .create
             }
@@ -101,7 +101,7 @@ struct VaultSetupView: View {
         }
     }
 
-    private func point(_ glyph: DSGlyph, _ title: String, _ detail: String) -> some View {
+    private func point(_ glyph: DSGlyph, _ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: DS.Spacing.s) {
             VaultGlyphBadge(glyph: glyph)
             VStack(alignment: .leading, spacing: 2) {
@@ -124,8 +124,8 @@ struct VaultSetupView: View {
             Spacer(minLength: DS.Spacing.xl)
             VaultEmblem(size: 64)
             VaultCodeEntry(
-                title: step == .create ? "Придумайте код" : "Повторите код",
-                message: mismatch ? "Коды не совпали — попробуйте ещё раз" : step == .create ? "4 цифры, чтобы открывать сейф" : "Чтобы не ошибиться",
+                title: step == .create ? String(localized: "Create a passcode") : String(localized: "Repeat the passcode"),
+                message: mismatch ? String(localized: "Passcodes didn't match. Try again") : step == .create ? String(localized: "4 digits to open your vault") : String(localized: "Just to be sure"),
                 messageIsError: mismatch,
                 onComplete: codeEntered
             )
@@ -171,25 +171,25 @@ struct VaultSetupView: View {
                 .frame(width: 104, height: 104)
                 .dsTile(.vault, radius: 104 * 0.3)
             VStack(spacing: DS.Spacing.xs) {
-                Text("Открывать по \(lock.biometry.title)?")
+                Text("Unlock with \(lock.biometry.title)?")
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("Быстрее, чем код. Код всё равно останется на всякий случай")
+                Text("Faster than a passcode. Your passcode still works as a backup")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
             }
             .multilineTextAlignment(.center)
             Spacer()
             VStack(spacing: DS.Spacing.s) {
-                Button("Включить \(lock.biometry.title)") {
+                Button("Turn On \(lock.biometry.title)") {
                     Task {
                         // Asking once now also brings up the system permission for Face ID.
-                        let ok = await VaultPasscode.authenticateWithBiometrics(reason: "Сейф будет открываться по \(lock.biometry.title)")
+                        let ok = await VaultPasscode.authenticateWithBiometrics(reason: String(localized: "Your vault will open with \(lock.biometry.title)"))
                         finish(biometrics: ok)
                     }
                 }
                 .buttonStyle(DSPrimaryButtonStyle())
-                Button("Только код") { finish(biometrics: false) }
+                Button("Passcode Only") { finish(biometrics: false) }
                     .buttonStyle(.dsSecondary)
             }
         }

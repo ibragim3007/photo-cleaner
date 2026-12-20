@@ -12,10 +12,10 @@ struct PremiumUpsellCard: View {
                     .background(Circle().fill(DS.Swatch.gold.fill))
 
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Не ждите до завтра")
+                    Text("Don't wait until tomorrow")
                         .dsFont(DS.Typography.headline)
                         .foregroundStyle(DS.Palette.textPrimary)
-                    Text("Снимите лимит с Премиум")
+                    Text("Remove the limit with Premium")
                         .dsFont(DS.Typography.caption)
                         .foregroundStyle(DS.Palette.textSecondary)
                 }
@@ -30,7 +30,7 @@ struct PremiumUpsellCard: View {
             .dsSurface(radius: DS.Radius.l)
         }
         .buttonStyle(DSPressableButtonStyle())
-        .accessibilityLabel("Не ждите до завтра. Снимите лимит с Премиум")
+        .accessibilityLabel("Don't wait until tomorrow. Remove the limit with Premium")
     }
 }
 
@@ -44,7 +44,7 @@ struct PremiumLockBadge: View {
             .foregroundStyle(DS.Swatch.gold.onFill)
             .frame(width: size, height: size)
             .background(Circle().fill(DS.Swatch.gold.fill))
-            .accessibilityLabel("Премиум")
+            .accessibilityLabel("Premium")
     }
 }
 

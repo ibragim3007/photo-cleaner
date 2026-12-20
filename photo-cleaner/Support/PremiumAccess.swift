@@ -142,20 +142,20 @@ final class PremiumAccess {
     @discardableResult
     func loadOffer() async -> PremiumOffer? {
         guard isConfigured else {
-            offerState = .failed("Покупки недоступны в этой сборке")
+            offerState = .failed(String(localized: "Purchases aren't available in this build"))
             return nil
         }
         if offerState.offer == nil { offerState = .loading }
         do {
             let offerings = try await Purchases.shared.offerings()
             guard let offering = PremiumOffer.offeringToShow(current: offerings.current, all: offerings.all) else {
-                return failOffer("Тарифы пока недоступны. Попробуйте позже")
+                return failOffer(String(localized: "Plans aren't available yet. Try again later"))
             }
             // A variant without a month borrows the gift month from `default`.
             let fallback = offerings.all[PremiumConfig.fallbackOfferingID]
             let eligible = await introEligibleProducts(in: offering.availablePackages + (fallback?.availablePackages ?? []))
             guard let offer = PremiumOffer(offering: offering, fallback: fallback, introEligibleProducts: eligible) else {
-                return failOffer("Тарифы пока недоступны. Попробуйте позже")
+                return failOffer(String(localized: "Plans aren't available yet. Try again later"))
             }
             offerState = .loaded(offer)
             return offer
@@ -194,7 +194,7 @@ final class PremiumAccess {
     /// Buys `plan` through the App Store.
     func purchase(_ plan: PremiumPlan) async -> PurchaseOutcome {
         guard isConfigured, let package = plan.package else {
-            return .failed("Покупки недоступны в этой сборке")
+            return .failed(String(localized: "Purchases aren't available in this build"))
         }
         do {
             let result = try await Purchases.shared.purchase(package: package)
@@ -202,7 +202,7 @@ final class PremiumAccess {
             if result.userCancelled { return .cancelled }
             return Self.hasPremium(result.customerInfo)
                 ? .unlocked
-                : .failed("Оплата прошла, но Премиум ещё не включился. Нажмите «Восстановить покупки»")
+                : .failed(String(localized: "Payment went through, but Premium isn't active yet. Tap Restore Purchases"))
         } catch {
             return Self.outcome(for: error)
         }
@@ -210,7 +210,7 @@ final class PremiumAccess {
 
     /// Restores earlier purchases on this Apple ID.
     func restore() async -> RestoreOutcome {
-        guard isConfigured else { return .failed("Покупки недоступны в этой сборке") }
+        guard isConfigured else { return .failed(String(localized: "Purchases aren't available in this build")) }
         do {
             let info = try await Purchases.shared.restorePurchases()
             apply(info)
@@ -241,19 +241,19 @@ final class PremiumAccess {
     nonisolated static func message(for error: Error) -> String {
         switch errorCode(error) {
         case .networkError, .offlineConnectionError, .productRequestTimedOut:
-            "Нет связи с App Store. Проверьте интернет и попробуйте ещё раз"
+            String(localized: "Can't connect to the App Store. Check your internet connection and try again")
         case .purchaseNotAllowedError:
-            "Покупки на этом iPhone запрещены. Проверьте ограничения в «Экранном времени»"
+            String(localized: "Purchases are blocked on this iPhone. Check your Screen Time restrictions")
         case .productNotAvailableForPurchaseError, .configurationError, .ineligibleError:
-            "Этот тариф сейчас недоступен. Попробуйте позже"
+            String(localized: "This plan isn't available right now. Try again later")
         case .storeProblemError:
-            "App Store не ответил. Попробуйте ещё раз"
+            String(localized: "The App Store didn't respond. Try again")
         case .operationAlreadyInProgressForProductError:
-            "Покупка уже обрабатывается. Подождите немного"
+            String(localized: "Your purchase is already being processed. Please wait a moment")
         case .receiptAlreadyInUseError, .receiptInUseByOtherSubscriberError:
-            "Эта покупка привязана к другому аккаунту"
+            String(localized: "This purchase is linked to a different account")
         default:
-            "Не удалось связаться с App Store. Попробуйте ещё раз"
+            String(localized: "Couldn't reach the App Store. Try again")
         }
     }
 }

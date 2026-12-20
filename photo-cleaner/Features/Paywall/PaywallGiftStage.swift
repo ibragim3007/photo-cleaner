@@ -158,8 +158,8 @@ struct PaywallGiftStage<Footer: View>: View {
         .contentShape(Rectangle())
         .onTapGesture { Task { await open() } }
         .accessibilityElement()
-        .accessibilityLabel(phase == .closed ? "Подарок" : "Открытый подарок: Премиум")
-        .accessibilityHint(phase == .closed ? "Открыть" : "")
+        .accessibilityLabel(phase == .closed ? Text("Gift") : Text("Opened gift: Premium"))
+        .accessibilityHint(phase == .closed ? Text("Open") : Text(verbatim: ""))
         .accessibilityAddTraits(phase == .closed ? .isButton : [])
     }
 
@@ -221,10 +221,10 @@ struct PaywallGiftStage<Footer: View>: View {
     private var closedChrome: some View {
         VStack(spacing: 0) {
             VStack(spacing: DS.Spacing.xs) {
-                Text("Для вас подарок")
+                Text("A gift for you")
                     .dsFont(DS.Typography.display)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("Откройте его, пока он здесь")
+                Text("Open it while it's here")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
             }
@@ -239,7 +239,7 @@ struct PaywallGiftStage<Footer: View>: View {
                 HStack(spacing: DS.Spacing.xs) {
                     Image(systemName: "gift.fill")
                         .font(.system(size: 17, weight: .bold))
-                    Text("Открыть подарок")
+                    Text("Open the Gift")
                 }
             }
             .buttonStyle(DSPrimaryButtonStyle(swatch: Layout.gold))
@@ -268,7 +268,7 @@ struct PaywallGiftStage<Footer: View>: View {
                         }
 
                     VStack(spacing: DS.Spacing.xs) {
-                        Text("Поздравляем!")
+                        Text("Congratulations!")
                             .dsFont(DS.Typography.display)
                             .foregroundStyle(DS.Palette.textPrimary)
                         Text(unlockLine)
@@ -304,8 +304,8 @@ struct PaywallGiftStage<Footer: View>: View {
     /// «Вы открыли скидку 67% на месяц Премиум. Освободите 11 ГБ и чистите без лимитов».
     private var unlockLine: String {
         let opened = saving >= 0.01
-            ? "Вы открыли скидку \(percentOff) на месяц Премиум."
-            : "Вы открыли месяц Премиум."
+            ? String(localized: "You unlocked \(percentOff) off a month of Premium.")
+            : String(localized: "You unlocked a month of Premium.")
         return "\(opened) \(subtitle)"
     }
 
@@ -313,7 +313,7 @@ struct PaywallGiftStage<Footer: View>: View {
     private var offerCard: some View {
         let shape = RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
         return VStack(spacing: DS.Spacing.m) {
-            Text("Особое предложение")
+            Text("Special Offer")
                 .dsFont(DS.Typography.cardTitle)
                 .foregroundStyle(DS.Palette.textPrimary)
 
@@ -375,7 +375,7 @@ struct PaywallGiftStage<Footer: View>: View {
                         }
                     Text("·")
                 }
-                Text("\(gift.weeklyPriceText) в неделю")
+                Text("\(gift.weeklyPriceText) per week")
             }
             .font(.system(size: 14, weight: .semibold, design: .rounded))
             .monospacedDigit()
@@ -404,10 +404,10 @@ struct PaywallGiftStage<Footer: View>: View {
     }
 
     private var accessibilityPrice: String {
-        var parts = ["Особое предложение: Премиум за \(gift.priceText) \(gift.period.billingSuffix)"]
-        if let regularMonth { parts.append("вместо \(regularMonth)") }
-        if saving >= 0.01 { parts.append("скидка \(percentOff)") }
-        parts.append("\(gift.weeklyPriceText) в неделю")
+        var parts = [String(localized: "Special offer: Premium for \(gift.priceText) \(gift.period.billingSuffix)")]
+        if let regularMonth { parts.append(String(localized: "instead of \(regularMonth)")) }
+        if saving >= 0.01 { parts.append(String(localized: "\(percentOff) off")) }
+        parts.append(String(localized: "\(gift.weeklyPriceText) per week"))
         return parts.joined(separator: ", ")
     }
 
@@ -739,20 +739,20 @@ private struct GiftCountdownTiles: View {
             let left = deadline == .distantFuture ? 300 : max(0, Int(deadline.timeIntervalSince(context.date).rounded(.up)))
             let urgent = left < 60
             HStack(alignment: .top, spacing: DS.Spacing.xs) {
-                tile(left / 60, label: "мин", urgent: urgent)
+                tile(left / 60, label: "min", urgent: urgent)
                 Text(":")
                     .font(.system(size: 34, weight: .heavy, design: .rounded))
                     .foregroundStyle(DS.Palette.textTertiary)
                     .frame(height: 76)
-                tile(left % 60, label: "сек", urgent: urgent)
+                tile(left % 60, label: "sec", urgent: urgent)
             }
             .animation(DS.Motion.standard, value: left)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Предложение сгорит через \(left / 60) мин \(left % 60) с")
+            .accessibilityLabel("Offer expires in \(left / 60) min \(left % 60) sec")
         }
     }
 
-    private func tile(_ value: Int, label: String, urgent: Bool) -> some View {
+    private func tile(_ value: Int, label: LocalizedStringKey, urgent: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
         return VStack(spacing: DS.Spacing.xxs) {
             Text(String(format: "%02d", value))
@@ -850,12 +850,12 @@ private struct DriftDot {
     PaywallGiftStage(
         gift: .demo("$rc_monthly", .month, 999, "999 ₽"),
         reference: .demo("$rc_weekly", .week, 599, "599 ₽"),
-        subtitle: "Освободите 11 ГБ и чистите без лимитов.",
+        subtitle: "Free up 11 GB and clean without limits.",
         deadline: .now + 300,
         onOpen: {},
         onRevealed: {}
     ) {
-        Button("Забрать за 999 ₽") {}
+        Button {} label: { Text(verbatim: "Claim for $9.99") }
             .buttonStyle(.dsPrimary)
     }
     .background(DS.Palette.background.ignoresSafeArea())

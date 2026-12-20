@@ -12,15 +12,15 @@ struct SwipeTrashHint {
     static let photos = SwipeTrashHint(
         storageKey: "swipeTrashHint.photos.seen",
         swatch: .ocean,
-        title: "Фото ещё не\u{00A0}удалено",
-        message: "Оно ждёт в\u{00A0}корзине внизу справа — очистите её, когда всё проверите."
+        title: String(localized: "The photo isn't deleted\u{00A0}yet"),
+        message: String(localized: "It's waiting in the trash at the bottom right. Empty it once you've checked everything.")
     )
 
     static let videos = SwipeTrashHint(
         storageKey: "swipeTrashHint.videos.seen",
         swatch: .sunset,
-        title: "Видео ещё не\u{00A0}удалено",
-        message: "Оно ждёт в\u{00A0}итоге вверху — удалите всё разом, когда проверите."
+        title: String(localized: "The video isn't deleted\u{00A0}yet"),
+        message: String(localized: "It's waiting in the summary at the top. Delete everything at once when you're done checking.")
     )
 
     /// How long the hint stays up unless dismissed.
@@ -52,7 +52,7 @@ struct SwipeTrashHintView: View {
                 Text(hint.title)
                     .dsFont(DS.Typography.headline)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("\(hint.message) Ошиблись? Жмите \(undoGlyph)")
+                Text("\(hint.message) Made a mistake? Tap \(undoGlyph)")
                     .dsFont(DS.Typography.caption)
                     .foregroundStyle(DS.Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -60,7 +60,7 @@ struct SwipeTrashHintView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 1)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(hint.title). \(hint.message) Ошиблись? Нажмите «Отменить» внизу слева")
+            .accessibilityLabel("\(hint.title). \(hint.message) Made a mistake? Tap Undo at the bottom left")
 
             closeButton
         }
@@ -98,7 +98,7 @@ struct SwipeTrashHintView: View {
                 .contentShape(.circle)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.86))
-        .accessibilityLabel("Понятно")
+        .accessibilityLabel("Got It")
     }
 }
 

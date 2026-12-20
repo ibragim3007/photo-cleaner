@@ -54,9 +54,9 @@ struct VideoCardMedia: View {
                 DSHaptics.shared.play(.tap)
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.65)) { playback.togglePause() }
             }
-            .accessibilityAction(named: playback.isPaused ? "Воспроизвести" : "Пауза") { playback.togglePause() }
-            .accessibilityAction(named: "Вперёд на 10 секунд") { playback.skip(by: 10) }
-            .accessibilityAction(named: "Назад на 10 секунд") { playback.skip(by: -10) }
+            .accessibilityAction(named: playback.isPaused ? Text("Play") : Text("Pause")) { playback.togglePause() }
+            .accessibilityAction(named: "Forward 10 seconds") { playback.skip(by: 10) }
+            .accessibilityAction(named: "Back 10 seconds") { playback.skip(by: -10) }
         }
         .overlay(alignment: .topLeading) {
             if showsChips {
@@ -320,9 +320,9 @@ struct VideoCardActions: View {
     var body: some View {
         ShareLink(
             item: ShareableVideo(asset: video.asset),
-            preview: SharePreview("Видео", image: Image(uiImage: preview ?? UIImage()))
+            preview: SharePreview("Video", image: Image(uiImage: preview ?? UIImage()))
         ) {
-            DSMenuLabel(title: "Поделиться", glyph: .share)
+            DSMenuLabel(title: String(localized: "Share"), glyph: .share)
         }
     }
 }

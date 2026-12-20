@@ -23,7 +23,7 @@ struct VaultAlbumSheet: View {
             ScrollView {
                 VStack(spacing: DS.Spacing.xs) {
                     Button(action: onNewAlbum) {
-                        row(title: "Новый альбом", subtitle: nil, isOn: nil) {
+                        row(title: String(localized: "New Album"), subtitle: nil, isOn: nil) {
                             Image(systemName: "plus")
                                 .font(.system(size: 18, weight: .bold))
                                 .foregroundStyle(DS.Palette.Tint.vault)
@@ -36,7 +36,7 @@ struct VaultAlbumSheet: View {
                         Button {
                             library.toggle(current, in: album)
                         } label: {
-                            row(title: album.title, subtitle: "\(count) \(DS.Format.plural(count, "файл", "файла", "файлов"))", isOn: library.isEvery(current, in: album)) {
+                            row(title: album.title, subtitle: String(localized: "\(count) files"), isOn: library.isEvery(current, in: album)) {
                                 Image(systemName: "rectangle.stack.fill")
                                     .font(.system(size: 18, weight: .semibold))
                                     .foregroundStyle(DS.Palette.Tint.vault)
@@ -48,11 +48,11 @@ struct VaultAlbumSheet: View {
                 .padding(DS.Spacing.screen)
             }
             .background(DS.Palette.background)
-            .navigationTitle("В альбом")
+            .navigationTitle("Add to Album")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Готово") { dismiss() }
+                    Button("Done") { dismiss() }
                 }
             }
         }
@@ -110,16 +110,16 @@ struct VaultCompressSheet: View {
                         .foregroundStyle(DS.Palette.textPrimary)
                 }
                 .frame(width: 140, height: 140)
-                Text("Сжимаем внутри сейфа")
+                Text("Compressing inside the vault")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
                 Spacer()
             } else {
                 VStack(spacing: DS.Spacing.xxs) {
-                    Text("Сжать \(items.count) \(DS.Format.plural(items.count, "файл", "файла", "файлов"))")
+                    Text("Compress \(items.count) files")
                         .dsFont(DS.Typography.title)
                         .foregroundStyle(DS.Palette.textPrimary)
-                    Text("Копия в сейфе станет легче, качество — на выбор")
+                    Text("The copy in your vault gets lighter. You choose the quality")
                         .dsFont(DS.Typography.callout)
                         .foregroundStyle(DS.Palette.textSecondary)
                 }
@@ -130,11 +130,11 @@ struct VaultCompressSheet: View {
                 }
 
                 HStack(spacing: DS.Spacing.m) {
-                    sizeColumn("Сейчас", DS.Format.bytes(estimate.before), tint: DS.Palette.textPrimary)
+                    sizeColumn("Now", DS.Format.bytes(estimate.before), tint: DS.Palette.textPrimary)
                     Image(systemName: "arrow.right")
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(DS.Palette.textTertiary)
-                    sizeColumn("Будет ≈", DS.Format.bytes(estimate.after), tint: DS.Palette.Tint.grape)
+                    sizeColumn("After ≈", DS.Format.bytes(estimate.after), tint: DS.Palette.Tint.grape)
                 }
                 .padding(DS.Spacing.m)
                 .frame(maxWidth: .infinity)
@@ -157,7 +157,7 @@ struct VaultCompressSheet: View {
                 } label: {
                     HStack(spacing: DS.Spacing.xs) {
                         DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: DS.Palette.onAccent)
-                        Text("Сжать")
+                        Text("Compress")
                     }
                 }
                 .buttonStyle(DSPrimaryButtonStyle())
@@ -170,7 +170,7 @@ struct VaultCompressSheet: View {
         .interactiveDismissDisabled(isRunning)
     }
 
-    private func sizeColumn(_ title: String, _ value: String, tint: Color) -> some View {
+    private func sizeColumn(_ title: LocalizedStringKey, _ value: String, tint: Color) -> some View {
         VStack(spacing: 2) {
             Text(title)
                 .dsFont(DS.Typography.caption)
@@ -210,25 +210,25 @@ struct VaultChangeCodeSheet: View {
                 VaultEmblem(size: 64, isOpen: step != .current)
                 DSPageDots(count: 3, index: step.rawValue, tint: DS.Palette.Tint.vault)
                     .accessibilityHidden(false)
-                    .accessibilityLabel("Шаг \(step.rawValue + 1) из 3")
+                    .accessibilityLabel("Step \(step.rawValue + 1) of 3")
             }
 
             ZStack {
                 switch step {
                 case .current:
                     VaultCodeCheck(
-                        title: "Текущий код",
-                        prompt: "Сначала введите код, который сейчас",
-                        reason: "Подтвердите, что это вы, чтобы сменить код сейфа",
+                        title: String(localized: "Current passcode"),
+                        prompt: String(localized: "First, enter your current passcode"),
+                        reason: String(localized: "Confirm it's you to change your vault passcode"),
                         onVerified: { advance(to: .new, after: 360) }
                     )
                     .transition(stepTransition)
                 case .new, .again:
                     VaultCodeEntry(
-                        title: step == .new ? "Новый код" : "Повторите новый код",
+                        title: step == .new ? String(localized: "New passcode") : String(localized: "Repeat the new passcode"),
                         message: mismatch
-                            ? "Коды не совпали — придумайте ещё раз"
-                            : step == .new ? "4 цифры — старый перестанет подходить" : "Чтобы не ошибиться",
+                            ? String(localized: "Passcodes didn't match. Create one again")
+                            : step == .new ? String(localized: "4 digits. Your old one will stop working") : String(localized: "Just to be sure"),
                         messageIsError: mismatch,
                         onComplete: entered
                     )
@@ -278,7 +278,7 @@ struct VaultChangeCodeSheet: View {
             }
             isDone = true
             VaultLock.shared.changeCode(to: code)
-            VaultLibrary.shared.toast = DSToastMessage(symbol: "key.fill", text: "Код сейфа изменён", swatch: .vault)
+            VaultLibrary.shared.toast = DSToastMessage(symbol: "key.fill", text: String(localized: "Vault passcode changed"), swatch: .vault)
             Task {
                 try? await Task.sleep(for: .milliseconds(450))
                 dismiss()

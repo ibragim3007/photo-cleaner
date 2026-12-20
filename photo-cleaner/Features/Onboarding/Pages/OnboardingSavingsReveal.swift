@@ -28,7 +28,7 @@ struct OnboardingSavingsReveal: View {
                 Spacer(minLength: DS.Spacing.l)
                 stage(at: t)
                 Spacer(minLength: DS.Spacing.l)
-                OnboardingFooter(title: "Посмотреть, что занимает место", action: onContinue)
+                OnboardingFooter(title: String(localized: "See What's Taking Up Space"), action: onContinue)
                     .opacity(Self.fade(t, from: Script.footer, over: 0.45))
                     .offset(y: 16 * (1 - Self.fade(t, from: Script.footer, over: 0.45)))
                     .allowsHitTesting(t >= Script.footer)
@@ -50,7 +50,7 @@ struct OnboardingSavingsReveal: View {
         let landed = t - Script.landing
 
         return VStack(spacing: DS.Spacing.l) {
-            Text("Можно освободить")
+            Text("You can free up")
                 .dsFont(DS.Typography.display)
                 .foregroundStyle(DS.Palette.textPrimary)
                 .multilineTextAlignment(.center)
@@ -62,7 +62,7 @@ struct OnboardingSavingsReveal: View {
                 .opacity(Self.fade(t, from: Script.countStart, over: 0.2))
                 .frame(height: 170)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Примерно \(DS.Format.bytes(bytes))")
+            .accessibilityLabel("About \(DS.Format.bytes(bytes))")
 
             equivalent(at: t)
         }
@@ -98,7 +98,7 @@ struct OnboardingSavingsReveal: View {
         return VStack(spacing: DS.Spacing.xs) {
             HStack(spacing: DS.Spacing.s) {
                 Capsule().fill(DS.Palette.stroke).frame(width: 28, height: 1.5)
-                Text("это место для")
+                Text("that's room for")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
                 Capsule().fill(DS.Palette.stroke).frame(width: 28, height: 1.5)
@@ -110,14 +110,14 @@ struct OnboardingSavingsReveal: View {
                     .tracking(-1.2)
                     .monospacedDigit()
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text(DS.Format.plural(photos, "нового фото", "новых фото", "новых фото"))
+                Text(DS.Format.unitWord(String(localized: "onboarding.newPhotosWord", defaultValue: "\(photos) new photos", comment: "Shown after a big number; the number itself is dropped on screen")))
                     .font(.system(size: 22, weight: .semibold, design: .rounded))
                     .foregroundStyle(DS.Palette.textSecondary)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.6)
 
-            Text("Это \(share) всей медиатеки")
+            Text("That's \(share) of your whole library")
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.accentInk)
                 .padding(.horizontal, DS.Spacing.s)
@@ -129,7 +129,7 @@ struct OnboardingSavingsReveal: View {
         .opacity(shown)
         .offset(y: 18 * (1 - shown))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Это место для \(photos.formatted(.number.locale(DS.Format.locale))) новых фото. Это \(share) всей медиатеки")
+        .accessibilityLabel("That's room for \(photos) new photos. That's \(share) of your whole library")
     }
 
     // MARK: Clock
@@ -226,10 +226,10 @@ struct OnboardingSavingsReveal: View {
         let value = Double(max(0, bytes))
         if value >= 1_000_000_000 {
             let gb = value / 1_000_000_000
-            return Unit(value: gb, label: "ГБ", digits: gb < 10 ? 1 : 0)
+            return Unit(value: gb, label: String(localized: "GB", comment: "Gigabytes unit"), digits: gb < 10 ? 1 : 0)
         }
         let mb = value / 1_000_000
-        return Unit(value: mb, label: "МБ", digits: mb < 10 ? 1 : 0)
+        return Unit(value: mb, label: String(localized: "MB", comment: "Megabytes unit"), digits: mb < 10 ? 1 : 0)
     }
 
     private static func number(_ value: Double, digits: Int) -> String {
