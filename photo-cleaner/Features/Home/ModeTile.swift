@@ -1,13 +1,12 @@
 import SwiftUI
 
-/// Flat bento tile. `.hero` is the one solid brand-blue tile (two rows, larger illustration);
-/// `.regular` tiles are neutral cards with the illustration in the mode's color.
+/// Compact tiles size to their labels. The dark bento uses fixed regular and hero tiles.
 struct ModeTile: View {
-    enum Style { case regular, hero }
+    enum Style { case regular, hero, compact }
 
     let mode: AppMode
     var style: Style = .regular
-    /// What the mode has found — a quiet pill above the title.
+    /// Scan results or availability for this mode.
     var figure: Figure? = nil
     /// Free swipes left today — the hero tile of «Свайп фото».
     var swipeBalance: SwipeBalance? = nil
@@ -25,7 +24,7 @@ struct ModeTile: View {
         isSolid ? DS.Palette.surface : DS.Palette.surfaceMuted
     }
 
-    /// The pill's states, from «still measuring» to «found 312 photos».
+    /// From «still measuring» to «found 312 photos».
     enum Figure: Equatable {
         /// The numbers aren't in yet: a skeleton pill.
         case loading
@@ -37,6 +36,7 @@ struct ModeTile: View {
         case clean(String)
         /// Never scanned: an invitation, not a blank.
         case unchecked
+        case unlimited
     }
 
     struct SwipeBalance: Equatable {
@@ -46,35 +46,11 @@ struct ModeTile: View {
 
     var body: some View {
         Button(action: action) {
-            GeometryReader { geo in
-                switch style {
-                case .hero:
-                    ZStack(alignment: .bottomLeading) {
-                        heroIllustration(in: geo.size)
-                        labels
-                            .padding(DS.Spacing.m)
-                    }
-                    .frame(width: geo.size.width, height: geo.size.height)
-                case .regular:
-                    // The picture gets only the room above the chip and the title, so they never overlap.
-                    VStack(alignment: .leading, spacing: 0) {
-                        GeometryReader { slot in
-                            let side = min(geo.size.width * 0.62, geo.size.height * 0.72, slot.size.height)
-                            ModeIllustration(mode: mode, size: side, ground: .surface)
-                                .frame(width: side, height: side)
-                                .frame(width: slot.size.width, height: slot.size.height, alignment: .topTrailing)
-                        }
-                        .padding([.top, .trailing], DS.Spacing.xs)
-
-                        labels
-                            .padding([.horizontal, .bottom], DS.Spacing.m)
-                            .padding(.top, DS.Spacing.xxs)
-                    }
-                    .frame(width: geo.size.width, height: geo.size.height, alignment: .bottomLeading)
-                }
+            if style == .compact {
+                compactTile
+            } else {
+                bentoTile
             }
-            .modifier(TileGround(isSolid: isSolid, swatch: mode.swatch))
-            .animation(DS.Motion.standard, value: isMuted)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.96))
         .accessibilityElement(children: .ignore)
@@ -82,6 +58,95 @@ struct ModeTile: View {
         .accessibilityValue(accessibilityValue)
         .accessibilityHint(mode.accessibilityHint)
         .accessibilityAddTraits(.isButton)
+    }
+
+    private var compactTile: some View {
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
+        return VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+            ModeIllustration(mode: mode, size: DS.Size.iconBadgeLarge - DS.Spacing.xs, ground: .muted)
+            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                Text(mode.title)
+                    .dsFont(DS.Typography.button)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                compactDetail
+                    .dsFont(DS.Typography.caption)
+                    .foregroundStyle(DS.Palette.textSecondary)
+                    .contentTransition(.numericText())
+            }
+            .minimumScaleFactor(0.9)
+        }
+        .padding(DS.Spacing.m)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(shape.fill(DS.Palette.surfaceMuted))
+        .contentShape(shape)
+    }
+
+    @ViewBuilder
+    private var compactDetail: some View {
+        if let swipeBalance {
+            HStack(spacing: DS.Spacing.xxs) {
+                if swipeBalance.remaining > 0 {
+                    Text("\(swipeBalance.remaining) \(DS.Format.plural(swipeBalance.remaining, "свайп", "свайпа", "свайпов"))")
+                    if swipeBalance.streak > 0 {
+                        Image(systemName: "flame.fill")
+                        Text("\(swipeBalance.streak)")
+                    }
+                } else {
+                    Text("Новые завтра")
+                }
+            }
+        } else {
+            switch figure {
+            case .found(let count, let bytes):
+                Text("\(count) · \(DS.Format.bytes(bytes))")
+            case .searching:
+                HStack {
+                    SearchingDots(color: mode.tint)
+                    Text("Ищем…")
+                }
+            case .loading:
+                Text("000 фото · 0,0 ГБ").redacted(reason: .placeholder)
+            case .clean(let text):
+                Text(text)
+            case .unlimited:
+                Text("Без лимита")
+            case .unchecked:
+                Text("Проверить")
+            case nil:
+                EmptyView()
+            }
+        }
+    }
+
+    private var bentoTile: some View {
+        GeometryReader { geo in
+            if isHero {
+                ZStack(alignment: .bottomLeading) {
+                    heroIllustration(in: geo.size)
+                    labels
+                        .padding(DS.Spacing.m)
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
+            } else {
+                // The picture gets only the room above the chip and the title, so they never overlap.
+                VStack(alignment: .leading, spacing: 0) {
+                    GeometryReader { slot in
+                        let side = min(geo.size.width * 0.62, geo.size.height * 0.72, slot.size.height)
+                        ModeIllustration(mode: mode, size: side, ground: .surface)
+                            .frame(width: side, height: side)
+                            .frame(width: slot.size.width, height: slot.size.height, alignment: .topTrailing)
+                    }
+                    .padding([.top, .trailing], DS.Spacing.xs)
+
+                    labels
+                        .padding([.horizontal, .bottom], DS.Spacing.m)
+                        .padding(.top, DS.Spacing.xxs)
+                }
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .bottomLeading)
+            }
+        }
+        .modifier(TileGround(isSolid: isSolid, swatch: mode.swatch))
+        .animation(DS.Motion.standard, value: isMuted)
     }
 
     private var accessibilityValue: String {
@@ -94,6 +159,7 @@ struct ModeTile: View {
         case .found(let count, let bytes): return "\(count), \(DS.Format.bytes(bytes))"
         case .searching: return "Ищем"
         case .clean(let text): return text
+        case .unlimited: return "Без лимита"
         case .unchecked: return "Ещё не проверяли"
         case .loading, nil: return ""
         }
@@ -177,6 +243,8 @@ struct ModeTile: View {
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                     .foregroundStyle(DS.Palette.textSecondary)
             }
+        case .unlimited:
+            pill { Text("Без лимита").dsFont(DS.Typography.caption) }
         case .unchecked:
             pill {
                 Text("Проверить")

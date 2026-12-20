@@ -69,6 +69,7 @@ struct PremiumHomeButton: View {
     var isMuted = false
     let action: () -> Void
 
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var twist = 0
 
@@ -105,12 +106,21 @@ struct PremiumHomeButton: View {
         }
         .padding(.leading, isCompact ? DS.Spacing.xs : 10)
         .padding(.trailing, isCompact ? DS.Spacing.xs : DS.Spacing.s)
-        .frame(minWidth: 34, minHeight: 34)
-        .background(Capsule().fill(isMuted ? Color.clear : Self.swatch.fill))
-        .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: isMuted ? DS.Line.hairline : 0))
+        .frame(minWidth: controlSize, minHeight: controlSize)
+        .background(Capsule().fill(backgroundColor))
+        .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: isMuted && colorScheme == .dark ? DS.Line.hairline : 0))
         .animation(DS.Motion.standard, value: isMuted)
         .contentShape(.capsule)
         .fixedSize()
+    }
+
+    private var controlSize: CGFloat {
+        colorScheme == .light ? DS.Size.iconBadge : DS.Size.brandMark
+    }
+
+    private var backgroundColor: Color {
+        if !isMuted { return Self.swatch.fill }
+        return colorScheme == .light ? DS.Palette.surfaceMuted : .clear
     }
 
     private var contentColor: Color {
@@ -145,18 +155,22 @@ private struct GemPose {
 
 /// Premium is on: a quiet flat badge in the same corner — a small reward, not a button.
 struct PremiumStatusBadge: View {
+    var isCompact = false
+
     var body: some View {
         HStack(spacing: 6) {
             DSGlyphView(glyph: .gem, size: 16, weight: 0.1, color: DS.Swatch.gold.ink)
-            Text("Премиум")
-                .font(.system(.footnote, design: .rounded, weight: .bold))
-                .foregroundStyle(DS.Swatch.gold.ink)
+            if !isCompact {
+                Text("Премиум")
+                    .font(.system(.footnote, design: .rounded, weight: .bold))
+                    .foregroundStyle(DS.Swatch.gold.ink)
+            }
         }
-        .padding(.leading, 10)
-        .padding(.trailing, DS.Spacing.s)
-        .frame(minHeight: 34)
-        .background(Capsule().fill(DS.Palette.surface))
-        .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
+        .padding(.leading, isCompact ? DS.Spacing.xs : 10)
+        .padding(.trailing, isCompact ? DS.Spacing.xs : DS.Spacing.s)
+        .frame(minWidth: isCompact ? DS.Size.iconBadge : nil, minHeight: isCompact ? DS.Size.iconBadge : DS.Size.brandMark)
+        .background(Capsule().fill(isCompact ? DS.Swatch.gold.soft : DS.Palette.surface))
+        .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: isCompact ? 0 : DS.Line.hairline))
         .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Премиум активен")

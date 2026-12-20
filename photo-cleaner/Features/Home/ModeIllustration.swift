@@ -6,8 +6,9 @@ import SwiftUI
 /// `ground` says what it sits on:
 /// - `.fill` (default) — the mode's solid swatch tile: white cards with the picture in the swatch color;
 /// - `.surface` — a neutral card or screen: cards in the swatch color with a white picture.
+/// - `.muted` and `.accent` — single-color artwork for Home's grid and featured card.
 struct ModeIllustration: View {
-    enum Ground { case fill, surface }
+    enum Ground { case fill, surface, muted, accent }
 
     let mode: AppMode
     var size: CGFloat
@@ -32,24 +33,29 @@ struct ModeIllustration: View {
 
     // MARK: Colors
 
-    private var swatch: DS.Swatch { mode.swatch }
+    private var swatch: DS.Swatch { ground == .accent ? .ocean : mode.swatch }
+    private var onColor: Bool { ground == .fill || ground == .accent }
 
     /// What the illustration sits on — used for the separating rings.
     private var groundColor: Color {
-        ground == .fill ? swatch.fill : DS.Palette.surface
+        switch ground {
+        case .fill, .accent: swatch.fill
+        case .surface: DS.Palette.surface
+        case .muted: DS.Palette.surfaceMuted
+        }
     }
 
     private var cardColor: Color {
-        ground == .fill ? swatch.onFill : swatch.fill
+        onColor ? swatch.onFill : swatch.fill
     }
 
     private var markColor: Color {
-        ground == .fill ? swatch.fill : swatch.onFill
+        onColor ? swatch.fill : swatch.onFill
     }
 
     /// Lines drawn straight on the ground (compress outline and arrows).
     private var lineColor: Color {
-        ground == .fill ? swatch.onFill : swatch.ink
+        onColor ? swatch.onFill : swatch.ink
     }
 
     // MARK: Swipe — two fanned cards with delete / keep badges
@@ -164,8 +170,9 @@ struct ModeIllustration: View {
     /// Round solid badge. On the mode's tile it is white with a colored symbol;
     /// on a neutral ground it is the badge color with a white symbol.
     private func badge(_ systemName: String, _ badgeSwatch: DS.Swatch, size side: CGFloat) -> some View {
-        let fill = ground == .fill ? swatch.onFill : badgeSwatch.fill
-        let symbol = ground == .fill ? badgeSwatch.fill : badgeSwatch.onFill
+        let badgeColor = ground == .muted || ground == .accent ? swatch : badgeSwatch
+        let fill = onColor ? swatch.onFill : badgeColor.fill
+        let symbol = onColor ? badgeColor.fill : badgeColor.onFill
         return Image(systemName: systemName)
             .font(.system(size: side * 0.44, weight: .heavy, design: .rounded))
             .foregroundStyle(symbol)

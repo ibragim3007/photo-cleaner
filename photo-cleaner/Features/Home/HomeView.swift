@@ -15,6 +15,8 @@ struct HomeView: View {
     @State private var vaultLock = VaultLock.shared
     @State private var changesVaultCode = false
     @State private var confirmsVaultHide = false
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.scenePhase) private var scenePhase
     private let advisor = HomeAdvisor.shared
     private let premium = PremiumAccess.shared
@@ -24,7 +26,7 @@ struct HomeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: DS.Spacing.xl) {
+            VStack(alignment: .leading, spacing: colorScheme == .light ? DS.Spacing.l : DS.Spacing.xl) {
                 header
                     .dsAppear(index: 0)
 
@@ -129,7 +131,7 @@ struct HomeView: View {
     @ViewBuilder
     private var recommendation: some View {
         if advisor.isVisible, !focusesGift {
-            RecommendationDeck(advisor: advisor, onOpen: open)
+            RecommendationDeck(advisor: advisor, isFeatured: quota.pendingGift == nil, onOpen: open)
                 .transition(.asymmetric(
                     insertion: .opacity.combined(with: .scale(scale: 0.97, anchor: .top)),
                     removal: .opacity.combined(with: .scale(scale: 0.97, anchor: .top))
@@ -145,7 +147,71 @@ struct HomeView: View {
 
     // MARK: Header
 
+    @ViewBuilder
     private var header: some View {
+        if colorScheme == .light {
+            let stacked = typeSize > .large
+            let row = stacked
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.xs))
+                : AnyLayout(HStackLayout(spacing: DS.Spacing.xs))
+
+            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                row {
+                    if quota.pendingGift == nil {
+                        screenTitle
+                            .lineLimit(stacked ? nil : 1)
+                            .minimumScaleFactor(0.85)
+                            .layoutPriority(1)
+                    } else if !stacked {
+                        storageButton.layoutPriority(1)
+                    }
+                    HStack(spacing: DS.Spacing.xs) {
+                        Spacer(minLength: 0)
+                        premiumCorner
+                        settingsButton
+                    }
+                }
+                if quota.pendingGift == nil || stacked {
+                    storageButton
+                }
+            }
+        } else {
+            standardHeader
+        }
+    }
+
+    @ViewBuilder
+    private var storageButton: some View {
+        if let standing {
+            Button(action: openSettings) {
+                CleanupReadout(standing: standing)
+                    .padding(.leading, DS.Spacing.xxs)
+                    .contentShape(Rectangle().inset(by: -DS.Spacing.xs))
+            }
+            .buttonStyle(DSPressableButtonStyle())
+            .accessibilityHint("Память и настройки приложения")
+        }
+    }
+
+    private var screenTitle: some View {
+        Text("Что чистим?")
+            .dsFont(DS.Typography.display)
+            .foregroundStyle(DS.Palette.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var settingsButton: some View {
+        Button(action: openSettings) {
+            DSGlyphView(glyph: .gear, size: 20, weight: 0.09, color: DS.Palette.textPrimary)
+                .frame(width: DS.Size.iconBadge, height: DS.Size.iconBadge)
+                .background(Circle().fill(DS.Palette.surfaceMuted))
+                .contentShape(.circle)
+        }
+        .buttonStyle(DSPressableButtonStyle())
+        .accessibilityLabel("Настройки")
+    }
+
+    private var standardHeader: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.l) {
             HStack(spacing: DS.Spacing.xs) {
                 premiumCorner
@@ -160,10 +226,7 @@ struct HomeView: View {
 
             // While a gift waits, the gift card stands in for the title.
             if quota.pendingGift == nil {
-                Text("Что чистим?")
-                    .dsFont(DS.Typography.display)
-                    .foregroundStyle(DS.Palette.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
+                screenTitle
                     .transition(.opacity)
             }
         }
@@ -175,12 +238,22 @@ struct HomeView: View {
     @ViewBuilder
     private var premiumCorner: some View {
         if premium.isPremium {
-            PremiumStatusBadge()
-                .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
+            Group {
+                if colorScheme == .light {
+                    ViewThatFits(in: .horizontal) {
+                        PremiumStatusBadge()
+                        PremiumStatusBadge(isCompact: true)
+                    }
+                } else {
+                    PremiumStatusBadge()
+                }
+            }
+            .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
         } else {
+            let muted = focusesGift || colorScheme == .light
             ViewThatFits(in: .horizontal) {
-                PremiumHomeButton(hook: premiumHook, isMuted: focusesGift, action: openPaywall)
-                PremiumHomeButton(hook: premiumHook, isCompact: true, isMuted: focusesGift, action: openPaywall)
+                PremiumHomeButton(hook: premiumHook, isMuted: muted, action: openPaywall)
+                PremiumHomeButton(hook: premiumHook, isCompact: true, isMuted: muted, action: openPaywall)
             }
             .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
         }
@@ -252,6 +325,59 @@ struct HomeView: View {
         showsSettings = true
     }
 
+    // MARK: Modes
+
+    private var grid: some View {
+        VStack(spacing: DS.Spacing.grid) {
+            if colorScheme == .light {
+                lightModes
+            } else {
+                bentoModes
+            }
+
+            if !vaultLock.isHidden {
+                VaultHomeCard(
+                    action: {
+                        DSHaptics.shared.play(.tap)
+                        VaultLibrary.shared.isPresented = true
+                    },
+                    onChangeCode: { changesVaultCode = true },
+                    onHide: { confirmsVaultHide = true },
+                    isMuted: colorScheme == .light || focusesGift
+                )
+                .dsAppear(index: 7)
+                .transition(.vaultTuck)
+            }
+        }
+    }
+
+    /// Each row pairs related actions. Let the labels size the row, including large text.
+    private var lightModes: some View {
+        let row = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: DS.Spacing.grid))
+            : AnyLayout(HStackLayout(spacing: DS.Spacing.grid))
+        return VStack(spacing: DS.Spacing.grid) {
+            row {
+                compactTile(.swipePhotos, figure: premium.isPremium ? .unlimited : nil, balance: swipeBalance)
+                compactTile(.swipeVideos, figure: videoFigure)
+            }
+            row {
+                compactTile(.similarPhotos, figure: similarFigure)
+                compactTile(.junkPhotos, figure: junkFigure)
+            }
+            row {
+                compactTile(.compressPhotos)
+                compactTile(.compressVideos)
+            }
+        }
+    }
+
+    private func compactTile(
+        _ mode: AppMode, figure: ModeTile.Figure? = nil, balance: ModeTile.SwipeBalance? = nil
+    ) -> some View {
+        ModeTile(mode: mode, style: .compact, figure: figure, swipeBalance: balance) { open(mode) }
+    }
+
     // MARK: Bento grid
     //
     //  ┌────────┬────────┐
@@ -262,11 +388,9 @@ struct HomeView: View {
     //  │     similar     │
     //  ├────────┬────────┤
     //  │ photo↓ │ video↓ │
-    //  ├────────┴────────┤
-    //  │      vault      │
     //  └─────────────────┘
 
-    private var grid: some View {
+    private var bentoModes: some View {
         let tile = DS.Size.tile
         let gap = DS.Spacing.grid
 
@@ -292,20 +416,6 @@ struct HomeView: View {
                 tileView(.compressVideos, index: 6)
             }
             .frame(height: tile)
-
-            if !vaultLock.isHidden {
-                VaultHomeCard(
-                    action: {
-                        DSHaptics.shared.play(.tap)
-                        VaultLibrary.shared.isPresented = true
-                    },
-                    onChangeCode: { changesVaultCode = true },
-                    onHide: { confirmsVaultHide = true },
-                    isMuted: focusesGift
-                )
-                .dsAppear(index: 7)
-                .transition(.vaultTuck)
-            }
         }
     }
 
@@ -362,8 +472,8 @@ struct HomeView: View {
         return .found(count: Self.count(numbers.similarGroups, "группа", "группы", "групп"), bytes: numbers.similarBytes)
     }
 
-    private func tileView(_ mode: AppMode, style: ModeTile.Style = .regular, figure: ModeTile.Figure? = nil, index: Int) -> some View {
-        ModeTile(mode: mode, style: style, figure: figure) { open(mode) }
+    private func tileView(_ mode: AppMode, figure: ModeTile.Figure? = nil, index: Int) -> some View {
+        ModeTile(mode: mode, figure: figure) { open(mode) }
             .dsAppear(index: index)
     }
 }

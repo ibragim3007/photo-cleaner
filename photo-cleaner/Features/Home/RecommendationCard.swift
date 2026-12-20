@@ -17,43 +17,27 @@ struct RecommendationCard: View {
     var pageCount = 1
     /// 1 on top. Cards waiting behind fade their content and keep only the surface.
     var contentOpacity: Double = 1
+    var isFeatured = true
     let onOpen: () -> Void
     /// «Не сейчас». No chip without it.
     var onSkip: (() -> Void)?
     /// VoiceOver's swipe up / down: the next or previous suggestion.
     var onStep: ((Int) -> Void)?
 
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var isPressed = false
 
     private var mode: AppMode { recommendation.mode }
+    private var usesAccent: Bool { isFeatured && colorScheme == .light }
 
     var body: some View {
         Button(action: onOpen) {
-            HStack(spacing: DS.Spacing.s) {
-                thumbnail
-
-                VStack(alignment: .leading, spacing: 2) {
-                    eyebrowRow
-
-                    HStack(spacing: DS.Spacing.xs) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(recommendation.title)
-                                .dsFont(DS.Typography.headline)
-                                .foregroundStyle(DS.Palette.textPrimary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.85)
-
-                            figure
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                        arrow
-                    }
-                }
+            if usesAccent {
+                featuredCard
+            } else {
+                standardCard
             }
-            .opacity(contentOpacity)
-            .recommendationCardPadding()
-            .dsSurface(radius: DS.Radius.l)
         }
         .buttonStyle(PressTrackingButtonStyle(isPressed: $isPressed))
         .accessibilityElement(children: .ignore)
@@ -68,6 +52,80 @@ struct RecommendationCard: View {
         .scaleEffect(isPressed ? 0.97 : 1)
         .opacity(isPressed ? 0.9 : 1)
         .animation(DS.Motion.press, value: isPressed)
+    }
+
+    private var featuredCard: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
+                if let lowStorage {
+                    Label("Осталось \(lowStorage.freeFormatted)", systemImage: "exclamationmark.triangle.fill")
+                } else {
+                    Text("С чего начать")
+                }
+                if pageCount > 1 {
+                    DSPageDots(
+                        count: pageCount, index: page,
+                        tint: DS.Palette.onAccent, inactiveTint: DS.Palette.onAccent.opacity(0.4)
+                    )
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.bottom] + DS.Spacing.xxs }
+                }
+                Spacer(minLength: 0)
+                skipLabel.hidden()
+            }
+            .dsFont(DS.Typography.caption)
+
+            HStack(spacing: DS.Spacing.s) {
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    HStack(spacing: DS.Spacing.xs) {
+                        Text(recommendation.title)
+                            .dsFont(DS.Typography.title)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Image(systemName: "arrow.right")
+                            .dsFont(DS.Typography.button)
+                    }
+                    Text("\(recommendation.value) · \(recommendation.detail)")
+                        .dsFont(DS.Typography.callout)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if !typeSize.isAccessibilitySize {
+                    ModeIllustration(mode: mode, size: DS.Size.iconBadgeLarge, ground: .accent)
+                }
+            }
+        }
+        .foregroundStyle(DS.Palette.onAccent)
+        .opacity(contentOpacity)
+        .padding(.horizontal, DS.Spacing.l)
+        .padding(.vertical, DS.Spacing.m)
+        .dsTile(.ocean)
+    }
+
+    private var standardCard: some View {
+        HStack(spacing: DS.Spacing.s) {
+            thumbnail
+
+            VStack(alignment: .leading, spacing: 2) {
+                eyebrowRow
+
+                HStack(spacing: DS.Spacing.xs) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(recommendation.title)
+                            .dsFont(DS.Typography.headline)
+                            .foregroundStyle(DS.Palette.textPrimary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+
+                        figure
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    arrow
+                }
+            }
+        }
+        .opacity(contentOpacity)
+        .recommendationCardPadding()
+        .dsSurface(radius: DS.Radius.l)
     }
 
     // MARK: Parts
@@ -133,22 +191,34 @@ struct RecommendationCard: View {
             .accessibilityHidden(true)
     }
 
+    private var skipLabel: some View {
+        Text("Не сейчас")
+            .dsFont(DS.Typography.caption)
+            .foregroundStyle(DS.Palette.onAccent)
+            .fixedSize()
+            .contentShape(Rectangle().inset(by: -DS.Spacing.s))
+    }
+
     /// Quiet, but in words: what it does is plain before it's tapped.
     @ViewBuilder
     private var skipChip: some View {
         if let onSkip {
             Button(action: onSkip) {
-                Text("Не сейчас")
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundStyle(DS.Palette.textSecondary)
-                    .padding(.horizontal, 10)
-                    .frame(height: RecommendationCardMetrics.eyebrowHeight)
-                    .background(Capsule().fill(DS.Palette.surfaceMuted))
-                    .contentShape(Rectangle().inset(by: -10))
+                if usesAccent {
+                    skipLabel
+                } else {
+                    Text("Не сейчас")
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(DS.Palette.textSecondary)
+                        .padding(.horizontal, 10)
+                        .frame(height: RecommendationCardMetrics.eyebrowHeight)
+                        .background(Capsule().fill(DS.Palette.surfaceMuted))
+                        .contentShape(Rectangle().inset(by: -10))
+                }
             }
             .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
-            .padding(.top, RecommendationCardMetrics.verticalInset)
-            .padding(.trailing, RecommendationCardMetrics.trailingInset)
+            .padding(.top, usesAccent ? DS.Spacing.m : RecommendationCardMetrics.verticalInset)
+            .padding(.trailing, usesAccent ? DS.Spacing.l : RecommendationCardMetrics.trailingInset)
             .opacity(contentOpacity)
             .allowsHitTesting(contentOpacity > 0.99)
             .accessibilityLabel("Не сейчас")

@@ -6,12 +6,13 @@ struct DSPageDots: View {
     let count: Int
     let index: Int
     var tint: Color = DS.Palette.accent
+    var inactiveTint: Color = DS.Palette.stroke
 
     var body: some View {
         HStack(spacing: DS.Spacing.xxs) {
             ForEach(0..<count, id: \.self) { page in
                 Capsule()
-                    .fill(page == index ? tint : DS.Palette.stroke)
+                    .fill(page == index ? tint : inactiveTint)
                     .frame(width: page == index ? 14 : 6, height: 6)
             }
         }

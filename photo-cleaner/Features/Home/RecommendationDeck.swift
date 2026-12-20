@@ -16,6 +16,7 @@ import SwiftUI
 ///    └──────────────────────────────────┘
 struct RecommendationDeck: View {
     let advisor: HomeAdvisor
+    var isFeatured = true
     let onOpen: (AppMode) -> Void
 
     /// How long «Вернуть» stays after «Не сейчас».
@@ -30,6 +31,7 @@ struct RecommendationDeck: View {
     @State private var width: CGFloat = 360
     /// Shown once: the top card nudges aside to show there's more underneath.
     @AppStorage("home.recommendationDeck.hintShown") private var hintShown = false
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let visibleLayers = 3
@@ -38,13 +40,15 @@ struct RecommendationDeck: View {
     private static let depthScale: CGFloat = 0.045
     private static let throwDistance: CGFloat = 90
 
+    private var layerOffset: CGFloat { colorScheme == .light ? 0 : Self.depthOffset }
+
     var body: some View {
         ZStack(alignment: .top) {
             ForEach(layers) { layer in
                 layerView(layer)
             }
         }
-        .padding(.bottom, CGFloat(max(0, layers.count - 1)) * Self.depthOffset)
+        .padding(.bottom, CGFloat(max(0, layers.count - 1)) * layerOffset)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .simultaneousGesture(swipe)
         .animation(DS.Motion.standard, value: advisor.deck)
@@ -93,15 +97,16 @@ struct RecommendationDeck: View {
         let depth: CGFloat = isTop ? 0 : max(0, CGFloat(layer.depth) - progress)
         let tilt: Double = isTop ? Double(dragX / max(1, width)) * 7 : 0
         let isArriving = layer.id == arriving?.rawValue
+        let visibility = colorScheme == .light ? Double(max(0, 1 - depth)) : 1
 
         return layerContent(layer, depth: depth)
             .allowsHitTesting(isTop && !isThrowing)
             .accessibilityHidden(!isTop)
             .scaleEffect(1 - depth * Self.depthScale, anchor: .bottom)
-            .offset(y: depth * Self.depthOffset)
+            .offset(y: depth * layerOffset)
             .rotationEffect(.degrees(tilt), anchor: .bottom)
             .offset(x: isTop ? dragX : 0)
-            .opacity(isArriving ? 0 : 1)
+            .opacity(isArriving ? 0 : visibility)
             .zIndex(-Double(layer.depth))
             .transition(.blurReplace)
     }
@@ -112,13 +117,14 @@ struct RecommendationDeck: View {
         case .card(let card):
             let skipAction: (() -> Void)? = layer.depth == 0 ? { skip() } : nil
             let pageIndex: Int = advisor.deck.firstIndex(of: card) ?? 0
-            let faded: Double = Double(max(0, 1 - depth))
+            let faded = colorScheme == .light ? 1 : Double(max(0, 1 - depth))
             RecommendationCard(
                 recommendation: card,
                 lowStorage: advisor.lowStorage,
                 page: pageIndex,
                 pageCount: advisor.deck.count,
                 contentOpacity: faded,
+                isFeatured: isFeatured,
                 onOpen: { open(card) },
                 onSkip: skipAction,
                 onStep: { step($0) }
