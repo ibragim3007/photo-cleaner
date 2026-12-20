@@ -3,23 +3,29 @@ import SwiftUI
 /// «CleanMe Премиум», built on the user's own numbers. A sheet everywhere but
 /// onboarding, where it's a page of the flow (`onClose`).
 ///
-/// Two steps:
-/// 1. **Main** — how much the gallery could give back, as an infographic, and the full-price week.
-/// 2. **Offer** — closing the main step once brings the discounted week and the year.
-///    Closing the offer closes the paywall.
+/// 1. **Main** — how much the gallery could give back, two plans side by side, one button.
+/// 2. **Gift** — on every third launch (2, 5, 8…), closing the paywall brings the month for
+///    five minutes, with a countdown (see `PaywallSchedule`). When the time is up or it's
+///    closed, it's gone until the next gift launch.
+///
+/// The plans are the packages of the offering RevenueCat made current for this user (an
+/// experiment variant while one runs, `default` otherwise); names, prices and periods come
+/// from the App Store. Each presentation is reported to RevenueCat once, as an impression.
 struct PaywallView: View {
     let source: PaywallSource
     /// Photos (or videos, for the video sources) still waiting to be swiped, when known.
     var unsortedCount: Int?
     /// Starting numbers, for previews. Measured on appear otherwise.
     var insights: PaywallInsights?
+    /// Plans, for previews. Loaded from RevenueCat otherwise.
+    var previewOffer: PremiumOffer?
     /// Called after Premium turns on, before the sheet closes.
     var onUnlock: () -> Void = {}
     /// Set when the paywall is a page rather than a sheet: called instead of dismissing,
     /// once it's closed or Premium is on.
     var onClose: (() -> Void)?
 
-    private enum Stage { case main, offer }
+    private enum Stage { case main, gift }
 
     @Environment(\.dismiss) private var dismiss
     @State private var premium = PremiumAccess.shared
@@ -27,9 +33,12 @@ struct PaywallView: View {
     @State private var numbers: PaywallInsights?
     @State private var shownBytes: Double = 0
     @State private var showsClose = false
-    @State private var selectedPlan = PremiumPlan.yearly
+    @State private var selectedPlanID: String?
     @State private var isWorking = false
     @State private var note: String?
+    @State private var didTrackImpression = false
+    @State private var didUnlock = false
+    @State private var giftDeadline = Date.distantFuture
 
     var body: some View {
         ZStack {
@@ -40,16 +49,18 @@ struct PaywallView: View {
                         insertion: .opacity,
                         removal: .opacity.combined(with: .scale(scale: 0.94))
                     ))
-            case .offer:
-                offerStage
-                    .transition(.opacity.combined(with: .scale(scale: 1.06)))
+            case .gift:
+                if let gift = offer?.giftPlan {
+                    giftStage(gift)
+                        .transition(.opacity.combined(with: .scale(scale: 1.06)))
+                }
             }
         }
         .overlay(alignment: .topTrailing) { closeButton }
         .background { background }
         .presentationDragIndicator(.hidden)
-        // The way out of the main step is the cross: it leads to the offer.
-        .interactiveDismissDisabled(stage == .main)
+        // The way out is the cross: it may lead to the gift.
+        .interactiveDismissDisabled()
         .animation(.spring(response: 0.55, dampingFraction: 0.86), value: stage)
         .onAppear {
             PaywallAnalytics.shown(source)
@@ -62,6 +73,20 @@ struct PaywallView: View {
             withAnimation(DS.Motion.standard) { numbers = measured }
             countUp()
         }
+        .task { await loadOffer() }
+        // A pending purchase that went through, or Premium bought on another device.
+        .onChange(of: premium.isPremium) { _, isOn in
+            if isOn { unlock() }
+        }
+    }
+
+    /// The plans on screen: RevenueCat's, or the preview's.
+    private var offer: PremiumOffer? { previewOffer ?? premium.offerState.offer }
+
+    private var selectedPlan: PremiumPlan? {
+        guard let offer else { return nil }
+        let chosen = selectedPlanID.flatMap { id in offer.paywallPlans.first { $0.id == id } }
+        return chosen ?? offer.best
     }
 
     private var hasFindings: Bool { numbers?.hasFindings == true }
@@ -102,6 +127,15 @@ struct PaywallView: View {
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
+            // What scrolls under the plans fades out instead of being cut.
+            .overlay(alignment: .bottom) {
+                LinearGradient(
+                    colors: [DS.Palette.background.opacity(0), DS.Palette.background],
+                    startPoint: .top, endPoint: .bottom
+                )
+                .frame(height: DS.Spacing.xl)
+                .allowsHitTesting(false)
+            }
 
             mainFooter
                 .padding(.horizontal, DS.Spacing.screen)
@@ -130,7 +164,7 @@ struct PaywallView: View {
             return left > 0
                 ? "Бесплатно осталось \(left) · сжимайте сколько угодно с Премиум"
                 : "Бесплатные сжатия на сегодня кончились"
-        case .home, .onboarding:
+        case .home, .onboarding, .launch:
             return nil
         }
     }
@@ -240,37 +274,116 @@ struct PaywallView: View {
 
     private var mainFooter: some View {
         VStack(spacing: DS.Spacing.s) {
+            plans
+                .padding(.top, DS.Spacing.m)
+                .padding(.bottom, DS.Spacing.xxs)
             noteView
-            purchaseButton(
-                title: hasFindings ? "Освободить \(DS.Format.bytes(reclaimable))" : "Снять ограничения",
-                plan: .weekly
-            )
-            Text("\(PremiumPlan.weekly.billingText) · Отмена в любой момент")
-                .dsFont(DS.Typography.caption)
-                .foregroundStyle(DS.Palette.textSecondary)
+            if let selectedPlan {
+                purchaseButton(
+                    title: hasFindings ? "Освободить \(DS.Format.bytes(reclaimable))" : "Снять ограничения",
+                    plan: selectedPlan
+                )
+                terms(selectedPlan)
+            } else {
+                offerPlaceholder
+            }
             restoreButton
         }
         .animation(DS.Motion.standard, value: note)
+        .animation(DS.Motion.standard, value: offer?.offeringID)
+        .animation(DS.Motion.standard, value: selectedPlan?.id)
     }
 
-    // MARK: - Offer
+    /// The two plans side by side; one plan takes the whole row.
+    @ViewBuilder
+    private var plans: some View {
+        if let offer {
+            HStack(spacing: DS.Spacing.s) {
+                ForEach(offer.paywallPlans) { plan in
+                    PaywallPlanTile(
+                        plan: plan,
+                        saving: offer.saving(of: plan),
+                        isSelected: selectedPlan?.id == plan.id
+                    ) {
+                        select(plan)
+                    }
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .transition(.opacity)
+        } else {
+            HStack(spacing: DS.Spacing.s) {
+                PaywallPlanTilePlaceholder()
+                PaywallPlanTilePlaceholder()
+            }
+            .accessibilityHidden(true)
+        }
+    }
 
-    private var offerStage: some View {
+    /// While the plans load: a busy button. If they didn't: why, and a retry.
+    @ViewBuilder
+    private var offerPlaceholder: some View {
+        if case .failed(let message) = premium.offerState, previewOffer == nil {
+            Button("Повторить") { Task { await loadOffer() } }
+                .buttonStyle(.dsPrimary)
+            Text(message)
+                .dsFont(DS.Typography.caption)
+                .foregroundStyle(DS.Palette.textSecondary)
+                .multilineTextAlignment(.center)
+        } else {
+            Button {} label: { ProgressView().tint(DS.Palette.onAccent) }
+                .buttonStyle(.dsPrimary)
+                .disabled(true)
+                .accessibilityLabel("Загружаем тарифы")
+            Text("Загружаем тарифы…")
+                .dsFont(DS.Typography.caption)
+                .foregroundStyle(DS.Palette.textSecondary)
+        }
+    }
+
+    /// «599 ₽ в неделю · Отмена в любой момент», with the free trial up front when there is one.
+    private func terms(_ plan: PremiumPlan) -> some View {
+        Text("\(plan.termsText) · Отмена в любой момент")
+            .dsFont(DS.Typography.caption)
+            .foregroundStyle(DS.Palette.textSecondary)
+            .multilineTextAlignment(.center)
+            .contentTransition(.opacity)
+    }
+
+    // MARK: - Gift
+
+    private func giftStage(_ gift: PremiumPlan) -> some View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: DS.Spacing.xl) {
-                    offerHero
-                    VStack(spacing: DS.Spacing.m) {
-                        PaywallPlanCard(plan: .yearly, isSelected: selectedPlan == .yearly, highlight: "Выгоднее всего") {
-                            select(.yearly)
-                        }
-                        .dsAppear(index: 3)
-                        PaywallPlanCard(plan: .weeklyOffer, isSelected: selectedPlan == .weeklyOffer) {
-                            select(.weeklyOffer)
-                        }
-                        .dsAppear(index: 4)
+                    Image(systemName: "gift.fill")
+                        .font(.system(size: 46, weight: .bold))
+                        .foregroundStyle(DS.Swatch.gold.onFill)
+                        .symbolEffect(.bounce, options: .nonRepeating)
+                        .frame(width: 100, height: 100)
+                        .dsTile(.gold, radius: DS.Radius.xl)
+                        .accessibilityHidden(true)
+                        .dsAppear(index: 0)
+
+                    VStack(spacing: DS.Spacing.xs) {
+                        Text("Подарок для вас")
+                            .dsFont(DS.Typography.overline)
+                            .foregroundStyle(DS.Palette.accentInk)
+                        Text("Месяц Премиум")
+                            .dsFont(DS.Typography.display)
+                            .foregroundStyle(DS.Palette.textPrimary)
+                        Text(giftSubtitle)
+                            .dsFont(DS.Typography.callout)
+                            .foregroundStyle(DS.Palette.textSecondary)
+                            .multilineTextAlignment(.center)
                     }
-                    .padding(.top, DS.Spacing.xs)
+                    .dsAppear(index: 1)
+
+                    PaywallGiftCountdown(deadline: giftDeadline)
+                        .dsAppear(index: 2)
+
+                    PaywallGiftCard(plan: gift, reference: offer?.paywallPlans.first { $0.period < gift.period })
+                        .dsAppear(index: 3)
                 }
                 .padding(.horizontal, DS.Spacing.screen)
                 .padding(.top, DS.Spacing.xxxl + DS.Spacing.s)
@@ -281,58 +394,32 @@ struct PaywallView: View {
 
             VStack(spacing: DS.Spacing.s) {
                 noteView
-                purchaseButton(title: "Продолжить", plan: selectedPlan)
-                Text("\(selectedPlan.billingText) · Отмена в любой момент")
-                    .dsFont(DS.Typography.caption)
-                    .foregroundStyle(DS.Palette.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .contentTransition(.opacity)
-                restoreButton
+                purchaseButton(title: "Забрать подарок", plan: gift)
+                terms(gift)
             }
             .animation(DS.Motion.standard, value: note)
-            .animation(DS.Motion.standard, value: selectedPlan)
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.bottom, DS.Spacing.s)
         }
-    }
-
-    private var offerHero: some View {
-        VStack(spacing: DS.Spacing.m) {
-            Image(systemName: "gift.fill")
-                .font(.system(size: 46, weight: .bold))
-                .foregroundStyle(DS.Swatch.gold.onFill)
-                .symbolEffect(.bounce, options: .nonRepeating)
-                .frame(width: 100, height: 100)
-                .dsTile(.gold, radius: DS.Radius.xl)
-                .accessibilityHidden(true)
-            .dsAppear(index: 0)
-
-            VStack(spacing: DS.Spacing.xs) {
-                Text("Подождите!")
-                    .dsFont(DS.Typography.overline)
-                    .foregroundStyle(DS.Palette.accentInk)
-                Text("Скидка \(DS.Format.reduction(PremiumPlan.yearly.saving).dropFirst())")
-                    .dsFont(DS.Typography.display)
-                    .foregroundStyle(DS.Palette.textPrimary)
-                Text(offerSubtitle)
-                    .dsFont(DS.Typography.callout)
-                    .foregroundStyle(DS.Palette.textSecondary)
-                    .multilineTextAlignment(.center)
-            }
-            .dsAppear(index: 1)
+        // Burns on time: the offer really goes away.
+        .task(id: giftDeadline) {
+            try? await Task.sleep(for: .seconds(max(0, giftDeadline.timeIntervalSinceNow)))
+            guard !Task.isCancelled, stage == .gift, !didUnlock, !isWorking else { return }
+            PaywallAnalytics.giftExpired(source)
+            leave()
         }
     }
 
-    private var offerSubtitle: String {
+    private var giftSubtitle: String {
         hasFindings
-            ? "Освободите \(DS.Format.bytes(reclaimable)) за\u{00A0}\(PremiumPlan.yearly.weeklyPriceText) в неделю. Такая цена — только на этом экране"
-            : "Премиум за\u{00A0}\(PremiumPlan.yearly.weeklyPriceText) в неделю. Такая цена — только на этом экране"
+            ? "Освободите \(DS.Format.bytes(reclaimable)) и чистите без лимитов целый месяц"
+            : "Все функции без лимитов на целый месяц"
     }
 
     private func select(_ plan: PremiumPlan) {
-        guard plan != selectedPlan else { return }
+        guard plan.id != selectedPlan?.id else { return }
         DSHaptics.shared.play(.tap)
-        selectedPlan = plan
+        selectedPlanID = plan.id
     }
 
     // MARK: - Shared pieces
@@ -413,12 +500,20 @@ struct PaywallView: View {
         DSHaptics.shared.play(.tap)
         switch stage {
         case .main:
+            let gift = offer?.giftPlan
+            guard previewOffer == nil ? PaywallSchedule.shared.claimGift(available: gift != nil) : gift != nil,
+                  let gift, let offer
+            else {
+                PaywallAnalytics.dismissed(source, gift: false)
+                return leave()
+            }
             note = nil
-            stage = .offer
-            PaywallAnalytics.offerShown(source)
+            giftDeadline = .now + TimeInterval(PaywallSchedule.giftLifetime.components.seconds)
+            stage = .gift
+            PaywallAnalytics.giftShown(source, plan: gift, offering: offer.offeringID)
             revealClose(after: 1.2)
-        case .offer:
-            PaywallAnalytics.dismissed(source, offer: true)
+        case .gift:
+            PaywallAnalytics.dismissed(source, gift: true)
             leave()
         }
     }
@@ -427,46 +522,98 @@ struct PaywallView: View {
         if let onClose { onClose() } else { dismiss() }
     }
 
+    private func loadOffer() async {
+        guard previewOffer == nil else { return trackImpression() }
+        await premium.loadOffer()
+        trackImpression()
+    }
+
+    /// Once per presentation, as soon as the plans are on screen.
+    private func trackImpression() {
+        guard !didTrackImpression, let offer else { return }
+        didTrackImpression = true
+        premium.trackImpression(of: offer)
+    }
+
     private func purchase(_ plan: PremiumPlan) {
+        guard let offer else { return }
         guard premium.canPurchase else {
-            note = "Покупки появятся в ближайшем обновлении"
+            note = "Покупки недоступны в этой сборке"
             return
         }
-        run(plan) { await premium.purchase(plan) }
-    }
-
-    private func restore() {
-        run(nil) { await premium.restore() }
-    }
-
-    private func run(_ plan: PremiumPlan?, _ work: @escaping () async -> Bool) {
-        DSHaptics.shared.play(.tap)
-        isWorking = true
-        note = nil
+        let offering = offer.offeringID
+        begin()
         Task {
-            let isOn = await work()
+            let outcome = await premium.purchase(plan)
             isWorking = false
-            if isOn {
-                DSHaptics.shared.play(.save)
-                if let plan { PaywallAnalytics.purchased(source, plan: plan) }
-                onUnlock()
-                leave()
-            } else {
-                note = "Покупок не найдено"
+            switch outcome {
+            case .unlocked:
+                PaywallAnalytics.purchased(source, plan: plan, offering: offering)
+                unlock()
+            case .cancelled:
+                break
+            case .pending:
+                PaywallAnalytics.purchasePending(source, plan: plan, offering: offering)
+                note = "Покупка ждёт подтверждения. Премиум включится сам, как только она пройдёт"
+            case .failed(let message):
+                PaywallAnalytics.purchaseFailed(source, plan: plan, offering: offering)
+                note = message
             }
         }
     }
+
+    private func restore() {
+        begin()
+        Task {
+            let outcome = await premium.restore()
+            isWorking = false
+            switch outcome {
+            case .unlocked:
+                PaywallAnalytics.restored(source)
+                unlock()
+            case .nothingFound:
+                note = "Покупок не найдено"
+            case .failed(let message):
+                note = message
+            }
+        }
+    }
+
+    private func begin() {
+        DSHaptics.shared.play(.tap)
+        isWorking = true
+        note = nil
+    }
+
+    private func unlock() {
+        guard !didUnlock else { return }
+        didUnlock = true
+        DSHaptics.shared.play(.save)
+        onUnlock()
+        leave()
+    }
 }
 
-#Preview("Находки") {
-    PaywallView(source: .home, insights: .demo)
+#Preview("Неделя + год") {
+    PaywallView(source: .launch, insights: .demo, previewOffer: .demo)
 }
 
 #Preview("Только память") {
-    PaywallView(source: .dailyLimit, unsortedCount: 8_340, insights: .storageOnly)
+    PaywallView(source: .dailyLimit, unsortedCount: 8_340, insights: .storageOnly, previewOffer: .demo)
 }
 
 #Preview("Тёмная") {
-    PaywallView(source: .similar, unsortedCount: 120, insights: .demo)
+    PaywallView(source: .similar, unsortedCount: 120, insights: .demo, previewOffer: .demo)
         .preferredColorScheme(.dark)
+}
+
+#Preview("Неделя + месяц") {
+    PaywallView(source: .home, insights: .demo, previewOffer: PremiumOffer(offeringID: "ab_weekly_monthly", plans: [
+        .demo("$rc_weekly", .week, 599, "599 ₽"),
+        .demo("$rc_monthly", .month, 999, "999 ₽", introText: "3\u{00A0}дня бесплатно"),
+    ]))
+}
+
+#Preview("Тарифы загружаются") {
+    PaywallView(source: .home, insights: .demo)
 }

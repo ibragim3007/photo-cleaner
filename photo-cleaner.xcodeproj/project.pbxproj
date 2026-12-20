@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		1FAA000C2F20000000AA0001 /* VaultShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1FAA00042F20000000AA0001 /* VaultShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		1FBC00012F30000000BC0001 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 1FBC00022F30000000BC0001 /* RevenueCat */; };
 		1FF1A0012F10000000F1A001 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 1FF1A0022F10000000F1A001 /* FirebaseAnalytics */; };
 		1FF1A0042F10000000F1A001 /* FirebaseRemoteConfig in Frameworks */ = {isa = PBXBuildFile; productRef = 1FF1A0052F10000000F1A001 /* FirebaseRemoteConfig */; };
 /* End PBXBuildFile section */
@@ -19,6 +20,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 1FAA00032F20000000AA0001;
 			remoteInfo = VaultShare;
+		};
+		1FBD00072F30000000BD0001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1FCA56F32F0E2512003A41F8 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1FCA56FA2F0E2512003A41F8;
+			remoteInfo = "photo-cleaner";
 		};
 /* End PBXContainerItemProxy section */
 
@@ -38,6 +46,7 @@
 
 /* Begin PBXFileReference section */
 		1FAA00042F20000000AA0001 /* VaultShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VaultShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		1FBD00022F30000000BD0001 /* photo-cleanerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "photo-cleanerTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		1FCA56FB2F0E2512003A41F8 /* photo-cleaner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "photo-cleaner.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -50,6 +59,11 @@
 		1FAA00022F20000000AA0001 /* VaultShare */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = VaultShare;
+			sourceTree = "<group>";
+		};
+		1FBD00032F30000000BD0001 /* photo-cleanerTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "photo-cleanerTests";
 			sourceTree = "<group>";
 		};
 		1FCA56FD2F0E2512003A41F8 /* photo-cleaner */ = {
@@ -67,12 +81,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		1FBD00052F30000000BD0001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		1FCA56F82F0E2512003A41F8 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				1FF1A0012F10000000F1A001 /* FirebaseAnalytics in Frameworks */,
 				1FF1A0042F10000000F1A001 /* FirebaseRemoteConfig in Frameworks */,
+				1FBC00012F30000000BC0001 /* RevenueCat in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -85,6 +107,7 @@
 				1FCA56FD2F0E2512003A41F8 /* photo-cleaner */,
 				1FAA00012F20000000AA0001 /* Shared */,
 				1FAA00022F20000000AA0001 /* VaultShare */,
+				1FBD00032F30000000BD0001 /* photo-cleanerTests */,
 				1FCA56FC2F0E2512003A41F8 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -94,6 +117,7 @@
 			children = (
 				1FCA56FB2F0E2512003A41F8 /* photo-cleaner.app */,
 				1FAA00042F20000000AA0001 /* VaultShare.appex */,
+				1FBD00022F30000000BD0001 /* photo-cleanerTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -124,6 +148,29 @@
 			productReference = 1FAA00042F20000000AA0001 /* VaultShare.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		1FBD00012F30000000BD0001 /* photo-cleanerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1FBD000B2F30000000BD0001 /* Build configuration list for PBXNativeTarget "photo-cleanerTests" */;
+			buildPhases = (
+				1FBD00042F30000000BD0001 /* Sources */,
+				1FBD00052F30000000BD0001 /* Frameworks */,
+				1FBD00062F30000000BD0001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1FBD00082F30000000BD0001 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				1FBD00032F30000000BD0001 /* photo-cleanerTests */,
+			);
+			name = "photo-cleanerTests";
+			packageProductDependencies = (
+			);
+			productName = "photo-cleanerTests";
+			productReference = 1FBD00022F30000000BD0001 /* photo-cleanerTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		1FCA56FA2F0E2512003A41F8 /* photo-cleaner */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 1FCA57082F0E2513003A41F8 /* Build configuration list for PBXNativeTarget "photo-cleaner" */;
@@ -146,6 +193,7 @@
 			packageProductDependencies = (
 				1FF1A0022F10000000F1A001 /* FirebaseAnalytics */,
 				1FF1A0052F10000000F1A001 /* FirebaseRemoteConfig */,
+				1FBC00022F30000000BC0001 /* RevenueCat */,
 			);
 			productName = "photo-cleaner";
 			productReference = 1FCA56FB2F0E2512003A41F8 /* photo-cleaner.app */;
@@ -164,6 +212,10 @@
 					1FAA00032F20000000AA0001 = {
 						CreatedOnToolsVersion = 26.2;
 					};
+					1FBD00012F30000000BD0001 = {
+						CreatedOnToolsVersion = 26.2;
+						TestTargetID = 1FCA56FA2F0E2512003A41F8;
+					};
 					1FCA56FA2F0E2512003A41F8 = {
 						CreatedOnToolsVersion = 26.2;
 					};
@@ -180,6 +232,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				1FF1A0032F10000000F1A001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				1FBC00032F30000000BC0001 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 1FCA56FC2F0E2512003A41F8 /* Products */;
@@ -188,12 +241,20 @@
 			targets = (
 				1FCA56FA2F0E2512003A41F8 /* photo-cleaner */,
 				1FAA00032F20000000AA0001 /* VaultShare */,
+				1FBD00012F30000000BD0001 /* photo-cleanerTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		1FAA00072F20000000AA0001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1FBD00062F30000000BD0001 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -217,6 +278,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		1FBD00042F30000000BD0001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		1FCA56F72F0E2512003A41F8 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -231,6 +299,11 @@
 			isa = PBXTargetDependency;
 			target = 1FAA00032F20000000AA0001 /* VaultShare */;
 			targetProxy = 1FAA000D2F20000000AA0001 /* PBXContainerItemProxy */;
+		};
+		1FBD00082F30000000BD0001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1FCA56FA2F0E2512003A41F8 /* photo-cleaner */;
+			targetProxy = 1FBD00072F30000000BD0001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -302,6 +375,50 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		1FBD00092F30000000BD0001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = DY5D9CQULX;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "ibragim.photo-cleanerTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/photo-cleaner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/photo-cleaner";
+			};
+			name = Debug;
+		};
+		1FBD000A2F30000000BD0001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = DY5D9CQULX;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "ibragim.photo-cleanerTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/photo-cleaner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/photo-cleaner";
 			};
 			name = Release;
 		};
@@ -522,6 +639,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		1FBD000B2F30000000BD0001 /* Build configuration list for PBXNativeTarget "photo-cleanerTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1FBD00092F30000000BD0001 /* Debug */,
+				1FBD000A2F30000000BD0001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		1FCA56F62F0E2512003A41F8 /* Build configuration list for PBXProject "photo-cleaner" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -543,6 +669,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		1FBC00032F30000000BC0001 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/RevenueCat/purchases-ios-spm";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.114.0;
+			};
+		};
 		1FF1A0032F10000000F1A001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
@@ -554,6 +688,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		1FBC00022F30000000BC0001 /* RevenueCat */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1FBC00032F30000000BC0001 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
+			productName = RevenueCat;
+		};
 		1FF1A0022F10000000F1A001 /* FirebaseAnalytics */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 1FF1A0032F10000000F1A001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;

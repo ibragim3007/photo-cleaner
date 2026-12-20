@@ -9,6 +9,8 @@ struct AppRootView: View {
     @State private var albums = AlbumRouter.shared
     @State private var jobs = BackgroundJobs.shared
     @State private var vault = VaultLibrary.shared
+    /// The paywall that opens by itself on launch.
+    @State private var showsLaunchPaywall = false
 
     var body: some View {
         ZStack {
@@ -22,6 +24,7 @@ struct AppRootView: View {
                         }
                 }
                 .tint(DS.Palette.accent)
+                .sheet(isPresented: $showsLaunchPaywall) { PaywallView(source: .launch) }
                 .environment(\.goHome, GoHomeAction { path = [] })
                 .sensoryFeedback(.selection, trigger: path.count)
                 .transition(.opacity.combined(with: .scale(scale: 1.04)))
@@ -70,6 +73,17 @@ struct AppRootView: View {
         #if DEBUG
         .task { DemoBackgroundJob.startIfRequested() }
         #endif
+        // Every launch past onboarding opens with the paywall; the first ends onboarding with it.
+        .task {
+            guard !ProcessInfo.isPreviewOrTest, PaywallSchedule.shared.claimLaunchPaywall(
+                onboardingCompleted: onboardingCompleted,
+                isPremium: PremiumAccess.shared.isPremium
+            ) else { return }
+            // Home settles first, so the sheet rises over it rather than with it.
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !PremiumAccess.shared.isPremium else { return }
+            showsLaunchPaywall = true
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 CleanupNotifier.rescheduleInBackground()

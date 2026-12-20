@@ -28,6 +28,8 @@ enum PaywallSource: String, Identifiable {
     case videoDelete = "video_delete"
     /// «Сжать» — compressing is Premium's.
     case compress
+    /// Opened by itself over Home, on every launch after the first.
+    case launch = "app_launch"
 
     var id: String { rawValue }
 }
@@ -65,18 +67,39 @@ enum PaywallAnalytics {
         log("premium_button_tap", ["hook": hook.rawValue])
     }
 
-    /// The main offer was closed and the discounted plans came up.
-    static func offerShown(_ source: PaywallSource) {
-        log("paywall_offer_shown", ["source": source.rawValue])
+    /// The paywall was closed and the one-time gift month came up.
+    static func giftShown(_ source: PaywallSource, plan: PremiumPlan, offering: String) {
+        log("paywall_gift_shown", ["source": source.rawValue, "plan": plan.productID, "offering": offering])
     }
 
-    static func purchased(_ source: PaywallSource, plan: PremiumPlan) {
-        log("premium_purchased", ["source": source.rawValue, "plan": plan.rawValue])
+    /// The gift's countdown ran out on screen.
+    static func giftExpired(_ source: PaywallSource) {
+        log("paywall_gift_expired", ["source": source.rawValue])
     }
 
-    /// Closed without buying; `offer` says whether it was on the discounted plans.
-    static func dismissed(_ source: PaywallSource, offer: Bool) {
-        log("paywall_dismissed", ["source": source.rawValue, "offer": offer ? 1 : 0])
+    /// `offering` is the RevenueCat offering the plan came from: `default` or an experiment variant.
+    static func purchased(_ source: PaywallSource, plan: PremiumPlan, offering: String) {
+        log("premium_purchased", ["source": source.rawValue, "plan": plan.productID, "offering": offering])
+    }
+
+    /// Ask to Buy or a bank confirmation: Premium turns on once it goes through.
+    static func purchasePending(_ source: PaywallSource, plan: PremiumPlan, offering: String) {
+        log("premium_purchase_pending", ["source": source.rawValue, "plan": plan.productID, "offering": offering])
+    }
+
+    /// The App Store refused the purchase (not a cancel).
+    static func purchaseFailed(_ source: PaywallSource, plan: PremiumPlan, offering: String) {
+        log("premium_purchase_failed", ["source": source.rawValue, "plan": plan.productID, "offering": offering])
+    }
+
+    /// «Восстановить покупки» brought Premium back.
+    static func restored(_ source: PaywallSource) {
+        log("premium_restored", ["source": source.rawValue])
+    }
+
+    /// Closed without buying; `gift` says whether it was on the gift.
+    static func dismissed(_ source: PaywallSource, gift: Bool) {
+        log("paywall_dismissed", ["source": source.rawValue, "gift": gift ? 1 : 0])
     }
 
     private static func log(_ name: String, _ parameters: [String: Any]) {
