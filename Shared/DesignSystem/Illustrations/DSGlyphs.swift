@@ -52,6 +52,10 @@ enum DSGlyph: CaseIterable {
     case restore
     /// Open ring with an arrowhead turning back — start a pass over from the beginning.
     case restart
+    /// Three soft dots in a row — «more actions».
+    case more
+    /// Arrow rising out of an open tray — share.
+    case share
 }
 
 /// A `DSGlyph` stroked with any style.
@@ -368,6 +372,27 @@ struct DSGlyphShape: Shape {
                 if step == 0 { path.move(to: point) } else { path.addLine(to: point) }
             }
             path.addPath(polyline([p(0.60, 0.07), p(0.47, 0.21), p(0.60, 0.35)]))
+
+        case .more:
+            // Tiny rings: the round stroke fills them into solid dots.
+            for x in [0.2, 0.5, 0.8] {
+                path.addEllipse(in: CGRect(origin: p(x - 0.04, 0.46), size: CGSize(width: rect.width * 0.08, height: rect.height * 0.08)))
+            }
+
+        case .share:
+            // An open tray with soft corners, the arrow leaving through its mouth.
+            path.move(to: p(0.34, 0.40))
+            path.addLine(to: p(0.28, 0.40))
+            path.addQuadCurve(to: p(0.18, 0.50), control: p(0.18, 0.40))
+            path.addLine(to: p(0.18, 0.78))
+            path.addQuadCurve(to: p(0.28, 0.88), control: p(0.18, 0.88))
+            path.addLine(to: p(0.72, 0.88))
+            path.addQuadCurve(to: p(0.82, 0.78), control: p(0.82, 0.88))
+            path.addLine(to: p(0.82, 0.50))
+            path.addQuadCurve(to: p(0.72, 0.40), control: p(0.82, 0.40))
+            path.addLine(to: p(0.66, 0.40))
+            path.addPath(polyline([p(0.5, 0.62), p(0.5, 0.10)]))
+            path.addPath(polyline([p(0.35, 0.25), p(0.5, 0.10), p(0.65, 0.25)]))
 
         case .gridSpot:
             let cell = rect.width * 0.22

@@ -4,8 +4,7 @@ import UIKit
 
 // MARK: - Toolbar button
 
-/// Toolbar pill: today's portion as a ring, the chosen period and "12 из 50".
-/// Opens the period panel.
+/// The period opens a panel with exact daily counts. VoiceOver reads them here too.
 struct SwipePeriodButton: View {
     let period: SwipePeriod
     let quota: DailySwipeQuota
@@ -22,31 +21,18 @@ struct SwipePeriodButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: DS.Spacing.xs) {
-                DSMiniRing(progress: quota.progress, swatch: .ocean, lineWidth: 3.5)
-                    .frame(width: 24, height: 24)
-
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 4) {
-                        Text(period.shortTitle)
-                            .font(.system(size: 14, weight: .bold, design: .rounded))
-                            .foregroundStyle(DS.Palette.textPrimary)
-                            .lineLimit(1)
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 9, weight: .heavy))
-                            .foregroundStyle(DS.Palette.textSecondary)
-                            .rotationEffect(.degrees(isOpen ? -180 : 0))
-                    }
-                    Text(countText)
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                        .contentTransition(.numericText(value: Double(position)))
-                        .foregroundStyle(DS.Palette.textSecondary)
-                }
+            HStack(spacing: 5) {
+                Text(period.shortTitle)
+                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .foregroundStyle(DS.Palette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(DS.Palette.textSecondary)
+                    .rotationEffect(.degrees(isOpen ? -180 : 0))
             }
-            .padding(.leading, 2)
-            .padding(.trailing, DS.Spacing.xxs)
-            .animation(.snappy, value: position)
+            .frame(minHeight: 44)
             .animation(DS.Motion.press, value: isOpen)
             .contentShape(Rectangle())
         }

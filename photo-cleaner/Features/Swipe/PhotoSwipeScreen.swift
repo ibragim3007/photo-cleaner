@@ -19,6 +19,7 @@ struct PhotoSwipeScreen: View {
     @State private var albumPicker = AlbumPicker()
     @State private var compressModel: PhotoCompressViewModel?
     @State private var showsCompress = false
+    @State private var showsTrash = false
     @State private var isPickerOpen = false
     @State private var paywall: PaywallSource?
     @State private var premium = PremiumAccess.shared
@@ -62,20 +63,17 @@ struct PhotoSwipeScreen: View {
                     }
                 } else {
                     ToolbarItem(placement: .principal) { periodButton }
-                    if viewModel.hasProgress {
+                    if viewModel.quota.isPaused, viewModel.hasProgress {
                         ToolbarItem(placement: .topBarTrailing) {
+                            // A paused deck has its own queue actions but no reset link.
                             SwipeResetToolbarButton { confirmsReset = true }
                         }
                     }
                 }
-                // The try-out's finish has its own delete button: nothing in the corner.
-                if viewModel.tour == nil || viewModel.hasMoreCards {
-                    if !viewModel.compressQueue.isEmpty {
-                        ToolbarItem(placement: .topBarTrailing) { compressButton }
-                    }
-                    ToolbarItem(placement: .topBarTrailing) { trashButton }
-                }
             }
+        }
+        .navigationDestination(isPresented: $showsTrash) {
+            DeletionQueueView(viewModel: viewModel)
         }
         .navigationDestination(isPresented: $showsCompress) {
             if let compressModel {
@@ -192,9 +190,18 @@ struct PhotoSwipeScreen: View {
                     canUndo: viewModel.canUndo,
                     onUndo: { viewModel.undo() },
                     vault: .asset { viewModel.forgetHidden($0.asset) },
-                    confirm: albumPicker.swipeConfirm { $0.asset }
+                    confirm: albumPicker.swipeConfirm { $0.asset },
+                    trashButton: SwipeTrashButton(
+                        count: viewModel.deletionQueue.count,
+                        size: viewModel.spaceToBeFreedFormatted,
+                        open: { showsTrash = true }
+                    )
                 ) { item, content in
                     SwipeCardActions(asset: item.asset, preview: content?.image)
+                    sessionActions
+                }
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if viewModel.tour == nil { SwipeDailyProgress(fraction: viewModel.quota.progress) }
                 }
                 // A new period deals a fresh pile.
                 .id(viewModel.period)
@@ -219,16 +226,11 @@ struct PhotoSwipeScreen: View {
 
     // MARK: Toolbar
 
-    /// Today's number of the card on top; the last one swiped once none is up.
-    private var dailyPosition: Int {
-        viewModel.quota.position(hasCardUp: viewModel.hasMoreCards)
-    }
-
     private var periodButton: some View {
         SwipePeriodButton(
             period: viewModel.period,
             quota: viewModel.quota,
-            position: dailyPosition,
+            position: viewModel.quota.position(hasCardUp: viewModel.hasMoreCards),
             isOpen: isPickerOpen
         ) {
             setPicker(open: !isPickerOpen)
@@ -317,44 +319,26 @@ struct PhotoSwipeScreen: View {
         showsCompress = true
     }
 
-    /// Photos queued for compression; opens the compress flow with them.
-    private var compressButton: some View {
-        let count = viewModel.compressQueue.count
-        return Button(action: openCompress) {
-            HStack(spacing: 6) {
-                DSGlyphView(glyph: .squeeze, size: 17, weight: 0.11, color: DS.Palette.Tint.grape)
-                Text("\(count)")
-                    .monospacedDigit()
-                    .contentTransition(.numericText(value: Double(count)))
-                    .foregroundStyle(DS.Palette.Tint.grape)
+    @ViewBuilder
+    private var sessionActions: some View {
+        if !viewModel.compressQueue.isEmpty {
+            Button(action: openCompress) {
+                DSMenuLabel(title: "Сжать \(viewModel.compressQueue.count) фото", glyph: .squeeze, swatch: .grape)
             }
-            .font(.system(size: 15, weight: .bold, design: .rounded))
-            .padding(.horizontal, 4)
-            .animation(.snappy, value: count)
         }
-        .accessibilityLabel("К сжатию: \(count) фото. Сжать")
+        if viewModel.tour == nil, viewModel.hasProgress {
+            DSMenuDivider()
+            resetButton
+        }
     }
 
-    private var trashButton: some View {
-        NavigationLink {
-            DeletionQueueView(viewModel: viewModel)
+    private var resetButton: some View {
+        Button(role: .destructive) {
+            DSHaptics.shared.play(.tap)
+            confirmsReset = true
         } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "trash.fill")
-                    .symbolEffect(.bounce, value: viewModel.deletionQueue.count)
-                if !viewModel.deletionQueue.isEmpty {
-                    Text(viewModel.spaceToBeFreedFormatted)
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                }
-            }
-            .font(.system(size: 15, weight: .semibold, design: .rounded))
-            .foregroundStyle(viewModel.deletionQueue.isEmpty ? DS.Palette.textTertiary : DS.Palette.Tint.delete)
-            .padding(.horizontal, 4)
-            .animation(.snappy, value: viewModel.deletionQueueBytes)
+            DSMenuLabel(title: "Начать заново", glyph: .restart, swatch: .delete)
         }
-        .disabled(viewModel.deletionQueue.isEmpty)
-        .accessibilityLabel("К удалению: \(viewModel.deletionQueue.count), \(viewModel.spaceToBeFreedFormatted)")
     }
 
     // MARK: Try-out
@@ -714,28 +698,55 @@ private struct AssetItem: Identifiable, SwipeVaultHideable {
     var vaultAsset: PHAsset { asset }
 }
 
+private struct SwipeDailyProgress: View {
+    let fraction: Double
+
+    var body: some View {
+        Capsule()
+            .fill(DS.Palette.stroke)
+            .frame(height: 3)
+            .overlay(alignment: .leading) {
+                GeometryReader { geo in
+                    Capsule()
+                        .fill(DS.Palette.accent)
+                        .frame(width: geo.size.width * fraction)
+                        .animation(.snappy, value: fraction)
+                }
+            }
+            .padding(.horizontal, DS.Spacing.l)
+            .padding(.top, DS.Spacing.xs)
+            .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Preview deck (no PhotoKit)
 
-private struct PreviewDeckHost: View {
+struct PreviewDeckHost: View {
+    let period: SwipePeriod
+    let queued: Int
+
+    init(period: SwipePeriod = .all, queued: Int = 4) {
+        self.period = period
+        self.queued = queued
+    }
+
     @State private var index = 0
     @State private var history: [SwipeDirection] = []
 
     private struct PreviewItem: Identifiable {
         let id: Int
-        let url: URL
+        let image: String
     }
 
-    private let items = PhotoManager.previewMockImageURLs.enumerated().map { PreviewItem(id: $0.offset, url: $0.element) }
+    private let items = ["story-fjord", "story-canoe", "story-hiker", "story-sea"]
+        .enumerated().map { PreviewItem(id: $0.offset, image: $0.element) }
 
     var body: some View {
         SwipeDeck(
             items: Array(items[min(index, items.count)...]),
             load: { item, _ in
-                guard
-                    let (data, _) = try? await URLSession.shared.data(from: item.url),
-                    let image = UIImage(data: data)
-                else { return nil }
-                return SwipeCardContent(image: image, title: "14 мая 2024", subtitle: "Live Photo · 3,4 МБ", isFavorite: item.id == 1)
+                guard let image = UIImage(named: item.image) else { return nil }
+                return SwipeCardContent(image: image, title: "15 дек.", subtitle: "3,4 МБ", isFavorite: item.id == 1)
             },
             onSwipe: { _, direction in
                 history.append(direction)
@@ -746,8 +757,19 @@ private struct PreviewDeckHost: View {
                 guard let last = history.popLast() else { return nil }
                 index -= 1
                 return last
+            },
+            trashButton: SwipeTrashButton(count: queued + history.filter { $0 == .left }.count, size: "12 МБ", open: {})
+        ) { _, _ in
+            Button {} label: { DSMenuLabel(title: "Поделиться", glyph: .share) }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            SwipeDailyProgress(fraction: Double(22 + index) / 150)
+        }
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                SwipePeriodButton(period: period, quota: .photos, position: 22 + index, isOpen: false) {}
             }
-        )
+        }
     }
 }
 

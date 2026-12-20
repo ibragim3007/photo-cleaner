@@ -13,7 +13,7 @@ struct SwipeTrashHint {
         storageKey: "swipeTrashHint.photos.seen",
         swatch: .ocean,
         title: "Фото ещё не\u{00A0}удалено",
-        message: "Оно ждёт в\u{00A0}корзине вверху — очистите её, когда всё проверите."
+        message: "Оно ждёт в\u{00A0}корзине внизу справа — очистите её, когда всё проверите."
     )
 
     static let videos = SwipeTrashHint(

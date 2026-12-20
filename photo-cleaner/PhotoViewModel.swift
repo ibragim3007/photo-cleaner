@@ -222,21 +222,16 @@ final class PhotoViewModel: ObservableObject {
     func cardContent(for asset: PHAsset, targetSize: CGSize) async -> SwipeCardContent? {
         guard let image = await manager.requestThumbnail(for: asset, targetSize: targetSize) else { return nil }
 
-        var meta: [String] = []
-        if asset.mediaSubtypes.contains(.photoScreenshot) {
-            meta.append("Скриншот")
-        } else if asset.mediaSubtypes.contains(.photoLive) {
-            meta.append("Live Photo")
+        let date = asset.creationDate.map { date in
+            let format = Date.FormatStyle().day().month(.abbreviated).locale(DS.Format.locale)
+            return date.formatted(Calendar.current.isDate(date, equalTo: .now, toGranularity: .year) ? format : format.year())
         }
         let bytes = fileSize(of: asset)
-        if bytes > 0 {
-            meta.append(DS.Format.bytes(bytes))
-        }
         return SwipeCardContent(
             image: image,
             zoomAsset: asset,
-            title: asset.creationDate.map(DS.Format.date),
-            subtitle: meta.isEmpty ? nil : meta.joined(separator: " · "),
+            title: date,
+            subtitle: bytes > 0 ? DS.Format.bytes(bytes) : nil,
             isFavorite: asset.isFavorite
         )
     }

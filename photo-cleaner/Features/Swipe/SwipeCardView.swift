@@ -104,6 +104,7 @@ struct SwipeCardChromeKey: PreferenceKey {
 struct SwipeCardView<Media: View>: View {
     let content: SwipeCardContent?
     var style: SwipeDeckStyle = .photos
+    var compactCaption = false
     /// Where the card is heading while dragged (nil when idle or not on top).
     var decision: SwipeDirection? = nil
     /// Small line under the stamp, e.g. how much space the action frees.
@@ -189,44 +190,66 @@ struct SwipeCardView<Media: View>: View {
 
     // MARK: Caption
 
-    /// Date and place on a solid scrim plate, so they read on any photo.
+    /// A single quiet line for photos. Other decks keep their two-line plate above media controls.
     @ViewBuilder
     private var caption: some View {
         if let content, content.title != nil || content.subtitle != nil || content.isFavorite {
-            HStack(alignment: .bottom, spacing: DS.Spacing.xs) {
-                if content.title != nil || content.subtitle != nil {
-                    VStack(alignment: .leading, spacing: 2) {
-                        if let title = content.title {
-                            Text(title)
-                                .dsFont(DS.Typography.headline)
-                        }
-                        if let subtitle = content.subtitle {
-                            Text(subtitle)
-                                .dsFont(DS.Typography.caption)
-                        }
+            if compactCaption {
+                HStack(spacing: DS.Spacing.xs) {
+                    Text([content.title, content.subtitle].compactMap { $0 }.joined(separator: " · "))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                    Spacer(minLength: 0)
+                    if content.isFavorite {
+                        Image(systemName: "heart.fill").accessibilityLabel("Избранное")
                     }
-                    .foregroundStyle(DS.Palette.textOnColor)
-                    .lineLimit(1)
-                    .padding(.horizontal, DS.Spacing.s)
-                    .padding(.vertical, DS.Spacing.xs)
-                    .background(
-                        RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
-                            .fill(DS.Palette.scrim)
-                    )
                 }
-                Spacer(minLength: 0)
-                if content.isFavorite {
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(DS.Palette.textOnColor)
-                        .frame(width: 34, height: 34)
-                        .background(Circle().fill(DS.Palette.scrim))
-                }
+                .font(.system(size: 14, weight: .medium, design: .rounded))
+                .foregroundStyle(DS.Palette.textOnColor)
+                .padding(.horizontal, DS.Spacing.l)
+                .padding(.bottom, DS.Spacing.m)
+                .padding(.top, DS.Spacing.xxxl)
+                .background(LinearGradient(colors: [.clear, .black.opacity(0.68)], startPoint: .top, endPoint: .bottom))
+            } else {
+                captionPlate(content)
             }
-            .padding(DS.Spacing.m)
-            .padding(.bottom, style.captionLift)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func captionPlate(_ content: SwipeCardContent) -> some View {
+        HStack(alignment: .bottom, spacing: DS.Spacing.xs) {
+            if content.title != nil || content.subtitle != nil {
+                VStack(alignment: .leading, spacing: 2) {
+                    if let title = content.title {
+                        Text(title)
+                            .dsFont(DS.Typography.headline)
+                    }
+                    if let subtitle = content.subtitle {
+                        Text(subtitle)
+                            .dsFont(DS.Typography.caption)
+                    }
+                }
+                .foregroundStyle(DS.Palette.textOnColor)
+                .lineLimit(1)
+                .padding(.horizontal, DS.Spacing.s)
+                .padding(.vertical, DS.Spacing.xs)
+                .background(
+                    RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
+                        .fill(DS.Palette.scrim)
+                )
+            }
+            Spacer(minLength: 0)
+            if content.isFavorite {
+                Image(systemName: "heart.fill")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(DS.Palette.textOnColor)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(DS.Palette.scrim))
+            }
+        }
+        .padding(DS.Spacing.m)
+        .padding(.bottom, style.captionLift)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: Decision treatment

@@ -12,7 +12,7 @@ import UIKit
 ///   (and under the stamp), e.g. how much space the action frees.
 /// - `onSwipe`, `onUndo` and `caption` speak the screen's intent (`.left` = delete…), not
 ///   where the finger went: a custom layout (`SwipeDeckStyle.customized()`) stays inside the deck.
-/// - `accessory` adds controls to the top card's corner (share, album…);
+/// - The accessory adds actions to the card corner or, with a trash button, the toolbar menu.
 ///   `media` is layered over each card's photo (e.g. a playing video).
 struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     /// Keep only the visible pile, top card first.
@@ -30,6 +30,9 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     var vault: SwipeVaultAction<Item>?
     /// A swipe that asks first (an album sheet): the card waits until the answer.
     var confirm: SwipeConfirmAction<Item>?
+    /// The photo deck pairs trash with undo and moves all corner actions into one menu.
+    let trashButton: SwipeTrashButton?
+    private var isMinimal: Bool { trashButton != nil }
 
     init(
         items: [Item],
@@ -41,6 +44,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         caption: ((Item, SwipeDirection) -> String?)? = nil,
         vault: SwipeVaultAction<Item>? = nil,
         confirm: SwipeConfirmAction<Item>? = nil,
+        trashButton: SwipeTrashButton? = nil,
         @ViewBuilder accessory: @escaping (Item, SwipeCardContent?) -> Accessory,
         @ViewBuilder media: @escaping (Item, SwipeCardContent?, Bool) -> Media
     ) {
@@ -55,6 +59,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         self.media = media
         self.vault = vault
         self.confirm = confirm
+        self.trashButton = trashButton
     }
 
     /// Baked cards for the visible pile plus the last couple thrown (instant undo).
@@ -77,6 +82,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     @State private var trashHint: SwipeTrashHint?
     /// The snackbar floats just above the buttons.
     @State private var actionBarHeight: CGFloat = 0
+    /// The «…» drop-down of the minimal (photo) deck.
+    @State private var isMenuOpen = false
     /// The card whose «Спрятать» is in progress (export, system prompt).
     @State private var hidingID: Item.ID?
     /// The card waiting on `confirm` (its sheet is up).
@@ -91,7 +98,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     /// How many thrown cards stay baked in memory for undo.
     private let undoCacheCount = 2
     /// How far each card behind peeks out above the one in front.
-    private let peek: CGFloat = 12
+    private var peek: CGFloat { isMinimal ? 0 : 12 }
     private var haptics: DSHaptics { .shared }
 
     private var horizontalThreshold: CGFloat { max(90, deckSize.width * 0.3) }
@@ -122,7 +129,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     }
 
     var body: some View {
-        VStack(spacing: DS.Spacing.xl) {
+        VStack(spacing: isMinimal ? DS.Spacing.m : DS.Spacing.xl) {
             GeometryReader { geo in
                 ZStack(alignment: .bottom) {
                     ForEach(Array(visible.enumerated()).reversed(), id: \.element.id) { depth, item in
@@ -161,14 +168,67 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
                 .allowsHitTesting(liftedID == nil)
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { actionBarHeight = $0 }
         }
+        .toolbar {
+            if isMinimal, let top = visible.first {
+                ToolbarItem(placement: .topBarTrailing) {
+                    DSMoreButton(isOpen: isMenuOpen, isBusy: hidingID != nil) {
+                        setMenu(open: !isMenuOpen)
+                    }
+                    .disabled(hidingID != nil || askingID != nil || liftedID != nil || drag != .zero)
+                }
+            }
+        }
         .overlay(alignment: .bottom) { trashHintLayer }
         .padding(.horizontal, DS.Spacing.l)
         .padding(.vertical, DS.Spacing.s)
+        .overlay(alignment: .topTrailing) { menuLayer }
         .onChange(of: visible.first?.id) { _, _ in
             liftedID = nil
+            isMenuOpen = false
             flyBackIfNeeded()
         }
         .onChange(of: visible.map(\.id)) { old, new in pruneContents(old: old, new: new) }
+    }
+
+    // MARK: Menu
+
+    private func setMenu(open: Bool) {
+        withAnimation(DS.Motion.standard) { isMenuOpen = open }
+    }
+
+    /// The «…» drop-down: vault, then the screen's actions for the top card.
+    /// Stays mounted while closed, so a share sheet opened from it outlives the panel.
+    @ViewBuilder
+    private var menuLayer: some View {
+        if isMinimal, let top = visible.first {
+            ZStack(alignment: .topTrailing) {
+                if isMenuOpen {
+                    Rectangle()
+                        .fill(DS.Palette.scrim)
+                        .ignoresSafeArea(edges: .bottom)
+                        .onTapGesture { setMenu(open: false) }
+                        .transition(.opacity)
+                        .accessibilityLabel("Закрыть")
+                        .accessibilityAddTraits(.isButton)
+                }
+
+                DSActionMenuPanel {
+                    if vault != nil, !VaultLock.shared.isHidden {
+                        Button { hideTop(top) } label: {
+                            DSMenuLabel(title: "Спрятать в сейф", glyph: .lock, swatch: .vault)
+                        }
+                    }
+                    accessory(top, contents[top.id])
+                }
+                .environment(\.dsMenuDismiss) { setMenu(open: false) }
+                .padding(.top, DS.Spacing.xs)
+                .padding(.trailing, DS.Spacing.s)
+                .scaleEffect(isMenuOpen ? 1 : 0.88, anchor: .topTrailing)
+                .opacity(isMenuOpen ? 1 : 0)
+                .allowsHitTesting(isMenuOpen)
+                .accessibilityHidden(!isMenuOpen)
+            }
+        }
     }
 
     // MARK: Card
@@ -180,8 +240,9 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         let level = isTop ? 0 : max(0, CGFloat(depth) - progress)
         // 0 once a card reaches the top — it straightens out of the pile.
         let settle = min(1, level)
-        let pile = pileOffset(for: item.id)
-        let opacity = min(1, max(0, CGFloat(Self.depthCount - 1) - level))
+        let pile = isMinimal ? (angle: 0.0, x: CGFloat.zero) : pileOffset(for: item.id)
+        let visibleDepth: CGFloat = isMinimal ? 2 : CGFloat(Self.depthCount - 1)
+        let opacity = min(1, max(0, visibleDepth - level))
         let dealDelay = Double(Self.depthCount - 1 - depth) * 0.08
 
         let decision = isTop ? dragDirection : nil
@@ -190,6 +251,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         SwipeCardView(
             content: contents[item.id],
             style: style,
+            compactCaption: isMinimal,
             decision: decision,
             decisionDetail: decision.flatMap { caption?(item, style.intent(of: $0)) },
             progress: isTop ? progress : 0,
@@ -226,7 +288,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         }
         .overlay(alignment: .topTrailing) {
             // Corner controls leave the moment the card moves, not halfway.
-            if isTop && drag == .zero {
+            if !isMinimal && isTop && drag == .zero {
                 accessory(item, contents[item.id])
                     .padding(DS.Spacing.s)
                     .transition(.opacity.animation(.easeOut(duration: 0.12)))
@@ -234,7 +296,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         }
         .overlay(alignment: .topLeading) {
             // A hidden vault leaves no trace on the cards either.
-            if isTop && drag == .zero, vault != nil, !VaultLock.shared.isHidden {
+            if !isMinimal && isTop && drag == .zero, vault != nil, !VaultLock.shared.isHidden {
                 SwipeHideButton(isBusy: hidingID == item.id) { hideTop(item) }
                     .padding(DS.Spacing.s)
                     .transition(.opacity.animation(.easeOut(duration: 0.12)))
@@ -401,7 +463,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     /// «Спрятать»: the screen moves the item into the vault (setup, export, system prompt);
     /// once that's done the card sinks into the corner and the pile steps forward.
     private func hideTop(_ item: Item) {
-        guard let vault, hidingID == nil else { return }
+        guard let vault, hidingID == nil, visible.first?.id == item.id else { return }
         haptics.play(.tap)
         hidingID = item.id
         Task {
@@ -460,6 +522,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         return SwipeCardView(
             content: card.content,
             style: style,
+            compactCaption: isMinimal,
             decision: card.intoVault ? nil : card.direction,
             decisionDetail: card.intoVault ? nil : card.detail,
             progress: card.intoVault ? 0 : progress(for: offset),
@@ -665,15 +728,30 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     /// `decisionButton`, `captionText` and `labeled` take the screen's intent.
     /// Undo sits at the leading edge so it doesn't pull the group off center.
     /// With a middle button the trio is smaller, so it and undo fit a 375 pt screen.
-    private var mainButtonSize: CGFloat { style.middleButton == nil ? 72 : 60 }
+    private var mainButtonSize: CGFloat {
+        if isMinimal { return 64 }
+        return style.middleButton == nil ? 72 : 60
+    }
     private let middleButtonSize: CGFloat = 48
     /// Fixed, so a caption changing from video to video doesn't nudge the trio.
     private let middleSlotWidth: CGFloat = 68
-    private let undoSize: CGFloat = 40
+    private var undoSize: CGFloat { isMinimal ? 44 : 40 }
 
     @ViewBuilder
     private var actionBar: some View {
-        if let middle = style.middleButton {
+        if let trashButton {
+            HStack(alignment: .top, spacing: 0) {
+                undoButton
+                Spacer(minLength: 4)
+                decisionButton(.left, size: mainButtonSize)
+                Spacer(minLength: 4)
+                decisionButton(.right, size: mainButtonSize)
+                Spacer(minLength: 4)
+                trashButton.frame(height: mainButtonSize)
+            }
+            .disabled(hidingID != nil || askingID != nil)
+            .animation(DS.Motion.standard, value: canUndo)
+        } else if let middle = style.middleButton {
             // Three buttons leave little room: undo takes its own slot in the row, mirrored
             // by an empty one, so the trio stays centered and never runs into it.
             HStack(alignment: .top, spacing: 0) {
@@ -784,12 +862,13 @@ extension SwipeDeck where Media == EmptyView {
         caption: ((Item, SwipeDirection) -> String?)? = nil,
         vault: SwipeVaultAction<Item>? = nil,
         confirm: SwipeConfirmAction<Item>? = nil,
+        trashButton: SwipeTrashButton? = nil,
         @ViewBuilder accessory: @escaping (Item, SwipeCardContent?) -> Accessory
     ) {
         self.init(
             items: items, style: style, load: load, onSwipe: onSwipe,
             canUndo: canUndo, onUndo: onUndo, caption: caption, vault: vault, confirm: confirm,
-            accessory: accessory
+            trashButton: trashButton, accessory: accessory
         ) { _, _, _ in EmptyView() }
     }
 }
