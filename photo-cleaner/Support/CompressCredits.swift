@@ -5,6 +5,8 @@ import Observation
 /// one photo or video replaced by its lighter copy — a batch bigger than what's saved
 /// (and any batch past it) is Premium's.
 ///
+/// Gifts (`CompressGift`) add on top and may go past the cap; daily ones stop at it.
+///
 /// Spent only for files that really got lighter: skipped, failed and cancelled ones are free.
 /// Stored in UserDefaults; call `refresh()` when a compress screen appears.
 @MainActor
@@ -34,7 +36,8 @@ final class CompressCredits {
         let today = Calendar.current.startOfDay(for: .now)
         if let stored = defaults.object(forKey: Self.accrualKey) as? Date {
             lastAccrual = stored
-            balance = min(Self.cap, max(0, defaults.integer(forKey: Self.balanceKey)))
+            // A gift may have taken it past the cap.
+            balance = max(0, defaults.integer(forKey: Self.balanceKey))
         } else {
             // The first day already has one.
             lastAccrual = today
@@ -75,8 +78,17 @@ final class CompressCredits {
             save()
             return
         }
-        balance = min(Self.cap, balance + days * Self.perDay)
+        // Daily ones stop at the cap, but never take away what a gift put over it.
+        balance = max(balance, min(Self.cap, balance + days * Self.perDay))
         lastAccrual = today
+        save()
+    }
+
+    /// A gift's compressions: on top of the balance, past the cap if need be.
+    func addGift(_ count: Int) {
+        guard count > 0 else { return }
+        refresh()
+        balance += count
         save()
     }
 

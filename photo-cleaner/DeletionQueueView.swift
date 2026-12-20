@@ -222,13 +222,21 @@ struct DeletionQueueView: View {
 ///  └─────────────────────────────────┘
 ///  [        Открыть «Фото»  ↗        ]
 ///  [           Продолжить            ]
+///
+/// With the swipe bar's prize earned (`CompressGift`), «Открыть подарок» takes the place of
+/// «Продолжить»: the box opens over the screen and drops three free compressions.
 struct DeletionDoneView: View {
     let count: Int
     let bytes: Int64
     var media: SwipeMediaKind = .photos
+    /// «Продолжить»; Home when `nil`. Also called once the gift is closed with «Позже».
+    var onContinue: (() -> Void)? = nil
 
     @Environment(\.openURL) private var openURL
     @Environment(\.goHome) private var goHome
+    @State private var compressGift = CompressGift.shared
+    @State private var showsGift = false
+    @State private var closedGiftLater = false
 
     private let swatch = DS.Swatch.grape
 
@@ -256,26 +264,70 @@ struct DeletionDoneView: View {
             VStack(spacing: DS.Spacing.s) {
                 pathCard
 
-                Button(action: openPhotos) {
-                    HStack(spacing: DS.Spacing.xs) {
-                        Text("Open Photos")
-                        Image(systemName: "arrow.up.right")
-                            .font(.system(size: 14, weight: .bold, design: .rounded))
-                    }
-                }
-                .buttonStyle(DSPrimaryButtonStyle())
-                .accessibilityHint("Opens the Photos app")
+                if compressGift.isReady {
+                    // The gift is the way on; the album is one tap aside.
+                    Button(action: openPhotos) { openPhotosLabel }
+                        .buttonStyle(.dsSecondary)
+                        .accessibilityHint("Opens the Photos app")
 
-                Button("Continue") {
-                    DSHaptics.shared.play(.tap)
-                    goHome()
+                    Button(action: openGift) {
+                        HStack(spacing: DS.Spacing.xs) {
+                            Image(systemName: "gift.fill")
+                                .font(.system(size: 17, weight: .bold))
+                            Text("Open the Gift")
+                        }
+                    }
+                    .buttonStyle(DSPrimaryButtonStyle(swatch: .gold))
+                    .accessibilityHint("\(CompressGift.size) free compressions inside")
+                } else {
+                    Button(action: openPhotos) { openPhotosLabel }
+                        .buttonStyle(DSPrimaryButtonStyle())
+                        .accessibilityHint("Opens the Photos app")
+
+                    Button("Continue") {
+                        DSHaptics.shared.play(.tap)
+                        if let onContinue { onContinue() } else { goHome() }
+                    }
+                    .buttonStyle(.dsSecondary)
+                    .accessibilityHint("Returns to the Home screen")
                 }
-                .buttonStyle(.dsSecondary)
-                .accessibilityHint("Returns to the Home screen")
             }
+            .animation(DS.Motion.standard, value: compressGift.isReady)
         }
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.bottom, DS.Spacing.l)
+        .fullScreenCover(isPresented: $showsGift, onDismiss: {
+            // «Позже»: on to what's next rather than back to «Удалено».
+            if closedGiftLater, let onContinue { onContinue() }
+        }) {
+            CompressGiftReveal(
+                onCompress: {
+                    showsGift = false
+                    CompressGiftReveal.openVideoCompression()
+                },
+                onClose: {
+                    closedGiftLater = true
+                    showsGift = false
+                }
+            )
+        }
+    }
+
+    private var openPhotosLabel: some View {
+        HStack(spacing: DS.Spacing.xs) {
+            Text("Open Photos")
+            Image(systemName: "arrow.up.right")
+                .font(.system(size: 14, weight: .bold, design: .rounded))
+        }
+    }
+
+    /// The compressions land on the balance now; the cover is the celebration.
+    private func openGift() {
+        guard compressGift.open() != nil else { return }
+        DSHaptics.shared.play(.tap)
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { showsGift = true }
     }
 
     /// The same bin as everywhere in the app, with a check: done here, but kept over there.

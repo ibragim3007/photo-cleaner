@@ -29,8 +29,14 @@ struct PhotoSwipeScreen: View {
     @State private var confirmsReset = false
     /// Today's gift, being opened over the screen.
     @State private var openedGift: SwipeGift?
+    /// The swipe bar's prize: three compressions for swiping through today's portion.
+    @State private var compressGift = CompressGift.shared
+    @State private var showsCompressGift = false
+    /// A cleanup with the prize waiting: «Удалено» opens, with «Открыть подарок» on it.
+    @State private var cleanup: CleanupResult?
     @Environment(\.displayScale) private var displayScale
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.goHome) private var goHome
 
     init(tour: OnboardingTour? = nil) {
         _viewModel = StateObject(wrappedValue: PhotoViewModel(tourLimit: tour == nil ? nil : OnboardingTour.cardCount))
@@ -66,6 +72,22 @@ struct PhotoSwipeScreen: View {
                     }
                 } else {
                     ToolbarItem(placement: .principal) { periodButton }
+                    if viewModel.quota.isPaused, viewModel.canUndo, !viewModel.hasMoreCards {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            // «Вернуть последнее фото» lives up here, out of the steps' way.
+                            Button {
+                                DSHaptics.shared.play(.undo)
+                                withAnimation(DS.Motion.standard) { _ = viewModel.undo() }
+                            } label: {
+                                Image(systemName: "arrow.uturn.backward")
+                                    .font(.system(size: 16, weight: .semibold))
+                                    .foregroundStyle(DS.Palette.textSecondary)
+                                    .padding(.horizontal, 2)
+                                    .contentShape(Rectangle())
+                            }
+                            .accessibilityLabel("Undo Last Photo")
+                        }
+                    }
                     if viewModel.quota.isPaused, viewModel.hasProgress {
                         ToolbarItem(placement: .topBarTrailing) {
                             // A paused deck has its own queue actions but no reset link.
@@ -81,6 +103,19 @@ struct PhotoSwipeScreen: View {
                 .navigationDestination(isPresented: $showsCompressFromQueue) { compressScreen }
         }
         .navigationDestination(isPresented: $showsCompress) { compressScreen }
+        .navigationDestination(item: $cleanup) { result in
+            // «Продолжить» (or «Позже» on the gift) comes back here, to «До завтра».
+            DeletionDoneView(count: result.count, bytes: result.bytes) { cleanup = nil }
+        }
+        .fullScreenCover(isPresented: $showsCompressGift) {
+            CompressGiftReveal(
+                onCompress: {
+                    showsCompressGift = false
+                    CompressGiftReveal.openVideoCompression()
+                },
+                onClose: { showsCompressGift = false }
+            )
+        }
         .onChange(of: isCompressShown) { _, isShown in
             // Left mid-run: it goes on behind the snackbar and comes back below once it ends.
             guard !isShown, let model = compressModel, !model.isBusy else { return }
@@ -108,22 +143,22 @@ struct PhotoSwipeScreen: View {
         .sheet(isPresented: $confirmsReset) {
             SwipeResetSheet(summary: resetSummary, media: .photos, swatch: .ocean, onConfirm: reset)
         }
-        // The free portion just ran out: let the celebration land, then offer Premium.
+        // The free portion just ran out.
         .onChange(of: viewModel.quota.isExhausted) { wasExhausted, isExhausted in
             // The try-out ends on its own summary — no paywall on the way.
             guard !wasExhausted, isExhausted, tour == nil else { return }
+            // The last segment filled: the prize at the end of the bar is earned.
+            compressGift.earn()
+            // Premium is offered on «До завтра», once the marked photos and the gift are dealt with.
             PaywallAnalytics.limitReached(viewModel.quota)
-            Task {
-                try? await Task.sleep(for: .seconds(1.2))
-                guard viewModel.quota.isExhausted, paywall == nil, !isPickerOpen else { return }
-                paywall = .dailyLimit
-            }
         }
         .swipeGuide(.photos, isEligible: !isRunningInPreviews && viewModel.authorization.isGranted && viewModel.hasMoreCards)
         .albumPicker(albumPicker)
         .task {
             guard !isRunningInPreviews else { return }
             await viewModel.onAppear()
+            // Swiped through earlier today: the prize is still there to open.
+            if tour == nil, viewModel.quota.isExhausted { compressGift.earn() }
             // Albums ready before the first swipe up: the sheet opens with them in place.
             await AlbumShelf.shared.refresh()
             // Warm up the period counts: the picker opens with them ready.
@@ -203,7 +238,7 @@ struct PhotoSwipeScreen: View {
                     sessionActions
                 }
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    if viewModel.tour == nil { SwipeDailyProgress(fraction: viewModel.quota.progress) }
+                    if viewModel.tour == nil { dailyProgress }
                 }
                 // A new period deals a fresh pile.
                 .id(viewModel.period)
@@ -224,6 +259,28 @@ struct PhotoSwipeScreen: View {
                     .transition(.scale(scale: 0.92).combined(with: .opacity))
             }
         }
+    }
+
+    // MARK: Daily progress
+
+    /// Five segments for today's swipes; free users see the compression gift at the end.
+    private var dailyProgress: some View {
+        let quota = viewModel.quota
+        // Today's swipe gift is still closed: no portion yet to measure.
+        let hasPortion = !quota.isUnlimited && !quota.canCollectGift
+        let gift: SwipeDailyProgress.GiftMark? = !compressGift.isOffered || !hasPortion
+            ? nil
+            : compressGift.isOpenedToday ? .opened : compressGift.isReady ? .ready : .locked
+        let note: String? = switch gift {
+        case .locked: String(localized: "\(quota.remaining) more to the gift")
+        case .ready: String(localized: "Gift unlocked")
+        case .opened: String(localized: "Gift opened")
+        case nil: nil
+        }
+        let count: String? = !hasPortion
+            ? nil
+            : quota.used > quota.limit ? String(localized: "\(quota.used) photos") : String(localized: "\(quota.used) of \(quota.limit)")
+        return SwipeDailyProgress(fraction: quota.progress, count: count, note: note, gift: gift)
     }
 
     // MARK: Toolbar
@@ -382,6 +439,7 @@ struct PhotoSwipeScreen: View {
 
     /// Deletes the queue (one system prompt) and remembers how much it freed.
     private func clean() async {
+        let count = viewModel.deletionQueue.count
         let bytes = viewModel.deletionQueueBytes
         await viewModel.cleanTrash()
         guard viewModel.deletionQueue.isEmpty, bytes > 0 else { return }
@@ -392,6 +450,11 @@ struct PhotoSwipeScreen: View {
             guard viewModel.compressQueue.isEmpty else { return }
             try? await Task.sleep(for: .seconds(1.6))
             tour.onFinish()
+            return
+        }
+        // The prize waits: «Удалено» opens, with «Открыть подарок» in place of «Продолжить».
+        if compressGift.isReady {
+            cleanup = CleanupResult(count: count, bytes: bytes)
             return
         }
         // Deleted photos don't vanish: say where they went, one tap from the album.
@@ -471,88 +534,279 @@ struct PhotoSwipeScreen: View {
         Label("Choose Another Period", systemImage: "calendar")
     }
 
-    /// Today's portion is swiped: celebrate, then either count down to the next one and
-    /// offer Premium (free), or let Premium keep going.
+    // MARK: Today's done
+
+    /// Today's portion is swiped. One step at a time, each with one main button:
+    /// 1. what the swipes marked — delete it (the gift rides on the button), compression a link;
+    /// 2. the gift, when nothing is left to delete first (after a cleanup «Удалено» opens it);
+    /// 3. until tomorrow — the countdown, the streak, and Premium (free) or «Продолжить» (Premium).
     private var dailyDoneView: some View {
+        ZStack {
+            switch dailyStep {
+            case .marked: markedStep.transition(.dailyStep)
+            case .gift: compressGiftStep.transition(.dailyStep)
+            case .tomorrow: untilTomorrowStep.transition(.dailyStep)
+            }
+        }
+        .padding(.horizontal, DS.Spacing.screen)
+        .padding(.bottom, DS.Spacing.l)
+        .animation(.spring(response: 0.5, dampingFraction: 0.86), value: dailyStep)
+    }
+
+    private enum DailyStep { case marked, gift, tomorrow }
+
+    private var dailyStep: DailyStep {
+        if !viewModel.deletionQueue.isEmpty { return .marked }
+        if compressGift.isReady { return .gift }
+        if !viewModel.compressQueue.isEmpty { return .marked }
+        return .tomorrow
+    }
+
+    /// Step 1: the marked photos as thumbnails (a tap opens the queue) and one button.
+    private var markedStep: some View {
         let quota = viewModel.quota
-        let hasQueue = !viewModel.deletionQueue.isEmpty || !viewModel.compressQueue.isEmpty
+        let count = viewModel.deletionQueue.count
+        let compressCount = viewModel.compressQueue.count
 
         return VStack(spacing: DS.Spacing.xl) {
             Spacer()
-
-            DSProgressRing(progress: 1, swatch: .keep, lineWidth: 16) {
-                VStack(spacing: 0) {
-                    Text("\(quota.used)")
-                        .font(.system(size: 48, weight: .heavy, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(DS.Palette.textPrimary)
-                    Text("photos today")
-                        .dsFont(DS.Typography.caption)
-                        .foregroundStyle(DS.Palette.textSecondary)
-                }
-            }
-            .frame(width: 190, height: 190)
 
             VStack(spacing: DS.Spacing.xs) {
                 Text(quota.isPremium ? "Goal reached!" : "That's all for today!")
                     .dsFont(DS.Typography.display)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Group {
-                    if quota.isPremium {
-                        Text("Keep going or come back tomorrow")
-                    } else {
-                        TimelineView(.periodic(from: .now, by: 30)) { context in
-                            Text("Tomorrow's gift: \(quota.nextLimit) swipes \(DS.Format.countdown(to: quota.renewsAt, from: context.date))")
-                        }
-                    }
-                }
-                .dsFont(DS.Typography.callout)
-                .foregroundStyle(DS.Palette.textSecondary)
-                .multilineTextAlignment(.center)
+                Text("\(quota.used) photos sorted")
+                    .dsFont(DS.Typography.callout)
+                    .foregroundStyle(DS.Palette.textSecondary)
+                    .monospacedDigit()
+            }
+            .multilineTextAlignment(.center)
 
-                if quota.isPremium {
-                    if quota.streak > 0 {
-                        SwipeStreakChip(days: quota.streak)
-                            .padding(.top, DS.Spacing.xs)
-                    }
-                } else {
-                    SwipeStreakLadder(today: quota.streakDay)
-                        .padding(.top, DS.Spacing.m)
+            VStack(spacing: DS.Spacing.s) {
+                Button {
+                    DSHaptics.shared.play(.tap)
+                    showsTrash = true
+                } label: {
+                    QueueThumbStrip(
+                        assets: count > 0 ? viewModel.deletionQueue : viewModel.compressQueue.map(\.asset),
+                        thumbnail: { asset, size in
+                            await viewModel.thumbnail(for: asset, targetSize: size, contentMode: .aspectFill)
+                        },
+                        side: 64,
+                        maxShown: 5
+                    )
+                    .padding(.vertical, DS.Spacing.xs)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(DSPressableButtonStyle(pressedScale: 0.96))
+                .disabled(viewModel.isCleaning)
+                .accessibilityLabel("Review")
+
+                // The button says what and how much; this says the photos can be checked first.
+                Text("Tap a photo to review")
+                    .dsFont(DS.Typography.caption)
+                    .foregroundStyle(DS.Palette.textTertiary)
             }
 
             Spacer()
 
-            if !quota.isPremium {
-                PremiumUpsellCard { offerPremium(.dailyDone) }
-            }
-
-            queueActions
-
-            if quota.isPremium {
-                if hasQueue {
-                    Button(action: continuePastGoal) { continueLabel }
-                        .buttonStyle(.dsSecondary)
+            VStack(spacing: DS.Spacing.xs) {
+                if count > 0 {
+                    deleteWithGiftButton(count: count)
+                    if compressCount > 0 { compressLink(count: compressCount) }
                 } else {
-                    Button(action: continuePastGoal) { continueLabel }
-                        .buttonStyle(.dsPrimary)
+                    Button(action: openCompress) {
+                        HStack(spacing: DS.Spacing.xs) {
+                            DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: DS.Palette.onAccent)
+                            Text("Compress \(compressCount) photos")
+                        }
+                    }
+                    .buttonStyle(DSPrimaryButtonStyle())
+                    .disabled(viewModel.isCleaning)
                 }
             }
+        }
+    }
 
-            if viewModel.canUndo {
-                Button {
-                    DSHaptics.shared.play(.undo)
-                    withAnimation(DS.Motion.standard) { _ = viewModel.undo() }
-                } label: {
-                    Label("Undo Last Photo", systemImage: "arrow.uturn.backward")
-                        .dsFont(DS.Typography.caption)
+    /// «Удалить 3 фото (61 КБ)», with «🎁 +3 сжатия» on its corner while the gift waits.
+    private func deleteWithGiftButton(count: Int) -> some View {
+        let bytes = viewModel.deletionQueueBytes
+        return Button {
+            Task { await clean() }
+        } label: {
+            HStack(spacing: DS.Spacing.xs) {
+                if viewModel.isCleaning {
+                    ProgressView().tint(DS.Swatch.delete.onFill)
+                }
+                Text(bytes > 0 ? "Delete \(count) photos (\(DS.Format.bytes(bytes)))" : "Delete \(count) photos")
+                    .contentTransition(.numericText())
+            }
+        }
+        .buttonStyle(.dsDestructive)
+        .disabled(viewModel.isCleaning)
+        .overlay(alignment: .topTrailing) {
+            if compressGift.isReady {
+                giftBadge
+                    .offset(x: -DS.Spacing.s, y: -12)
+                    .allowsHitTesting(false)
+                    .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .accessibilityHint(compressGift.isReady ? Text("\(CompressGift.size) free compressions inside") : Text(verbatim: ""))
+    }
+
+    private var giftBadge: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "gift.fill")
+                .font(.system(size: 11, weight: .bold))
+            Text("+\(CompressGift.size) compressions")
+                .font(.system(size: 12, weight: .heavy, design: .rounded))
+                .monospacedDigit()
+        }
+        .foregroundStyle(DS.Swatch.gold.onFill)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 5)
+        .background(Capsule().fill(DS.Swatch.gold.fill))
+        // A ring in the screen's color cuts it out of the button.
+        .overlay(Capsule().strokeBorder(DS.Palette.background, lineWidth: 2.5))
+        .accessibilityHidden(true)
+    }
+
+    /// The quiet second way on: «Сжать 1 фото».
+    private func compressLink(count: Int) -> some View {
+        Button(action: openCompress) {
+            HStack(spacing: 6) {
+                DSGlyphView(glyph: .squeeze, size: 16, weight: 0.12, color: DS.Palette.textSecondary)
+                Text("Compress \(count) photos")
+                    .contentTransition(.numericText())
+            }
+            .font(.system(size: 16, weight: .semibold, design: .rounded))
+            .foregroundStyle(DS.Palette.textSecondary)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
+        .disabled(viewModel.isCleaning)
+    }
+
+    /// Step 2 without a cleanup: nothing was marked, so the gift opens right here.
+    private var compressGiftStep: some View {
+        VStack(spacing: DS.Spacing.xl) {
+            Spacer()
+
+            wigglingGiftBox
+
+            VStack(spacing: DS.Spacing.xs) {
+                Text("A gift for your cleanup")
+                    .dsFont(DS.Typography.display)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                Text("\(CompressGift.size) free compressions inside")
+                    .dsFont(DS.Typography.callout)
+                    .foregroundStyle(DS.Palette.textSecondary)
+            }
+            .multilineTextAlignment(.center)
+
+            Spacer()
+
+            VStack(spacing: DS.Spacing.xs) {
+                Button(action: openCompressGift) {
+                    HStack(spacing: DS.Spacing.xs) {
+                        Image(systemName: "gift.fill")
+                            .font(.system(size: 17, weight: .bold))
+                        Text("Open the Gift")
+                    }
+                }
+                .buttonStyle(DSPrimaryButtonStyle(swatch: .gold))
+
+                if !viewModel.compressQueue.isEmpty {
+                    compressLink(count: viewModel.compressQueue.count)
+                }
+            }
+        }
+    }
+
+    /// Step 3: when the next swipes come, the streak, and the one way past the wait.
+    private var untilTomorrowStep: some View {
+        let quota = viewModel.quota
+
+        return VStack(spacing: DS.Spacing.xl) {
+            Spacer()
+
+            if quota.isPremium {
+                VStack(spacing: DS.Spacing.xs) {
+                    Text("Goal reached!")
+                        .dsFont(DS.Typography.display)
+                        .foregroundStyle(DS.Palette.textPrimary)
+                    Text("\(quota.used) photos sorted")
+                        .dsFont(DS.Typography.callout)
                         .foregroundStyle(DS.Palette.textSecondary)
+                        .monospacedDigit()
+                    if quota.streak > 0 {
+                        SwipeStreakChip(days: quota.streak)
+                            .padding(.top, DS.Spacing.xs)
+                    }
+                }
+                .multilineTextAlignment(.center)
+            } else {
+                VStack(spacing: DS.Spacing.xxs) {
+                    Text("\(quota.nextLimit) new swipes in")
+                        .dsFont(DS.Typography.callout)
+                        .foregroundStyle(DS.Palette.textSecondary)
+                    TimelineView(.periodic(from: .now, by: 30)) { context in
+                        Text(Self.timeLeft(until: quota.renewsAt, from: context.date))
+                            .font(.system(size: 52, weight: .heavy, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(DS.Palette.textPrimary)
+                            .contentTransition(.numericText(countsDown: true))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                    }
+                }
+                .multilineTextAlignment(.center)
+
+                SwipeStreakLadder(today: quota.streakDay)
+            }
+
+            Spacer()
+
+            VStack(spacing: DS.Spacing.xs) {
+                if quota.isPremium {
+                    Button(action: continuePastGoal) { continueLabel }
+                        .buttonStyle(.dsPrimary)
+                } else {
+                    // The free day is over: the one moment Premium is the natural next step.
+                    Button { offerPremium(.dailyDone) } label: {
+                        HStack(spacing: DS.Spacing.xs) {
+                            DSGlyphView(glyph: .gem, size: 20, weight: 0.1, color: DS.Swatch.gold.onFill)
+                            Text("Swipe Without Limits")
+                        }
+                    }
+                    .buttonStyle(DSPrimaryButtonStyle(swatch: .gold))
+                }
+
+                Button {
+                    DSHaptics.shared.play(.tap)
+                    goHome()
+                } label: {
+                    Text("Home")
+                        .font(.system(size: 16, weight: .semibold, design: .rounded))
+                        .foregroundStyle(DS.Palette.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
             }
         }
-        .padding(.horizontal, DS.Spacing.screen)
-        .padding(.bottom, DS.Spacing.l)
+    }
+
+    /// «8 ч 29 мин» in the user's language.
+    private static func timeLeft(until date: Date, from now: Date) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.hour, .minute]
+        formatter.unitsStyle = .abbreviated
+        formatter.zeroFormattingBehavior = .dropLeading
+        let seconds = max(60, date.timeIntervalSince(now))
+        return formatter.string(from: seconds) ?? DS.Format.countdown(to: date, from: now)
     }
 
     // MARK: Gift
@@ -563,17 +817,7 @@ struct PhotoSwipeScreen: View {
         return VStack(spacing: DS.Spacing.xl) {
             Spacer()
 
-            ZStack {
-                TimelineView(.animation(minimumInterval: 1 / 60)) { context in
-                    let t = context.date.timeIntervalSinceReferenceDate
-                    let cycle = t.truncatingRemainder(dividingBy: 2.8)
-                    let wiggle = cycle < 0.6 ? sin(cycle * 30) * 8 * (1 - cycle / 0.6) : 0
-                    GiftBox(size: 170)
-                        .rotationEffect(.degrees(wiggle), anchor: .bottom)
-                        .offset(y: sin(t * 2) * 5)
-                }
-            }
-            .frame(height: 200)
+            wigglingGiftBox
 
             VStack(spacing: DS.Spacing.xs) {
                 Text("A gift is waiting")
@@ -598,10 +842,31 @@ struct PhotoSwipeScreen: View {
         .padding(.bottom, DS.Spacing.l)
     }
 
+    /// A box that bobs and, every few seconds, wiggles to be opened.
+    private var wigglingGiftBox: some View {
+        TimelineView(.animation(minimumInterval: 1 / 60)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            let cycle = t.truncatingRemainder(dividingBy: 2.8)
+            let wiggle = cycle < 0.6 ? sin(cycle * 30) * 8 * (1 - cycle / 0.6) : 0
+            GiftBox(size: 170)
+                .rotationEffect(.degrees(wiggle), anchor: .bottom)
+                .offset(y: sin(t * 2) * 5)
+        }
+        .frame(height: 200)
+    }
+
     private func openGift() {
         guard let gift = viewModel.quota.collectGift() else { return }
         withAnimation(.easeOut(duration: 0.25)) { openedGift = gift }
         SwipeGiftNotifier.rescheduleSoon()
+    }
+
+    private func openCompressGift() {
+        guard compressGift.open() != nil else { return }
+        DSHaptics.shared.play(.tap)
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { showsCompressGift = true }
     }
 
     private func closeGift() {
@@ -682,6 +947,16 @@ struct PhotoSwipeScreen: View {
     }
 }
 
+private extension AnyTransition {
+    /// One step of «На сегодня всё!» handing over to the next.
+    static var dailyStep: AnyTransition {
+        .asymmetric(
+            insertion: .opacity.combined(with: .offset(y: 24)),
+            removal: .opacity.combined(with: .scale(scale: 0.96))
+        )
+    }
+}
+
 private extension PhotoSwipeScreen {
     var doneSummary: String {
         var parts: [String] = []
@@ -703,26 +978,11 @@ private struct AssetItem: Identifiable, SwipeVaultHideable {
     var vaultAsset: PHAsset { asset }
 }
 
-/// Thin full-width bar under the toolbar: how far today's swipes have gone.
-struct SwipeDailyProgress: View {
-    let fraction: Double
-
-    var body: some View {
-        Capsule()
-            .fill(DS.Palette.stroke)
-            .frame(height: 3)
-            .overlay(alignment: .leading) {
-                GeometryReader { geo in
-                    Capsule()
-                        .fill(DS.Palette.accent)
-                        .frame(width: geo.size.width * fraction)
-                        .animation(.snappy, value: fraction)
-                }
-            }
-            .padding(.horizontal, DS.Spacing.l)
-            .padding(.top, DS.Spacing.xs)
-            .accessibilityHidden(true)
-    }
+/// What a cleanup removed, for the «Удалено» screen it opens.
+private struct CleanupResult: Hashable {
+    let id = UUID()
+    let count: Int
+    let bytes: Int64
 }
 
 // MARK: - Preview deck (no PhotoKit)
@@ -769,7 +1029,12 @@ struct PreviewDeckHost: View {
             Button {} label: { DSMenuLabel(title: "Share", glyph: .share) }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            SwipeDailyProgress(fraction: Double(22 + index) / 150)
+            SwipeDailyProgress(
+                fraction: Double(22 + index) / 150,
+                count: "\(22 + index) of 150",
+                note: "\(128 - index) more to the gift",
+                gift: .locked
+            )
         }
         .toolbar {
             ToolbarItem(placement: .principal) {
@@ -791,9 +1056,9 @@ private struct QueueThumbStrip: View {
     let assets: [PHAsset]
     let thumbnail: (PHAsset, CGSize) async -> UIImage?
 
-    private let side: CGFloat = 40
-    private let spacing: CGFloat = 6
-    private let maxShown = 7
+    var side: CGFloat = 40
+    var maxShown = 7
+    private var spacing: CGFloat { side > 50 ? 8 : 6 }
 
     var body: some View {
         let shown = assets.count > maxShown ? Array(assets.prefix(maxShown - 1)) : assets

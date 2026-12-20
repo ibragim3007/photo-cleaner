@@ -615,7 +615,7 @@ private extension View {
     }
 }
 
-private struct Twinkle {
+struct Twinkle {
     let spot: CGPoint
     let size: CGFloat
     let speed: Double
@@ -623,7 +623,7 @@ private struct Twinkle {
 }
 
 /// Thin wedges fanning out from the center, like light from an open box.
-private struct GiftRays: Shape {
+struct GiftRays: Shape {
     var count: Int
 
     func path(in rect: CGRect) -> Path {
@@ -646,7 +646,7 @@ private struct GiftRays: Shape {
 }
 
 /// A four-pointed twinkle.
-private struct Sparkle: Shape {
+struct Sparkle: Shape {
     func path(in rect: CGRect) -> Path {
         let c = CGPoint(x: rect.midX, y: rect.midY)
         let w = rect.width / 2
@@ -665,7 +665,7 @@ private struct Sparkle: Shape {
 
 /// One scrap of the burst: flies out of the box, slows in the air, falls and fades,
 /// flipping as it goes.
-private struct ConfettiPiece {
+struct ConfettiPiece {
     enum Kind { case strip, dot, sparkle }
 
     let kind: Kind
@@ -811,7 +811,7 @@ private struct CornerTriangle: Shape {
 }
 
 /// One soft dot drifting down behind the offer, swaying a little, coming back from the top.
-private struct DriftDot {
+struct DriftDot {
     let x: CGFloat
     let start: CGFloat
     let speed: CGFloat
