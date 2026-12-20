@@ -247,61 +247,6 @@ struct PaywallPlanTilePlaceholder: View {
 
 // MARK: - Gift
 
-/// The gift month: what it costs, and what it saves against paying by the week.
-struct PaywallGiftCard: View {
-    let plan: PremiumPlan
-    /// The paywall's shorter plan, to compare a week against; `nil` to skip the comparison.
-    let reference: PremiumPlan?
-
-    private var saving: Double { reference.map(plan.saving(against:)) ?? 0 }
-
-    var body: some View {
-        HStack(alignment: .center, spacing: DS.Spacing.m) {
-            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text(plan.period.title)
-                    .dsFont(DS.Typography.cardTitle)
-                    .foregroundStyle(DS.Palette.textPrimary)
-                if let reference, saving >= 0.01 {
-                    Text("\(plan.weeklyPriceText) в неделю вместо \(reference.weeklyPriceText)")
-                        .dsFont(DS.Typography.caption)
-                        .foregroundStyle(DS.Palette.textSecondary)
-                } else {
-                    Text(plan.period.billingSuffix.capitalizedFirst)
-                        .dsFont(DS.Typography.caption)
-                        .foregroundStyle(DS.Palette.textSecondary)
-                }
-            }
-            Spacer(minLength: DS.Spacing.xs)
-            VStack(alignment: .trailing, spacing: DS.Spacing.xxs) {
-                Text(plan.priceText)
-                    .font(.system(.title2, design: .rounded, weight: .heavy))
-                    .monospacedDigit()
-                    .foregroundStyle(DS.Palette.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                if saving >= 0.01 {
-                    Text(DS.Format.reduction(saving))
-                        .font(.system(size: 12, weight: .heavy, design: .rounded))
-                        .foregroundStyle(DS.Swatch.keep.onFill)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(Capsule().fill(DS.Swatch.keep.fill))
-                }
-            }
-        }
-        .padding(DS.Spacing.m)
-        .background {
-            RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
-                .fill(DS.Palette.surface)
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
-                .strokeBorder(DS.Swatch.gold.fill, lineWidth: DS.Line.emphasis)
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
 /// «Сгорит через 04:59», ticking. Turns red in the last minute.
 struct PaywallGiftCountdown: View {
     let deadline: Date
@@ -326,10 +271,6 @@ struct PaywallGiftCountdown: View {
             .accessibilityLabel("Предложение сгорит через \(left / 60) мин \(left % 60) с")
         }
     }
-}
-
-private extension String {
-    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }
 
 // MARK: - Before / after

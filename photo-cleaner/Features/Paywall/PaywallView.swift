@@ -4,9 +4,10 @@ import SwiftUI
 /// onboarding, where it's a page of the flow (`onClose`).
 ///
 /// 1. **Main** — how much the gallery could give back, two plans side by side, one button.
-/// 2. **Gift** — on every third launch (2, 5, 8…), closing the paywall brings the month for
-///    five minutes, with a countdown (see `PaywallSchedule`). When the time is up or it's
-///    closed, it's gone until the next gift launch.
+/// 2. **Gift** — on every third launch (2, 5, 8…), closing the paywall brings a gift box
+///    (`PaywallGiftStage`). Opened, it gives the month for five minutes, with a countdown
+///    (see `PaywallSchedule`). When the time is up or it's closed, it's gone until the next
+///    gift launch.
 ///
 /// The plans are the packages of the offering RevenueCat made current for this user (an
 /// experiment variant while one runs, `default` otherwise); names, prices and periods come
@@ -39,6 +40,7 @@ struct PaywallView: View {
     @State private var didTrackImpression = false
     @State private var didUnlock = false
     @State private var giftDeadline = Date.distantFuture
+    @State private var closeReveal: Task<Void, Never>?
 
     var body: some View {
         ZStack {
@@ -353,61 +355,39 @@ struct PaywallView: View {
     // MARK: - Gift
 
     private func giftStage(_ gift: PremiumPlan) -> some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: DS.Spacing.xl) {
-                    Image(systemName: "gift.fill")
-                        .font(.system(size: 46, weight: .bold))
-                        .foregroundStyle(DS.Swatch.gold.onFill)
-                        .symbolEffect(.bounce, options: .nonRepeating)
-                        .frame(width: 100, height: 100)
-                        .dsTile(.gold, radius: DS.Radius.xl)
-                        .accessibilityHidden(true)
-                        .dsAppear(index: 0)
-
-                    VStack(spacing: DS.Spacing.xs) {
-                        Text("Подарок для вас")
-                            .dsFont(DS.Typography.overline)
-                            .foregroundStyle(DS.Palette.accentInk)
-                        Text("Месяц Премиум")
-                            .dsFont(DS.Typography.display)
-                            .foregroundStyle(DS.Palette.textPrimary)
-                        Text(giftSubtitle)
-                            .dsFont(DS.Typography.callout)
-                            .foregroundStyle(DS.Palette.textSecondary)
-                            .multilineTextAlignment(.center)
-                    }
-                    .dsAppear(index: 1)
-
-                    PaywallGiftCountdown(deadline: giftDeadline)
-                        .dsAppear(index: 2)
-
-                    PaywallGiftCard(plan: gift, reference: offer?.paywallPlans.first { $0.period < gift.period })
-                        .dsAppear(index: 3)
-                }
-                .padding(.horizontal, DS.Spacing.screen)
-                .padding(.top, DS.Spacing.xxxl + DS.Spacing.s)
-                .padding(.bottom, DS.Spacing.l)
+        PaywallGiftStage(
+            gift: gift,
+            reference: offer?.paywallPlans.first { $0.period < gift.period },
+            subtitle: giftSubtitle,
+            deadline: giftDeadline,
+            onOpen: {
+                hideClose()
+                PaywallAnalytics.giftOpened(source)
+            },
+            onRevealed: {
+                // The five minutes start once the offer can be read.
+                giftDeadline = .now + TimeInterval(PaywallSchedule.giftLifetime.components.seconds)
+                revealClose(after: 1.6)
             }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
-
-            VStack(spacing: DS.Spacing.s) {
-                noteView
-                purchaseButton(title: "Забрать подарок", plan: gift)
-                terms(gift)
-            }
-            .animation(DS.Motion.standard, value: note)
-            .padding(.horizontal, DS.Spacing.screen)
-            .padding(.bottom, DS.Spacing.s)
+        ) {
+            noteView
+            purchaseButton(title: giftButtonTitle(gift), plan: gift)
+            terms(gift)
         }
+        .animation(DS.Motion.standard, value: note)
         // Burns on time: the offer really goes away.
         .task(id: giftDeadline) {
+            guard giftDeadline != .distantFuture else { return }
             try? await Task.sleep(for: .seconds(max(0, giftDeadline.timeIntervalSinceNow)))
             guard !Task.isCancelled, stage == .gift, !didUnlock, !isWorking else { return }
             PaywallAnalytics.giftExpired(source)
             leave()
         }
+    }
+
+    /// «Забрать за 999 ₽» — the price on the button, so there's nothing to guess.
+    private func giftButtonTitle(_ gift: PremiumPlan) -> String {
+        gift.introText == nil ? "Забрать за \(gift.priceText)" : "Начать бесплатно"
     }
 
     private var giftSubtitle: String {
@@ -484,11 +464,17 @@ struct PaywallView: View {
     // MARK: - Actions
 
     private func revealClose(after delay: Double) {
-        showsClose = false
-        Task {
+        hideClose()
+        closeReveal = Task {
             try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
             showsClose = true
         }
+    }
+
+    private func hideClose() {
+        closeReveal?.cancel()
+        showsClose = false
     }
 
     private func countUp() {
@@ -508,7 +494,7 @@ struct PaywallView: View {
                 return leave()
             }
             note = nil
-            giftDeadline = .now + TimeInterval(PaywallSchedule.giftLifetime.components.seconds)
+            giftDeadline = .distantFuture
             stage = .gift
             PaywallAnalytics.giftShown(source, plan: gift, offering: offer.offeringID)
             revealClose(after: 1.2)

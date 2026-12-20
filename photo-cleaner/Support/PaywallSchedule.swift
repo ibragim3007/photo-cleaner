@@ -45,7 +45,10 @@ final class PaywallSchedule {
 
     /// Whether this launch has the gift: 2, 5, 8, 11…
     var isGiftLaunch: Bool {
-        launches >= Self.firstGiftLaunch && (launches - Self.firstGiftLaunch) % Self.giftEveryLaunches == 0
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-giftLaunch") { return true }
+        #endif
+        return launches >= Self.firstGiftLaunch && (launches - Self.firstGiftLaunch) % Self.giftEveryLaunches == 0
     }
 
     /// Whether Home opens the paywall now: once per launch, for someone past onboarding

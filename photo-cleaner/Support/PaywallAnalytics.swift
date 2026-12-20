@@ -72,6 +72,11 @@ enum PaywallAnalytics {
         log("paywall_gift_shown", ["source": source.rawValue, "plan": plan.productID, "offering": offering])
     }
 
+    /// The gift box was opened: the month is on screen, its countdown running.
+    static func giftOpened(_ source: PaywallSource) {
+        log("paywall_gift_opened", ["source": source.rawValue])
+    }
+
     /// The gift's countdown ran out on screen.
     static func giftExpired(_ source: PaywallSource) {
         log("paywall_gift_expired", ["source": source.rawValue])
