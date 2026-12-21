@@ -36,7 +36,7 @@ struct ModeTile: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(mode.title)
             .accessibilityValue(accessibilityValue)
-            .accessibilityHint(isHighlighted ? String(localized: "This is where you can free up the most space. \(mode.accessibilityHint)") : mode.accessibilityHint)
+            .accessibilityHint(isHighlighted ? String(localized: "Recommended to start here. \(mode.accessibilityHint)") : mode.accessibilityHint)
             .accessibilityAddTraits(.isButton)
     }
 

@@ -217,9 +217,9 @@ struct RecommendationDeck: View {
 
 #Preview("Deck") {
     let advisor = HomeAdvisor(preview: [
-        HomeRecommendation(kind: .similar, title: "Similar and duplicates", value: "1.1 GB", detail: "38 groups"),
-        HomeRecommendation(kind: .heavyVideos, title: "Large videos", value: "4.2 GB", detail: "12 videos"),
-        HomeRecommendation(kind: .dailyPortion, title: "Today's batch", value: "50 photos", detail: "≈ 3 min"),
+        HomeRecommendation(kind: .similar, title: "Clear out duplicates", value: "1.1 GB", detail: "38 groups", reason: "Keep the best shot of each series"),
+        HomeRecommendation(kind: .heavyVideos, title: "Review large videos", value: "4.2 GB", detail: "12 videos", reason: "A few long clips take the most space"),
+        HomeRecommendation(kind: .junk, title: "Remove bad shots", value: "640 MB", detail: "214 photos", reason: "Blurry, dark and accidental photos"),
     ])
     return RecommendationDeck(advisor: advisor) { _ in }
         .padding(DS.Spacing.screen)

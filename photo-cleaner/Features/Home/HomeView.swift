@@ -154,9 +154,10 @@ struct HomeView: View {
         return VStack(alignment: .leading, spacing: DS.Spacing.xs) {
             row {
                 if quota.pendingGift == nil {
+                    // Wraps to a second line rather than ending in «…» beside the buttons.
                     screenTitle
-                        .lineLimit(stacked ? nil : 1)
-                        .minimumScaleFactor(0.85)
+                        .lineLimit(stacked ? nil : 2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .layoutPriority(1)
                 } else if !stacked {
                     storageButton.layoutPriority(1)
@@ -286,7 +287,9 @@ struct HomeView: View {
         if !CompressCredits.shared.allows(1) {
             unavailable.formUnion([.compressPhotos, .compressVideos])
         }
+        // Nothing big to free: point at today's swipes, the card no longer repeats them.
         return numbers.bestCleanupMode(estimate: estimate, excluding: unavailable)
+            ?? (unavailable.contains(.swipePhotos) ? nil : .swipePhotos)
     }
 
     /// Each row pairs related actions. Let the labels size the row, including large text.

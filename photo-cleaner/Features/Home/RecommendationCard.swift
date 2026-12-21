@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// «С чего начать»: one suggestion — the mode worth opening and the figure that says why.
+/// «Рекомендуем»: one suggestion — the mode worth opening and the figure that says why.
 /// Lives on top of `RecommendationDeck`.
 struct RecommendationCard: View {
     let recommendation: HomeRecommendation
@@ -51,7 +51,7 @@ struct RecommendationCard: View {
                 if let lowStorage {
                     Label("Only \(lowStorage.freeFormatted) left", systemImage: "exclamationmark.triangle.fill")
                 } else {
-                    Text("Where to start")
+                    Text("Recommended")
                 }
                 if pageCount > 1 {
                     DSPageDots(
@@ -77,6 +77,12 @@ struct RecommendationCard: View {
                     Text("\(recommendation.value) · \(recommendation.detail)")
                         .dsFont(DS.Typography.callout)
                         .fixedSize(horizontal: false, vertical: true)
+                    if !recommendation.reason.isEmpty {
+                        Text(recommendation.reason)
+                            .dsFont(DS.Typography.caption)
+                            .opacity(0.8)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !typeSize.isAccessibilitySize {
@@ -152,7 +158,7 @@ struct RecommendationCard: View {
             .dsFont(DS.Typography.overline)
             .foregroundStyle(DS.Palette.Tint.delete)
         } else {
-            Text("Where to start")
+            Text("Recommended")
                 .dsFont(DS.Typography.overline)
                 .foregroundStyle(DS.Palette.textSecondary)
         }
@@ -214,8 +220,9 @@ struct RecommendationCard: View {
     }
 
     private var accessibilityText: String {
-        let lead = lowStorage.map { String(localized: "Only \($0.freeFormatted) left.") + " " } ?? String(localized: "Where to start:") + " "
-        return "\(lead)\(recommendation.title), \(recommendation.value), \(recommendation.detail)"
+        let lead = lowStorage.map { String(localized: "Only \($0.freeFormatted) left.") + " " } ?? String(localized: "Recommended:") + " "
+        let reason = recommendation.reason.isEmpty ? "" : ". \(recommendation.reason)"
+        return "\(lead)\(recommendation.title), \(recommendation.value), \(recommendation.detail)\(reason)"
     }
 }
 
@@ -400,14 +407,16 @@ private extension Duration {
     VStack(spacing: DS.Spacing.m) {
         RecommendationCard(
             recommendation: HomeRecommendation(
-                kind: .heavyVideos, title: "Large videos", value: "4.2 GB", detail: "12 videos"
+                kind: .heavyVideos, title: "Review large videos", value: "4.2 GB", detail: "12 videos",
+                reason: "A few long clips take the most space"
             ),
             page: 0, pageCount: 3,
             onOpen: {}, onSkip: {}
         )
         RecommendationCard(
             recommendation: HomeRecommendation(
-                kind: .similar, title: "Similar and duplicates", value: "1.1 GB", detail: "38 groups"
+                kind: .similar, title: "Clear out duplicates", value: "1.1 GB", detail: "38 groups",
+                reason: "Keep the best shot of each series"
             ),
             lowStorage: DeviceStorage(free: 3_100_000_000, total: 128_000_000_000),
             onOpen: {}, onSkip: {}
@@ -415,7 +424,7 @@ private extension Duration {
         RecommendationSkippedCard(
             skipped: SkippedRecommendation(
                 recommendation: HomeRecommendation(
-                    kind: .junk, title: "Bad shots", value: "640 MB", detail: "214 photos"
+                    kind: .junk, title: "Remove bad shots", value: "640 MB", detail: "214 photos"
                 ),
                 snooze: .init(until: .now, level: 1, previous: .init(), headline: "Hidden until tomorrow"),
                 position: 0,

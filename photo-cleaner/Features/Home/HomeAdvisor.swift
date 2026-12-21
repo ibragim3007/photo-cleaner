@@ -7,7 +7,7 @@ import Photos
 /// A mode worth opening right now, with the figure that makes it worth it.
 struct HomeRecommendation: Equatable, Identifiable {
     enum Kind: String, CaseIterable {
-        case heavyVideos, similar, freshSeries, junk, screenshots, dailyPortion
+        case heavyVideos, similar, freshSeries, junk, screenshots
 
         /// Where the suggestion leads.
         var mode: AppMode {
@@ -15,17 +15,20 @@ struct HomeRecommendation: Equatable, Identifiable {
             case .heavyVideos: .swipeVideos
             case .similar, .freshSeries: .similarPhotos
             case .junk: .junkPhotos
-            case .screenshots, .dailyPortion: .swipePhotos
+            case .screenshots: .swipePhotos
             }
         }
     }
 
     let kind: Kind
+    /// What tapping does, as a verb: «Разобрать большие видео».
     let title: String
     /// The emphasized figure: «4,2 ГБ», «50 фото».
     let value: String
     /// What the figure is about: «12 роликов».
     let detail: String
+    /// Why it's worth doing: «Размытые, тёмные и случайные кадры».
+    var reason: String = ""
 
     var mode: AppMode { kind.mode }
     var id: Kind { kind }
@@ -279,10 +282,9 @@ final class HomeAdvisor {
 
     #if DEBUG
     private static let demoOptions: [Option] = [
-        (1_100_000_000, HomeRecommendation(kind: .similar, title: "Similar and duplicates", value: "1.1 GB", detail: "38\u{00A0}groups")),
-        (4_200_000_000, HomeRecommendation(kind: .heavyVideos, title: "Large videos", value: "4.2 GB", detail: "12\u{00A0}videos")),
-        (640_000_000, HomeRecommendation(kind: .junk, title: "Bad shots", value: "640 MB", detail: "214\u{00A0}photos")),
-        (0, HomeRecommendation(kind: .dailyPortion, title: "Today's batch", value: "50\u{00A0}photos", detail: "≈\u{00A0}3\u{00A0}min")),
+        (1_100_000_000, HomeRecommendation(kind: .similar, title: "Clear out duplicates", value: "1.1 GB", detail: "38\u{00A0}groups", reason: "Keep the best shot of each series")),
+        (4_200_000_000, HomeRecommendation(kind: .heavyVideos, title: "Review large videos", value: "4.2 GB", detail: "12\u{00A0}videos", reason: "A few long clips take the most space")),
+        (640_000_000, HomeRecommendation(kind: .junk, title: "Remove bad shots", value: "640 MB", detail: "214\u{00A0}photos", reason: "Blurry, dark and accidental photos")),
     ]
     #endif
 
@@ -302,11 +304,11 @@ final class HomeAdvisor {
 
     /// New series aren't measured yet; weigh them like a mid-size cleanup.
     private static let freshSeriesWeight: Int64 = 250_000_000
-    /// A calm swipe takes about this long.
-    private static let secondsPerSwipe = 4.0
 
     /// Every mode worth suggesting, weighed by the space it frees. Modes whose free daily
     /// limit is used up are skipped, so the card never leads into a locked screen.
+    /// Plain swiping is not a suggestion: it would only repeat the «Свайп фото» tile below.
+    /// With nothing to suggest, the tile itself is highlighted instead (see `HomeView`).
     private static func options(from numbers: HomeLibraryNumbers) -> [Option] {
         let photosQuota = DailySwipeQuota.photos
         let videosQuota = DailySwipeQuota.videos
@@ -320,9 +322,10 @@ final class HomeAdvisor {
             let count = digest.heavyVideoCount
             options.append((digest.heavyVideoBytes, HomeRecommendation(
                 kind: .heavyVideos,
-                title: String(localized: "Large videos"),
+                title: String(localized: "Review large videos"),
                 value: DS.Format.bytes(digest.heavyVideoBytes),
-                detail: String(localized: "\(count)\u{00A0}videos", comment: "Recommendation detail")
+                detail: String(localized: "\(count)\u{00A0}videos", comment: "Recommendation detail"),
+                reason: String(localized: "A few long clips take the most space")
             )))
         }
 
@@ -331,16 +334,18 @@ final class HomeAdvisor {
                 let count = numbers.similarGroups
                 options.append((numbers.similarBytes, HomeRecommendation(
                     kind: .similar,
-                    title: String(localized: "Similar and duplicates"),
+                    title: String(localized: "Clear out duplicates"),
                     value: DS.Format.bytes(numbers.similarBytes),
-                    detail: String(localized: "\(count)\u{00A0}groups")
+                    detail: String(localized: "\(count)\u{00A0}groups"),
+                    reason: String(localized: "Keep the best shot of each series")
                 )))
             } else if digest.recentPhotos >= Threshold.freshPhotos {
                 options.append((freshSeriesWeight, HomeRecommendation(
                     kind: .freshSeries,
-                    title: String(localized: "Bursts of new shots"),
+                    title: String(localized: "Sort new bursts"),
                     value: String(localized: "\(digest.recentPhotos)\u{00A0}photos"),
-                    detail: String(localized: "in\u{00A0}3\u{00A0}days")
+                    detail: String(localized: "in\u{00A0}3\u{00A0}days"),
+                    reason: String(localized: "Pick the best shots while they're fresh")
                 )))
             }
         }
@@ -349,9 +354,10 @@ final class HomeAdvisor {
             let count = numbers.junkCount
             options.append((numbers.junkBytes, HomeRecommendation(
                 kind: .junk,
-                title: String(localized: "Bad shots"),
+                title: String(localized: "Remove bad shots"),
                 value: DS.Format.bytes(numbers.junkBytes),
-                detail: String(localized: "\(count)\u{00A0}shots", comment: "Number of photos")
+                detail: String(localized: "\(count)\u{00A0}shots", comment: "Number of photos"),
+                reason: String(localized: "Blurry, dark and accidental photos")
             )))
         }
 
@@ -359,25 +365,13 @@ final class HomeAdvisor {
             let count = digest.weekScreenshots
             options.append((digest.weekScreenshotBytes, HomeRecommendation(
                 kind: .screenshots,
-                title: String(localized: "This week's screenshots"),
+                title: String(localized: "Clear this week's screenshots"),
                 value: DS.Format.bytes(digest.weekScreenshotBytes),
-                detail: String(localized: "\(count)\u{00A0}screenshots")
+                detail: String(localized: "\(count)\u{00A0}screenshots"),
+                reason: String(localized: "Most are no longer needed")
             )))
         }
 
-        // Today's swipe portion keeps the habit going: the last card in the deck,
-        // or the only one when nothing big stands out.
-        guard !photosQuota.isExhausted else { return options }
-        // Premium past today's goal (or with none) swipes freely: offer a fresh round.
-        let portion = photosQuota.allowance == .max ? 50 : photosQuota.remaining
-        guard portion > 0 else { return options }
-        let minutes = max(1, Int((Double(portion) * secondsPerSwipe / 60).rounded()))
-        options.append((0, HomeRecommendation(
-            kind: .dailyPortion,
-            title: String(localized: "Today's batch"),
-            value: String(localized: "\(portion)\u{00A0}photos"),
-            detail: String(localized: "≈\u{00A0}\(minutes)\u{00A0}min")
-        )))
         return options
     }
 }

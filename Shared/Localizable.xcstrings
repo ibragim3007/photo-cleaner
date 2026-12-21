@@ -10,6 +10,136 @@
     ":" : {
       "shouldTranslate" : false
     },
+    "A few long clips take the most space" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Несколько длинных роликов занимают больше всего места"
+          }
+        }
+      }
+    },
+    "Blurry, dark and accidental photos" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Размытые, тёмные и случайные снимки"
+          }
+        }
+      }
+    },
+    "Clear out duplicates" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Убрать дубли"
+          }
+        }
+      }
+    },
+    "Clear this week's screenshots" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить скриншоты недели"
+          }
+        }
+      }
+    },
+    "Keep the best shot of each series" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставим лучший кадр из каждой серии"
+          }
+        }
+      }
+    },
+    "Most are no longer needed" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Большинство уже не нужны"
+          }
+        }
+      }
+    },
+    "Pick the best shots while they're fresh" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите лучшие, пока помните, какие нужны"
+          }
+        }
+      }
+    },
+    "Recommended" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рекомендуем"
+          }
+        }
+      }
+    },
+    "Recommended to start here. %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рекомендуем начать отсюда. %@"
+          }
+        }
+      }
+    },
+    "Recommended:" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рекомендуем:"
+          }
+        }
+      }
+    },
+    "Remove bad shots" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Убрать неудачные кадры"
+          }
+        }
+      }
+    },
+    "Review large videos" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разобрать большие видео"
+          }
+        }
+      }
+    },
+    "Sort new bursts" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разобрать новые серии"
+          }
+        }
+      }
+    },
     "·" : {
       "shouldTranslate" : false
     },
