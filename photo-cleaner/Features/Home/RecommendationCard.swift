@@ -61,28 +61,21 @@ struct RecommendationCard: View {
                     .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.bottom] + DS.Spacing.xxs }
                 }
                 Spacer(minLength: 0)
-                skipLabel.hidden()
+                // Room for the close button, which floats over this corner.
+                if onSkip != nil {
+                    Color.clear.frame(width: RecommendationCardMetrics.closeSize, height: 1)
+                }
             }
             .dsFont(DS.Typography.caption)
 
             HStack(spacing: DS.Spacing.s) {
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    HStack(spacing: DS.Spacing.xs) {
-                        Text(recommendation.title)
-                            .dsFont(DS.Typography.title)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Image(systemName: "arrow.right")
-                            .dsFont(DS.Typography.button)
-                    }
-                    Text("\(recommendation.value) · \(recommendation.detail)")
+                    Text(recommendation.title)
+                        .dsFont(DS.Typography.title)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(recommendation.value)
                         .dsFont(DS.Typography.callout)
                         .fixedSize(horizontal: false, vertical: true)
-                    if !recommendation.reason.isEmpty {
-                        Text(recommendation.reason)
-                            .dsFont(DS.Typography.caption)
-                            .opacity(0.8)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !typeSize.isAccessibilitySize {
@@ -186,33 +179,20 @@ struct RecommendationCard: View {
             .accessibilityHidden(true)
     }
 
-    private var skipLabel: some View {
-        Text("Not Now")
-            .dsFont(DS.Typography.caption)
-            .foregroundStyle(DS.Palette.onAccent)
-            .fixedSize()
-            .contentShape(Rectangle().inset(by: -DS.Spacing.s))
-    }
-
-    /// Quiet, but in words: what it does is plain before it's tapped.
+    /// A small round ✕; VoiceOver still reads it as «Не сейчас».
     @ViewBuilder
     private var skipChip: some View {
         if let onSkip {
             Button(action: onSkip) {
-                if isFeatured {
-                    skipLabel
-                } else {
-                    Text("Not Now")
-                        .font(.system(size: 12, weight: .semibold, design: .rounded))
-                        .foregroundStyle(DS.Palette.textSecondary)
-                        .padding(.horizontal, 10)
-                        .frame(height: RecommendationCardMetrics.eyebrowHeight)
-                        .background(Capsule().fill(DS.Palette.surfaceMuted))
-                        .contentShape(Rectangle().inset(by: -10))
-                }
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .foregroundStyle(isFeatured ? DS.Palette.onAccent : DS.Palette.textSecondary)
+                    .frame(width: RecommendationCardMetrics.closeSize, height: RecommendationCardMetrics.closeSize)
+                    .background(Circle().fill(isFeatured ? DS.Palette.onAccent.opacity(0.2) : DS.Palette.surfaceMuted))
+                    .contentShape(Rectangle().inset(by: -10))
             }
             .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
-            .padding(.top, isFeatured ? DS.Spacing.m : RecommendationCardMetrics.verticalInset)
+            .padding(.top, isFeatured ? DS.Spacing.m - 4 : RecommendationCardMetrics.verticalInset)
             .padding(.trailing, isFeatured ? DS.Spacing.l : RecommendationCardMetrics.trailingInset)
             .accessibilityLabel("Not Now")
             .accessibilityHint("Hides this tip for a while")
@@ -354,8 +334,10 @@ enum RecommendationCardMetrics {
     static let verticalInset = DS.Spacing.s - 2
     static let trailingInset: CGFloat = 14
     static let eyebrowHeight: CGFloat = 24
-    /// Width kept free in the eyebrow row for «Не сейчас».
-    static let chipReserve: CGFloat = 76
+    /// The round close button in the card's top-trailing corner.
+    static let closeSize: CGFloat = 24
+    /// Width kept free in the eyebrow row for the close button.
+    static let chipReserve: CGFloat = closeSize + 8
 }
 
 private extension View {
