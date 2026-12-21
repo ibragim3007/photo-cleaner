@@ -28,8 +28,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     let media: (Item, SwipeCardContent?, Bool) -> Media
     /// «Спрятать» on the top card: moves it into the vault and out of the pile.
     var vault: SwipeVaultAction<Item>?
-    /// A swipe that asks first (an album sheet): the card waits until the answer.
-    var confirm: SwipeConfirmAction<Item>?
+    /// Swipes that ask first (the album sheet, the share sheet): the card waits until the answer.
+    var confirms: [SwipeConfirmAction<Item>]
     /// The photo deck pairs trash with undo and moves all corner actions into one menu.
     let trashButton: SwipeTrashButton?
     private var isMinimal: Bool { trashButton != nil }
@@ -43,7 +43,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         onUndo: @escaping () -> SwipeDirection? = { nil },
         caption: ((Item, SwipeDirection) -> String?)? = nil,
         vault: SwipeVaultAction<Item>? = nil,
-        confirm: SwipeConfirmAction<Item>? = nil,
+        confirms: [SwipeConfirmAction<Item>] = [],
         trashButton: SwipeTrashButton? = nil,
         @ViewBuilder accessory: @escaping (Item, SwipeCardContent?) -> Accessory,
         @ViewBuilder media: @escaping (Item, SwipeCardContent?, Bool) -> Media
@@ -58,7 +58,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         self.accessory = accessory
         self.media = media
         self.vault = vault
-        self.confirm = confirm
+        self.confirms = confirms
         self.trashButton = trashButton
     }
 
@@ -76,6 +76,9 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     /// UIKit lifts the whole top card above the screen for the duration of a pinch.
     @State private var liftedID: Item.ID?
     @State private var pendingReturn: SwipeDirection?
+    /// Where recent cards actually flew: a share ends as a keep but left by its own side,
+    /// so undo brings it back from there.
+    @State private var thrownFrom: [(id: Item.ID, direction: SwipeDirection)] = []
     @State private var armed: SwipeDirection?
     @State private var dealt = false
     /// The one-time "not deleted yet" snackbar, while it's up.
@@ -97,6 +100,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     static var depthCount: Int { 4 }
     /// How many thrown cards stay baked in memory for undo.
     private let undoCacheCount = 2
+    /// How many throws `thrownFrom` remembers.
+    private static var thrownMemory: Int { 30 }
     /// How far each card behind peeks out above the one in front.
     private var peek: CGFloat { isMinimal ? 0 : 12 }
     private var haptics: DSHaptics { .shared }
@@ -253,7 +258,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             style: style,
             compactCaption: isMinimal,
             decision: decision,
-            decisionDetail: decision.flatMap { caption?(item, style.intent(of: $0)) },
+            decisionDetail: decision.flatMap { style.speaksIntent(at: $0) ? caption?(item, style.intent(of: $0)) : nil },
             progress: isTop ? progress : 0,
             isArmed: isTop && armed != nil,
             // Plain overlay instead of `.brightness`, which is a live color filter.
@@ -396,14 +401,22 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     }
 
     /// `direction` is where the card flies; the screen hears what it means (`style.intent`).
-    /// A swipe that asks first (`confirm`) waits for the answer instead.
+    /// A swipe that asks first (`confirms`) waits for the answer instead.
     private func throwTop(_ direction: SwipeDirection, velocity: CGSize = .zero) {
         guard let item = visible.first, askingID == nil, liftedID == nil else { return }
-        if let confirm, confirm.intent == style.intent(of: direction) {
+        let action = style.gestures.action(for: direction)
+        if let confirm = confirms.first(where: { $0.action == action }) {
             ask(confirm, about: item, then: direction)
         } else {
             commitThrow(item, direction, velocity: velocity)
         }
+    }
+
+    /// A button for an action no swipe carries (video compress while «Поделиться» sits on
+    /// the swipe down): the card leaves by that action's own side, with its own stamp.
+    private func throwOffBoard(_ intent: SwipeDirection) {
+        guard let item = visible.first, askingID == nil, liftedID == nil else { return }
+        commitThrow(item, intent, velocity: .zero, intent: intent, look: SwipeAction(intent: intent).style)
     }
 
     /// The card settles back to the middle while the screen asks (the sheet rises over the
@@ -423,9 +436,18 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         }
     }
 
-    private func commitThrow(_ item: Item, _ direction: SwipeDirection, velocity: CGSize) {
+    /// `intent` and `look` are for a card leaving by a side that carries another action.
+    private func commitThrow(
+        _ item: Item,
+        _ direction: SwipeDirection,
+        velocity: CGSize,
+        intent: SwipeDirection? = nil,
+        look: SwipeActionStyle? = nil
+    ) {
         armed = nil
-        let intent = style.intent(of: direction)
+        let intent = intent ?? style.intent(of: direction)
+        let speaksIntent = look != nil || style.speaksIntent(at: direction)
+        thrownFrom = Array((thrownFrom.filter { $0.id != item.id } + [(item.id, direction)]).suffix(Self.thrownMemory))
         switch intent {
         case .left: haptics.play(.swipeDelete)
         case .right: haptics.play(.swipeKeep)
@@ -446,9 +468,10 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
                 item: item,
                 content: contents[item.id],
                 direction: direction,
-                detail: caption?(item, intent),
+                detail: speaksIntent ? caption?(item, intent) : nil,
                 start: drag,
-                target: target
+                target: target,
+                look: look
             ))
         }
         // …and the swipe is committed at once: the pile steps forward and the next card is
@@ -509,6 +532,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         let detail: String?
         let start: CGSize
         let target: CGSize
+        /// Stamp for a card leaving by a side that carries another action.
+        var look: SwipeActionStyle? = nil
         /// Sinks into the «Спрятать» corner instead of flying off: no stamp, shrinks and fades.
         var intoVault = false
         var launched = false
@@ -519,9 +544,11 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     /// Same look and motion as the top card being dragged, frozen on its decision.
     private func flyingCard(_ card: FlyingCard) -> some View {
         let offset = card.offset
+        var cardStyle = style
+        if let look = card.look { cardStyle[card.direction] = look }
         return SwipeCardView(
             content: card.content,
-            style: style,
+            style: cardStyle,
             compactCaption: isMinimal,
             decision: card.intoVault ? nil : card.direction,
             decisionDetail: card.intoVault ? nil : card.detail,
@@ -566,13 +593,16 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         // The card coming back replaces its copy still flying away.
         flying.removeAll()
         haptics.play(.swipeUndo)
-        pendingReturn = style.direction(for: intent)
+        pendingReturn = style.direction(for: intent) ?? intent
     }
 
     /// After undo the restored card appears off-screen on the side it left from and springs back.
     private func flyBackIfNeeded() {
-        guard let direction = pendingReturn else { return }
+        guard var direction = pendingReturn else { return }
         pendingReturn = nil
+        if let id = visible.first?.id, let index = thrownFrom.lastIndex(where: { $0.id == id }) {
+            direction = thrownFrom.remove(at: index).direction
+        }
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) {
@@ -806,11 +836,15 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
 
     private func decisionButton(_ intent: SwipeDirection, size: CGFloat) -> some View {
         let direction = style.direction(for: intent)
-        let boost = dragDirection == direction ? progress : 0
-        let action = style[direction]
+        let boost = direction != nil && dragDirection == direction ? progress : 0
+        let action = look(for: intent)
         return labeled(intent) {
             Button {
-                throwTop(direction)
+                if let direction {
+                    throwTop(direction)
+                } else {
+                    throwOffBoard(intent)
+                }
             } label: {
                 SwipeActionBadge(icon: action.icon, swatch: action.swatch, size: size, fill: boost)
             }
@@ -822,6 +856,11 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
             // A smaller button sits centered in a full-height slot, so captions stay level.
             .frame(height: mainButtonSize)
         }
+    }
+
+    /// The button's look: its action wherever it sits, even off the board.
+    private func look(for intent: SwipeDirection) -> SwipeActionStyle {
+        style.direction(for: intent).map { style[$0] } ?? SwipeAction(intent: intent).style
     }
 
     private func captionText(for intent: SwipeDirection) -> String? {
@@ -842,7 +881,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .fixedSize()
-                    .foregroundStyle(intent.map { style[style.direction(for: $0)].swatch.ink } ?? .clear)
+                    .foregroundStyle(intent.map { look(for: $0).swatch.ink } ?? .clear)
                     .contentTransition(.numericText())
                     .animation(.snappy, value: intent.flatMap(captionText))
                     .accessibilityHidden(true)
@@ -861,13 +900,13 @@ extension SwipeDeck where Media == EmptyView {
         onUndo: @escaping () -> SwipeDirection? = { nil },
         caption: ((Item, SwipeDirection) -> String?)? = nil,
         vault: SwipeVaultAction<Item>? = nil,
-        confirm: SwipeConfirmAction<Item>? = nil,
+        confirms: [SwipeConfirmAction<Item>] = [],
         trashButton: SwipeTrashButton? = nil,
         @ViewBuilder accessory: @escaping (Item, SwipeCardContent?) -> Accessory
     ) {
         self.init(
             items: items, style: style, load: load, onSwipe: onSwipe,
-            canUndo: canUndo, onUndo: onUndo, caption: caption, vault: vault, confirm: confirm,
+            canUndo: canUndo, onUndo: onUndo, caption: caption, vault: vault, confirms: confirms,
             trashButton: trashButton, accessory: accessory
         ) { _, _, _ in EmptyView() }
     }
@@ -890,11 +929,12 @@ extension SwipeDeck where Accessory == EmptyView, Media == EmptyView {
 
 // MARK: - Confirm
 
-/// A swipe that asks before it counts — «В альбом» opens the album sheet. The card waits in
-/// the middle of the pile meanwhile; `ask` returns true to throw it, false to leave it on top.
+/// A swipe that asks before it counts — «В альбом» opens the album sheet, «Поделиться» the
+/// share sheet. The card waits in the middle of the pile meanwhile; `ask` returns true to
+/// throw it, false to leave it on top.
 struct SwipeConfirmAction<Item> {
-    /// The screen's intent that asks (`.up` = album), wherever the user put it.
-    let intent: SwipeDirection
+    /// The action that asks, wherever the user put it.
+    let action: SwipeAction
     let ask: (Item) async -> Bool
 }
 

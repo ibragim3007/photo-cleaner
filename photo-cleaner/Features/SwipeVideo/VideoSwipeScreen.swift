@@ -17,6 +17,7 @@ struct VideoSwipeScreen: View {
     @State private var confirmsReset = false
     /// «В альбом»: the sheet a swipe up opens.
     @State private var albumPicker = AlbumPicker()
+    @State private var sharer = SwipeSharer()
     /// «Отмеченные»: what the swipes queued, opened from the trash button.
     @State private var showsMarked = false
 
@@ -170,7 +171,7 @@ struct VideoSwipeScreen: View {
             onUndo: { viewModel.undo() },
             caption: { video, direction in viewModel.caption(for: video, direction) },
             vault: .asset { viewModel.forgetHidden($0.id) },
-            confirm: albumPicker.swipeConfirm { $0.asset },
+            confirms: [albumPicker.swipeConfirm { $0.asset }, sharer.swipeConfirm { $0.asset }],
             trashButton: SwipeTrashButton(
                 count: viewModel.deleteQueue.count,
                 size: DS.Format.bytes(viewModel.deleteBytes),

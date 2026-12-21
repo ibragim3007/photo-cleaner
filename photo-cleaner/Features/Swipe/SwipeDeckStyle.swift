@@ -31,11 +31,21 @@ struct SwipeDeckStyle {
 
     /// Look of the action swiped in `direction` (where the finger goes).
     subscript(direction: SwipeDirection) -> SwipeActionStyle {
-        switch direction {
-        case .left: left
-        case .right: right
-        case .up: up
-        case .down: down
+        get {
+            switch direction {
+            case .left: left
+            case .right: right
+            case .up: up
+            case .down: down
+            }
+        }
+        set {
+            switch direction {
+            case .left: left = newValue
+            case .right: right = newValue
+            case .up: up = newValue
+            case .down: down = newValue
+            }
         }
     }
 
@@ -44,9 +54,16 @@ struct SwipeDeckStyle {
         gestures.action(for: direction).intent
     }
 
-    /// Where the finger goes for `intent`.
-    func direction(for intent: SwipeDirection) -> SwipeDirection {
+    /// Where the finger goes for `intent`; nil while that action is off the board.
+    func direction(for intent: SwipeDirection) -> SwipeDirection? {
         gestures.direction(for: SwipeAction(intent: intent))
+    }
+
+    /// The swipe in `direction` is exactly what the screen hears — not a share that ends as a keep.
+    /// Captions (freed space…) belong to those only.
+    func speaksIntent(at direction: SwipeDirection) -> Bool {
+        let action = gestures.action(for: direction)
+        return SwipeAction(intent: action.intent) == action
     }
 
     /// The same deck with the user's own swipe layout («Настройки → Свайпы»).
@@ -54,16 +71,26 @@ struct SwipeDeckStyle {
     func customized(_ map: SwipeGestureMap = SwipeGestures.shared.map) -> SwipeDeckStyle {
         guard allowsVertical, !map.isStandard else { return self }
         var style = self
-        style.left = self[map.action(for: .left).intent]
-        style.right = self[map.action(for: .right).intent]
-        style.up = self[map.action(for: .up).intent]
-        style.down = self[map.action(for: .down).intent]
+        for direction in SwipeDirection.allCases {
+            style[direction] = Self.look(of: map.action(for: direction))
+        }
         style.gestures = map
         let parts = SwipeDirection.allCases.map {
             String(localized: "\($0.phrase) to \(map.action(for: $0).phrase)", comment: "Swipe hint part: \"left to delete\"")
         }
         style.cardHint = String(localized: "Swipe \(parts.joined(separator: ", "))", comment: "Swipe hint: \"Swipe left to delete, right to keep\"")
         return style
+    }
+
+    /// The photo and video decks' look for each action, wherever it sits.
+    static func look(of action: SwipeAction) -> SwipeActionStyle {
+        switch action {
+        case .delete: delete
+        case .keep: keep
+        case .moments: moments
+        case .share: share
+        case .compress: compress
+        }
     }
 
     private static let delete = SwipeActionStyle(
@@ -79,30 +106,36 @@ struct SwipeDeckStyle {
         label: String(localized: "To Album"),
         accessibilityLabel: String(localized: "Add to Album")
     )
+    /// Opens the share sheet first; once sent, the card goes and the photo is kept.
+    private static let share = SwipeActionStyle(
+        swatch: .sky, icon: .glyph(.share), label: String(localized: "Share"), accessibilityLabel: String(localized: "Share")
+    )
     private static let compress = SwipeActionStyle(
         swatch: .grape, icon: .glyph(.squeeze), label: String(localized: "Compress"), accessibilityLabel: String(localized: "Compress")
     )
 
-    /// «Свайп фото»: up keeps the photo and puts it in an album, down queues it for compression.
+    /// «Свайп фото»: up keeps the photo and puts it in an album, down shares it.
+    /// Compressing waits off the board until the user puts it on a swipe.
     static let photos = SwipeDeckStyle(
         left: delete,
         right: keep,
         up: moments,
-        down: compress,
-        cardHint: String(localized: "Swipe left to delete, right to keep, up to add to an album, down to compress"),
+        down: share,
+        cardHint: String(localized: "Swipe left to delete, right to keep, up to add to an album, down to share"),
         trashHint: .photos
     )
 
-    /// «Свайп видео»: the same four actions, for videos.
+    /// «Свайп видео»: the same actions, for videos.
     static let videos = SwipeDeckStyle(
         left: delete,
         right: keep,
         up: moments,
-        down: compress,
-        cardHint: String(localized: "Swipe left to delete, right to keep, up to add to an album, down to compress"),
+        down: share,
+        cardHint: String(localized: "Swipe left to delete, right to keep, up to add to an album, down to share"),
         // The timeline runs along the bottom edge, under the date.
         captionLift: 18,
-        // Compressing is the point of most video swipes, so it gets a button as well.
+        // Compressing is the point of most video swipes, so it gets a button as well —
+        // even while no swipe carries it.
         middleButton: .down,
         trashHint: .videos
     )

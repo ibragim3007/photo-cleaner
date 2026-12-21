@@ -101,7 +101,7 @@ nonisolated struct ShareablePhoto: Transferable, @unchecked Sendable {
         }
     }
 
-    private func jpegData() async throws -> Data {
+    func jpegData() async throws -> Data {
         try await withCheckedThrowingContinuation { continuation in
             let options = PHImageRequestOptions()
             options.isNetworkAccessAllowed = true

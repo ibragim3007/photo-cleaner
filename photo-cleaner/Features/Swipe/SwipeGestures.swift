@@ -1,23 +1,37 @@
 import Observation
 import SwiftUI
 
-/// The four things a swipe does on «Свайп фото» and «Свайп видео».
+/// The things a swipe can do on «Свайп фото» and «Свайп видео». Four directions carry
+/// four of them; the fifth waits off the board until the user picks it in «Настройки → Свайпы».
 enum SwipeAction: String, CaseIterable, Identifiable {
-    case delete, keep, moments, compress
+    case delete, keep, moments, share, compress
 
     var id: String { rawValue }
 
-    /// The direction the screens speak in: where the action sits by default.
-    /// Screens and their undo history only ever see this, whatever the user set.
+    /// What the screens hear once the swipe counts: `.left` = delete, `.right` = keep,
+    /// `.up` = album, `.down` = compress. Screens and their undo history only ever see this.
+    /// Sharing ends as a keep: the photo goes to the share sheet and stays in the library.
     var intent: SwipeDirection {
         switch self {
         case .delete: .left
-        case .keep: .right
+        case .keep, .share: .right
         case .moments: .up
         case .compress: .down
         }
     }
 
+    /// Where it sits out of the box; nil while it's off the board.
+    var standardDirection: SwipeDirection? {
+        switch self {
+        case .delete: .left
+        case .keep: .right
+        case .moments: .up
+        case .share: .down
+        case .compress: nil
+        }
+    }
+
+    /// The action the screen means by `intent` (never `.share`, which only ends as a keep).
     init(intent: SwipeDirection) {
         switch intent {
         case .left: self = .delete
@@ -28,7 +42,7 @@ enum SwipeAction: String, CaseIterable, Identifiable {
     }
 
     /// Badge, colors and stamp — the same look the decks use.
-    var style: SwipeActionStyle { SwipeDeckStyle.photos[intent] }
+    var style: SwipeActionStyle { SwipeDeckStyle.look(of: self) }
 
     /// How it reads after «Свайп влево — …».
     var phrase: String {
@@ -36,6 +50,7 @@ enum SwipeAction: String, CaseIterable, Identifiable {
         case .delete: String(localized: "delete")
         case .keep: String(localized: "keep")
         case .moments: String(localized: "add to\u{00A0}album")
+        case .share: String(localized: "share")
         case .compress: String(localized: "compress")
         }
     }
@@ -53,12 +68,13 @@ extension SwipeDirection {
     }
 }
 
-/// Which action sits on which direction. Always all four, each once.
+/// Which action sits on which direction: every direction carries one, each a different one,
+/// so one action is always off the board.
 struct SwipeGestureMap: Equatable {
     private var actions: [SwipeDirection: SwipeAction]
 
     static let standard = SwipeGestureMap(actions: Dictionary(
-        uniqueKeysWithValues: SwipeAction.allCases.map { ($0.intent, $0) }
+        uniqueKeysWithValues: SwipeAction.allCases.compactMap { action in action.standardDirection.map { ($0, action) } }
     ))
 
     var isStandard: Bool { self == .standard }
@@ -67,15 +83,19 @@ struct SwipeGestureMap: Equatable {
         actions[direction] ?? SwipeAction(intent: direction)
     }
 
-    func direction(for action: SwipeAction) -> SwipeDirection {
-        actions.first { $0.value == action }?.key ?? action.intent
+    /// Nil while `action` is off the board.
+    func direction(for action: SwipeAction) -> SwipeDirection? {
+        actions.first { $0.value == action }?.key
     }
 
-    /// Puts `action` on `direction`; whatever was there moves to where `action` was.
+    /// Puts `action` on `direction`; whatever was there moves to where `action` was —
+    /// off the board, if that's where `action` came from.
     mutating func assign(_ action: SwipeAction, to direction: SwipeDirection) {
-        let from = self.direction(for: action)
-        guard from != direction else { return }
-        actions[from] = self.action(for: direction)
+        let displaced = self.action(for: direction)
+        guard displaced != action else { return }
+        if let from = self.direction(for: action) {
+            actions[from] = displaced
+        }
         actions[direction] = action
     }
 
@@ -96,7 +116,7 @@ struct SwipeGestureMap: Equatable {
             guard let raw = stored[direction.storageKey], let action = SwipeAction(rawValue: raw) else { return nil }
             actions[direction] = action
         }
-        guard Set(actions.values).count == SwipeAction.allCases.count else { return nil }
+        guard Set(actions.values).count == SwipeDirection.allCases.count else { return nil }
         self.actions = actions
     }
 }

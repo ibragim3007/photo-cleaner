@@ -12,6 +12,7 @@ struct PhotoCleanerApp: App {
         NotificationRouter.shared.install()
         // Plain copies from the last run (shares, videos) never outlive it.
         VaultStore.clearScratch()
+        SwipeSharer.clearLeftovers()
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-resetOnboarding") {
             UserDefaults.standard.removeObject(forKey: OnboardingView.completedKey)

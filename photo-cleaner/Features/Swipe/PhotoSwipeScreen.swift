@@ -17,6 +17,7 @@ struct PhotoSwipeScreen: View {
     @State private var freedBytes: Int64 = 0
     /// «В альбом»: the sheet a swipe up opens.
     @State private var albumPicker = AlbumPicker()
+    @State private var sharer = SwipeSharer()
     @State private var compressModel: PhotoCompressViewModel?
     @State private var showsCompress = false
     /// The compress flow pushed over the queue screen rather than over the deck.
@@ -226,7 +227,7 @@ struct PhotoSwipeScreen: View {
                     canUndo: viewModel.canUndo,
                     onUndo: { viewModel.undo() },
                     vault: .asset { viewModel.forgetHidden($0.asset) },
-                    confirm: albumPicker.swipeConfirm { $0.asset },
+                    confirms: [albumPicker.swipeConfirm { $0.asset }, sharer.swipeConfirm { $0.asset }],
                     trashButton: SwipeTrashButton(
                         count: viewModel.deletionQueue.count,
                         size: viewModel.spaceToBeFreedFormatted,

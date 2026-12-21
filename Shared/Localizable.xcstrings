@@ -11357,6 +11357,16 @@
         }
       }
     },
+    "share" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "поделиться"
+          }
+        }
+      }
+    },
     "Sharp" : {
       "localizations" : {
         "ru" : {
@@ -12017,6 +12027,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Свайп влево — удалить, вправо — оставить, вверх — в альбом, вниз — сжать"
+          }
+        }
+      }
+    },
+    "Swipe left to delete, right to keep, up to add to an album, down to share" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свайп влево — удалить, вправо — оставить, вверх — в альбом, вниз — поделиться"
           }
         }
       }

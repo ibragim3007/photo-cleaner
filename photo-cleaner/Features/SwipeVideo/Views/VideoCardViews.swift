@@ -339,13 +339,14 @@ nonisolated struct ShareableVideo: Transferable, @unchecked Sendable {
         }
     }
 
-    private func exportFile() async throws -> URL {
+    /// `folder` defaults to a fresh one in the temporary directory.
+    func exportFile(into folder: URL? = nil) async throws -> URL {
         let resources = PHAssetResource.assetResources(for: asset)
         guard let resource = resources.first(where: { $0.type == .fullSizeVideo })
             ?? resources.first(where: { $0.type == .video })
         else { throw CocoaError(.fileNoSuchFile) }
 
-        let folder = FileManager.default.temporaryDirectory.appending(path: "share-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let folder = folder ?? FileManager.default.temporaryDirectory.appending(path: "share-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let url = folder.appending(path: resource.originalFilename)
 

@@ -2,9 +2,10 @@ import SwiftUI
 
 /// «Свайпы»: what each of the four swipes does on the photo and video decks.
 ///
-/// A card sits in the middle with the four actions around it, exactly where the finger
-/// would throw it. Tap a direction, then tap the action it should carry: the two actions
-/// trade places, so every swipe always means something and nothing is ever lost.
+/// A card sits in the middle with four of the five actions around it, exactly where the
+/// finger would throw it. Tap a direction, then tap the action it should carry: the two
+/// actions trade places — or, for the one off the board, the old one steps off — so every
+/// swipe always means something.
 struct SwipeGesturesScreen: View {
     @State private var gestures = SwipeGestures.shared
     @State private var selected: SwipeDirection = .left
@@ -46,7 +47,7 @@ struct SwipeGesturesScreen: View {
 
     // MARK: Picker
 
-    /// «Свайп влево» and the four actions it can carry; the current one is filled.
+    /// «Свайп влево» and the five actions it can carry; the current one is filled.
     private var picker: some View {
         VStack(spacing: DS.Spacing.m) {
             HStack(spacing: DS.Spacing.xs) {
@@ -62,7 +63,7 @@ struct SwipeGesturesScreen: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
 
-            HStack(spacing: DS.Spacing.xs) {
+            HStack(spacing: DS.Spacing.xxs) {
                 ForEach(SwipeAction.allCases) { action in
                     option(action)
                 }
@@ -81,13 +82,13 @@ struct SwipeGesturesScreen: View {
             assign(action)
         } label: {
             VStack(spacing: DS.Spacing.xs) {
-                ActionBadge(icon: style.icon, swatch: style.swatch, isFilled: isOn, size: 44)
+                ActionBadge(icon: style.icon, swatch: style.swatch, isFilled: isOn, size: 40)
                 Text(style.label)
                     .dsFont(DS.Typography.caption)
                     .fontWeight(.semibold)
                     .foregroundStyle(isOn ? DS.Palette.textPrimary : DS.Palette.textSecondary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, DS.Spacing.s)
@@ -127,8 +128,9 @@ struct SwipeGesturesScreen: View {
 
 // MARK: - Compass
 
-/// The card with the four actions around it. The card leans toward the chosen direction
-/// and takes its color as a flat border; when two actions trade places their badges glide across.
+/// The card with the four actions on the board around it. The card leans toward the chosen
+/// direction and takes its color as a flat border; when two actions trade places their badges
+/// glide across, and one coming on or off the board fades in place.
 private struct SwipeCompass: View {
     let map: SwipeGestureMap
     let selected: SwipeDirection
@@ -151,7 +153,10 @@ private struct SwipeCompass: View {
 
             // Keyed by action, so a swap moves the two badges instead of swapping their art.
             ForEach(SwipeAction.allCases) { action in
-                slot(action, at: map.direction(for: action))
+                if let direction = map.direction(for: action) {
+                    slot(action, at: direction)
+                        .transition(.opacity)
+                }
             }
         }
         .frame(

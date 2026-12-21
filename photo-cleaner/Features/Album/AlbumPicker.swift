@@ -45,7 +45,7 @@ final class AlbumPicker {
 
     /// A deck's «В альбом» swipe that asks first.
     func swipeConfirm<Item>(asset: @escaping (Item) -> PHAsset) -> SwipeConfirmAction<Item> {
-        SwipeConfirmAction(intent: .up) { [weak self] item in
+        SwipeConfirmAction(action: .moments) { [weak self] item in
             await self?.pick(for: asset(item)) != nil
         }
     }
