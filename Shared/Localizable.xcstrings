@@ -575,10 +575,10 @@
     "%lld" : {
       "shouldTranslate" : false
     },
-    "%lld %%" : {
+    "%lld / %lld" : {
       "shouldTranslate" : false
     },
-    "%lld / %lld" : {
+    "%lld %%" : {
       "shouldTranslate" : false
     },
     "%lld already optimal" : {
@@ -11651,6 +11651,7 @@
       }
     },
     "Selected for deletion" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
