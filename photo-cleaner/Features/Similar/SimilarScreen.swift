@@ -18,6 +18,10 @@ struct SimilarScreen: View {
     @State private var isHiding = false
     @State private var isMenuOpen = false
     @State private var isTabPanelOpen = false
+    /// The reviewed photo open full screen, and whether the viewer is up.
+    @State private var previewID: String?
+    @State private var isPreviewing = false
+    @Namespace private var previewZoom
     /// Asked anew each time the screen opens on found groups.
     @State private var hasChosenMode = false
     /// Kept from the first init, so the try-out doesn't vanish mid-way.
@@ -294,16 +298,37 @@ struct SimilarScreen: View {
                     .foregroundStyle(DS.Palette.textSecondary)
                 Spacer()
             } else {
-                Text("Selected for deletion")
-                    .dsFont(DS.Typography.headline)
-                ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: DS.Spacing.xxs)], spacing: DS.Spacing.xxs) {
-                        ForEach(photos) { photo in
-                            VideoThumbnail(asset: photo.asset)
-                                .aspectRatio(1, contentMode: .fit)
-                                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.s))
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: DS.Spacing.xxs)], spacing: DS.Spacing.xxs) {
+                            ForEach(photos) { photo in
+                                Button {
+                                    previewID = photo.id
+                                    isPreviewing = true
+                                } label: {
+                                    VideoThumbnail(asset: photo.asset)
+                                        .aspectRatio(1, contentMode: .fit)
+                                        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.s))
+                                }
+                                .buttonStyle(DSPressableButtonStyle(pressedScale: 0.96))
+                                .matchedTransitionSource(id: photo.id, in: previewZoom) { source in
+                                    source.clipShape(RoundedRectangle(cornerRadius: DS.Radius.s))
+                                }
+                                .id(photo.id)
+                                .accessibilityLabel("Photo")
+                                .accessibilityHint("Opens full screen")
+                            }
                         }
                     }
+                    .scrollIndicators(.hidden)
+                    // Paging in the viewer keeps its cell on screen, so the zoom closes onto it.
+                    .onChange(of: previewID) { _, id in
+                        if isPreviewing, let id { proxy.scrollTo(id, anchor: .center) }
+                    }
+                }
+                .fullScreenCover(isPresented: $isPreviewing) {
+                    SimilarPhotoViewer(photos: photos, selection: $previewID)
+                        .navigationTransition(.zoom(sourceID: previewID ?? "", in: previewZoom))
                 }
                 Button {
                     ProGate.run(.similarDelete, paywall: $paywall) {

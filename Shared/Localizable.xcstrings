@@ -578,6 +578,9 @@
     "%lld %%" : {
       "shouldTranslate" : false
     },
+    "%lld / %lld" : {
+      "shouldTranslate" : false
+    },
     "%lld already optimal" : {
       "localizations" : {
         "ru" : {
@@ -10064,6 +10067,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Открываем…"
+          }
+        }
+      }
+    },
+    "Opens full screen" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открывает на весь экран"
           }
         }
       }
