@@ -3927,6 +3927,58 @@
         }
       }
     },
+    "🎁 %lld swipes are waiting in your gift" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🎁 %lld swipe is waiting in your gift"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🎁 %lld swipes are waiting in your gift"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🎁 В подарке вас ждут %lld свайпа"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🎁 В подарке вас ждут %lld свайпов"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🎁 В подарке вас ждёт %lld свайп"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🎁 В подарке вас ждут %lld свайпа"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "🎁 Your swipes are waiting" : {
       "localizations" : {
         "ru" : {
@@ -7981,6 +8033,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "На главную"
+          }
+        }
+      }
+    },
+    "Hurry and open it before midnight, or it's gone" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скорее откройте его до полуночи, пока он не сгорел"
           }
         }
       }

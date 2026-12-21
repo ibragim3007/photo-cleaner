@@ -6,7 +6,12 @@ import UserNotifications
 /// - **this morning, 10:00** — if the app was last opened past midnight and the gift is still closed;
 /// - **Tomorrow, 10:00** — the next gift, sized by the streak it would continue;
 /// - **the day after, 10:00** — a softer nudge, in case tomorrow was missed;
-/// - **today, 19:00** — only with a streak at stake and no swipe yet today.
+/// - **today, 19:00** — only with a streak at stake and no swipe yet today;
+/// - **every evening, 21:00** (today, tomorrow, the day after) — the day's gift is still
+///   closed and burns at midnight. Today it takes the place of the streak reminder.
+///
+/// Times are the iPhone's own wall clock, so they follow the user's time zone; the text is
+/// in the app's language at the moment of scheduling.
 ///
 /// Replaced every time the app goes to the background or a gift is opened, so they always
 /// match the real numbers. Tapping one opens Home, where the gift is.
@@ -16,6 +21,8 @@ enum SwipeGiftNotifier {
     static let route = "gift"
     private static let morningHour = 10
     private static let eveningHour = 19
+    /// The day's last call for an unopened gift.
+    private static let lastCallHour = 21
 
     /// After a gift is opened: the reminders move on to tomorrow.
     static func rescheduleSoon() {
@@ -65,8 +72,22 @@ enum SwipeGiftNotifier {
             )
         }
 
-        // Tonight: a streak is at stake and nothing was swiped yet today.
-        if !swipedToday, quota.streakDay > 1, let date = at(eveningHour, on: today), date > .now {
+        // Tonight: today's gift is still closed — open it before it burns at midnight.
+        if let gift = quota.pendingGift, let date = at(lastCallHour, on: today), date > .now {
+            await addLastCall("lastCall.today", swipes: gift.total, at: date, center: center)
+        }
+        // Tomorrow and the day after: if the app isn't opened, that day's gift stays closed.
+        // Opening a gift reschedules, so a reminder never outlives the gift it's about.
+        if let date = calendar.date(byAdding: .day, value: 1, to: today).flatMap({ at(lastCallHour, on: $0) }) {
+            await addLastCall("lastCall.tomorrow", swipes: tomorrowPortion, at: date, center: center)
+        }
+        if let date = calendar.date(byAdding: .day, value: 2, to: today).flatMap({ at(lastCallHour, on: $0) }) {
+            await addLastCall("lastCall.dayAfter", swipes: limits.freeDaily, at: date, center: center)
+        }
+
+        // Tonight: a streak is at stake and nothing was swiped yet today — unless the
+        // gift reminder above already calls the user back.
+        if quota.pendingGift == nil, !swipedToday, quota.streakDay > 1, let date = at(eveningHour, on: today), date > .now {
             let streak = quota.streakDay - 1
             let next = limits.dailyPortion(streakDay: quota.streakDay + 1)
             await add(
@@ -77,6 +98,16 @@ enum SwipeGiftNotifier {
                 center: center
             )
         }
+    }
+
+    private static func addLastCall(_ id: String, swipes: Int, at date: Date, center: UNUserNotificationCenter) async {
+        await add(
+            id,
+            title: String(localized: "🎁 \(swipes) swipes are waiting in your gift"),
+            body: String(localized: "Hurry and open it before midnight, or it's gone"),
+            at: date,
+            center: center
+        )
     }
 
     private static func at(_ hour: Int, on day: Date) -> Date? {
