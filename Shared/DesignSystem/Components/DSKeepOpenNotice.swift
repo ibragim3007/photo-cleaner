@@ -85,6 +85,46 @@ struct DSKeepOpenNotice: View {
     }
 }
 
+/// One-line «Не сворачивайте» caption: the quiet form of `DSKeepOpenNotice`, sitting right
+/// above the actions where people decide to leave. Bump `nudge` to shake it and tint it
+/// in the swatch color for a moment.
+struct DSKeepOpenHint: View {
+    var message = String(localized: "Keep the app open. The screen won't lock")
+    var swatch: DS.Swatch = .ocean
+    var nudge = 0
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shakes: CGFloat = 0
+    @State private var isLit = false
+
+    var body: some View {
+        HStack(spacing: DS.Spacing.xxs) {
+            DSGlyphView(glyph: .phone, size: 16, weight: 0.08, color: isLit ? swatch.ink : DS.Palette.textSecondary)
+                .accessibilityHidden(true)
+            Text(message)
+                .dsFont(DS.Typography.caption)
+                .foregroundStyle(isLit ? swatch.ink : DS.Palette.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+        }
+        .modifier(DSShakeEffect(shakes: shakes))
+        .onChange(of: nudge) { _, _ in highlight() }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func highlight() {
+        DSHaptics.shared.play(.tap)
+        if !reduceMotion {
+            withAnimation(.easeOut(duration: 0.55)) { shakes += 1 }
+        }
+        withAnimation(.easeOut(duration: 0.2)) { isLit = true }
+        Task {
+            try? await Task.sleep(for: .seconds(2.2))
+            withAnimation(.easeInOut(duration: 0.8)) { isLit = false }
+        }
+    }
+}
+
 /// Short horizontal "no-no" shake; animate `shakes` by +1 for one shake.
 struct DSShakeEffect: GeometryEffect {
     var shakes: CGFloat

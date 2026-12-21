@@ -271,13 +271,20 @@ struct CompressJobRow: View {
         case .skipped: String(localized: "Already optimally compressed")
         case .failed(let reason): reason
         case .cancelled: String(localized: "Cancelled")
-        default: DS.Format.bytes(job.video.bytes)
+        // Live states, while the run's list is on screen.
+        case .waiting: "\(DS.Format.bytes(job.video.bytes)) · \(String(localized: "Queued"))"
+        case .downloading(let p) where p > 0: String(localized: "Downloading from iCloud · \(Int(p * 100))%")
+        case .downloading: String(localized: "Preparing videos…")
+        case .compressing(let p): String(localized: "Compressing · \(Int(p * 100))%")
+        case .saving: String(localized: "Saving to your library…")
         }
     }
 
     @ViewBuilder
     private var trailing: some View {
         switch job.state {
+        case .downloading, .compressing, .saving:
+            CompressJobProgress(progress: job.progress)
         case .done:
             let share = Double(job.savedBytes) / Double(max(1, job.video.bytes))
             Text(DS.Format.reduction(share))
@@ -297,6 +304,27 @@ struct CompressJobRow: View {
         default:
             EmptyView()
         }
+    }
+}
+
+// MARK: - Job progress
+
+/// Small ring at the end of a job row while that job runs.
+struct CompressJobProgress: View {
+    let progress: Double
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(DS.Palette.surfaceMuted, lineWidth: 3)
+            Circle()
+                .trim(from: 0, to: max(0.03, progress))
+                .stroke(DS.Palette.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(.smooth, value: progress)
+        }
+        .frame(width: 22, height: 22)
+        .accessibilityHidden(true)
     }
 }
 

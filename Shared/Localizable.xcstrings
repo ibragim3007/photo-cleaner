@@ -14632,6 +14632,36 @@
           }
         }
       }
+    },
+    "Keep the app open. The screen won't lock" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не сворачивайте приложение — экран не погаснет"
+          }
+        }
+      }
+    },
+    "Compressing · %lld%%" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сжимается · %lld%%"
+          }
+        }
+      }
+    },
+    "Compressing…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сжимается…"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

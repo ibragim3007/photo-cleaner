@@ -147,7 +147,7 @@ struct PhotoCompressResultView: View {
 // MARK: - Row
 
 /// One photo in the result list: thumbnail, details and before → after.
-private struct PhotoJobRow: View {
+struct PhotoJobRow: View {
     let job: PhotoJob
 
     var body: some View {
@@ -190,13 +190,19 @@ private struct PhotoJobRow: View {
         case .skipped: String(localized: "Already optimally compressed")
         case .failed(let reason): reason
         case .cancelled: String(localized: "Cancelled")
-        default: DS.Format.bytes(job.photo.bytes)
+        // Live states, while the run's list is on screen.
+        case .waiting: "\(DS.Format.bytes(job.photo.bytes)) · \(String(localized: "Queued"))"
+        case .downloading(let p) where p > 0: String(localized: "Downloading from iCloud · \(Int(p * 100))%")
+        case .downloading: String(localized: "Preparing photos…")
+        case .compressing: String(localized: "Compressing…")
         }
     }
 
     @ViewBuilder
     private var trailing: some View {
         switch job.state {
+        case .downloading, .compressing:
+            CompressJobProgress(progress: job.progress)
         case .ready, .replaced:
             let share = Double(job.savedBytes) / Double(max(1, job.photo.bytes))
             Text(DS.Format.reduction(share))
