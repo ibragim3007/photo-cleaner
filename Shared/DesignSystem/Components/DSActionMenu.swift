@@ -47,7 +47,7 @@ struct DSMoreButton: View {
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
         .accessibilityLabel("More")
-        .accessibilityValue(isOpen ? "Expanded" : hasBadge ? String(localized: "New") : "")
+        .accessibilityValue(isOpen ? String(localized: "Expanded") : hasBadge ? String(localized: "New") : "")
     }
 }
 
