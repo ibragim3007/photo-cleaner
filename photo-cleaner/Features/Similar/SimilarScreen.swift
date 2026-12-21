@@ -21,6 +21,8 @@ struct SimilarScreen: View {
     /// The reviewed photo open full screen, and whether the viewer is up.
     @State private var previewID: String?
     @State private var isPreviewing = false
+    /// What the viewer pages through: kept as opened, so «Не удалять» doesn't pull a page away.
+    @State private var previewPhotos: [SimilarPhoto] = []
     @Namespace private var previewZoom
     /// Asked anew each time the screen opens on found groups.
     @State private var hasChosenMode = false
@@ -303,6 +305,7 @@ struct SimilarScreen: View {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: DS.Spacing.xxs)], spacing: DS.Spacing.xxs) {
                             ForEach(photos) { photo in
                                 Button {
+                                    previewPhotos = photos
                                     previewID = photo.id
                                     isPreviewing = true
                                 } label: {
@@ -314,9 +317,19 @@ struct SimilarScreen: View {
                                 .matchedTransitionSource(id: photo.id, in: previewZoom) { source in
                                     source.clipShape(RoundedRectangle(cornerRadius: DS.Radius.s))
                                 }
+                                .contextMenu {
+                                    Button("Don't Delete", systemImage: "arrow.uturn.backward") {
+                                        withAnimation(DS.Motion.standard) { viewModel.setMarked(false, photo) }
+                                    }
+                                } preview: {
+                                    SimilarPhotoPreview(photo: photo)
+                                }
                                 .id(photo.id)
                                 .accessibilityLabel("Photo")
                                 .accessibilityHint("Opens full screen")
+                                .accessibilityAction(named: Text("Don't Delete")) {
+                                    withAnimation(DS.Motion.standard) { viewModel.setMarked(false, photo) }
+                                }
                             }
                         }
                     }
@@ -327,7 +340,12 @@ struct SimilarScreen: View {
                     }
                 }
                 .fullScreenCover(isPresented: $isPreviewing) {
-                    SimilarPhotoViewer(photos: photos, selection: $previewID)
+                    SimilarPhotoViewer(
+                        photos: previewPhotos,
+                        selection: $previewID,
+                        isMarked: viewModel.isMarked,
+                        setMarked: viewModel.setMarked
+                    )
                         .navigationTransition(.zoom(sourceID: previewID ?? "", in: previewZoom))
                 }
                 Button {

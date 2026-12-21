@@ -506,6 +506,18 @@ final class SimilarViewModel {
         return Self.sparingOneCopy(of: groups.flatMap(selectedPhotos(in:)), in: groups)
     }
 
+    func isMarked(_ photo: SimilarPhoto) -> Bool {
+        selection.contains(photo.id)
+    }
+
+    /// From the deletion review: checks or unchecks one photo in the open group that holds it.
+    func setMarked(_ isOn: Bool, _ photo: SimilarPhoto) {
+        guard deletingID == nil,
+              let group = openVisibleGroups.first(where: { $0.photos.contains { $0.id == photo.id } }) else { return }
+        setSelected(isOn, photo, in: group, protected: protectedIDs)
+        saveDecisions(decisions)
+    }
+
     func deleteReviewed(_ preview: [SimilarPhoto], in completed: Set<String>) async {
         guard preview.map(\.id) == reviewedPhotos(in: completed).map(\.id) else { return }
         await deleteSelection(in: reviewedGroups(in: completed), id: Self.bulkDeletionID)
