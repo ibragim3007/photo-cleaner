@@ -42,7 +42,7 @@ struct SimilarScreen: View {
                     ToolbarItem(placement: .principal) { tabButton }
                     // The grid / one-series switch lives in «…»: the title already switches tabs.
                     ToolbarItem(placement: .topBarTrailing) {
-                        DSMoreButton(isOpen: isMenuOpen, isBusy: isHiding) { setMenu(open: !isMenuOpen) }
+                        DSMoreButton(isOpen: isMenuOpen, isBusy: isHiding, hasBadge: isSwiping && deletionCount > 0) { setMenu(open: !isMenuOpen) }
                             .disabled(isBusy)
                     }
                 } else if viewModel.showsScope, viewModel.libraryState == .ready {
@@ -479,7 +479,7 @@ struct SimilarScreen: View {
             if let group = currentGroup {
                 if !pass.completed.isEmpty {
                     Button { showingReview = true } label: {
-                        DSMenuLabel(title: String(localized: "Review"), glyph: .compare)
+                        DSMenuLabel(title: String(localized: "Review"), glyph: .compare, count: deletionCount)
                     }
                 }
                 if !VaultLock.shared.isHidden, let photo = group.photos.first(where: { $0.id == (pass.focusedID ?? group.bestID) }) {

@@ -14,6 +14,8 @@ struct DSMoreButton: View {
     let isOpen: Bool
     /// Shows a spinner in place of the dots (an action from the menu is still running).
     var isBusy = false
+    /// A red dot on the corner: something in the menu is waiting for the user.
+    var hasBadge = false
     let action: () -> Void
 
     var body: some View {
@@ -30,12 +32,22 @@ struct DSMoreButton: View {
                 }
             }
             .frame(width: 28, height: 28)
+            .overlay(alignment: .topTrailing) {
+                if hasBadge && !isBusy {
+                    Circle()
+                        .fill(DS.Swatch.delete.fill)
+                        .frame(width: 9, height: 9)
+                        .offset(x: 3, y: -1)
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
             .contentShape(Rectangle())
             .animation(DS.Motion.press, value: isOpen)
+            .animation(.spring(response: 0.35, dampingFraction: 0.6), value: hasBadge)
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))
         .accessibilityLabel("More")
-        .accessibilityValue(isOpen ? "Expanded" : "")
+        .accessibilityValue(isOpen ? "Expanded" : hasBadge ? String(localized: "New") : "")
     }
 }
 
@@ -66,6 +78,8 @@ struct DSMenuLabel: View {
     let title: String
     let glyph: DSGlyph
     var swatch: DS.Swatch = .ocean
+    /// A small red count at the row's end (photos waiting, say).
+    var count: Int?
 
     var body: some View {
         HStack(spacing: DS.Spacing.s) {
@@ -79,6 +93,16 @@ struct DSMenuLabel: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
             Spacer(minLength: 0)
+            if let count, count > 0 {
+                Text(count, format: .number)
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(DS.Swatch.delete.onFill)
+                    .padding(.horizontal, 8)
+                    .frame(minWidth: 26, minHeight: 24)
+                    .background(Capsule().fill(DS.Swatch.delete.fill))
+                    .contentTransition(.numericText(value: Double(count)))
+            }
         }
     }
 }
