@@ -42,16 +42,15 @@ struct DeletionQueueView: View {
                     switch activeTab {
                     case .delete:
                         ForEach(viewModel.deletionQueue, id: \.localIdentifier) { asset in
-                            QueueCell(asset: asset, viewModel: viewModel, removeLabel: String(localized: "Keep")) {
+                            DeletionQueueCell(asset: asset, removeLabel: String(localized: "Keep")) {
                                 viewModel.keepFromQueue(asset)
                             }
                             .transition(.scale(scale: 0.8).combined(with: .opacity))
                         }
                     case .compress:
                         ForEach(viewModel.compressQueue) { photo in
-                            QueueCell(
+                            DeletionQueueCell(
                                 asset: photo.asset,
-                                viewModel: viewModel,
                                 caption: DS.Format.bytes(photo.bytes),
                                 removeLabel: String(localized: "Don't Compress")
                             ) {
@@ -92,7 +91,8 @@ struct DeletionQueueView: View {
                 }
             }
         }
-        .safeAreaInset(edge: .bottom) {
+        // A system bar: the same scroll-edge ground as the navigation bar on top.
+        .safeAreaBar(edge: .bottom) {
             switch activeTab {
             case .delete:
                 if !viewModel.deletionQueue.isEmpty { deleteButton }
@@ -153,6 +153,7 @@ struct DeletionQueueView: View {
         .buttonStyle(.dsDestructive)
         .disabled(viewModel.isCleaning)
         .padding(.horizontal, DS.Spacing.screen)
+        .padding(.top, DS.Spacing.s)
         .padding(.bottom, DS.Spacing.xs)
     }
 
@@ -201,6 +202,7 @@ struct DeletionQueueView: View {
         }
         .buttonStyle(DSPrimaryButtonStyle(swatch: .grape))
         .padding(.horizontal, DS.Spacing.screen)
+        .padding(.top, DS.Spacing.s)
         .padding(.bottom, DS.Spacing.xs)
     }
 }
@@ -369,9 +371,9 @@ struct DeletionDoneView: View {
 }
 
 /// Square thumbnail with a scrim «back out» button and an optional size chip.
-private struct QueueCell: View {
+/// Shared by every «к удалению» grid, so they all look the same.
+struct DeletionQueueCell: View {
     let asset: PHAsset
-    @ObservedObject var viewModel: PhotoViewModel
     var caption: String? = nil
     let removeLabel: String
     let onRemove: () -> Void
@@ -424,7 +426,7 @@ private struct QueueCell: View {
             .animation(.easeOut(duration: 0.2), value: image)
             .task(id: asset.localIdentifier) {
                 let side = 240 * displayScale
-                image = await viewModel.thumbnail(
+                image = await PhotoManager.shared.requestThumbnail(
                     for: asset,
                     targetSize: CGSize(width: side, height: side),
                     contentMode: .aspectFill

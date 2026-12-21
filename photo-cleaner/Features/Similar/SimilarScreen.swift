@@ -289,68 +289,52 @@ struct SimilarScreen: View {
         isSwiping ? viewModel.reviewedPhotos(in: pass.completed).count : viewModel.deletablePhotos.count
     }
 
+    /// The same «к удалению» grid as the swipe mode's review: three columns, a «back out»
+    /// arrow on each photo, the red button pinned to the bottom. A tap opens the photo full screen.
     private var seriesSummary: some View {
         let photos = viewModel.reviewedPhotos(in: pass.completed)
         let bytes = photos.reduce(Int64(0)) { $0 + $1.bytes }
-        return VStack(spacing: DS.Spacing.m) {
-            if photos.isEmpty {
-                Spacer()
-                Text("Nothing selected for deletion")
-                    .dsFont(DS.Typography.headline)
-                    .foregroundStyle(DS.Palette.textSecondary)
-                Spacer()
-            } else {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: DS.Spacing.xxs)], spacing: DS.Spacing.xxs) {
-                            ForEach(photos) { photo in
-                                Button {
-                                    previewPhotos = photos
-                                    previewID = photo.id
-                                    isPreviewing = true
-                                } label: {
-                                    VideoThumbnail(asset: photo.asset)
-                                        .aspectRatio(1, contentMode: .fit)
-                                        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.s))
-                                }
-                                .buttonStyle(DSPressableButtonStyle(pressedScale: 0.96))
-                                .matchedTransitionSource(id: photo.id, in: previewZoom) { source in
-                                    source.clipShape(RoundedRectangle(cornerRadius: DS.Radius.s))
-                                }
-                                .contextMenu {
-                                    Button("Don't Delete", systemImage: "arrow.uturn.backward") {
-                                        withAnimation(DS.Motion.standard) { viewModel.setMarked(false, photo) }
-                                    }
-                                } preview: {
-                                    SimilarPhotoPreview(photo: photo)
-                                }
-                                .id(photo.id)
-                                .accessibilityLabel("Photo")
-                                .accessibilityHint("Opens full screen")
-                                .accessibilityAction(named: Text("Don't Delete")) {
-                                    withAnimation(DS.Motion.standard) { viewModel.setMarked(false, photo) }
-                                }
-                            }
+        return ScrollViewReader { proxy in
+            ScrollView {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 3), spacing: DS.Spacing.xs) {
+                    ForEach(photos) { photo in
+                        DeletionQueueCell(asset: photo.asset, removeLabel: String(localized: "Keep")) {
+                            withAnimation(DS.Motion.standard) { viewModel.setMarked(false, photo) }
                         }
-                    }
-                    .scrollIndicators(.hidden)
-                    // Paging in the viewer keeps its cell on screen, so the zoom closes onto it.
-                    .onChange(of: previewID) { _, id in
-                        if isPreviewing, let id { proxy.scrollTo(id, anchor: .center) }
+                        .contentShape(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
+                        .onTapGesture { openPreview(photo, in: photos) }
+                        .matchedTransitionSource(id: photo.id, in: previewZoom) { source in
+                            source.clipShape(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
+                        }
+                        .id(photo.id)
+                        .transition(.scale(scale: 0.8).combined(with: .opacity))
+                        .accessibilityElement(children: .contain)
+                        .accessibilityAction(named: Text("Opens full screen")) { openPreview(photo, in: photos) }
                     }
                 }
-                .fullScreenCover(isPresented: $isPreviewing) {
-                    SimilarPhotoViewer(
-                        photos: previewPhotos,
-                        selection: $previewID,
-                        isMarked: viewModel.isMarked,
-                        setMarked: viewModel.setMarked
-                    )
-                        .navigationTransition(.zoom(sourceID: previewID ?? "", in: previewZoom))
-                }
+                .padding(.horizontal, DS.Spacing.screen)
+                .padding(.top, DS.Spacing.s)
+                .padding(.bottom, DS.Spacing.xl)
+                .animation(DS.Motion.standard, value: photos.map(\.id))
             }
+            // Paging in the viewer keeps its cell on screen, so the zoom closes onto it.
+            .onChange(of: previewID) { _, id in
+                if isPreviewing, let id { proxy.scrollTo(id, anchor: .center) }
+            }
+        }
+        .overlay {
+            if photos.isEmpty {
+                DSEmptyState(
+                    systemName: "checkmark",
+                    tint: DS.Palette.Tint.keep,
+                    title: String(localized: "Empty"),
+                    message: String(localized: "Nothing selected for deletion")
+                ) { EmptyView() }
+            }
+        }
+        // A system bar: the same scroll-edge ground as the navigation bar on top.
+        .safeAreaBar(edge: .bottom) {
             // One loud action; the way on is a quiet link, as «Оставить все» on the series card.
-            // The grid lives in «…».
             VStack(spacing: DS.Spacing.xxs) {
                 if !photos.isEmpty {
                     Button {
@@ -358,9 +342,10 @@ struct SimilarScreen: View {
                             Task { await viewModel.deleteReviewed(photos, in: pass.completed) }
                         }
                     } label: {
-                        HStack {
+                        HStack(spacing: DS.Spacing.xs) {
                             ProActionIcon()
                             Text("Delete \(photos.count) photos · \(DS.Format.bytes(bytes))")
+                                .contentTransition(.numericText())
                         }
                     }
                     .buttonStyle(.dsDestructive)
@@ -371,9 +356,26 @@ struct SimilarScreen: View {
                     summaryLink(String(localized: "Next: \(next.title.lowercased())")) { viewModel.tab = next }
                 }
             }
+            .padding(.horizontal, DS.Spacing.screen)
+            .padding(.top, DS.Spacing.s)
+            .padding(.bottom, DS.Spacing.xs)
         }
-        .padding(DS.Spacing.screen)
+        .fullScreenCover(isPresented: $isPreviewing) {
+            SimilarPhotoViewer(
+                photos: previewPhotos,
+                selection: $previewID,
+                isMarked: viewModel.isMarked,
+                setMarked: viewModel.setMarked
+            )
+            .navigationTransition(.zoom(sourceID: previewID ?? "", in: previewZoom))
+        }
         .disabled(viewModel.deletingID != nil)
+    }
+
+    private func openPreview(_ photo: SimilarPhoto, in photos: [SimilarPhoto]) {
+        previewPhotos = photos
+        previewID = photo.id
+        isPreviewing = true
     }
 
     private func summaryLink(_ title: String, action: @escaping () -> Void) -> some View {
