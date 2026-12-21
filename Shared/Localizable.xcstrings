@@ -1866,12 +1866,12 @@
         }
       }
     },
-    "%lld more to the gift" : {
+    "%lld more" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ещё %lld до подарка"
+            "value" : "ещё %lld"
           }
         }
       }

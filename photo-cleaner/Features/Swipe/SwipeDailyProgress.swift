@@ -3,7 +3,7 @@ import SwiftUI
 /// Under the toolbar: today's swipes as five segments, and at the end the gift they lead to.
 ///
 ///  ▬▬▬▬ ▬▬▬▬ ▬▬░░ ░░░░ ░░░░  🎁
-///  22 of 150         128 more to the gift
+///                          128 more
 ///
 /// Each segment that fills gives a light tap. With the gift earned the box turns gold and
 /// wiggles now and then; once opened it shows a check.
@@ -20,7 +20,7 @@ struct SwipeDailyProgress: View {
     let fraction: Double
     /// «22 из 150» on the left.
     var count: String? = nil
-    /// «ещё 128 до подарка» on the right.
+    /// «ещё 128» on the right, under the box.
     var note: String? = nil
     /// `nil` — no gift at the end (Premium, videos).
     var gift: GiftMark? = nil
@@ -134,10 +134,10 @@ private struct GiftMarkView: View {
 
 #Preview("Progress") {
     VStack(spacing: 32) {
-        SwipeDailyProgress(fraction: 0.15, count: "22 of 150", note: "128 more to the gift", gift: .locked)
-        SwipeDailyProgress(fraction: 0.62, count: "93 of 150", note: "57 more to the gift", gift: .locked)
-        SwipeDailyProgress(fraction: 1, count: "150 of 150", note: "Gift unlocked", gift: .ready)
-        SwipeDailyProgress(fraction: 1, count: "150 of 150", note: "Gift opened", gift: .opened)
+        SwipeDailyProgress(fraction: 0.15, note: "128 more", gift: .locked)
+        SwipeDailyProgress(fraction: 0.62, note: "57 more", gift: .locked)
+        SwipeDailyProgress(fraction: 1, note: "Gift unlocked", gift: .ready)
+        SwipeDailyProgress(fraction: 1, note: "Gift opened", gift: .opened)
         SwipeDailyProgress(fraction: 0.4)
     }
     .padding(.vertical)

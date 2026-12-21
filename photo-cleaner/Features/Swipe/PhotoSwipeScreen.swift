@@ -273,15 +273,13 @@ struct PhotoSwipeScreen: View {
             ? nil
             : compressGift.isOpenedToday ? .opened : compressGift.isReady ? .ready : .locked
         let note: String? = switch gift {
-        case .locked: String(localized: "\(quota.remaining) more to the gift")
+        // The box right above says what it leads to.
+        case .locked: String(localized: "\(quota.remaining) more")
         case .ready: String(localized: "Gift unlocked")
         case .opened: String(localized: "Gift opened")
         case nil: nil
         }
-        let count: String? = !hasPortion
-            ? nil
-            : quota.used > quota.limit ? String(localized: "\(quota.used) photos") : String(localized: "\(quota.used) of \(quota.limit)")
-        return SwipeDailyProgress(fraction: quota.progress, count: count, note: note, gift: gift)
+        return SwipeDailyProgress(fraction: quota.progress, note: note, gift: gift)
     }
 
     // MARK: Toolbar
@@ -1032,8 +1030,7 @@ struct PreviewDeckHost: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             SwipeDailyProgress(
                 fraction: Double(22 + index) / 150,
-                count: "\(22 + index) of 150",
-                note: "\(128 - index) more to the gift",
+                note: "\(128 - index) more",
                 gift: .locked
             )
         }
