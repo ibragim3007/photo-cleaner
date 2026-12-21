@@ -40,12 +40,7 @@ struct SimilarScreen: View {
                 // Over the mode choice, just the screen's name.
                 if !isChoosingMode, viewModel.libraryState == .ready, !viewModel.isEmpty || isSwiping {
                     ToolbarItem(placement: .principal) { tabButton }
-                    if tour == nil {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            DSViewModeToggle(mode: $viewMode, swatch: .lagoon)
-                                .disabled(isBusy)
-                        }
-                    }
+                    // The grid / one-series switch lives in «…»: the title already switches tabs.
                     ToolbarItem(placement: .topBarTrailing) {
                         DSMoreButton(isOpen: isMenuOpen, isBusy: isHiding) { setMenu(open: !isMenuOpen) }
                             .disabled(isBusy)
@@ -466,6 +461,10 @@ struct SimilarScreen: View {
 
     @ViewBuilder
     private var menuRows: some View {
+        // The onboarding tour keeps the mode it opened in.
+        if tour == nil {
+            DSViewModeMenuRow(mode: $viewMode, swatch: .lagoon, swipeTitle: String(localized: "One Series at a Time"))
+        }
         if isSwiping {
             if let undo = pass.undo, undo.revision == viewModel.swipeRevision {
                 Button {

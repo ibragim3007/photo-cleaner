@@ -83,6 +83,61 @@ struct DSMenuLabel: View {
     }
 }
 
+/// The open panel under the toolbar's «…», over a scrim that closes it.
+/// Stays mounted while closed, so it can animate in and out.
+struct DSActionMenuLayer<Rows: View>: View {
+    @Binding var isOpen: Bool
+    @ViewBuilder let rows: Rows
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            if isOpen {
+                Rectangle()
+                    .fill(DS.Palette.scrim)
+                    .ignoresSafeArea(edges: .bottom)
+                    .onTapGesture { close() }
+                    .transition(.opacity)
+                    .accessibilityLabel("Close")
+                    .accessibilityAddTraits(.isButton)
+            }
+
+            DSActionMenuPanel { rows }
+                .environment(\.dsMenuDismiss) { close() }
+                .padding(.top, DS.Spacing.xs)
+                .padding(.trailing, DS.Spacing.s)
+                .scaleEffect(isOpen ? 1 : 0.88, anchor: .topTrailing)
+                .opacity(isOpen ? 1 : 0)
+                .allowsHitTesting(isOpen)
+                .accessibilityHidden(!isOpen)
+        }
+    }
+
+    private func close() {
+        withAnimation(DS.Motion.standard) { isOpen = false }
+    }
+}
+
+/// The «…» row that switches grid ⇄ swipe: it offers the mode that is not on screen.
+struct DSViewModeMenuRow: View {
+    @Binding var mode: DSViewMode
+    var swatch: DS.Swatch = .ocean
+    /// What the swipe mode is called on this screen.
+    var swipeTitle = String(localized: "Swipe Through")
+
+    var body: some View {
+        Button {
+            mode = mode == .grid ? .swipe : .grid
+        } label: {
+            if mode == .grid {
+                DSMenuLabel(title: swipeTitle, glyph: .cards, swatch: swatch)
+            } else {
+                DSMenuLabel(title: String(localized: "Open as Grid"), glyph: .grid, swatch: swatch)
+            }
+        }
+        .sensoryFeedback(.selection, trigger: mode)
+    }
+}
+
 /// Thin rule between groups of rows.
 struct DSMenuDivider: View {
     var body: some View {

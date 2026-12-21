@@ -13,6 +13,7 @@ struct PhotoCompressScreen: View {
     }
     @State private var showsSetup: Bool
     @State private var viewMode: DSViewMode = .grid
+    @State private var isMenuOpen = false
     @State private var swipeSession = SwipeReviewSession<LibraryPhoto>()
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 3)
@@ -56,7 +57,10 @@ struct PhotoCompressScreen: View {
                 }
                 if viewModel.libraryState == .ready {
                     ToolbarItem(placement: .topBarTrailing) {
-                        DSViewModeToggle(mode: $viewMode)
+                        // Grid ⇄ swipe lives in «…».
+                        DSMoreButton(isOpen: isMenuOpen) {
+                            withAnimation(DS.Motion.standard) { isMenuOpen.toggle() }
+                        }
                     }
                 }
             }
@@ -68,6 +72,13 @@ struct PhotoCompressScreen: View {
             }
             .animation(.spring(response: 0.42, dampingFraction: 0.8), value: viewModel.selection.isEmpty)
             .animation(DS.Motion.standard, value: viewMode)
+            .overlay(alignment: .topTrailing) {
+                if viewModel.libraryState == .ready {
+                    DSActionMenuLayer(isOpen: $isMenuOpen) {
+                        DSViewModeMenuRow(mode: $viewMode, swatch: .sky)
+                    }
+                }
+            }
             // Swipes have their own haptics.
             .sensoryFeedback(.selection, trigger: isSwiping ? nil : viewModel.selection) { old, new in
                 old != nil && new != nil

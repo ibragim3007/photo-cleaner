@@ -5,6 +5,7 @@ import SwiftUI
 struct JunkScreen: View {
     @State private var viewModel = JunkViewModel.shared
     @State private var viewMode: DSViewMode = .grid
+    @State private var isMenuOpen = false
     @State private var swipeSession = SwipeReviewSession<JunkPhoto>()
     @State private var paywall: PaywallSource?
 
@@ -43,7 +44,10 @@ struct JunkScreen: View {
                 }
                 if hasPhotos {
                     ToolbarItem(placement: .topBarTrailing) {
-                        DSViewModeToggle(mode: $viewMode, swatch: .amber)
+                        // Grid ⇄ swipe lives in «…».
+                        DSMoreButton(isOpen: isMenuOpen) {
+                            withAnimation(DS.Motion.standard) { isMenuOpen.toggle() }
+                        }
                     }
                 }
             }
@@ -55,6 +59,13 @@ struct JunkScreen: View {
             }
             .animation(.spring(response: 0.42, dampingFraction: 0.8), value: isSwiping || viewModel.selectedInTab.isEmpty)
             .animation(DS.Motion.standard, value: viewMode)
+            .overlay(alignment: .topTrailing) {
+                if hasPhotos {
+                    DSActionMenuLayer(isOpen: $isMenuOpen) {
+                        DSViewModeMenuRow(mode: $viewMode, swatch: .amber)
+                    }
+                }
+            }
             // Swipes have their own haptics.
             .sensoryFeedback(.selection, trigger: isSwiping ? nil : viewModel.selection) { old, new in
                 old != nil && new != nil

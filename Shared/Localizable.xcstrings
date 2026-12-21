@@ -12444,6 +12444,16 @@
         }
       }
     },
+    "Swipe Through" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Листать свайпами"
+          }
+        }
+      }
+    },
     "Swipe Videos" : {
       "localizations" : {
         "ru" : {
