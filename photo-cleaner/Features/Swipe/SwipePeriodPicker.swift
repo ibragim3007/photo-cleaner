@@ -13,8 +13,9 @@ struct SwipePeriodButton: View {
     let isOpen: Bool
     let action: () -> Void
 
-    /// "12 из 50"; past Premium's goal just "62 фото".
+    /// "12 из 50"; Premium, with nothing to count against, just "62 фото".
     private var countText: String {
+        if quota.isUnlimited { return String(localized: "\(position) photos") }
         if quota.canCollectGift, quota.limit == 0 { return String(localized: "a gift is waiting") }
         return position > quota.limit ? String(localized: "\(position) photos") : String(localized: "\(position) of \(quota.limit)")
     }
@@ -87,7 +88,8 @@ struct SwipePeriodPanel: View {
             .frame(maxHeight: max(0, maxHeight - 64))
             .fixedSize(horizontal: false, vertical: true)
 
-            footer
+            // Premium has no portion to show.
+            if !quota.isUnlimited { footer }
         }
         .background(shape.fill(DS.Palette.surface))
         .clipShape(shape)
@@ -170,10 +172,7 @@ struct SwipePeriodPanel: View {
     // MARK: Today
 
     private var footerTitle: String {
-        if quota.isPremium {
-            return quota.isGoalReached ? String(localized: "Today: \(quota.used) photos") : String(localized: "Goal: \(quota.used) of \(quota.limit)")
-        }
-        return String(localized: "Today: \(quota.used) of \(quota.limit)")
+        String(localized: "Today: \(quota.used) of \(quota.limit)")
     }
 
     private var footer: some View {
@@ -191,8 +190,6 @@ struct SwipePeriodPanel: View {
                         TimelineView(.periodic(from: .now, by: 30)) { context in
                             Text("New gift \(DS.Format.countdown(to: quota.renewsAt, from: context.date))")
                         }
-                    } else if quota.isPremium {
-                        Text(quota.isGoalReached ? "Today's goal reached" : "\(quota.remaining) more to your goal")
                     } else if let gift = quota.pendingGift {
                         Text("A gift is waiting: \(gift.daily) more swipes")
                     } else if quota.reserve > 0 {

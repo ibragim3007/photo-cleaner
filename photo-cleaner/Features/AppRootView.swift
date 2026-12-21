@@ -92,6 +92,11 @@ struct AppRootView: View {
                 lockVault()
             }
         }
+        // Bought Premium: the gift reminders already scheduled are no longer true.
+        .onChange(of: PremiumAccess.shared.isPremium) { _, isPremium in
+            guard isPremium else { return }
+            SwipeGiftNotifier.rescheduleSoon()
+        }
         .onChange(of: router.pendingHome) { _, isPending in
             guard isPending, onboardingCompleted else { return }
             path = []

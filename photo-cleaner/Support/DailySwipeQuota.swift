@@ -31,8 +31,7 @@ struct SwipeGift: Equatable {
 /// - once both are out, cards stop until tomorrow's gift. Queued deletions can still be
 ///   checked and applied or dropped.
 ///
-/// Photos, Premium: the portion is a goal — reaching it celebrates, then «Продолжить»
-/// lifts it for the day.
+/// Photos, Premium: no swipes to count at all — no gift, no limit, no goal.
 ///
 /// Videos and «Похожие»: no limit — those modes show everything to everyone,
 /// and deleting there is Premium's (see `ProGate`).
@@ -120,12 +119,12 @@ final class DailySwipeQuota {
 
     // MARK: Portion
 
-    /// Swipes for today in all: a hard limit for free users (portion + reserve),
-    /// a goal for Premium (photos). `Int.max` when there is none.
+    /// Swipes for today in all: a hard limit for free users (portion + reserve).
+    /// `Int.max` when there is none — Premium, and the modes without a limit.
     var limit: Int {
         switch kind {
         case .photos:
-            isPremium ? limits.premiumGoal : portion + reserveSpentToday + reserve
+            isPremium ? .max : portion + reserveSpentToday + reserve
         case .videos, .similarGroups:
             .max
         }
@@ -142,10 +141,10 @@ final class DailySwipeQuota {
     /// Left of today's portion, not counting the reserve.
     var portionRemaining: Int { max(0, portion - (used - reserveSpentToday)) }
 
-    /// Tomorrow's portion if the streak holds — free photos. Premium: its goal.
+    /// Tomorrow's portion if the streak holds — free photos. Premium: no limit.
     var nextLimit: Int {
         switch kind {
-        case .photos: isPremium ? limits.premiumGoal : limits.dailyPortion(streakDay: streak + 1)
+        case .photos: isPremium ? .max : limits.dailyPortion(streakDay: streak + 1)
         case .videos, .similarGroups: .max
         }
     }
