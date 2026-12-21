@@ -48,7 +48,7 @@ struct SimilarScreen: View {
                     ToolbarItem(placement: .principal) { tabButton }
                     // The grid / one-series switch lives in «…»: the title already switches tabs.
                     ToolbarItem(placement: .topBarTrailing) {
-                        DSMoreButton(isOpen: isMenuOpen, isBusy: isHiding, hasBadge: isSwiping && deletionCount > 0) { setMenu(open: !isMenuOpen) }
+                        DSMoreButton(isOpen: isMenuOpen, isBusy: isHiding, hasBadge: isSwiping && currentGroup != nil && deletionCount > 0) { setMenu(open: !isMenuOpen) }
                             .disabled(isBusy)
                     }
                 } else if viewModel.showsScope, viewModel.libraryState == .ready {
