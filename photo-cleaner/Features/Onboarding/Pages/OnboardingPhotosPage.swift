@@ -1,7 +1,7 @@
 import Photos
 import SwiftUI
 
-/// Step 3: photo library access. Once granted, the grid fills with the user's latest photos.
+/// Step 4: photo library access. Once granted, the grid fills with the user's latest photos.
 struct OnboardingPhotosPage: View {
     let onContinue: () -> Void
 

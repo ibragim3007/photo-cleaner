@@ -540,7 +540,6 @@
       }
     },
     "%@. Compression keeps going" : {
-      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -10483,6 +10482,16 @@
         }
       }
     },
+    "Photos uploaded:" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загружено фото:"
+          }
+        }
+      }
+    },
     "Photos without Live will replace the originals with the same date, location, favorites and albums. Originals stay in Recently Deleted for 30 days." : {
       "localizations" : {
         "ru" : {
@@ -12208,7 +12217,6 @@
       }
     },
     "Swipe while you wait" : {
-      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -13908,6 +13916,16 @@
         }
       }
     },
+    "We check them right on your phone and never upload them anywhere" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверяем их прямо на телефоне и никуда не загружаем"
+          }
+        }
+      }
+    },
     "We'll erase your progress, cleanup history and settings on this iPhone. Photos and videos in your library will stay put." : {
       "localizations" : {
         "ru" : {
@@ -14691,6 +14709,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Фото не покидают ваш iPhone"
+          }
+        }
+      }
+    },
+    "Your photos stay on your iPhone" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фото остаются на вашем iPhone"
           }
         }
       }

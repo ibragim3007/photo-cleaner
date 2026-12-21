@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// First-launch flow: welcome → features → photo access → library report → ten swipes on the
+/// First-launch flow: welcome → features → privacy → photo access → library report → ten swipes on the
 /// user's own photos → Premium → notifications → the home screen.
 /// Without photo access (or photos) the swipes are skipped and Premium comes right after.
 struct OnboardingView: View {
@@ -38,7 +38,10 @@ struct OnboardingView: View {
         case .welcome:
             OnboardingWelcomePage { go(to: .features) }
         case .features:
-            OnboardingFeaturesPage { go(to: .photos) }
+            OnboardingFeaturesPage { go(to: .privacy) }
+        case .privacy:
+            // Right before the access prompt: the photos never leave the iPhone.
+            OnboardingPrivacyPage { go(to: .photos) }
         case .photos:
             // The report and the swipes need the library: without access both are skipped.
             OnboardingPhotosPage {
@@ -80,7 +83,7 @@ struct OnboardingView: View {
 // MARK: - Steps
 
 enum OnboardingStep: Int, CaseIterable {
-    case welcome, features, photos, library, tour, paywall, notifications
+    case welcome, features, privacy, photos, library, tour, paywall, notifications
 
     /// Steps after the welcome screen show progress along the top.
     /// The stories step draws its own (story segments in the same spot);
