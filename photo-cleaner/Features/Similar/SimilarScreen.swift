@@ -13,7 +13,13 @@ struct SimilarScreen: View {
     @State private var paywall: PaywallSource?
     @State private var isChoosingScope = false
     @State private var viewMode: DSViewMode = .grid
-    @State private var swipeSession = SwipeReviewSession<SimilarSwipeItem>()
+    @State private var pass = SimilarSeriesPass()
+    @State private var showingReview = false
+    @State private var isHiding = false
+    @State private var isMenuOpen = false
+    @State private var isTabPanelOpen = false
+    /// Asked anew each time the screen opens on found groups.
+    @State private var hasChosenMode = false
     /// Kept from the first init, so the try-out doesn't vanish mid-way.
     @State private var tour: OnboardingTour?
     @Environment(\.scenePhase) private var scenePhase
@@ -31,45 +37,42 @@ struct SimilarScreen: View {
             // Card swipes must never pop the screen; the back button still works.
             .disablesSwipeBack(isSwiping)
             .toolbar {
-                if isSwiping {
-                    if swipeSession.source == swipeSource, swipeSession.done < swipeSession.total {
-                        ToolbarItem(placement: .principal) {
-                            SwipeCountHeader(
-                                position: swipeSession.done + 1,
-                                total: swipeSession.total,
-                                done: swipeSession.done,
-                                swatch: .lagoon,
-                                accessibilityPrefix: String(localized: "\(viewModel.tab.title), photo ")
-                            )
+                // Over the mode choice, just the screen's name.
+                if !isChoosingMode, viewModel.libraryState == .ready, !viewModel.isEmpty || isSwiping {
+                    ToolbarItem(placement: .principal) { tabButton }
+                    if tour == nil {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            DSViewModeToggle(mode: $viewMode, swatch: .lagoon)
+                                .disabled(isBusy)
                         }
                     }
-                } else if viewModel.showsScope, viewModel.libraryState != .choosingScope, viewModel.libraryState != .denied {
-                    ToolbarItem(placement: .principal) {
-                        SimilarScopeTitle(title: AppMode.similarPhotos.title, scope: viewModel.scope) {
-                            DSHaptics.shared.play(.tap)
-                            isChoosingScope = true
-                        }
-                    }
-                }
-                if !isSwiping, viewModel.libraryState == .ready, !viewModel.openVisibleGroups.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button(viewModel.allSuggestedSelected ? "Deselect All" : "Select All") {
-                            withAnimation(DS.Motion.standard) { viewModel.toggleAll() }
-                        }
-                        .fontWeight(.semibold)
-                        .foregroundStyle(DS.Palette.accentInk)
-                        .contentTransition(.interpolate)
+                        DSMoreButton(isOpen: isMenuOpen, isBusy: isHiding) { setMenu(open: !isMenuOpen) }
+                            .disabled(isBusy)
                     }
-                }
-                if canSwipe {
+                } else if viewModel.showsScope, viewModel.libraryState == .ready {
                     ToolbarItem(placement: .topBarTrailing) {
-                        DSViewModeToggle(mode: $viewMode)
+                        Button("Choose the search period", systemImage: "calendar") { isChoosingScope = true }
                     }
                 }
             }
+            .overlay(alignment: .topTrailing) { menuLayer }
+            .overlay(alignment: .top) { tabPanelLayer }
+            .onChange(of: viewModel.tab) { resetPass() }
+            .onChange(of: viewMode) {
+                isMenuOpen = false
+                isTabPanelOpen = false
+                resetPass()
+            }
+            .onChange(of: viewModel.scope) { resetPass() }
+            .onChange(of: viewModel.swipeRevision) {
+                guard isSwiping, pass.undo?.revision != viewModel.swipeRevision else { return }
+                pass.completed.formIntersection(viewModel.openVisibleGroups.map(\.id))
+                pass.focusedID = nil
+            }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: DS.Spacing.xxs) {
-                    if !isSwiping, viewModel.libraryState == .ready, !viewModel.deletablePhotos.isEmpty {
+                    if !isSwiping, !isChoosingMode, viewModel.libraryState == .ready, !viewModel.deletablePhotos.isEmpty {
                         deleteBar
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
@@ -85,7 +88,6 @@ struct SimilarScreen: View {
             .sensoryFeedback(.selection, trigger: isSwiping ? nil : viewModel.selection) { old, new in
                 old != nil && new != nil
             }
-            .swipeModeTip(isEligible: canSwipe && viewMode == .grid, swatch: .lagoon, mode: viewMode)
             .dsToast($viewModel.toast)
             .task { await viewModel.load() }
             // The scan keeps going without the screen — the snackbar takes over.
@@ -109,7 +111,7 @@ struct SimilarScreen: View {
             .fullScreenCover(item: $paywall) { source in
                 PaywallView(
                     source: source,
-                    unsortedCount: source == .similarDelete ? viewModel.deletablePhotos.count : viewModel.lockedSummary(for: viewModel.tab).photos
+                    unsortedCount: source == .similarDelete ? deletionCount : viewModel.lockedSummary(for: viewModel.tab).photos
                 )
             }
             // The day's last free group just got cleaned while more wait behind the lock.
@@ -158,6 +160,21 @@ struct SimilarScreen: View {
                 }
             }
 
+        case .ready where isChoosingMode:
+            SimilarModeChooser(
+                groups: SimilarViewModel.Tab.allCases.reduce(0) { $0 + viewModel.groups(for: $1).count },
+                photos: SimilarViewModel.Tab.allCases.reduce(0) { $0 + viewModel.photoCount(for: $1) }
+            ) { mode in
+                withAnimation(DS.Motion.standard) {
+                    viewMode = mode
+                    hasChosenMode = true
+                }
+            }
+            .transition(.opacity)
+
+        case .ready where isSwiping:
+            swipeContent
+
         case .ready where viewModel.isEmpty:
             DSEmptyState(
                 systemName: "sparkles",
@@ -187,22 +204,9 @@ struct SimilarScreen: View {
                 }
             }
 
-        case .ready where isSwiping:
-            swipeContent
-
         case .ready:
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: DS.Spacing.xl) {
-                    VStack(alignment: .leading, spacing: DS.Spacing.m) {
-                        header
-                            .dsAppear(index: 0)
-                        tabs
-                            .dsAppear(index: 1)
-                        tabNote
-                            .dsAppear(index: 2)
-                    }
-                    .padding(.horizontal, DS.Spacing.screen)
-
                     let groups = viewModel.openVisibleGroups
                     let locked = viewModel.lockedSummary(for: viewModel.tab)
                     if groups.isEmpty && locked.isEmpty {
@@ -239,6 +243,7 @@ struct SimilarScreen: View {
                 .padding(.bottom, DS.Spacing.xl)
                 .animation(DS.Motion.standard, value: viewModel.tab)
             }
+            .id(viewModel.tab)
             .scrollIndicators(.hidden)
             .refreshable { await viewModel.scan() }
         }
@@ -246,100 +251,89 @@ struct SimilarScreen: View {
 
     // MARK: Swipes
 
-    /// The try-out keeps to the grid it teaches.
-    private var canSwipe: Bool {
-        tour == nil && viewModel.libraryState == .ready && !viewModel.isEmpty
+    private var isSwiping: Bool { viewMode == .swipe }
+
+    private func resetPass() {
+        showingReview = false
+        pass = SimilarSeriesPass()
+        if isSwiping {
+            pass.completed = Set(viewModel.openVisibleGroups.filter(viewModel.isReviewed).map(\.id))
+        }
     }
 
-    private var isSwiping: Bool { viewMode == .swipe && canSwipe }
-
-    private var swipeKey: String { "similar-\(viewModel.tab.title)" }
-
-    private var swipeSource: SwipeReviewSource {
-        SwipeReviewSource(key: swipeKey, revision: viewModel.swipeRevision, allowance: viewModel.quota.allowance)
+    private var currentGroup: SimilarGroup? {
+        guard isSwiping, !showingReview else { return nil }
+        return viewModel.openVisibleGroups.first { !pass.completed.contains($0.id) }
     }
 
+    @ViewBuilder
     private var swipeContent: some View {
-        SelectionSwipeView(
-            session: swipeSession,
-            source: swipeSource,
-            items: { viewModel.swipeItems },
-            style: .review,
-            picks: .left,
-            isSelected: { viewModel.selection.contains($0.photo.id) },
-            setSelected: { item, isOn in viewModel.setSelected(item, isOn) },
-            load: { item, pixels in
-                let size = DS.Format.bytes(item.photo.bytes)
-                let subtitle = item.group.kind == .duplicate
-                    ? String(localized: "Copy · \(size)")
-                    : String(localized: "Similar shot · \(size)")
-                return await .asset(item.photo.asset, pixels: pixels, subtitle: subtitle)
-            },
-            caption: { item, direction in
-                direction == .left ? "−\(DS.Format.bytes(item.photo.bytes))" : nil
-            },
-            vault: .asset { viewModel.forgetHidden($0.id) },
-            accessory: { item, _ in
-                if let best = item.group.best {
-                    SimilarBestPeek(photo: best, reason: item.group.reason)
+        if let group = currentGroup {
+            SimilarSeriesView(group: group, focusedID: $pass.focusedID) { keeper in
+                guard group.id == currentGroup?.id else { return }
+                withAnimation(DS.Motion.standard) {
+                    guard let undo = viewModel.review(group, keeping: keeper) else { return }
+                    pass.advance(undo)
                 }
-            },
-            finish: { swipeFinish }
-        )
+            }
+            .id(group.id)
+            .transition(.opacity)
+            .disabled(isHiding)
+        } else {
+            seriesSummary
+        }
     }
 
-    private var swipeFinish: some View {
-        let photos = viewModel.deletablePhotos
-        let bytes = viewModel.deletableBytes
-        let locked = viewModel.lockedSummary(for: viewModel.tab)
-        let next = viewModel.nextTab
+    private var deletionCount: Int {
+        isSwiping ? viewModel.reviewedPhotos(in: pass.completed).count : viewModel.deletablePhotos.count
+    }
 
-        return SwipeReviewFinish(
-            mode: .similarPhotos,
-            title: String(localized: "\(viewModel.tab.title): all sorted"),
-            message: photos.isEmpty
-                ? String(localized: "The best shots stay, and so does everything else")
-                : String(localized: "Delete \(photos.count) photos · \(DS.Format.bytes(bytes)). The best shots stay"),
-            onUndo: swipeSession.canUndo ? { undoLastSwipe() } : nil,
-            onRestart: { swipeSession.restart() },
-            onGrid: { viewMode = .grid }
-        ) {
-            if !photos.isEmpty {
-                Button {
-                    deleteSelected()
-                } label: {
-                    HStack(spacing: DS.Spacing.xs) {
-                        if viewModel.deletingID != nil {
-                            ProgressView().tint(DS.Swatch.delete.onFill)
-                        } else {
-                            ProActionIcon()
+    private var seriesSummary: some View {
+        let photos = viewModel.reviewedPhotos(in: pass.completed)
+        let bytes = photos.reduce(Int64(0)) { $0 + $1.bytes }
+        return VStack(spacing: DS.Spacing.m) {
+            if photos.isEmpty {
+                Spacer()
+                Text("Nothing selected for deletion")
+                    .dsFont(DS.Typography.headline)
+                    .foregroundStyle(DS.Palette.textSecondary)
+                Spacer()
+            } else {
+                Text("Selected for deletion")
+                    .dsFont(DS.Typography.headline)
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: DS.Spacing.xxs)], spacing: DS.Spacing.xxs) {
+                        ForEach(photos) { photo in
+                            VideoThumbnail(asset: photo.asset)
+                                .aspectRatio(1, contentMode: .fit)
+                                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.s))
                         }
-                        Text("Delete \(photos.count) photos")
+                    }
+                }
+                Button {
+                    ProGate.run(.similarDelete, paywall: $paywall) {
+                        Task { await viewModel.deleteReviewed(photos, in: pass.completed) }
+                    }
+                } label: {
+                    HStack {
+                        ProActionIcon()
+                        Text("Delete \(photos.count) photos · \(DS.Format.bytes(bytes))")
                     }
                 }
                 .buttonStyle(.dsDestructive)
-                .disabled(viewModel.deletingID != nil)
-            } else if let next {
-                Button {
-                    DSHaptics.shared.play(.deal)
-                    withAnimation(DS.Motion.standard) { viewModel.tab = next }
-                } label: {
-                    HStack(spacing: DS.Spacing.xs) {
-                        Text("Next: \(next.title.lowercased())")
-                        Image(systemName: "arrow.right")
-                    }
-                }
-                .buttonStyle(DSPrimaryButtonStyle())
-            } else if !locked.isEmpty {
-                Button {
-                    DSHaptics.shared.play(.tap)
-                    paywall = .similar
-                } label: {
-                    Text("\(locked.groups) more groups with Premium")
-                }
-                .buttonStyle(DSPrimaryButtonStyle())
             }
+            if showingReview {
+                Button("Continue") { showingReview = false }
+                    .buttonStyle(DSPrimaryButtonStyle())
+            } else if let next = viewModel.nextTab {
+                Button("Next: \(next.title.lowercased())") { viewModel.tab = next }
+                    .buttonStyle(DSPrimaryButtonStyle())
+            }
+            Button("Open as Grid") { viewMode = .grid }
+                .buttonStyle(.dsSecondary)
         }
+        .padding(DS.Spacing.screen)
+        .disabled(viewModel.deletingID != nil)
     }
 
     /// Free users see every group and pick freely; deleting is Premium's.
@@ -347,12 +341,6 @@ struct SimilarScreen: View {
         ProGate.run(.similarDelete, paywall: $paywall) {
             Task { await viewModel.deleteSelected() }
         }
-    }
-
-    /// The finish screen's «Вернуть последнее»: the card comes back on top.
-    private func undoLastSwipe() {
-        guard let step = swipeSession.popLast() else { return }
-        viewModel.setSelected(step.item, step.wasSelected)
     }
 
     /// «Проверить ещё»: widens the scope by the next stretch back in time.
@@ -383,82 +371,161 @@ struct SimilarScreen: View {
 
     // MARK: Header
 
-    /// One quiet line instead of a hero tile: what can be freed, how much there is,
-    /// and, once a group is done, how far the review has come.
-    private var header: some View {
-        let groups = viewModel.openVisibleGroups
-        let photos = viewModel.photoCount(for: viewModel.tab)
-        let reviewed = viewModel.reviewedCount(for: viewModel.tab)
-        let bytes = viewModel.selectedBytes
-        return VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(DS.Format.bytes(bytes))
-                    .dsFont(DS.Typography.title)
-                    .monospacedDigit()
-                    .contentTransition(.numericText(value: Double(bytes)))
-                    .foregroundStyle(DS.Palette.textPrimary)
-                Text("can be freed")
-                    .dsFont(DS.Typography.callout)
-                    .foregroundStyle(DS.Palette.textSecondary)
-                Spacer(minLength: DS.Spacing.xs)
-                if viewModel.isRefreshing {
-                    ProgressView()
-                        .controlSize(.mini)
+    private var isBusy: Bool { isHiding || viewModel.deletingID != nil }
+
+    private var seriesTotal: Int { viewModel.openVisibleGroups.count + pass.keptCount }
+
+    /// After a scan, before the groups: grid or one series at a time. The try-out keeps to the grid.
+    private var isChoosingMode: Bool {
+        tour == nil && !hasChosenMode && viewModel.libraryState == .ready && !viewModel.isEmpty
+    }
+
+    private var tabButton: some View {
+        SimilarTabButton(
+            tab: viewModel.tab,
+            detail: currentGroup != nil ? String(localized: "Series \(pass.position) of \(seriesTotal)") : nil,
+            isRefreshing: viewModel.isRefreshing,
+            isOpen: isTabPanelOpen
+        ) {
+            setTabPanel(open: !isTabPanelOpen)
+        }
+        .disabled(isBusy)
+    }
+
+    private func setTabPanel(open: Bool) {
+        DSHaptics.shared.play(.tap)
+        if open { isMenuOpen = false }
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { isTabPanelOpen = open }
+    }
+
+    /// Drops from the title, like the period panel on the photo swipes.
+    private var tabPanelLayer: some View {
+        ZStack(alignment: .top) {
+            if isTabPanelOpen {
+                Rectangle()
+                    .fill(DS.Palette.scrim)
+                    .ignoresSafeArea(edges: .bottom)
+                    .onTapGesture { setTabPanel(open: false) }
+                    .transition(.opacity)
+                    .accessibilityLabel("Close")
+                    .accessibilityAddTraits(.isButton)
+
+                SimilarTabPanel(selection: viewModel.tab, groups: { viewModel.groups(for: $0).count }) { tab in
+                    setTabPanel(open: false)
+                    guard tab != viewModel.tab else { return }
+                    // Let the panel fold away before the list changes.
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(160))
+                        withAnimation(DS.Motion.standard) { viewModel.tab = tab }
+                    }
+                }
+                .padding(.horizontal, DS.Spacing.s)
+                .padding(.top, DS.Spacing.xs)
+                .transition(
+                    .asymmetric(
+                        insertion: .scale(scale: 0.86, anchor: .top).combined(with: .opacity).combined(with: .offset(y: -16)),
+                        removal: .scale(scale: 0.92, anchor: .top).combined(with: .opacity)
+                    )
+                )
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    private func setMenu(open: Bool) {
+        if open { isTabPanelOpen = false }
+        withAnimation(DS.Motion.standard) { isMenuOpen = open }
+    }
+
+    /// The «…» drop-down, the same panel as on the swipe deck.
+    @ViewBuilder
+    private var menuLayer: some View {
+        if viewModel.libraryState == .ready, !viewModel.isEmpty || isSwiping {
+            ZStack(alignment: .topTrailing) {
+                if isMenuOpen {
+                    Rectangle()
+                        .fill(DS.Palette.scrim)
+                        .ignoresSafeArea(edges: .bottom)
+                        .onTapGesture { setMenu(open: false) }
                         .transition(.opacity)
+                        .accessibilityLabel("Close")
+                        .accessibilityAddTraits(.isButton)
+                }
+
+                DSActionMenuPanel { menuRows }
+                    .environment(\.dsMenuDismiss) { setMenu(open: false) }
+                    .padding(.top, DS.Spacing.xs)
+                    .padding(.trailing, DS.Spacing.s)
+                    .scaleEffect(isMenuOpen ? 1 : 0.88, anchor: .topTrailing)
+                    .opacity(isMenuOpen ? 1 : 0)
+                    .allowsHitTesting(isMenuOpen)
+                    .accessibilityHidden(!isMenuOpen)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var menuRows: some View {
+        if isSwiping {
+            if let undo = pass.undo, undo.revision == viewModel.swipeRevision {
+                Button {
+                    if viewModel.undoReview(undo) {
+                        pass.goBack()
+                        showingReview = false
+                    }
+                } label: {
+                    DSMenuLabel(title: String(localized: "Undo Last"), glyph: .restart)
                 }
             }
-            .animation(.snappy, value: bytes)
-
-            Text("\(groups.count) groups · \(photos) photos")
-                .dsFont(DS.Typography.caption)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .foregroundStyle(DS.Palette.textTertiary)
-
-            if reviewed > 0, !groups.isEmpty {
-                ReviewProgress(reviewed: reviewed, total: groups.count)
-                    .padding(.top, DS.Spacing.xxs)
-                    .transition(.opacity)
-            }
-        }
-        .animation(DS.Motion.standard, value: reviewed > 0)
-        .animation(DS.Motion.standard, value: viewModel.isRefreshing)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("You can free up \(DS.Format.bytes(bytes)), \(groups.count) groups, \(photos) photos, \(reviewed) of \(groups.count) reviewed")
-    }
-
-    private var tabs: some View {
-        DSSegmentedPicker(selection: $viewModel.tab, options: SimilarViewModel.Tab.allCases) { tab, isSelected in
-            HStack(spacing: 6) {
-                Text(tab.title)
-                    .dsFont(DS.Typography.button)
-                Text("\(viewModel.groups(for: tab).count)")
-                    .font(.system(size: 12, weight: .heavy, design: .rounded))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2)
-                    .background {
-                        Capsule().fill(isSelected ? DS.Palette.textOnColor.opacity(0.22) : DS.Palette.surface)
+            if let group = currentGroup {
+                if !pass.completed.isEmpty {
+                    Button { showingReview = true } label: {
+                        DSMenuLabel(title: String(localized: "Review"), glyph: .compare)
                     }
+                }
+                if !VaultLock.shared.isHidden, let photo = group.photos.first(where: { $0.id == (pass.focusedID ?? group.bestID) }) {
+                    Button { hide(photo) } label: {
+                        DSMenuLabel(title: String(localized: "Hide in Vault"), glyph: .lock, swatch: .vault)
+                    }
+                }
+            }
+        } else if !viewModel.openVisibleGroups.isEmpty {
+            Button {
+                withAnimation(DS.Motion.standard) { viewModel.toggleAll() }
+            } label: {
+                // Ticks are for deletion, so the row wears the bin; clearing them turns it back.
+                if viewModel.allSuggestedSelected {
+                    DSMenuLabel(title: String(localized: "Deselect All"), glyph: .restart)
+                } else {
+                    DSMenuLabel(title: String(localized: "Select All"), glyph: .trash, swatch: .delete)
+                }
+            }
+        }
+        if viewModel.showsScope {
+            Button { isChoosingScope = true } label: {
+                DSMenuLabel(title: viewModel.scope.title, glyph: .gridSpot, swatch: .lagoon)
+            }
+        }
+        if isSwiping, !pass.completed.isEmpty {
+            DSMenuDivider()
+            Button(role: .destructive) {
+                pass = SimilarSeriesPass()
+                showingReview = false
+            } label: {
+                DSMenuLabel(title: String(localized: "Start Over"), glyph: .restart, swatch: .delete)
             }
         }
     }
 
-    private var tabNote: some View {
-        let isDuplicates = viewModel.tab == .duplicates
-        return HStack(alignment: .top, spacing: DS.Spacing.s) {
-            DSGlyphBadge(glyph: isDuplicates ? .copies : .sparkle, swatch: isDuplicates ? .lagoon : .gold, size: 36)
-            Text(isDuplicates
-                 ? "The same photo saved more than once. We keep the best copy, and you can delete the rest all at once or group by group."
-                 : "Bursts and nearly identical shots. We've marked the best one, so check each group and delete the rest. Your progress is saved.")
-                .dsFont(DS.Typography.callout)
-                .foregroundStyle(DS.Palette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .contentTransition(.opacity)
+    private func hide(_ photo: SimilarPhoto) {
+        isHiding = true
+        Task {
+            defer { isHiding = false }
+            if await VaultLibrary.shared.hide([photo.asset]) == .hidden {
+                viewModel.forgetHidden(photo.id)
+                pass.focusedID = nil
+            }
         }
-        .id(viewModel.tab)
-        .transition(.opacity)
     }
 
     private var tabEmptyState: some View {
@@ -546,38 +613,6 @@ struct SimilarScreen: View {
     }
 }
 
-// MARK: - Review progress
-
-/// «Проверено 3 из 12» with a thin bar, under the summary line.
-struct ReviewProgress: View {
-    let reviewed: Int
-    let total: Int
-
-    private var share: Double { total > 0 ? Double(reviewed) / Double(total) : 0 }
-
-    var body: some View {
-        HStack(spacing: DS.Spacing.s) {
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(DS.Palette.textTertiary.opacity(0.22))
-                    Capsule()
-                        .fill(DS.Swatch.lagoon.fill)
-                        .frame(width: max(share > 0 ? 4 : 0, geo.size.width * share))
-                }
-            }
-            .frame(height: 4)
-
-            Text("\(reviewed) of \(total) reviewed")
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-                .contentTransition(.numericText(value: Double(reviewed)))
-                .foregroundStyle(DS.Palette.textSecondary)
-                .fixedSize()
-        }
-        .animation(DS.Motion.standard, value: reviewed)
-    }
-}
-
 // MARK: - Scanning
 
 /// Progress ring with the phase the scanner is in.
@@ -652,38 +687,4 @@ struct SimilarScanningView: View {
 
 #Preview {
     NavigationStack { SimilarScreen() }
-}
-
-// MARK: - Best peek
-
-/// The group's keeper in the corner of a swipe card — what the photo on the card is up against.
-private struct SimilarBestPeek: View {
-    let photo: SimilarPhoto
-    let reason: BestReason
-
-    var body: some View {
-        VStack(spacing: 5) {
-            VideoThumbnail(asset: photo.asset, pixelSide: 260)
-                .frame(width: 66, height: 88)
-                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
-                        .strokeBorder(DS.Palette.textOnColor, lineWidth: DS.Line.emphasis)
-                }
-
-            HStack(spacing: 3) {
-                Image(systemName: "star.fill")
-                    .font(.system(size: 8, weight: .black))
-                    .foregroundStyle(DS.Swatch.gold.fill)
-                Text("Best")
-            }
-            .font(.system(size: 10, weight: .heavy, design: .rounded))
-            .foregroundStyle(DS.Palette.textOnColor)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
-            .background(Capsule().fill(DS.Palette.scrim))
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Best in group: \(reason.title.lowercased())")
-    }
 }

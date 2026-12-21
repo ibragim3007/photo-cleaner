@@ -1,314 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Tap a photo to review" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нажмите на фото, чтобы проверить"
-          }
-        }
-      }
-    },
-    "%lld photos sorted" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld photo sorted"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld photos sorted"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld фото разобрано"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld фото разобрано"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld фото разобрано"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld фото разобрано"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "A gift for your cleanup" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подарок за чистку"
-          }
-        }
-      }
-    },
-    "%lld new swipes in" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld new swipe in"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld new swipes in"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld новых свайпа через"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld новых свайпов через"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld новый свайп через"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld нового свайпа через"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Swipe Without Limits" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Свайпать без лимита"
-          }
-        }
-      }
-    },
-    "Home" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "На главную"
-          }
-        }
-      }
-    },
-    "%lld more to the gift" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ещё %lld до подарка"
-          }
-        }
-      }
-    },
-    "Gift unlocked" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подарок получен"
-          }
-        }
-      }
-    },
-    "Gift opened" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подарок открыт"
-          }
-        }
-      }
-    },
-    "+%lld compressions" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "+%lld compression"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "+%lld compressions"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "+%lld сжатия"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "+%lld сжатий"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "+%lld сжатие"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "+%lld сжатия"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "A gift for today's cleanup. Compress any %lld photos or videos for free. They don't expire." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подарок за сегодняшнюю чистку. Сожмите бесплатно любые %lld фото или видео — они не сгорают."
-          }
-        }
-      }
-    },
-    "Go to Video Compression" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перейти к сжатию видео"
-          }
-        }
-      }
-    },
-    "Later" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Позже"
-          }
-        }
-      }
-    },
-    "%lld free compressions inside" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld free compression inside"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld free compressions inside"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Внутри %lld бесплатных сжатия"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Внутри %lld бесплатных сжатий"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Внутри %lld бесплатное сжатие"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Внутри %lld бесплатного сжатия"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "" : {
       "shouldTranslate" : false
     },
@@ -848,6 +540,7 @@
       }
     },
     "%@. Compression keeps going" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -1518,6 +1211,58 @@
         }
       }
     },
+    "%lld free compressions inside" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld free compression inside"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld free compressions inside"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Внутри %lld бесплатных сжатия"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Внутри %lld бесплатных сжатий"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Внутри %lld бесплатное сжатие"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Внутри %lld бесплатного сжатия"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld free left · compress as much as you want with Premium" : {
       "localizations" : {
         "ru" : {
@@ -1964,6 +1709,7 @@
       }
     },
     "%lld more groups with Premium" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -2120,6 +1866,16 @@
         }
       }
     },
+    "%lld more to the gift" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ещё %lld до подарка"
+          }
+        }
+      }
+    },
     "%lld more to your goal" : {
       "localizations" : {
         "ru" : {
@@ -2262,6 +2018,58 @@
         }
       }
     },
+    "%lld new swipes in" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new swipe in"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new swipes in"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld новых свайпа через"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld новых свайпов через"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld новый свайп через"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld нового свайпа через"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld of %lld" : {
       "localizations" : {
         "ru" : {
@@ -2283,6 +2091,7 @@
       }
     },
     "%lld of %lld reviewed" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -2542,6 +2351,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Открыто %lld фото"
+          }
+        }
+      }
+    },
+    "%lld photos sorted" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo sorted"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos sorted"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld фото разобрано"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld фото разобрано"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld фото разобрано"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld фото разобрано"
+                }
+              }
+            }
           }
         }
       }
@@ -3832,6 +3693,58 @@
         }
       }
     },
+    "+%lld compressions" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld compression"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld compressions"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld сжатия"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld сжатий"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld сжатие"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "+%lld сжатия"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "+%lld for your streak" : {
       "localizations" : {
         "ru" : {
@@ -4177,12 +4090,32 @@
     "7+" : {
       "shouldTranslate" : false
     },
+    "A gift for today's cleanup. Compress any %lld photos or videos for free. They don't expire." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подарок за сегодняшнюю чистку. Сожмите бесплатно любые %lld фото или видео — они не сгорают."
+          }
+        }
+      }
+    },
     "A gift for you" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Для вас подарок"
+          }
+        }
+      }
+    },
+    "A gift for your cleanup" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подарок за чистку"
           }
         }
       }
@@ -4476,6 +4409,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Все дубликаты и похожие"
+          }
+        }
+      }
+    },
+    "All groups at once. Tick what to delete" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все группы сразу. Отметьте, что удалить"
           }
         }
       }
@@ -4941,6 +4884,7 @@
       }
     },
     "Best in group: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -5051,6 +4995,7 @@
       }
     },
     "Bursts and nearly identical shots. We've marked the best one, so check each group and delete the rest. Your progress is saved." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -5132,6 +5077,7 @@
     },
     "can be freed" : {
       "comment" : "Similar screen summary row, after the size: «1.4 ГБ можно освободить».",
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -5167,6 +5113,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отменено"
+          }
+        }
+      }
+    },
+    "Category" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Категория"
           }
         }
       }
@@ -5307,6 +5264,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выбрать другой период"
+          }
+        }
+      }
+    },
+    "Choose duplicates or similar photos" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать дубликаты или похожие фото"
           }
         }
       }
@@ -5764,6 +5731,7 @@
       }
     },
     "Compression only runs while the app is open. The screen won't lock on its own" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -5874,6 +5842,7 @@
       }
     },
     "Copy · %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -6437,6 +6406,7 @@
       }
     },
     "Delete %lld photos · %@. The best shots stay" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -7676,12 +7646,42 @@
         }
       }
     },
+    "Gift opened" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подарок открыт"
+          }
+        }
+      }
+    },
+    "Gift unlocked" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подарок получен"
+          }
+        }
+      }
+    },
     "Go back to the screen" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вернуться к экрану"
+          }
+        }
+      }
+    },
+    "Go to Video Compression" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перейти к сжатию видео"
           }
         }
       }
@@ -7976,6 +7976,26 @@
         }
       }
     },
+    "Home" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На главную"
+          }
+        }
+      }
+    },
+    "How do you want to sort?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как будем разбирать?"
+          }
+        }
+      }
+    },
     "How to bring it back: Settings" : {
       "localizations" : {
         "ru" : {
@@ -8240,6 +8260,7 @@
       }
     },
     "Keep going or come back tomorrow" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -8289,7 +8310,27 @@
         }
       }
     },
+    "Keep the app open. The screen won't lock" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не сворачивайте приложение — экран не погаснет"
+          }
+        }
+      }
+    },
     "Keep this shot" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставить этот кадр"
+          }
+        }
+      }
+    },
+    "Keep This Shot" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -8461,6 +8502,16 @@
         }
       }
     },
+    "Later" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Позже"
+          }
+        }
+      }
+    },
     "left" : {
       "localizations" : {
         "ru" : {
@@ -8585,6 +8636,7 @@
       }
     },
     "Looking for new ones" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -8660,6 +8712,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Уменьшает размер видео"
+          }
+        }
+      }
+    },
+    "Mark the other shots for review before deletion" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отметить остальные кадры для проверки перед удалением"
           }
         }
       }
@@ -9407,6 +9469,16 @@
         }
       }
     },
+    "Nothing selected for deletion" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет фото для удаления"
+          }
+        }
+      }
+    },
     "Nothing selected yet" : {
       "localizations" : {
         "ru" : {
@@ -9546,6 +9618,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Когда появятся фото и видео, подскажем, что можно убрать"
+          }
+        }
+      }
+    },
+    "One group on screen. Pick the shot to keep" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Одна группа на экране. Выберите кадр, который оставить"
+          }
+        }
+      }
+    },
+    "One Series at a Time" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По одной серии"
           }
         }
       }
@@ -10381,6 +10473,7 @@
       }
     },
     "photos today" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -10601,6 +10694,7 @@
       }
     },
     "Processing only runs while the app is open. The screen won't lock on its own" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -11317,6 +11411,16 @@
         }
       }
     },
+    "Selected for deletion" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "К удалению"
+          }
+        }
+      }
+    },
     "Send Compressed File" : {
       "localizations" : {
         "ru" : {
@@ -11337,6 +11441,16 @@
         }
       }
     },
+    "Series %lld of %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Серия %lld из %lld"
+          }
+        }
+      }
+    },
     "Settings" : {
       "localizations" : {
         "ru" : {
@@ -11347,22 +11461,22 @@
         }
       }
     },
-    "Share" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Поделиться"
-          }
-        }
-      }
-    },
     "share" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "поделиться"
+          }
+        }
+      }
+    },
+    "Share" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поделиться"
           }
         }
       }
@@ -11383,6 +11497,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Самое резкое"
+          }
+        }
+      }
+    },
+    "Shot %lld of %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кадр %lld из %lld"
           }
         }
       }
@@ -11428,6 +11552,7 @@
       }
     },
     "Similar shot · %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -12022,6 +12147,7 @@
       }
     },
     "Swipe left to delete, right to keep, up to add to an album, down to compress" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -12082,11 +12208,22 @@
       }
     },
     "Swipe while you wait" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Посвайпайте, пока ждёте"
+          }
+        }
+      }
+    },
+    "Swipe Without Limits" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свайпать без лимита"
           }
         }
       }
@@ -12137,6 +12274,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Нажмите **«%@»** — откроются Настройки"
+          }
+        }
+      }
+    },
+    "Tap a photo to review" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите на фото, чтобы проверить"
           }
         }
       }
@@ -12332,6 +12479,7 @@
       }
     },
     "The best shots stay, and so does everything else" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -12632,6 +12780,7 @@
       }
     },
     "The same photo saved more than once. We keep the best copy, and you can delete the rest all at once or group by group." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -13086,6 +13235,7 @@
       }
     },
     "Tomorrow's gift: %lld swipes %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -13737,6 +13887,17 @@
         }
       }
     },
+    "View Mode" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Режим просмотра"
+          }
+        }
+      }
+    },
     "Was %@, now %@, %@" : {
       "localizations" : {
         "ru" : {
@@ -14104,6 +14265,7 @@
       }
     },
     "You can free up %@, %lld groups, %lld photos, %lld of %lld reviewed" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ru" : {
           "stringUnit" : {
@@ -14629,16 +14791,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Уменьшить"
-          }
-        }
-      }
-    },
-    "Keep the app open. The screen won't lock" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не сворачивайте приложение — экран не погаснет"
           }
         }
       }

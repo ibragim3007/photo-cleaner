@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - Chooser
 
 /// «С чего начнём?»: a big library picks a period before the first scan,
-/// and any library can change it later from the title.
+/// and any library can change it later from the menu.
 ///
 ///  ┌──────────────────────────────────────┐
 ///  │            (illustration)            │
@@ -270,38 +270,6 @@ struct SimilarScopeBadge: View {
         Capsule()
             .fill(DS.Palette.onAccent)
             .frame(width: size * 0.07, height: size * 0.16)
-    }
-}
-
-// MARK: - Title
-
-/// Navigation title with the period under it; opens the period sheet.
-struct SimilarScopeTitle: View {
-    let title: String
-    let scope: SimilarScope
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: 0) {
-                Text(title)
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
-                    .foregroundStyle(DS.Palette.textPrimary)
-                HStack(spacing: 3) {
-                    Text(scope.shortTitle)
-                        .contentTransition(.interpolate)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 8, weight: .heavy))
-                }
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
-                .foregroundStyle(DS.Palette.accentInk)
-            }
-            .padding(.horizontal, DS.Spacing.xs)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(DSPressableButtonStyle(pressedScale: 0.94))
-        .accessibilityLabel("\(title), \(scope.title)")
-        .accessibilityHint("Choose the search period")
     }
 }
 

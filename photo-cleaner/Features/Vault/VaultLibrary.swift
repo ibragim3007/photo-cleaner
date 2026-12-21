@@ -474,4 +474,3 @@ final class VaultLibrary {
 extension LibraryVideo: SwipeVaultHideable { var vaultAsset: PHAsset { asset } }
 extension LibraryPhoto: SwipeVaultHideable { var vaultAsset: PHAsset { asset } }
 extension JunkPhoto: SwipeVaultHideable { var vaultAsset: PHAsset { asset } }
-extension SimilarSwipeItem: SwipeVaultHideable { var vaultAsset: PHAsset { photo.asset } }

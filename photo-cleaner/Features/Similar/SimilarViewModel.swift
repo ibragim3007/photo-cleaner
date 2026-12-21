@@ -43,9 +43,26 @@ final class SimilarViewModel {
 
     static let bulkDeletionID = "bulk"
 
-    private(set) var decisions = SimilarDecisions.load()
-    /// Free users clean a few groups a day; the rest stay behind the paywall.
-    let quota: DailySwipeQuota = .similarGroups
+    private(set) var decisions: SimilarDecisions
+    private let saveDecisions: (SimilarDecisions) -> Void
+    /// The quota is shared with the grid. Currently all series are open.
+    let quota: DailySwipeQuota
+
+    init(
+        decisions: SimilarDecisions = .load(),
+        quota: DailySwipeQuota? = nil,
+        snapshot: SimilarScanResult? = nil,
+        saveDecisions: @escaping (SimilarDecisions) -> Void = { $0.save() }
+    ) {
+        self.decisions = decisions
+        self.quota = quota ?? .similarGroups
+        self.saveDecisions = saveDecisions
+        if let snapshot {
+            apply(snapshot, keepingOrder: false)
+            libraryState = .ready
+        }
+    }
+
     /// Deleted this session — a scan that started earlier may still list them.
     @ObservationIgnored private var deletedIDs: Set<String> = []
     @ObservationIgnored private var scanTask: Task<SimilarScanResult, Never>?
@@ -126,10 +143,6 @@ final class SimilarViewModel {
 
     func isReviewed(_ group: SimilarGroup) -> Bool {
         decisions.isReviewed(group)
-    }
-
-    func reviewedCount(for tab: Tab) -> Int {
-        openGroups(for: tab).filter(decisions.isReviewed).count
     }
 
     func selectedPhotos(in group: SimilarGroup) -> [SimilarPhoto] {
@@ -352,7 +365,17 @@ final class SimilarViewModel {
         duplicates = arrange(result.duplicates)
         similar = arrange(result.similar)
         syncSelection()
-        if !keepingOrder, duplicates.isEmpty, !similar.isEmpty { tab = .similar }
+        // A fresh list opens on the tab with more to clean; a background refresh leaves it be.
+        if !keepingOrder { tab = fullerTab }
+    }
+
+    /// The tab with more photos to clean (everything but each group's keeper).
+    /// Duplicates win a tie: they're the safer place to start.
+    private var fullerTab: Tab {
+        func extra(_ groups: [SimilarGroup]) -> Int {
+            groups.reduce(0) { $0 + max(0, $1.photos.count - 1) }
+        }
+        return extra(similar) > extra(duplicates) ? .similar : .duplicates
     }
 
     /// Rebuilds the check marks from the decisions for the groups as they are now —
@@ -391,7 +414,7 @@ final class SimilarViewModel {
     func toggle(_ photo: SimilarPhoto, in group: SimilarGroup) {
         setSelected(!selection.contains(photo.id), photo, in: group, protected: protectedIDs)
         decisions.markReviewed(group)
-        decisions.save()
+        saveDecisions(decisions)
     }
 
     /// Header «Выбрать»: checks what the app suggests deleting.
@@ -401,7 +424,7 @@ final class SimilarViewModel {
             setSelected(true, photo, in: group, protected: protected)
         }
         decisions.markReviewed(group)
-        decisions.save()
+        saveDecisions(decisions)
     }
 
     /// Toolbar: «Выбрать все» trusts the suggestions for the open groups of the tab (and counts
@@ -418,7 +441,7 @@ final class SimilarViewModel {
             }
             if selectAll { decisions.markReviewed(group) }
         }
-        decisions.save()
+        saveDecisions(decisions)
     }
 
     private func setSelected(_ isOn: Bool, _ photo: SimilarPhoto, in group: SimilarGroup, protected: Set<String>) {
@@ -432,15 +455,60 @@ final class SimilarViewModel {
 
     // MARK: Swipes
 
-    /// Every photo the app would delete in the open groups of the tab, with its group:
-    /// the cards of a swipe pass. A group's best and other groups' keepers aren't dealt.
-    var swipeItems: [SimilarSwipeItem] {
-        let protected = protectedIDs
-        return openVisibleGroups.flatMap { group in
-            group.others
-                .filter { !protected.contains($0.id) }
-                .map { SimilarSwipeItem(photo: $0, group: group) }
+    /// Retain only the last decision. A rescan, deletion or vault move invalidates it.
+    struct ReviewUndo {
+        let revision: Int
+        let group: SimilarGroup
+        let index: Int
+        let decisions: SimilarDecisions
+        let keptAll: Bool
+    }
+
+    func review(_ group: SimilarGroup, keeping photo: SimilarPhoto?) -> ReviewUndo? {
+        let id = group.id
+        guard deletingID == nil, let index = openVisibleGroups.firstIndex(where: { $0.id == id }) else { return nil }
+        let current = visibleGroups[index]
+        let previous = decisions
+        if let photo {
+            guard let keeper = current.photos.first(where: { $0.id == photo.id }) else { return nil }
+            makeBest(keeper, in: current)
+        } else {
+            keepAll(current, announce: false)
         }
+        return ReviewUndo(revision: swipeRevision, group: current, index: index, decisions: previous, keptAll: photo == nil)
+    }
+
+    func undoReview(_ step: ReviewUndo) -> Bool {
+        guard step.revision == swipeRevision, deletingID == nil,
+              step.group.kind == (tab == .similar ? .similar : .duplicate) else { return false }
+        if step.keptAll {
+            if tab == .similar { similar.insert(step.group, at: step.index) }
+            else { duplicates.insert(step.group, at: step.index) }
+            quota.refund()
+        } else {
+            if tab == .similar { similar[step.index] = step.group }
+            else { duplicates[step.index] = step.group }
+        }
+        decisions = step.decisions
+        saveDecisions(decisions)
+        syncSelection()
+        DSHaptics.shared.play(.undo)
+        return true
+    }
+
+    /// A partial pass includes only confirmed series, even in the Duplicates tab.
+    private func reviewedGroups(in completed: Set<String>) -> [SimilarGroup] {
+        openVisibleGroups.filter { completed.contains($0.id) && decisions.isReviewed($0) }
+    }
+
+    func reviewedPhotos(in completed: Set<String>) -> [SimilarPhoto] {
+        let groups = reviewedGroups(in: completed)
+        return Self.sparingOneCopy(of: groups.flatMap(selectedPhotos(in:)), in: groups)
+    }
+
+    func deleteReviewed(_ preview: [SimilarPhoto], in completed: Set<String>) async {
+        guard preview.map(\.id) == reviewedPhotos(in: completed).map(\.id) else { return }
+        await deleteSelection(in: reviewedGroups(in: completed), id: Self.bulkDeletionID)
     }
 
     /// A photo went into the vault from a swipe card: it leaves its group, and a group of one is over.
@@ -458,13 +526,7 @@ final class SimilarViewModel {
         }
         duplicates = pruned(duplicates)
         similar = pruned(similar)
-        groupsChanged()
-    }
-
-    /// A swipe: left ticks the photo for deletion, right keeps it. Counts as a look at the group.
-    func setSelected(_ item: SimilarSwipeItem, _ isOn: Bool) {
-        guard selection.contains(item.photo.id) != isOn else { return }
-        toggle(item.photo, in: item.group)
+        syncSelection()
     }
 
     /// The other tab, while it still has groups to go through.
@@ -473,47 +535,51 @@ final class SimilarViewModel {
     }
 
     /// «Оставить все»: nothing from this group gets deleted, now or after a rescan.
-    func keepAll(_ group: SimilarGroup) {
+    func keepAll(_ group: SimilarGroup, announce: Bool = true) {
         guard let group = openGroup(matching: group) else { return }
         decisions.keep(group.photos)
-        decisions.save()
+        saveDecisions(decisions)
         selection.subtract(group.photos.map(\.id))
         remove(group)
         quota.consume()
         DSHaptics.shared.play(.keep)
-        toast = DSToastMessage(symbol: "checkmark", text: String(localized: "Group sorted"), swatch: .keep)
+        if announce { toast = DSToastMessage(symbol: "checkmark", text: String(localized: "Group sorted"), swatch: .keep) }
     }
 
     /// Makes `photo` the keeper: it moves to the front and the rest get checked.
     func makeBest(_ photo: SimilarPhoto, in group: SimilarGroup) {
-        guard photo.id != group.bestID else { return }
         decisions.makeBest(photo, in: group)
         var updated = group
         updated.bestID = photo.id
         updated.reason = .chosenByUser
         updated.photos = [photo] + group.photos.filter { $0.id != photo.id }
         replace(updated)
-        // The rest get checked — except a photo that is the keeper of another group.
+        // Keep earlier explicit protections, including keepers in the other tab.
         let protected = protectedIDs
         for other in updated.photos {
-            let isOn = other.id != photo.id && !protected.contains(other.id)
+            let isOn = decisions.suggestsDeleting(other, in: updated, protected: protected)
             setSelected(isOn, other, in: updated, protected: protected)
         }
         decisions.markReviewed(updated)
-        decisions.save()
+        saveDecisions(decisions)
         DSHaptics.shared.play(.tap)
     }
 
     /// `SimilarGroup.id` is built from the members, so it survives reordering and a new best.
     private func replace(_ group: SimilarGroup) {
-        if let index = duplicates.firstIndex(where: { $0.id == group.id }) { duplicates[index] = group }
-        if let index = similar.firstIndex(where: { $0.id == group.id }) { similar[index] = group }
+        let id = group.id
+        if group.kind == .duplicate {
+            if let index = duplicates.firstIndex(where: { $0.id == id }) { duplicates[index] = group }
+        } else if let index = similar.firstIndex(where: { $0.id == id }) {
+            similar[index] = group
+        }
         groupsChanged()
     }
 
     private func remove(_ group: SimilarGroup) {
-        duplicates.removeAll { $0.id == group.id }
-        similar.removeAll { $0.id == group.id }
+        let id = group.id
+        if group.kind == .duplicate { duplicates.removeAll { $0.id == id } }
+        else { similar.removeAll { $0.id == id } }
         groupsChanged()
     }
 
@@ -557,7 +623,7 @@ final class SimilarViewModel {
         }
         quota.consume(resolved)
         decisions.forget(deleted)
-        decisions.save()
+        saveDecisions(decisions)
 
         withAnimation(DS.Motion.standard) {
             duplicates = duplicates.compactMap(prepare)
@@ -643,11 +709,4 @@ private extension SimilarScanProgress {
         case .ranking: return String(localized: "Picking the best ones")
         }
     }
-}
-
-/// One card of a «Похожие» swipe pass: a photo the app would delete, and the group it's from.
-nonisolated struct SimilarSwipeItem: Identifiable, Sendable {
-    let photo: SimilarPhoto
-    let group: SimilarGroup
-    var id: String { photo.id }
 }
