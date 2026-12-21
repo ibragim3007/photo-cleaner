@@ -7,8 +7,18 @@ struct ModeTile: View {
     var figure: Figure? = nil
     /// Free swipes left today — «Свайп фото».
     var swipeBalance: SwipeBalance? = nil
-    var isHighlighted = false
+    /// «Начните здесь»: the tile worth opening first, with what it may free.
+    var highlight: Highlight? = nil
     let action: () -> Void
+
+    private var isHighlighted: Bool { highlight != nil }
+
+    /// The one tile Home points at when no suggestion card is showing.
+    struct Highlight: Equatable {
+        let mode: AppMode
+        /// Roughly what the mode frees; `nil` when it isn't about space (today's swipes).
+        let bytes: Int64?
+    }
 
     /// From «still measuring» to «found 312 photos».
     enum Figure: Equatable {
@@ -37,6 +47,7 @@ struct ModeTile: View {
             .accessibilityLabel(mode.title)
             .accessibilityValue(accessibilityValue)
             .accessibilityHint(isHighlighted ? String(localized: "Recommended to start here. \(mode.accessibilityHint)") : mode.accessibilityHint)
+            .animation(DS.Motion.standard, value: highlight)
             .accessibilityAddTraits(.isButton)
     }
 
@@ -61,12 +72,24 @@ struct ModeTile: View {
         .padding(DS.Spacing.m)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(shape.fill(isHighlighted ? DS.Swatch.recommendation.fill : DS.Palette.surfaceMuted))
+        .dsShimmer(in: shape, isActive: isHighlighted)
         .contentShape(shape)
+        // Sits on the top edge, like «Выгода» on the paywall's plans.
+        .overlay(alignment: .topLeading) {
+            if isHighlighted {
+                StartHereBadge()
+                    .padding(.leading, DS.Spacing.m - 4)
+                    .offset(y: -12)
+                    .transition(.scale(scale: 0.6, anchor: .leading).combined(with: .opacity))
+            }
+        }
     }
 
     @ViewBuilder
     private var detail: some View {
-        if let swipeBalance {
+        if let bytes = highlight?.bytes, bytes > 0 {
+            savings(bytes)
+        } else if let swipeBalance {
             HStack(spacing: DS.Spacing.xxs) {
                 if swipeBalance.remaining > 0 {
                     Text("\(swipeBalance.remaining) swipes")
@@ -101,7 +124,17 @@ struct ModeTile: View {
         }
     }
 
+    /// «Освободит до 1,2 ГБ», the figure stressed.
+    private func savings(_ bytes: Int64) -> some View {
+        let figure = Text(DS.Format.bytes(bytes)).fontWeight(.bold)
+        return Text("Frees up to \(figure)")
+            .monospacedDigit()
+    }
+
     private var accessibilityValue: String {
+        if let bytes = highlight?.bytes, bytes > 0 {
+            return String(localized: "Frees up to \(DS.Format.bytes(bytes))")
+        }
         if let swipeBalance {
             return swipeBalance.remaining > 0
                 ? String(localized: "\(swipeBalance.remaining) swipes left")
@@ -115,6 +148,27 @@ struct ModeTile: View {
         case .unchecked: return String(localized: "Not checked yet")
         case .loading, nil: return ""
         }
+    }
+}
+
+/// «Начните здесь» on the highlighted tile's top edge: the tile's own blue,
+/// cut out of the screen by a ring of background so it reads as a tab, not a sticker.
+private struct StartHereBadge: View {
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 10, weight: .bold))
+            Text("Start here")
+                .dsFont(DS.Typography.overline)
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .foregroundStyle(DS.Swatch.recommendation.onFill)
+        .padding(.horizontal, 10)
+        .frame(height: 24)
+        .background(Capsule().fill(DS.Swatch.recommendation.fill))
+        .background(Capsule().inset(by: -3).fill(DS.Palette.background))
+        .accessibilityHidden(true)
     }
 }
 

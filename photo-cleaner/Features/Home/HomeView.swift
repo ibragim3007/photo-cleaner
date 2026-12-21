@@ -275,7 +275,7 @@ struct HomeView: View {
     }
 
     /// A gift, suggestion or its undo card already has the user's attention.
-    private var highlightedMode: AppMode? {
+    private var highlightedMode: ModeTile.Highlight? {
         guard quota.pendingGift == nil, !advisor.isVisible,
               let estimate, let numbers = advisor.numbers else { return nil }
 
@@ -288,15 +288,20 @@ struct HomeView: View {
             unavailable.formUnion([.compressPhotos, .compressVideos])
         }
         // Nothing big to free: point at today's swipes, the card no longer repeats them.
-        return numbers.bestCleanupMode(estimate: estimate, excluding: unavailable)
-            ?? (unavailable.contains(.swipePhotos) ? nil : .swipePhotos)
+        if let best = numbers.bestCleanupMode(estimate: estimate, excluding: unavailable) {
+            return ModeTile.Highlight(mode: best.mode, bytes: best.bytes)
+        }
+        return unavailable.contains(.swipePhotos) ? nil : ModeTile.Highlight(mode: .swipePhotos, bytes: nil)
     }
 
     /// Each row pairs related actions. Let the labels size the row, including large text.
     private var modeRows: some View {
         let highlighted = highlightedMode
         func tile(_ mode: AppMode, figure: ModeTile.Figure? = nil, balance: ModeTile.SwipeBalance? = nil) -> some View {
-            ModeTile(mode: mode, figure: figure, swipeBalance: balance, isHighlighted: mode == highlighted) {
+            ModeTile(
+                mode: mode, figure: figure, swipeBalance: balance,
+                highlight: highlighted?.mode == mode ? highlighted : nil
+            ) {
                 open(mode)
             }
         }
@@ -318,6 +323,8 @@ struct HomeView: View {
                 tile(.compressVideos)
             }
         }
+        // Room above the first row for the «Начните здесь» tab on its top edge.
+        .padding(.top, highlighted.map { [.swipePhotos, .swipeVideos].contains($0.mode) } == true ? DS.Spacing.xs : 0)
     }
 
     // MARK: Vault

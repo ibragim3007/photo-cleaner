@@ -13,5 +13,6 @@ import SwiftUI
 /// - `DS.Size`, `DS.Line`, `DS.Opacity`, `DS.Motion`
 ///
 /// The style is flat, after the app icon: no gradients, glows, shadows, blur or sheens.
+/// One exception: `dsShimmer`, kept for Home's «Начните здесь» tile.
 /// Components live in `DesignSystem/Components` and are prefixed with `DS`.
 enum DS {}
