@@ -348,30 +348,42 @@ struct SimilarScreen: View {
                     )
                         .navigationTransition(.zoom(sourceID: previewID ?? "", in: previewZoom))
                 }
-                Button {
-                    ProGate.run(.similarDelete, paywall: $paywall) {
-                        Task { await viewModel.deleteReviewed(photos, in: pass.completed) }
+            }
+            // One loud action; the way on is a quiet link, as «Оставить все» on the series card.
+            // The grid lives in «…».
+            VStack(spacing: DS.Spacing.xxs) {
+                if !photos.isEmpty {
+                    Button {
+                        ProGate.run(.similarDelete, paywall: $paywall) {
+                            Task { await viewModel.deleteReviewed(photos, in: pass.completed) }
+                        }
+                    } label: {
+                        HStack {
+                            ProActionIcon()
+                            Text("Delete \(photos.count) photos · \(DS.Format.bytes(bytes))")
+                        }
                     }
-                } label: {
-                    HStack {
-                        ProActionIcon()
-                        Text("Delete \(photos.count) photos · \(DS.Format.bytes(bytes))")
-                    }
+                    .buttonStyle(.dsDestructive)
                 }
-                .buttonStyle(.dsDestructive)
+                if showingReview {
+                    summaryLink(String(localized: "Keep Sorting")) { showingReview = false }
+                } else if let next = viewModel.nextTab {
+                    summaryLink(String(localized: "Next: \(next.title.lowercased())")) { viewModel.tab = next }
+                }
             }
-            if showingReview {
-                Button("Continue") { showingReview = false }
-                    .buttonStyle(DSPrimaryButtonStyle())
-            } else if let next = viewModel.nextTab {
-                Button("Next: \(next.title.lowercased())") { viewModel.tab = next }
-                    .buttonStyle(DSPrimaryButtonStyle())
-            }
-            Button("Open as Grid") { viewMode = .grid }
-                .buttonStyle(.dsSecondary)
         }
         .padding(DS.Spacing.screen)
         .disabled(viewModel.deletingID != nil)
+    }
+
+    private func summaryLink(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .dsFont(DS.Typography.button)
+                .foregroundStyle(DS.Palette.accentInk)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
     }
 
     /// Free users see every group and pick freely; deleting is Premium's.

@@ -8439,6 +8439,16 @@
         }
       }
     },
+    "Keep Sorting" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжить разбор"
+          }
+        }
+      }
+    },
     "Keep the app open" : {
       "localizations" : {
         "ru" : {
