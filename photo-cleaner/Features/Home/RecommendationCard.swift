@@ -68,14 +68,23 @@ struct RecommendationCard: View {
             }
             .dsFont(DS.Typography.caption)
 
-            HStack(spacing: DS.Spacing.s) {
-                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text(recommendation.title)
-                        .dsFont(DS.Typography.title)
-                        .fixedSize(horizontal: false, vertical: true)
+            // The size is the hero — it's the reason to tap; the action sits under it.
+            HStack(alignment: .bottom, spacing: DS.Spacing.s) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(recommendation.value)
-                        .dsFont(DS.Typography.callout)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .dsFont(DS.Typography.display)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .contentTransition(.numericText())
+                    HStack(spacing: DS.Spacing.xxs) {
+                        Text(recommendation.title)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .bold, design: .rounded))
+                            .opacity(0.85)
+                    }
+                    .dsFont(DS.Typography.headline)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !typeSize.isAccessibilitySize {
@@ -87,6 +96,7 @@ struct RecommendationCard: View {
         .padding(.horizontal, DS.Spacing.l)
         .padding(.vertical, DS.Spacing.m)
         .dsTile(.recommendation)
+        .dsShimmer(in: RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
     }
 
     private var standardCard: some View {
