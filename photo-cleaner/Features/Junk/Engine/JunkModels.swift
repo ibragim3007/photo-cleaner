@@ -110,6 +110,12 @@ nonisolated struct JunkCache: Codable, Sendable {
 
     var version = JunkCache.version
     var entries: [String: JunkMetrics] = [:]
+    /// Saved midway, and no scan has finished on this device yet: good for skipping work,
+    /// not for telling the user what was found. Optional, so older files still load.
+    var isPartial: Bool?
+
+    /// At least one scan got to the end: the entries say what's junk and what isn't.
+    var hasFindings: Bool { !entries.isEmpty && isPartial != true }
 
     private static var url: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]

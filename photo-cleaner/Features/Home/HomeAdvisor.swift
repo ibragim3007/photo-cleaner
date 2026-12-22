@@ -123,7 +123,7 @@ nonisolated struct HomeLibraryNumbers: @unchecked Sendable {
 
     private mutating func measureJunk() {
         let cache = JunkCache.load()
-        guard !cache.entries.isEmpty else { return }
+        guard cache.hasFindings else { return }
         junkScanned = true
         let kept = JunkKept.load()
 

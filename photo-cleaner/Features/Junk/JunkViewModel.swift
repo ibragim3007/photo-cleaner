@@ -9,7 +9,11 @@ final class JunkViewModel {
     /// One for the app: a scan keeps going after the screen is left and is there on return.
     static let shared = JunkViewModel()
 
-    enum LibraryState: Equatable { case loading, denied, ready }
+    enum LibraryState: Equatable {
+        case loading, denied, ready
+        /// The scan hung and was left behind, with nothing found earlier to show.
+        case stalled
+    }
 
     private(set) var libraryState: LibraryState = .loading
     private(set) var progress = JunkScanProgress()
@@ -131,14 +135,18 @@ final class JunkViewModel {
         defer { isRefreshing = false }
 
         scanTask?.cancel()
+        progress = JunkScanProgress()
         let kept = JunkKept.load()
         let started = LibraryStamp.now
         // A compression or another scan may be running: this one waits its turn. A quiet
         // rescan also steps aside for a compression started meanwhile, then starts over.
-        let scanned = await HeavyWork.shared.perform(inBackground ? .refresh : .job, for: self, title: String(localized: "the junk search")) { [self] () -> [JunkPhoto]? in
+        let scanned = await HeavyWork.shared.perform(inBackground ? .refresh : .job, for: self, title: String(localized: "the junk search"), patience: .scan) { [self] () -> [JunkPhoto]? in
             let task = Task.detached(priority: inBackground ? .utility : .userInitiated) { [self] in
                 JunkScanner.scan(kept: kept) { progress in
-                    Task { @MainActor in self.progress = progress }
+                    Task { @MainActor in
+                        self.progress = progress
+                        HeavyWork.shared.progressed(self)
+                    }
                 }
             }
             scanTask = task
@@ -149,12 +157,30 @@ final class JunkViewModel {
             }
             return task.isCancelled ? nil : result
         }
-        guard let result = scanned, !Task.isCancelled else { return }
+        guard !Task.isCancelled else { return }
+        guard let result = scanned else {
+            scanStalled()
+            return
+        }
 
         show(result, firstTime: !inBackground)
         libraryState = .ready
         token = started
         Task.detached(priority: .utility) { LibraryStamp.save(started, as: Self.stampName) }
+        scanRun = nil
+        BackgroundJobs.shared.finished(self)
+    }
+
+    /// The scan hung. Earlier findings stay on screen; without them, say so instead of
+    /// claiming the library is clean. The token isn't touched, so the next visit scans again.
+    private func scanStalled() {
+        withAnimation(DS.Motion.standard) {
+            if photos.isEmpty {
+                libraryState = .stalled
+            } else {
+                toast = DSToastMessage(symbol: "exclamationmark", text: String(localized: "Couldn't check the new photos"), swatch: .amber)
+            }
+        }
         scanRun = nil
         BackgroundJobs.shared.finished(self)
     }
@@ -287,6 +313,8 @@ extension JunkViewModel: BackgroundJob {
                 detail: String(localized: "You can free up \(DS.Format.bytes(bytes))"),
                 progress: nil
             )
+        case .stalled where scanRun == nil:
+            return BackgroundJobStatus(title: String(localized: "The check didn't finish"), detail: String(localized: "Open to try again"), progress: nil)
         default:
             return nil
         }

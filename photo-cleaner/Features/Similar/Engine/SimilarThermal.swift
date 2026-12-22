@@ -19,7 +19,9 @@ nonisolated enum SimilarThermal {
             // Let the phone cool down a little before every batch.
             Thread.sleep(forTimeInterval: 2)
         }
-        return max(1, min(cores, cap))
+        // One core short of all: with a request per core Vision can lock itself up for good
+        // (see `JunkScanner`, Checking).
+        return max(1, min(cores - 1, cap))
     }
 
     /// The phone is warm enough that the scan has slowed down — worth telling the user.

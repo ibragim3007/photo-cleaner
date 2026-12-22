@@ -70,6 +70,16 @@ nonisolated enum JunkScanner {
         if Task.isCancelled { return [] }
         metrics = shared.withLock { $0 }
 
+        // Measured once is enough, even if the check below never gets to its end.
+        if !todo.isEmpty {
+            var measured = cache
+            measured.isPartial = cache.hasFindings ? nil : true
+            for i in todo {
+                if let m = metrics[i] { measured.entries[assets.items[i].localIdentifier] = m }
+            }
+            measured.save()
+        }
+
         // MARK: Checking — Vision on every candidate
 
         let candidates = (0..<n).filter { i in
@@ -78,7 +88,10 @@ nonisolated enum JunkScanner {
         }
         report(JunkScanProgress(phase: .checking, done: 0, total: candidates.count))
         shared.withLock { $0 = metrics }
-        forEachConcurrently(candidates.count, batch: 16, progress: {
+        // Never on all cores: an aesthetics request holds a slot of Vision's internal queue while
+        // it waits for a second one, so as many requests at once as there are slots (one per core)
+        // lock each other up for good.
+        forEachConcurrently(candidates.count, batch: 16, workers: SimilarThermal.workers, progress: {
             report(JunkScanProgress(phase: .checking, done: $0, total: candidates.count))
         }) { k in
             let i = candidates[k]
@@ -125,7 +138,7 @@ nonisolated enum JunkScanner {
     /// Nil when no scan has finished on this device yet.
     static func restore(kept: Set<String>) -> [JunkPhoto]? {
         let cache = JunkCache.load()
-        guard !cache.entries.isEmpty else { return nil }
+        guard cache.hasFindings else { return nil }
         let found = cache.entries.filter { id, m in
             !kept.contains(id) && m.bytes != nil && category(of: m) != nil
         }

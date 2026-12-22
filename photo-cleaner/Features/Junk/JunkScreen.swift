@@ -106,6 +106,23 @@ struct JunkScreen: View {
                     .buttonStyle(DSPrimaryButtonStyle())
             }
 
+        case .stalled:
+            DSEmptyState(
+                systemName: "exclamationmark.arrow.circlepath",
+                tint: DS.Palette.Tint.amber,
+                title: String(localized: "The check didn't finish"),
+                message: String(localized: "It took too long, so we stopped it. Your photos are untouched")
+            ) {
+                Button("Try Again") {
+                    Task { await viewModel.scan() }
+                }
+                .buttonStyle(DSPrimaryButtonStyle())
+            }
+
+        // Nothing found last time, but new photos are being checked: too early to say it's clean.
+        case .ready where viewModel.isEmpty && viewModel.isRefreshing:
+            JunkScanningView(progress: viewModel.progress, waitingBehind: viewModel.waitingBehind, isRecheck: true)
+
         case .ready where viewModel.isEmpty:
             DSEmptyState(
                 systemName: "sparkles",
@@ -113,16 +130,10 @@ struct JunkScreen: View {
                 title: String(localized: "No junk found"),
                 message: String(localized: "No blurry, dark or accidental shots found. Your library is in good shape")
             ) {
-                Button {
+                Button("Check Again") {
                     Task { await viewModel.scan() }
-                } label: {
-                    HStack(spacing: DS.Spacing.xs) {
-                        if viewModel.isRefreshing { ProgressView() }
-                        Text(viewModel.isRefreshing ? "Checking…" : "Check Again")
-                    }
                 }
                 .buttonStyle(.dsSecondary)
-                .disabled(viewModel.isRefreshing)
             }
 
         case .ready where viewMode == .swipe:
@@ -411,9 +422,12 @@ struct JunkScanningView: View {
     let progress: JunkScanProgress
     /// Still in line behind a compression or another scan: what it waits for, in the genitive.
     var waitingBehind: String? = nil
+    /// The library was checked before; only what's new since is looked at.
+    var isRecheck = false
 
     private var title: String {
         if waitingBehind != nil { return String(localized: "Queued") }
+        if isRecheck { return String(localized: "Checking new photos") }
         return switch progress.phase {
         case .reading: String(localized: "Reading your library")
         case .analyzing: String(localized: "Looking for bad shots")

@@ -5268,6 +5268,16 @@
         }
       }
     },
+    "Checking new photos" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверяем новые фото"
+          }
+        }
+      }
+    },
     "Checking · %lld of %lld" : {
       "localizations" : {
         "ru" : {
@@ -6046,6 +6056,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не удалось добавить в альбом"
+          }
+        }
+      }
+    },
+    "Couldn't check the new photos" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось проверить новые фото"
           }
         }
       }
@@ -8407,6 +8427,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Возможно, его уже удалили из медиатеки"
+          }
+        }
+      }
+    },
+    "It took too long, so we stopped it. Your photos are untouched" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Она шла слишком долго, и мы её остановили. С вашими фото ничего не случилось"
           }
         }
       }
@@ -13006,6 +13036,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Карточка уйдёт с главного экрана, а кнопка «Спрятать» — с фото. Всё, что внутри, останется под замком."
+          }
+        }
+      }
+    },
+    "The check didn't finish" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверка не завершилась"
           }
         }
       }

@@ -262,7 +262,7 @@ final class SimilarViewModel {
         let token = PHPhotoLibrary.shared().currentChangeToken
         // A compression or another scan may be running: this one waits its turn. A quiet
         // rescan also steps aside for a compression started meanwhile, then starts over.
-        let scanned = await HeavyWork.shared.perform(inBackground ? .refresh : .job, for: self, title: String(localized: "the similar photos search")) { [self] () -> SimilarScanResult? in
+        let scanned = await HeavyWork.shared.perform(inBackground ? .refresh : .job, for: self, title: String(localized: "the similar photos search"), patience: .quietScan) { [self] () -> SimilarScanResult? in
             let task = Task.detached(priority: inBackground ? .utility : .userInitiated) { [self] in
                 SimilarScanner.scan(since: start) { progress in
                     Task { @MainActor in self.progress = progress }

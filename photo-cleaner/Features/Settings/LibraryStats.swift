@@ -122,7 +122,7 @@ final class LibraryStats {
 
         if breakdown == nil { state = .scanning(0) }
         // A quiet refresh: waits for a compression or a scan, and steps aside for one started meanwhile.
-        let scanned = await HeavyWork.shared.perform(.refresh, for: self, title: String(localized: "counting your library")) {
+        let scanned = await HeavyWork.shared.perform(.refresh, for: self, title: String(localized: "counting your library"), patience: .quietScan) {
             await Self.scan(keeping: Self.heaviestCount) { progress in
                 Task { @MainActor in LibraryStats.shared.report(progress) }
             }
