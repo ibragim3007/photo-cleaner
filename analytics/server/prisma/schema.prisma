@@ -1,0 +1,47 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// One app event, in the shape the iOS app logs them: a name and its parameters.
+model Event {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  name       String
+  params     Json     @default("{}")
+  occurredAt DateTime @map("occurred_at") @db.Timestamptz(3)
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  @@index([name, occurredAt])
+  @@map("events")
+}
+
+enum Role {
+  ADMIN
+}
+
+/// Someone who can sign in to the dashboard.
+model User {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  login        String    @unique
+  passwordHash String    @map("password_hash")
+  role         Role
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  sessions     Session[]
+
+  @@map("users")
+}
+
+model Session {
+  /// SHA-256 of the cookie's token, so a leaked table can't be used to sign in.
+  tokenHash String   @id @map("token_hash")
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("sessions")
+}
