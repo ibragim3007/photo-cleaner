@@ -62,6 +62,16 @@ enum PaywallAnalytics {
         log("paywall_shown", ["source": source.rawValue])
     }
 
+    /// A step of the onboarding paywall came up: `found`, `result` or `plans`.
+    static func step(_ name: String, source: PaywallSource) {
+        log("paywall_step", ["source": source.rawValue, "step": name])
+    }
+
+    /// «Посмотреть другие предложения» on the onboarding paywall: the sheet with every plan.
+    static func otherPlansShown(_ source: PaywallSource) {
+        log("paywall_other_plans", ["source": source.rawValue])
+    }
+
     /// The paywall opened without full photo access: the access gate is up instead of the plans.
     static func accessGateShown(_ source: PaywallSource, access: PhotoAuthorizationState) {
         log("paywall_access_gate_shown", ["source": source.rawValue, "access": "\(access)"])

@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// «CleanMe Премиум», built on the user's own numbers. A sheet everywhere but
-/// onboarding, where it's a page of the flow (`onClose`).
+/// onboarding, where it's a page of the flow (`onClose`) and has pages of its own,
+/// built around the user's photos (`OnboardingPaywall`).
 ///
 /// 1. **Main** — how much the gallery could give back, two plans side by side, one button.
 /// 2. **Gift** — on every third launch (2, 5, 8…), closing the paywall brings a gift box
@@ -50,6 +51,10 @@ struct PaywallView: View {
     @State private var didUnlock = false
     @State private var giftDeadline = Date.distantFuture
     @State private var closeReveal: Task<Void, Never>?
+    /// The plans came up: at once, or on the last page in onboarding.
+    @State private var showsPlans = false
+    /// Onboarding's «Другие предложения» are up.
+    @State private var showsOtherPlans = false
 
     var body: some View {
         ZStack {
@@ -58,6 +63,9 @@ struct PaywallView: View {
                 if needsFullAccess {
                     PaywallAccessGate(status: effectiveAccess, onOpenAccess: openAccess)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                } else if isOnboarding {
+                    onboardingStage
+                        .transition(.opacity)
                 } else {
                     mainStage
                         .transition(.asymmetric(
@@ -80,6 +88,7 @@ struct PaywallView: View {
         .animation(.spring(response: 0.55, dampingFraction: 0.86), value: stage)
         .animation(.spring(response: 0.55, dampingFraction: 0.86), value: needsFullAccess)
         .onAppear {
+            showsPlans = !isOnboarding
             openedLocked = needsFullAccess
             if openedLocked {
                 PaywallAnalytics.accessGateShown(source, access: effectiveAccess)
@@ -88,13 +97,14 @@ struct PaywallView: View {
                 numbers = insights
             }
             // Nothing to sell behind the gate, so no reason to hold the way out.
-            revealClose(after: openedLocked ? 0.8 : 2.2)
+            // In onboarding the cross waits for the plans.
+            if openedLocked || !isOnboarding { revealClose(after: openedLocked ? 0.8 : 2.2) }
         }
         // Measured once the whole gallery is in view — again, if it only just came into view.
         .task(id: needsFullAccess) {
             guard !needsFullAccess else { return }
             if insights != nil, !openedLocked { return countUp() }
-            let measured = await PaywallInsights.measure()
+            let measured = isOnboarding ? await PaywallInsights.measureOnboarding() : await PaywallInsights.measure()
             withAnimation(DS.Motion.standard) { numbers = measured }
             countUp()
         }
@@ -108,6 +118,7 @@ struct PaywallView: View {
             DSHaptics.shared.play(.save)
             PaywallAnalytics.accessGranted(source)
             PaywallAnalytics.shown(source)
+            if isOnboarding { hideClose() }
             trackImpression()
         }
         // A pending purchase that went through, or Premium bought on another device.
@@ -132,8 +143,120 @@ struct PaywallView: View {
         return chosen ?? offer.best
     }
 
+    private var isOnboarding: Bool { source == .onboarding }
+
     private var hasFindings: Bool { numbers?.hasFindings == true }
     private var reclaimable: Int64 { numbers?.reclaimable ?? 0 }
+
+    // MARK: - Onboarding
+
+    private var onboardingStage: some View {
+        OnboardingPaywall(numbers: numbers, onPage: { page in
+            PaywallAnalytics.step(page.rawValue, source: source)
+            guard page == .plans else { return }
+            showsPlans = true
+            trackImpression()
+            revealClose(after: 1.6)
+        }) {
+            onboardingFooter
+        }
+    }
+
+    /// One offer, the best one, so there's nothing to weigh up. The rest is behind a quiet link.
+    private var onboardingFooter: some View {
+        VStack(spacing: DS.Spacing.xs) {
+            if let best = offer?.best {
+                PaywallPlanRow(plan: best)
+                planTerms(best)
+            } else {
+                PaywallPlanRow.placeholder
+                    .accessibilityHidden(true)
+            }
+
+            VStack(spacing: DS.Spacing.xs) {
+                if !showsOtherPlans { noteView }
+                if let best = offer?.best {
+                    purchaseButton(title: onboardingButtonTitle(best), plan: best)
+                } else {
+                    offerPlaceholder
+                }
+            }
+            .padding(.top, DS.Spacing.xs)
+
+            if let offer, offer.paywallPlans.count > 1 { otherPlansButton }
+            legalLinks
+        }
+        .animation(DS.Motion.standard, value: note)
+        .animation(DS.Motion.standard, value: offer?.offeringID)
+        .sheet(isPresented: $showsOtherPlans, onDismiss: resetChoice) { otherPlansSheet }
+    }
+
+    private var otherPlansButton: some View {
+        Button {
+            DSHaptics.shared.play(.tap)
+            note = nil
+            showsOtherPlans = true
+            PaywallAnalytics.otherPlansShown(source)
+        } label: {
+            Text("See other plans")
+                .dsFont(DS.Typography.callout)
+                .fontWeight(.semibold)
+                .foregroundStyle(DS.Palette.accentInk)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, DS.Spacing.m)
+                .frame(minHeight: 40)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
+        .disabled(isWorking)
+    }
+
+    /// Every plan, the best one picked; the purchase goes the same way as on the page.
+    @ViewBuilder
+    private var otherPlansSheet: some View {
+        if let offer, let selectedPlan {
+            PaywallPlansSheet(offer: offer, selectedID: selectedPlan.id, onSelect: select) {
+                noteView
+                purchaseButton(title: onboardingButtonTitle(selectedPlan), plan: selectedPlan)
+                planTerms(selectedPlan)
+            }
+            .interactiveDismissDisabled(isWorking)
+            .animation(DS.Motion.standard, value: note)
+        }
+    }
+
+    /// Back on the page the offer is the best plan again, and so is the sheet's next opening.
+    private func resetChoice() {
+        selectedPlanID = nil
+        note = nil
+    }
+
+    /// «Отменить можно в любой момент», or what comes after the free days.
+    private func planTerms(_ plan: PremiumPlan) -> some View {
+        Text(plan.introText == nil ? String(localized: "Cancel anytime") : plan.termsText)
+            .dsFont(DS.Typography.caption)
+            .foregroundStyle(DS.Palette.textSecondary)
+            .multilineTextAlignment(.center)
+            .contentTransition(.opacity)
+    }
+
+    private func onboardingButtonTitle(_ plan: PremiumPlan) -> String {
+        if plan.hasFreeTrial { return String(localized: "Start for Free") }
+        return hasFindings ? String(localized: "Free Up \(DS.Format.bytes(reclaimable))") : String(localized: "Remove Limits")
+    }
+
+    /// Restore, and the legal pages once they have an address.
+    private var legalLinks: some View {
+        HStack(spacing: DS.Spacing.m) {
+            restoreButton
+            if let terms = AppLinks.terms { Link("Terms", destination: terms) }
+            if let privacy = AppLinks.privacy { Link("Privacy", destination: privacy) }
+        }
+        .dsFont(DS.Typography.caption)
+        .foregroundStyle(DS.Palette.textTertiary)
+        .tint(DS.Palette.textSecondary)
+    }
 
     // MARK: - Main
 
@@ -577,7 +700,7 @@ struct PaywallView: View {
 
     /// Once per presentation, as soon as the plans are on screen.
     private func trackImpression() {
-        guard !didTrackImpression, !needsFullAccess, let offer else { return }
+        guard !didTrackImpression, showsPlans, !needsFullAccess, let offer else { return }
         didTrackImpression = true
         premium.trackImpression(of: offer)
     }
@@ -636,6 +759,7 @@ struct PaywallView: View {
         guard !didUnlock else { return }
         didUnlock = true
         DSHaptics.shared.play(.save)
+        showsOtherPlans = false
         onUnlock()
         leave()
     }

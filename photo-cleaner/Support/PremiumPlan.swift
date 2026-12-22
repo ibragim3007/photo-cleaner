@@ -133,6 +133,11 @@ struct PremiumPlan: Identifiable {
         )
     }
 
+    /// The first period costs nothing — unlike a paid intro price, which is still a price.
+    var hasFreeTrial: Bool {
+        introText != nil && package?.storeProduct.introductoryDiscount?.paymentMode == .freeTrial
+    }
+
     /// What one week costs on this plan.
     var weeklyPrice: Decimal { price * 7 / period.days }
 

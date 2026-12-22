@@ -156,7 +156,7 @@ struct OnboardingLibraryPage: View {
         if ProcessInfo.processInfo.arguments.contains("-demoLibraryReport") {
             async let pacing: Void = advance()
             breakdown = OnboardingLibraryReport.demoBreakdown
-            estimate = OnboardingLibraryReport.demoEstimate
+            estimate = .demo
             await pacing
             reveal()
             return
@@ -489,14 +489,6 @@ private struct OnboardingLibraryReport: View {
         ]
         return breakdown
     }()
-
-    static let demoEstimate = LibraryCleanupEstimate(
-        heavyVideos: .init(count: 14, bytes: 6_400_000_000),
-        compressibleVideos: .init(count: 96, bytes: 2_300_000_000),
-        series: .init(count: 320, bytes: 1_100_000_000),
-        livePhotos: .init(count: 1_480, bytes: 2_700_000_000),
-        screenshots: .init(count: 740, bytes: 1_900_000_000)
-    )
     #endif
 
     // MARK: Empty

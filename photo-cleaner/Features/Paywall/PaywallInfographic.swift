@@ -159,7 +159,7 @@ struct PaywallPlanTile: View {
                         .dsFont(DS.Typography.headline)
                         .foregroundStyle(isSelected ? DS.Palette.textPrimary : DS.Palette.textSecondary)
                     Spacer(minLength: DS.Spacing.xs)
-                    radio
+                    PaywallPlanRadio(isSelected: isSelected)
                 }
                 .padding(.bottom, DS.Spacing.s)
 
@@ -215,8 +215,13 @@ struct PaywallPlanTile: View {
 
     /// Below a percent there's nothing to show off.
     private var isDiscounted: Bool { saving >= 0.01 }
+}
 
-    private var radio: some View {
+/// The plan's selection mark: an empty ring, or a blue check.
+struct PaywallPlanRadio: View {
+    let isSelected: Bool
+
+    var body: some View {
         ZStack {
             Circle()
                 .strokeBorder(DS.Palette.stroke, lineWidth: DS.Line.emphasis)

@@ -42,6 +42,15 @@ struct PaywallInsights: Equatable {
     /// Biggest first; only the ones with something to free.
     var categories: [Category] = []
 
+    /// What the onboarding paywall shows of the user's own library; empty elsewhere.
+    var samples = LibraryCleanupEstimate.Samples()
+    /// Things Premium deletes at once: heavy videos, extra shots, screenshots.
+    var extrasCount = 0
+    var compressibleVideos = 0
+    var photoCount = 0
+    /// The whole library, in bytes.
+    var libraryBytes: Int64 = 0
+
     var reclaimable: Int64 { categories.reduce(0) { $0 + $1.bytes } }
 
     /// Enough found to lead with the number; otherwise the paywall leads with the full iPhone.
@@ -49,6 +58,15 @@ struct PaywallInsights: Equatable {
 
     /// New photos the freed space would hold — the same count the onboarding report gives.
     var photosWorth: Int { LibraryCleanupEstimate.photosWorth(reclaimable) }
+
+    /// How long a Full HD video the space holds: «4 ч», «35 мин». The iPhone camera writes
+    /// about 60 MB a minute at 1080p, 30 fps (Settings → Camera).
+    static func videoTime(_ bytes: Int64) -> String {
+        let minutes = Int(bytes / 60_000_000)
+        return minutes >= 60
+            ? String(localized: "\(minutes / 60) h", comment: "Hours of video")
+            : String(localized: "\(max(1, minutes)) min", comment: "Minutes of video")
+    }
 
     // MARK: Measuring
 
@@ -123,8 +141,24 @@ struct PaywallInsights: Equatable {
         ]
         return PaywallInsights(
             storage: DeviceStorage.current(),
-            categories: all.filter { $0.bytes > 0 }.sorted { $0.bytes > $1.bytes }
+            categories: all.filter { $0.bytes > 0 }.sorted { $0.bytes > $1.bytes },
+            samples: estimate.samples,
+            extrasCount: estimate.heavyVideos.count + estimate.series.count + estimate.screenshots.count,
+            compressibleVideos: estimate.compressibleVideos.count,
+            photoCount: estimate.photoCount,
+            libraryBytes: estimate.library.bytes
         )
+    }
+
+    /// The onboarding paywall's numbers when the report didn't hand them over: photo access
+    /// came only at the paywall's own gate.
+    static func measureOnboarding() async -> PaywallInsights {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-demoPaywall") { return .onboardingDemo }
+        if ProcessInfo.processInfo.arguments.contains("-demoPaywallRoomy") { return .onboardingRoomy }
+        if ProcessInfo.processInfo.arguments.contains("-demoPaywallClean") { return .onboardingClean }
+        #endif
+        return onboarding(await LibraryMeasurements.shared.cleanupEstimate())
     }
 
     // MARK: Samples
@@ -139,6 +173,28 @@ struct PaywallInsights: Equatable {
             Category(kind: .screenshots, title: "This week's screenshots", detail: "41 screenshots", bytes: 380_000_000),
         ]
     )
+
+    /// The onboarding paywall's sample: the same finds as the demo library report.
+    static var onboardingDemo: PaywallInsights {
+        var insights = onboarding(.demo)
+        insights.storage = DeviceStorage(free: 21_000_000_000, total: 256_000_000_000)
+        return insights
+    }
+
+    /// Plenty of free space: the gain is told by the library instead.
+    static var onboardingRoomy: PaywallInsights {
+        var insights = onboardingDemo
+        insights.storage = DeviceStorage(free: 390_000_000_000, total: 512_000_000_000)
+        return insights
+    }
+
+    /// A tidy library: photos, but nothing to clear.
+    static var onboardingClean: PaywallInsights {
+        var insights = PaywallInsights(storage: DeviceStorage(free: 90_000_000_000, total: 256_000_000_000))
+        insights.samples.recent = LibraryCleanupEstimate.demo.samples.recent
+        insights.photoCount = 640
+        return insights
+    }
 
     /// Nothing scanned yet: only the storage is known.
     static let storageOnly = PaywallInsights(storage: DeviceStorage(free: 9_000_000_000, total: 128_000_000_000))
