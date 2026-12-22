@@ -3,6 +3,7 @@ import SwiftUI
 /// First-launch flow: welcome → features → privacy → photo access → library report → ten swipes on the
 /// user's own photos → Premium → notifications → the home screen.
 /// Without photo access (or photos) the swipes are skipped and Premium comes right after.
+/// Closed halfway (iOS does that when access changes in Settings), it carries on from `OnboardingProgress`.
 struct OnboardingView: View {
     /// `UserDefaults` flag: the flow was finished once. Launch with `-resetOnboarding` (Debug) to see it again.
     static let completedKey = "onboarding.completed"
@@ -48,7 +49,9 @@ struct OnboardingView: View {
                 if PhotoManager.shared.currentAuthorization().isGranted {
                     go(to: .library)
                 } else {
-                    showPaywall()
+                    // Photo access stays the saved step: turned on in Settings from the paywall,
+                    // it still leads to the report that was skipped.
+                    showPaywall(savesStep: false)
                 }
             }
         case .library:
@@ -59,24 +62,28 @@ struct OnboardingView: View {
         case .tour:
             // The real «Свайп фото», dealing just the try-out's cards; its «Продолжить» opens Premium.
             NavigationStack {
-                PhotoSwipeScreen(tour: OnboardingTour(onFinish: showPaywall))
+                PhotoSwipeScreen(tour: OnboardingTour(onFinish: { showPaywall() }))
             }
         case .paywall:
             // A page of the flow, not a sheet: closed or bought, it hands over to notifications.
             PaywallView(source: .onboarding, insights: paywallInsights, onClose: { go(to: .notifications) })
         case .notifications:
-            OnboardingNotificationsPage(onContinue: onFinish)
+            OnboardingNotificationsPage {
+                OnboardingProgress().clear()
+                onFinish()
+            }
         }
     }
 
-    private func go(to next: OnboardingStep) {
+    private func go(to next: OnboardingStep, savesStep: Bool = true) {
         DSHaptics.shared.play(.tap)
+        if savesStep { OnboardingProgress().save(next) }
         Task { @MainActor in step = next }
     }
 
     /// Premium next; someone who already has it goes straight on.
-    private func showPaywall() {
-        go(to: PremiumAccess.shared.isPremium ? .notifications : .paywall)
+    private func showPaywall(savesStep: Bool = true) {
+        go(to: PremiumAccess.shared.isPremium ? .notifications : .paywall, savesStep: savesStep)
     }
 }
 
@@ -94,7 +101,8 @@ enum OnboardingStep: Int, CaseIterable {
     static let progressCount = allCases.count - 2
     var progressIndex: Int { self == .notifications ? Self.progressCount - 1 : rawValue - 1 }
 
-    /// Where the flow opens. In Debug, `-onboardingStep library` (any case name) jumps straight there.
+    /// Where the flow opens: the welcome screen, or the step it was closed on.
+    /// In Debug, `-onboardingStep library` (any case name) jumps straight there.
     static var launchStep: OnboardingStep {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
@@ -103,7 +111,10 @@ enum OnboardingStep: Int, CaseIterable {
             return step
         }
         #endif
-        return .welcome
+        return OnboardingProgress().resumeStep(
+            access: PhotoManager.shared.currentAuthorization(),
+            isPremium: PremiumAccess.shared.isPremium
+        )
     }
 }
 
