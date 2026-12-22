@@ -69,6 +69,30 @@ extension View {
         background(DS.Palette.background.ignoresSafeArea())
     }
 
+    /// Bottom actions on a solid screen-colored ground: content fades out just above them
+    /// and never shows between or under the buttons.
+    func dsBottomBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
+        let bar = bar()
+        return safeAreaInset(edge: .bottom) {
+            bar
+                .frame(maxWidth: .infinity)
+                .background {
+                    DS.Palette.background
+                        .overlay(alignment: .top) {
+                            LinearGradient(
+                                colors: [DS.Palette.background.opacity(0), DS.Palette.background],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .frame(height: DS.Spacing.xl)
+                            .offset(y: -DS.Spacing.xl)
+                            .allowsHitTesting(false)
+                        }
+                        .ignoresSafeArea(edges: .bottom)
+                }
+        }
+    }
+
     /// Staggered entrance animation. `index` sets the delay order.
     func dsAppear(index: Int = 0) -> some View {
         modifier(DSAppearModifier(index: index))

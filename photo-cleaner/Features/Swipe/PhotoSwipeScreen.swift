@@ -233,18 +233,16 @@ struct PhotoSwipeScreen: View {
                         size: viewModel.spaceToBeFreedFormatted,
                         compressCount: viewModel.compressQueue.count,
                         open: { showsTrash = true }
-                    )
+                    ),
+                    header: viewModel.tour == nil ? AnyView(dailyProgress) : nil
                 ) { item, _ in
                     SwipeCardActions(asset: item.asset, sharer: sharer)
                     sessionActions
                 }
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    if viewModel.tour == nil { dailyProgress }
-                }
                 // A new period deals a fresh pile.
                 .id(viewModel.period)
                 .transition(.opacity)
-            } else if viewModel.isLoading || (tour != nil && !viewModel.hasLoaded) {
+            } else if viewModel.isLoading || !viewModel.hasLoaded {
                 ProgressView()
             } else if let tour {
                 tourFinish(tour)
@@ -334,7 +332,7 @@ struct PhotoSwipeScreen: View {
                 if isPickerOpen {
                     Rectangle()
                         .fill(DS.Palette.scrim)
-                        .ignoresSafeArea(edges: .bottom)
+                        .ignoresSafeArea()
                         .onTapGesture { setPicker(open: false) }
                         .transition(.opacity)
                         .accessibilityLabel("Close")

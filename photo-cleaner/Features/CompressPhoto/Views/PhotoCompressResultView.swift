@@ -59,7 +59,7 @@ struct PhotoCompressResultView: View {
             .padding(.bottom, DS.Spacing.xl)
         }
         .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .bottom) { actions }
+        .dsBottomBar { actions }
     }
 
     // MARK: Actions

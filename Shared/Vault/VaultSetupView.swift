@@ -74,7 +74,7 @@ struct VaultSetupView: View {
                 Text("Vault")
                     .dsFont(DS.Typography.display)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text(context ?? "Private photos and videos, behind a passcode")
+                Text(context ?? String(localized: "Private photos and videos behind a passcode"))
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
             }

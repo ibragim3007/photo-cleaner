@@ -57,8 +57,6 @@ struct SimilarScreen: View {
                     }
                 }
             }
-            .overlay(alignment: .topTrailing) { menuLayer }
-            .overlay(alignment: .top) { tabPanelLayer }
             .onChange(of: viewModel.tab) { resetPass() }
             .onChange(of: viewMode) {
                 isMenuOpen = false
@@ -83,6 +81,9 @@ struct SimilarScreen: View {
                     }
                 }
             }
+            // Over the bottom bar too, so the scrim dims the whole screen.
+            .overlay(alignment: .topTrailing) { menuLayer }
+            .overlay(alignment: .top) { tabPanelLayer }
             .animation(.spring(response: 0.42, dampingFraction: 0.8), value: isSwiping || viewModel.deletablePhotos.isEmpty)
             .animation(DS.Motion.standard, value: viewMode)
             // Swipes have their own haptics.
@@ -456,7 +457,7 @@ struct SimilarScreen: View {
             if isTabPanelOpen {
                 Rectangle()
                     .fill(DS.Palette.scrim)
-                    .ignoresSafeArea(edges: .bottom)
+                    .ignoresSafeArea()
                     .onTapGesture { setTabPanel(open: false) }
                     .transition(.opacity)
                     .accessibilityLabel("Close")
@@ -497,7 +498,7 @@ struct SimilarScreen: View {
                 if isMenuOpen {
                     Rectangle()
                         .fill(DS.Palette.scrim)
-                        .ignoresSafeArea(edges: .bottom)
+                        .ignoresSafeArea()
                         .onTapGesture { setMenu(open: false) }
                         .transition(.opacity)
                         .accessibilityLabel("Close")

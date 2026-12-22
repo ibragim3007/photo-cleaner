@@ -90,7 +90,7 @@ struct CompressResultView: View {
             .padding(.bottom, DS.Spacing.xl)
         }
         .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .bottom) {
+        .dsBottomBar {
             VStack(spacing: DS.Spacing.s) {
                 if doneCount > 0, !viewModel.originalsDeleted {
                     Button {

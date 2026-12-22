@@ -32,6 +32,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
     var confirms: [SwipeConfirmAction<Item>]
     /// The photo deck pairs trash with undo and moves all corner actions into one menu.
     let trashButton: SwipeTrashButton?
+    /// Sits above the cards and dims together with them while the «…» menu is open.
+    var header: AnyView?
     private var isMinimal: Bool { trashButton != nil }
 
     init(
@@ -45,6 +47,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         vault: SwipeVaultAction<Item>? = nil,
         confirms: [SwipeConfirmAction<Item>] = [],
         trashButton: SwipeTrashButton? = nil,
+        header: AnyView? = nil,
         @ViewBuilder accessory: @escaping (Item, SwipeCardContent?) -> Accessory,
         @ViewBuilder media: @escaping (Item, SwipeCardContent?, Bool) -> Media
     ) {
@@ -60,6 +63,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         self.vault = vault
         self.confirms = confirms
         self.trashButton = trashButton
+        self.header = header
     }
 
     /// Baked cards for the visible pile plus the last couple thrown (instant undo).
@@ -186,6 +190,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         .overlay(alignment: .bottom) { trashHintLayer }
         .padding(.horizontal, DS.Spacing.l)
         .padding(.vertical, DS.Spacing.s)
+        .safeAreaInset(edge: .top, spacing: 0) { header }
         .overlay(alignment: .topTrailing) { menuLayer }
         .onChange(of: visible.first?.id) { _, _ in
             liftedID = nil
@@ -210,7 +215,7 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
                 if isMenuOpen {
                     Rectangle()
                         .fill(DS.Palette.scrim)
-                        .ignoresSafeArea(edges: .bottom)
+                        .ignoresSafeArea()
                         .onTapGesture { setMenu(open: false) }
                         .transition(.opacity)
                         .accessibilityLabel("Close")
@@ -902,12 +907,13 @@ extension SwipeDeck where Media == EmptyView {
         vault: SwipeVaultAction<Item>? = nil,
         confirms: [SwipeConfirmAction<Item>] = [],
         trashButton: SwipeTrashButton? = nil,
+        header: AnyView? = nil,
         @ViewBuilder accessory: @escaping (Item, SwipeCardContent?) -> Accessory
     ) {
         self.init(
             items: items, style: style, load: load, onSwipe: onSwipe,
             canUndo: canUndo, onUndo: onUndo, caption: caption, vault: vault, confirms: confirms,
-            trashButton: trashButton, accessory: accessory
+            trashButton: trashButton, header: header, accessory: accessory
         ) { _, _, _ in EmptyView() }
     }
 }

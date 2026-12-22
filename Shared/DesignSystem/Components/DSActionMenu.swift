@@ -118,7 +118,7 @@ struct DSActionMenuLayer<Rows: View>: View {
             if isOpen {
                 Rectangle()
                     .fill(DS.Palette.scrim)
-                    .ignoresSafeArea(edges: .bottom)
+                    .ignoresSafeArea()
                     .onTapGesture { close() }
                     .transition(.opacity)
                     .accessibilityLabel("Close")

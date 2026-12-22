@@ -54,7 +54,11 @@ struct SwipeGiftReveal: View {
                     }
                     number
                 }
-                .frame(height: 220)
+                // The whole disc, so the headline below never touches it.
+                .frame(height: 260)
+                // The ladder needs the room on small screens: the disc makes way for it.
+                .scaleEffect(showsLadder ? 0.65 : 1)
+                .frame(height: showsLadder ? 169 : 260)
 
                 details
                     .padding(.top, DS.Spacing.l)
@@ -95,7 +99,7 @@ struct SwipeGiftReveal: View {
                 .contentTransition(.identity)
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
-            Text(DS.Format.unitWord(String(localized: "\(gift.total) swipes")))
+            Text(DS.Format.unitWord(String(localized: "\(gift.available) swipes")))
                 .font(.system(size: 22, weight: .heavy, design: .rounded))
                 .foregroundStyle(DS.Palette.textPrimary)
         }
@@ -103,7 +107,7 @@ struct SwipeGiftReveal: View {
         .opacity(boxGone ? 1 : 0)
         .scaleEffect(boxGone ? 1 : 0.4)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(gift.total) swipes")
+        .accessibilityLabel("\(gift.available) swipes")
     }
 
     // MARK: What's inside
@@ -129,15 +133,32 @@ struct SwipeGiftReveal: View {
         .offset(y: showsDetails ? 0 : 16)
     }
 
+    /// One row when it fits; otherwise the bonus drops below.
     private var chips: some View {
-        HStack(spacing: DS.Spacing.xs) {
-            chip(icon: AnyView(DSGlyphView(glyph: .cards, size: 13, weight: 0.12, style: swatch.ink)), text: String(localized: "\(gift.base) per day"))
-            if gift.streakBonus > 0 {
-                chip(icon: AnyView(Image(systemName: "flame.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(swatch.ink)), text: String(localized: "+\(gift.streakBonus) for your streak"))
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: DS.Spacing.xs) {
+                dailyChips
+                bonusChip
             }
-            if gift.isWelcome {
-                chip(icon: AnyView(Image(systemName: "gift.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(swatch.ink)), text: String(localized: "+\(gift.welcomeBonus) bonus"))
+            VStack(spacing: DS.Spacing.xs) {
+                HStack(spacing: DS.Spacing.xs) { dailyChips }
+                bonusChip
             }
+        }
+    }
+
+    @ViewBuilder
+    private var dailyChips: some View {
+        chip(icon: AnyView(DSGlyphView(glyph: .cards, size: 13, weight: 0.12, style: swatch.ink)), text: String(localized: "\(gift.base) per day"))
+        if gift.streakBonus > 0 {
+            chip(icon: AnyView(Image(systemName: "flame.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(swatch.ink)), text: String(localized: "+\(gift.streakBonus) for your streak"))
+        }
+    }
+
+    @ViewBuilder
+    private var bonusChip: some View {
+        if gift.bonus > 0 {
+            chip(icon: AnyView(Image(systemName: "gift.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(swatch.ink)), text: String(localized: "+\(gift.bonus) bonus"))
         }
     }
 
@@ -164,7 +185,7 @@ struct SwipeGiftReveal: View {
                 .foregroundStyle(DS.Palette.textSecondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            if gift.isWelcome {
+            if gift.bonus > 0 {
                 Text("Bonus swipes never expire. They're used once your daily ones run out.")
                     .dsFont(DS.Typography.caption)
                     .foregroundStyle(DS.Palette.textSecondary)
@@ -231,7 +252,7 @@ struct SwipeGiftReveal: View {
 
     private var headline: String {
         if gift.isWelcome {
-            return String(localized: "You've got \(gift.total) free swipes!")
+            return String(localized: "You've got \(gift.available) free swipes!")
         }
         if gift.streakDay >= 2 {
             return String(localized: "\(gift.streakDay)-day streak!")
@@ -259,7 +280,7 @@ struct SwipeGiftReveal: View {
     private func play() async {
         if reduceMotion {
             boxGone = true
-            shown = gift.total
+            shown = gift.available
             discOn = true
             withAnimation(.easeOut(duration: 0.3)) { isOn = true }
             withAnimation(.easeOut(duration: 0.3).delay(0.2)) { showsDetails = true }
@@ -293,10 +314,10 @@ struct SwipeGiftReveal: View {
         for step in 1...steps {
             let progress = Double(step) / Double(steps)
             let eased = 1 - pow(1 - progress, 3)
-            shown = Int((Double(gift.total) * eased).rounded())
+            shown = Int((Double(gift.available) * eased).rounded())
             await pause(1.0 / Double(steps))
         }
-        shown = gift.total
+        shown = gift.available
         withAnimation(.spring(response: 0.25, dampingFraction: 0.45)) { numberPop = true }
         await pause(0.18)
         withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { numberPop = false }

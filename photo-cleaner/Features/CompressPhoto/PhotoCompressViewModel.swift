@@ -632,7 +632,8 @@ extension PhotoCompressViewModel: BackgroundJob {
                 return BackgroundJobStatus(
                     title: runRemovesLive ? String(localized: "Removing Live is queued") : String(localized: "Photo compression is queued"),
                     detail: String(localized: "Starts after \(waitingBehind)"),
-                    progress: 0
+                    progress: 0,
+                    isQueued: true
                 )
             }
             let saved = savedBytes > 0 ? " · −\(DS.Format.bytes(savedBytes))" : ""

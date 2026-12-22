@@ -23,7 +23,7 @@ extension View {
     /// A compression or scan left mid-way keeps going in a bar at the bottom of this screen.
     /// Applied outside the screen's own bottom bars, so they sit above it.
     func backgroundJobBar() -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) { BackgroundJobHost() }
+        safeAreaBar(edge: .bottom, spacing: 0) { BackgroundJobHost() }
     }
 }
 

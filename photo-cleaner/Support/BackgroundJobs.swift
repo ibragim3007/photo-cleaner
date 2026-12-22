@@ -9,6 +9,8 @@ struct BackgroundJobStatus: Equatable {
     var progress: Double?
     /// The snackbar offers «×» to stop it.
     var canCancel = true
+    /// Still waiting for another job to end.
+    var isQueued = false
 
     var isFinished: Bool { progress == nil }
 }
@@ -31,7 +33,7 @@ extension BackgroundJob {
 }
 
 /// Every job that runs past its screen, and which of them are on screen right now.
-/// The app-wide snackbar shows the newest one whose screen is gone.
+/// The app-wide snackbar shows the newest one whose screen is gone, a queued one last.
 @MainActor
 @Observable
 final class BackgroundJobs {
@@ -58,8 +60,10 @@ final class BackgroundJobs {
     private init() {}
 
     /// The job the snackbar shows: the newest one with nothing on screen.
+    /// A job still in line never hides the one that's running.
     var offScreen: (any BackgroundJob)? {
-        jobs.last { screens[ObjectIdentifier($0)] == nil && $0.jobStatus != nil }
+        let hidden = jobs.filter { screens[ObjectIdentifier($0)] == nil && $0.jobStatus != nil }
+        return hidden.last { $0.jobStatus?.isQueued == false } ?? hidden.last
     }
 
     /// The running or unseen job of a kind, for a screen that should pick it back up.

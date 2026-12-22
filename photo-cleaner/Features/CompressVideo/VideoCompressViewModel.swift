@@ -418,7 +418,8 @@ extension VideoCompressViewModel: BackgroundJob {
                 return BackgroundJobStatus(
                     title: String(localized: "Video compression is queued"),
                     detail: String(localized: "Starts after \(waitingBehind)"),
-                    progress: 0
+                    progress: 0,
+                    isQueued: true
                 )
             }
             let saved = savedBytes > 0 ? " · −\(DS.Format.bytes(savedBytes))" : ""

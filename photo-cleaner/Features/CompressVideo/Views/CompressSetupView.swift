@@ -60,7 +60,7 @@ struct CompressSetupView: View {
             .padding(.bottom, DS.Spacing.xl)
         }
         .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .bottom) {
+        .dsBottomBar {
             VStack(spacing: DS.Spacing.s) {
             if !premium.isPremium {
                 CompressCreditsBar(selected: viewModel.selection.count, swatch: .ocean, onUpgrade: upgrade)

@@ -12,12 +12,18 @@ struct SwipeGift: Equatable {
     let welcomeBonus: Int
     /// Today's day of the streak, from 1.
     let streakDay: Int
+    /// Bonus swipes already in the reserve: not part of the gift, but there to spend today.
+    var savedBonus = 0
 
     /// Today's portion, burns at midnight.
     var daily: Int { base + streakBonus }
     /// Everything the gift adds.
     var total: Int { daily + welcomeBonus }
     var isWelcome: Bool { welcomeBonus > 0 }
+    /// Every bonus swipe there is, just given or saved from before.
+    var bonus: Int { welcomeBonus + savedBonus }
+    /// What the swipe screen counts from once the gift is open.
+    var available: Int { daily + bonus }
 }
 
 /// Swipes a user has for a mode.
@@ -204,7 +210,9 @@ final class DailySwipeQuota {
             base: limits.freeDaily,
             streakBonus: limits.streakBonus(streakDay: streakDay),
             welcomeBonus: welcomeDay == nil ? limits.welcomeBonus : 0,
-            streakDay: streakDay
+            streakDay: streakDay,
+            // Reserve swipes made before opening move onto the portion, so they count as saved.
+            savedBonus: reserve + reserveSpentToday
         )
     }
 

@@ -71,7 +71,7 @@ struct PhotoCompressSetupView: View {
             .padding(.bottom, DS.Spacing.xl)
         }
         .scrollIndicators(.hidden)
-        .safeAreaInset(edge: .bottom) {
+        .dsBottomBar {
             VStack(spacing: DS.Spacing.s) {
             if !premium.isPremium {
                 CompressCreditsBar(selected: runCount, swatch: .ocean, onUpgrade: upgrade)
@@ -126,7 +126,8 @@ struct PhotoCompressSetupView: View {
                 compressedBytes: viewModel.previewBytes,
                 isRendering: viewModel.isRenderingPreview
             )
-            .aspectRatio(4 / 3.5, contentMode: .fit)
+            // Low enough to keep the preset picker above the bottom bar on small screens.
+            .aspectRatio(4 / 2.6, contentMode: .fit)
             .id(viewModel.sample?.id)
             .transition(.opacity)
             .animation(DS.Motion.standard, value: viewModel.sample?.id)

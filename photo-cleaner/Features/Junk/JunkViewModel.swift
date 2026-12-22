@@ -274,7 +274,7 @@ extension JunkViewModel: BackgroundJob {
         switch libraryState {
         case .loading where scanRun != nil:
             if let waitingBehind {
-                return BackgroundJobStatus(title: String(localized: "Junk search is queued"), detail: String(localized: "Starts after \(waitingBehind)"), progress: 0)
+                return BackgroundJobStatus(title: String(localized: "Junk search is queued"), detail: String(localized: "Starts after \(waitingBehind)"), progress: 0, isQueued: true)
             }
             return BackgroundJobStatus(title: String(localized: "Looking for junk photos"), detail: progress.snackbarDetail, progress: progress.overall)
         case .ready where scanRun == nil:
