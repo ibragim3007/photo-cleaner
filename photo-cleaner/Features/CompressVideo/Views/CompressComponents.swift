@@ -105,6 +105,8 @@ struct SizeComparisonCard: View {
     let before: Int64
     let after: Int64
     var isEstimate = true
+    /// The estimate is still being measured: the figures wait as placeholders, so none is corrected on sight.
+    var isCounting = false
     var swatch: DS.Swatch = .ocean
 
     private var saved: Int64 { max(0, before - after) }
@@ -121,10 +123,11 @@ struct SizeComparisonCard: View {
                         .dsFont(DS.Typography.display)
                         .monospacedDigit()
                         .contentTransition(.numericText(value: Double(saved)))
-                        .foregroundStyle(saved > 0 ? swatch.ink : DS.Palette.textTertiary)
+                        .foregroundStyle(saved > 0 && !isCounting ? swatch.ink : DS.Palette.textTertiary)
+                        .redacted(reason: isCounting ? .placeholder : [])
                 }
                 Spacer(minLength: DS.Spacing.s)
-                if share >= 0.01 {
+                if share >= 0.01, !isCounting {
                     Text(DS.Format.reduction(share))
                         .dsFont(DS.Typography.headline)
                         .monospacedDigit()
@@ -142,19 +145,23 @@ struct SizeComparisonCard: View {
                 bar(
                     title: "After",
                     bytes: after,
-                    fraction: before > 0 ? Double(after) / Double(before) : 1,
-                    color: swatch.fill
+                    fraction: before > 0 && !isCounting ? Double(after) / Double(before) : 0,
+                    color: isCounting ? .clear : swatch.fill,
+                    isPlaceholder: isCounting
                 )
             }
         }
         .padding(DS.Spacing.l)
         .dsSurface()
         .animation(DS.Motion.standard, value: after)
+        .animation(DS.Motion.standard, value: isCounting)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Now \(DS.Format.bytes(before)), after \(DS.Format.bytes(after)), frees up \(DS.Format.bytes(saved))")
+        .accessibilityLabel(isCounting
+            ? Text("Counting…")
+            : Text("Now \(DS.Format.bytes(before)), after \(DS.Format.bytes(after)), frees up \(DS.Format.bytes(saved))"))
     }
 
-    private func bar(title: LocalizedStringKey, bytes: Int64, fraction: Double, color: Color) -> some View {
+    private func bar(title: LocalizedStringKey, bytes: Int64, fraction: Double, color: Color, isPlaceholder: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(title)
@@ -167,6 +174,7 @@ struct SizeComparisonCard: View {
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(bytes)))
                     .foregroundStyle(DS.Palette.textPrimary)
+                    .redacted(reason: isPlaceholder ? .placeholder : [])
             }
             GeometryReader { geo in
                 Capsule()

@@ -21,9 +21,13 @@ struct CleanupStanding: Equatable {
     let reclaimable: Int64
     /// `CleanupProgress.freedBytes` when measured.
     let freed: Int64
+    /// Home is suggesting a cleanup right below: «Всё чисто» would argue with it.
+    var hasSuggestion = false
 
     /// Nothing left worth a word.
-    var isClean: Bool { reclaimable < LibraryCleanupEstimate.worthMentioning }
+    var isClean: Bool {
+        reclaimable < LibraryCleanupEstimate.worthMentioning && !(hasSuggestion && reclaimable > 0)
+    }
 
     /// Share of «freed + still to free» that's already done; full once it's clean.
     var progress: Double {

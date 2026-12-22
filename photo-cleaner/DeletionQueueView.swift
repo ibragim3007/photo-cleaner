@@ -119,7 +119,7 @@ struct DeletionQueueView: View {
         DSSegmentedPicker(
             selection: $tab,
             options: [.delete, .compress],
-            swatch: activeTab == .delete ? .delete : .grape
+            swatch: activeTab == .delete ? .delete : .ocean
         ) { option, isSelected in
             HStack(spacing: 6) {
                 Text(option == .delete ? "Delete" : "Compress")
@@ -172,7 +172,7 @@ struct DeletionQueueView: View {
     /// What happens next, so «Сжать» doesn't feel like a leap.
     private var compressNote: some View {
         HStack(alignment: .top, spacing: DS.Spacing.s) {
-            DSGlyphBadge(glyph: .squeeze, swatch: .grape, size: 40)
+            DSGlyphBadge(glyph: .squeeze, swatch: .ocean, size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Photos get lighter but stay in your library")
                     .font(.system(size: 15, weight: .bold, design: .rounded))
@@ -195,12 +195,12 @@ struct DeletionQueueView: View {
             onCompress?()
         } label: {
             HStack(spacing: DS.Spacing.xs) {
-                DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: DS.Swatch.grape.onFill)
+                DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: DS.Palette.onAccent)
                 Text("Compress \(viewModel.compressQueue.count) photos")
                     .contentTransition(.numericText())
             }
         }
-        .buttonStyle(DSPrimaryButtonStyle(swatch: .grape))
+        .buttonStyle(DSPrimaryButtonStyle())
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.top, DS.Spacing.s)
         .padding(.bottom, DS.Spacing.xs)

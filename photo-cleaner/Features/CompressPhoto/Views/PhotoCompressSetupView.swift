@@ -21,7 +21,7 @@ struct PhotoCompressSetupView: View {
                 preview
                     .dsAppear(index: 0)
 
-                SizeComparisonCard(before: viewModel.selectedBytes, after: viewModel.estimatedBytes, swatch: .ocean)
+                SizeComparisonCard(before: viewModel.selectedBytes, after: viewModel.estimatedBytes, isCounting: !viewModel.isEstimateReady, swatch: .ocean)
                     .dsAppear(index: 1)
 
                 VStack(spacing: DS.Spacing.s) {
@@ -102,6 +102,11 @@ struct PhotoCompressSetupView: View {
             try? await Task.sleep(for: .milliseconds(220))
             guard !Task.isCancelled else { return }
             await viewModel.renderPreview()
+        }
+        .task {
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            viewModel.settleEstimate()
         }
     }
 
@@ -211,13 +216,13 @@ struct PhotoCompressSetupView: View {
         .padding(DS.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .dsSurface()
-        .animation(DS.Motion.standard, value: viewModel.estimatedSkipCount)
+        .animation(DS.Motion.standard, value: skipNote)
     }
 
     private var skipNote: String? {
         let skipped = viewModel.estimatedSkipCount
         let total = viewModel.selection.count
-        guard skipped > 0 else { return nil }
+        guard skipped > 0, viewModel.isEstimateReady else { return nil }
         if skipped == total {
             return String(localized: "These photos are already efficiently compressed. To shrink them, choose Compact.")
         }

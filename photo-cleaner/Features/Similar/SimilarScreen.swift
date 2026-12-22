@@ -24,7 +24,7 @@ struct SimilarScreen: View {
     /// What the viewer pages through: kept as opened, so «Не удалять» doesn't pull a page away.
     @State private var previewPhotos: [SimilarPhoto] = []
     @Namespace private var previewZoom
-    /// Asked anew each time the screen opens on found groups.
+    /// Asked once, over the first groups; the answer is kept and «…» changes it.
     @State private var hasChosenMode = false
     /// Kept from the first init, so the try-out doesn't vanish mid-way.
     @State private var tour: OnboardingTour?
@@ -32,6 +32,11 @@ struct SimilarScreen: View {
 
     init(tour: OnboardingTour? = nil) {
         _tour = State(initialValue: tour)
+        // The onboarding tour keeps to the grid.
+        if tour == nil, let saved = SimilarModeStore.mode {
+            _viewMode = State(initialValue: saved)
+            _hasChosenMode = State(initialValue: true)
+        }
     }
 
     var body: some View {
@@ -58,7 +63,14 @@ struct SimilarScreen: View {
                 }
             }
             .onChange(of: viewModel.tab) { resetPass() }
+            .onChange(of: viewModel.libraryState, initial: true) { _, state in
+                guard state == .ready else { return }
+                // One group needs no question, now or when a rescan finds more.
+                if !viewModel.isEmpty, groupCount == 1 { hasChosenMode = true }
+                resetPass()
+            }
             .onChange(of: viewMode) {
+                if tour == nil { SimilarModeStore.mode = viewMode }
                 isMenuOpen = false
                 isTabPanelOpen = false
                 resetPass()
@@ -164,9 +176,10 @@ struct SimilarScreen: View {
 
         case .ready where isChoosingMode:
             SimilarModeChooser(
-                groups: SimilarViewModel.Tab.allCases.reduce(0) { $0 + viewModel.groups(for: $1).count },
+                groups: groupCount,
                 photos: SimilarViewModel.Tab.allCases.reduce(0) { $0 + viewModel.photoCount(for: $1) }
             ) { mode in
+                SimilarModeStore.mode = mode
                 withAnimation(DS.Motion.standard) {
                     viewMode = mode
                     hasChosenMode = true
@@ -253,7 +266,12 @@ struct SimilarScreen: View {
 
     // MARK: Swipes
 
-    private var isSwiping: Bool { viewMode == .swipe }
+    /// With nothing found and nothing sorted, the «Всё чисто» screen stands in for the cards.
+    private var isSwiping: Bool {
+        viewMode == .swipe && !(viewModel.isEmpty && pass.completed.isEmpty)
+    }
+
+    private var groupCount: Int { viewModel.duplicates.count + viewModel.similar.count }
 
     private func resetPass() {
         showingReview = false
@@ -430,7 +448,7 @@ struct SimilarScreen: View {
 
     /// After a scan, before the groups: grid or one series at a time. The try-out keeps to the grid.
     private var isChoosingMode: Bool {
-        tour == nil && !hasChosenMode && viewModel.libraryState == .ready && !viewModel.isEmpty
+        tour == nil && !hasChosenMode && viewModel.libraryState == .ready && groupCount > 1
     }
 
     private var tabButton: some View {
@@ -667,6 +685,26 @@ struct SimilarScreen: View {
         .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
         .padding(.horizontal, DS.Spacing.screen)
         .padding(.bottom, DS.Spacing.xs)
+    }
+}
+
+// MARK: - Mode
+
+/// How the user likes to sort «Похожие»; `nil` until they pick.
+enum SimilarModeStore {
+    private static let key = "similar.viewMode"
+
+    static var mode: DSViewMode? {
+        get {
+            switch UserDefaults.standard.string(forKey: key) {
+            case "grid": .grid
+            case "swipe": .swipe
+            default: nil
+            }
+        }
+        set {
+            UserDefaults.standard.set(newValue.map { $0 == .swipe ? "swipe" : "grid" }, forKey: key)
+        }
     }
 }
 

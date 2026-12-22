@@ -172,6 +172,14 @@ final class PhotoCompressViewModel {
 
     /// Real-encode correction per source format, learned from the preview sample.
     private(set) var calibration: [LibraryPhoto.Format: Double] = [:]
+    /// The first sample was encoded (or couldn't be): the estimate no longer moves by itself.
+    private(set) var isEstimateReady = false
+
+    /// Stops waiting for a sample that takes long, e.g. one downloading from iCloud.
+    func settleEstimate() {
+        guard !isEstimateReady else { return }
+        withAnimation(DS.Motion.standard) { isEstimateReady = true }
+    }
 
     func estimatedBytes(for photo: LibraryPhoto) -> Int64 {
         let estimate = PhotoEncoder.estimatedBytes(for: photo, settings: settings, calibration: calibration[photo.format] ?? 1)
@@ -229,7 +237,10 @@ final class PhotoCompressViewModel {
         guard let sample else { return }
         let settings = settings
         isRenderingPreview = true
-        defer { isRenderingPreview = false }
+        defer {
+            isRenderingPreview = false
+            if !Task.isCancelled { settleEstimate() }
+        }
 
         if sampleData?.id != sample.id {
             previewOriginal = nil
@@ -369,6 +380,7 @@ final class PhotoCompressViewModel {
     /// Opens the flow for photos picked on another screen (e.g. «Свайп фото»).
     func prepare(with photos: [LibraryPhoto]) {
         guard phase != .running, phase != .replacing else { return }
+        isEstimateReady = false
         ownsLibrary = false
         self.photos = photos
         selection = Set(photos.map(\.id))
@@ -380,6 +392,7 @@ final class PhotoCompressViewModel {
     /// Fresh setup step for a new selection.
     func prepareSetup() {
         guard phase != .running, phase != .replacing else { return }
+        isEstimateReady = false
         phase = .setup
         jobs = []
         outcome = .none

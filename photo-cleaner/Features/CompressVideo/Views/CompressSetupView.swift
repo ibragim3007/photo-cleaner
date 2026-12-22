@@ -17,7 +17,7 @@ struct CompressSetupView: View {
                     .padding(.top, DS.Spacing.s)
                     .dsAppear(index: 0)
 
-                SizeComparisonCard(before: viewModel.selectedBytes, after: viewModel.estimatedBytes)
+                SizeComparisonCard(before: viewModel.selectedBytes, after: viewModel.estimatedBytes, isCounting: !viewModel.isEstimateReady)
                     .dsAppear(index: 1)
 
                 VStack(spacing: DS.Spacing.s) {
@@ -120,13 +120,13 @@ struct CompressSetupView: View {
         .padding(DS.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .dsSurface()
-        .animation(DS.Motion.standard, value: viewModel.estimatedSkipCount)
+        .animation(DS.Motion.standard, value: skipNote)
     }
 
     private var skipNote: String? {
         let skipped = viewModel.estimatedSkipCount
         let total = viewModel.selection.count
-        guard skipped > 0 else { return nil }
+        guard skipped > 0, viewModel.isEstimateReady else { return nil }
         if skipped == total {
             return String(localized: "These videos are already compressed efficiently. To make them smaller, choose Compact.")
         }

@@ -105,6 +105,10 @@ final class VideoCompressViewModel {
     /// Real codec/bitrate info, loaded for the selection in the background.
     private(set) var probes: [String: VideoProbe] = [:]
     private(set) var isProbing = false
+    /// Videos `loadProbes` has been through, readable or not.
+    private var probedIDs: Set<String> = []
+    /// Every selected video was looked at: the estimate won't move by itself anymore.
+    var isEstimateReady: Bool { selection.isSubset(of: probedIDs) }
 
     var mode: CompressionMode {
         quality == .lossless ? .lossless : .reduced(reduction)
@@ -213,18 +217,26 @@ final class VideoCompressViewModel {
 
     /// Reads codec and bitrate of the selected videos that are on the device,
     /// so estimates match the result. iCloud-only videos keep the rough estimate.
+    /// Applied all at once, so the total doesn't tick with every video.
     func loadProbes() async {
         guard !isProbing else { return }
         isProbing = true
         defer { isProbing = false }
 
-        for video in selectedVideos where probes[video.id] == nil {
+        let pending = selectedVideos.filter { !probedIDs.contains($0.id) }
+        var loaded: [String: VideoProbe] = [:]
+        for video in pending {
             guard !Task.isCancelled else { return }
             guard
                 let asset = try? await VideoLibrary.avAsset(for: video.asset, allowsNetwork: false),
                 let probe = try? await VideoProbe.load(from: asset, fileBytes: video.bytes)
             else { continue }
-            withAnimation(DS.Motion.standard) { probes[video.id] = probe }
+            loaded[video.id] = probe
+        }
+        guard !Task.isCancelled else { return }
+        withAnimation(DS.Motion.standard) {
+            probes.merge(loaded) { _, new in new }
+            probedIDs.formUnion(pending.map(\.id))
         }
     }
 
@@ -259,6 +271,7 @@ final class VideoCompressViewModel {
         BackgroundJobs.shared.release(self)
         selection = []
         probes = [:]
+        probedIDs = []
         guard ownsLibrary else { return }
         Task { await reload() }
     }

@@ -82,6 +82,11 @@ nonisolated struct HomeLibraryNumbers: @unchecked Sendable {
             .max { $0.bytes < $1.bytes }
     }
 
+    /// What the header says can be freed: never less than what a tile or the card offers.
+    func reclaimable(estimate: LibraryCleanupEstimate) -> Int64 {
+        max(estimate.bytes, similarBytes, junkBytes)
+    }
+
     static func measureDetails() -> HomeLibraryNumbers {
         var numbers = HomeLibraryNumbers()
         numbers.measureSimilar()

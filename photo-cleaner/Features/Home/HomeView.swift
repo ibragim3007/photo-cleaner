@@ -4,7 +4,7 @@ import SwiftUI
 struct HomeView: View {
     let onSelect: (AppMode) -> Void
 
-    @State private var standing: CleanupStanding?
+    @State private var freedBytes = CleanupProgress.freedBytes
     /// The library estimate behind `standing` — also the «Свайп видео» tile's count.
     @State private var estimate: LibraryCleanupEstimate?
     private let junk = JunkViewModel.shared
@@ -242,10 +242,19 @@ struct HomeView: View {
     /// The library estimate is cached until the library changes, so this is cheap on a return.
     private func refreshStanding() {
         Task {
-            let estimate = await LibraryMeasurements.shared.cleanupEstimate()
-            self.estimate = estimate
-            standing = CleanupStanding(reclaimable: estimate.bytes, freed: CleanupProgress.freedBytes)
+            estimate = await LibraryMeasurements.shared.cleanupEstimate()
+            freedBytes = CleanupProgress.freedBytes
         }
+    }
+
+    /// The header's figure, from the same measurements as the card and the tiles.
+    private var standing: CleanupStanding? {
+        guard let estimate, let numbers = advisor.numbers else { return nil }
+        return CleanupStanding(
+            reclaimable: numbers.reclaimable(estimate: estimate),
+            freed: freedBytes,
+            hasSuggestion: advisor.recommendation != nil
+        )
     }
 
     private func openSettings() {
@@ -288,7 +297,8 @@ struct HomeView: View {
             unavailable.formUnion([.compressPhotos, .compressVideos])
         }
         // Nothing big to free: point at today's swipes, the card no longer repeats them.
-        if let best = numbers.bestCleanupMode(estimate: estimate, excluding: unavailable) {
+        // «Всё чисто» in the header rules out a tile that promises space.
+        if standing?.isClean == false, let best = numbers.bestCleanupMode(estimate: estimate, excluding: unavailable) {
             return ModeTile.Highlight(mode: best.mode, bytes: best.bytes)
         }
         return unavailable.contains(.swipePhotos) ? nil : ModeTile.Highlight(mode: .swipePhotos, bytes: nil)

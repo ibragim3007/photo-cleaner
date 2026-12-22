@@ -33,13 +33,16 @@ struct JunkScreen: View {
                 }
                 if !isSwiping, viewModel.libraryState == .ready, !viewModel.visiblePhotos.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
-                        // Short, like the compress screens: the title and the view toggle share the bar.
-                        Button(viewModel.allSelected ? "Deselect" : "All") {
+                        // An icon keeps its width, so the title stays centered when it flips.
+                        Button {
                             withAnimation(DS.Motion.standard) { viewModel.toggleAll() }
+                        } label: {
+                            Image(systemName: viewModel.allSelected ? "checkmark.circle.fill" : "checkmark.circle")
+                                .fontWeight(.semibold)
+                                .foregroundStyle(DS.Palette.Tint.amber)
+                                .contentTransition(.symbolEffect(.replace))
                         }
-                        .fontWeight(.semibold)
-                        .foregroundStyle(DS.Palette.Tint.amber)
-                        .contentTransition(.interpolate)
+                        .accessibilityLabel(viewModel.allSelected ? Text("Deselect All") : Text("Select All"))
                     }
                 }
                 if hasPhotos {

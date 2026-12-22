@@ -47,12 +47,16 @@ struct PhotoCompressScreen: View {
                     }
                 } else if viewModel.libraryState == .ready {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button(viewModel.allVisibleSelected ? "Deselect" : "All") {
+                        // An icon keeps its width, so the title stays centered when it flips.
+                        Button {
                             withAnimation(DS.Motion.standard) { viewModel.toggleSelectAll() }
+                        } label: {
+                            Image(systemName: viewModel.allVisibleSelected ? "checkmark.circle.fill" : "checkmark.circle")
+                                .fontWeight(.semibold)
+                                .foregroundStyle(DS.Palette.accentInk)
+                                .contentTransition(.symbolEffect(.replace))
                         }
-                        .fontWeight(.semibold)
-                        .foregroundStyle(DS.Palette.accentInk)
-                        .contentTransition(.interpolate)
+                        .accessibilityLabel(viewModel.allVisibleSelected ? Text("Deselect All") : Text("Select All"))
                     }
                 }
                 if viewModel.libraryState == .ready {
