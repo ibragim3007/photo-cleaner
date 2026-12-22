@@ -2,10 +2,10 @@ import SwiftUI
 
 /// Right before photo access: the photos are checked on the iPhone and never leave it.
 ///
-/// One picture tells it: a phone with a little gallery that's being scanned, a brand-blue
-/// safe zone that closes around it and locks, and outside — a crossed-out cloud with
-/// «Photos uploaded: 0». It plays once, then idles: the scan keeps sweeping inside the
-/// phone and the dotted edge of the zone turns slowly. Settled at once under Reduce Motion.
+/// One picture tells it: a phone with a little gallery that's being scanned and a brand-blue
+/// safe zone that closes around it and locks. Then the photos try to get out: one after another
+/// they fly off, bump into the edge of the real iPhone — felt as a knock — and come back
+/// (`PrivacyPhotoFlight`). Settled at once, with no flights, under Reduce Motion.
 struct OnboardingPrivacyPage: View {
     let onContinue: () -> Void
 
@@ -22,6 +22,9 @@ struct OnboardingPrivacyPage: View {
                 .padding(.horizontal, DS.Spacing.screen)
                 .padding(.vertical, DS.Spacing.l)
                 .frame(maxHeight: .infinity)
+                // Photos fly over the title and the button on their way to the screen's edges.
+                .allowsHitTesting(false)
+                .zIndex(1)
 
             OnboardingFooter(title: String(localized: "Continue"), action: onContinue)
                 .dsAppear(index: 3)
@@ -32,43 +35,51 @@ struct OnboardingPrivacyPage: View {
 
 // MARK: - Illustration
 
-/// Phone + safe zone + lock, and the crossed-out cloud outside it.
+/// Phone + safe zone + lock, and the photos bouncing off the edges of the screen.
 private struct PrivacyIllustration: View {
-    static let size = CGSize(width: 360, height: 420)
+    static let size = CGSize(width: 360, height: 352)
 
     private static let zoneDiameter: CGFloat = 310
-    /// The zone sits a little below the middle, leaving the top for the cloud chip.
-    private static let zoneCenterY: CGFloat = 14
+    /// The zone sits a little above the middle, leaving room for the lock on its lower edge.
+    private static let zoneCenterY: CGFloat = -14
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var showsZone = false
     @State private var edgeDrawn: CGFloat = 0
     @State private var isLocked = false
-    @State private var showsChip = false
-    @State private var isCrossedOut = false
+    /// The zone is locked and settled: photos may try to leave.
+    @State private var isGuarding = false
+    @State private var flights: [PrivacyPhotoFlight] = []
+    /// Haptic tracks of the photos in the air: at most two are out at once.
+    @State private var knocks: [DSHaptics.Playback] = []
+    /// The drawn phone on the screen, for finding the screen's edges from it.
+    @State private var phoneFrame: CGRect = .zero
+
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack {
             zone
                 .offset(y: Self.zoneCenterY)
 
-            PrivacyPhone(scans: !reduceMotion)
+            PrivacyPhone(scans: !reduceMotion, flights: flights)
                 .onboardingPop(delay: 0.05, from: 0.85)
                 .onboardingFloat(amplitude: 3, period: 6, delay: 2.4)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { phoneFrame = $0 }
                 .offset(y: Self.zoneCenterY)
+                .zIndex(1)
 
             lock
                 .offset(y: Self.zoneCenterY + Self.zoneDiameter / 2)
-
-            UploadsChip(isCrossedOut: isCrossedOut)
-                .scaleEffect(showsChip ? 1 : 0.9)
-                .offset(y: showsChip ? 0 : -14)
-                .opacity(showsChip ? 1 : 0)
-                .offset(y: -Self.size.height / 2 + 24)
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .task { await play() }
+        .task(id: isGuarding && scenePhase == .active) {
+            guard isGuarding, scenePhase == .active else { return }
+            await sendPhotos()
+        }
+        .onDisappear { knocks.forEach { $0.stop() } }
     }
 
     // MARK: Parts
@@ -114,8 +125,6 @@ private struct PrivacyIllustration: View {
             showsZone = true
             edgeDrawn = 1
             isLocked = true
-            showsChip = true
-            isCrossedOut = true
             return
         }
         // Phone and its photos land first.
@@ -128,11 +137,49 @@ private struct PrivacyIllustration: View {
         DSHaptics.shared.play(.save)
 
         try? await Task.sleep(for: .seconds(0.45))
-        withAnimation(.spring(response: 0.55, dampingFraction: 0.75)) { showsChip = true }
+        guard !Task.isCancelled else { return }
+        isGuarding = true
+    }
 
-        try? await Task.sleep(for: .seconds(0.4))
-        withAnimation(.easeOut(duration: 0.3)) { isCrossedOut = true }
-        DSHaptics.shared.play(.tap)
+    /// Sends one photo after another to the edges of the screen for as long as the page is up.
+    private func sendPhotos() async {
+        for index in 0... {
+            launch(PrivacyPhotoFlight.program[index % PrivacyPhotoFlight.program.count])
+            try? await Task.sleep(for: .seconds(1.25))
+            guard !Task.isCancelled else { return }
+        }
+    }
+
+    private func launch(_ plan: (tile: Int, targets: [PrivacyPhotoFlight.Target])) {
+        guard phoneFrame.width > 0, let bounds = PrivacyPhotoFlight.screenBounds,
+              !flights.contains(where: { $0.tile == plan.tile }) else { return }
+        // The illustration may be scaled down: the screen in the drawn phone's own points.
+        let scale = phoneFrame.width / PrivacyPhone.size.width
+        let screen = CGRect(
+            x: (bounds.minX - phoneFrame.minX) / scale,
+            y: (bounds.minY - phoneFrame.minY) / scale,
+            width: bounds.width / scale,
+            height: bounds.height / scale
+        )
+        func flight(from start: Date) -> PrivacyPhotoFlight {
+            PrivacyPhotoFlight(
+                tile: plan.tile,
+                home: PrivacyPhone.center(ofTile: plan.tile),
+                targets: plan.targets,
+                screen: screen,
+                start: start
+            )
+        }
+        // Starting the haptic engine takes a moment: the photo leaves once its track is running.
+        if let track = DSHaptics.shared.play(script: flight(from: .now).beats) {
+            knocks = knocks.suffix(1) + [track]
+        }
+        let launched = flight(from: .now)
+        flights.append(launched)
+        Task {
+            try? await Task.sleep(for: .seconds(launched.duration))
+            flights.removeAll { $0.id == launched.id }
+        }
     }
 }
 
@@ -142,14 +189,27 @@ private struct PrivacyIllustration: View {
 private struct PrivacyPhone: View {
     /// The scan line runs (off under Reduce Motion).
     let scans: Bool
+    /// Photos that are out: their places in the gallery stay empty meanwhile.
+    var flights: [PrivacyPhotoFlight] = []
 
-    private static let width: CGFloat = 120
-    private static let height: CGFloat = 232
+    static let size = CGSize(width: 120, height: 232)
     private static let radius: CGFloat = 28
     private static let tile: CGFloat = 30
     private static let gap: CGFloat = 7
     private static let columns = 3
     private static let rows = 5
+    private static let cameraHeight: CGFloat = 8
+    private static let cameraTop: CGFloat = 11
+    private static let cameraBottom: CGFloat = 9
+    private static var galleryWidth: CGFloat { tile * CGFloat(columns) + gap * CGFloat(columns - 1) }
+
+    /// A photo's place in the gallery, in the phone's coordinates.
+    static func center(ofTile index: Int) -> CGPoint {
+        CGPoint(
+            x: (size.width - galleryWidth) / 2 + tile / 2 + CGFloat(index % columns) * (tile + gap),
+            y: cameraTop + cameraHeight + cameraBottom + tile / 2 + CGFloat(index / columns) * (tile + gap)
+        )
+    }
 
     /// A sample photo: its colors, where the hill peaks and whether there's a sun.
     private struct Sample {
@@ -171,9 +231,9 @@ private struct PrivacyPhone: View {
         VStack(spacing: 0) {
             Capsule()
                 .fill(DS.Palette.textPrimary)
-                .frame(width: 30, height: 8)
-                .padding(.top, 11)
-                .padding(.bottom, 9)
+                .frame(width: 30, height: Self.cameraHeight)
+                .padding(.top, Self.cameraTop)
+                .padding(.bottom, Self.cameraBottom)
 
             gallery
 
@@ -184,7 +244,7 @@ private struct PrivacyPhone: View {
                 .frame(width: 34, height: 4)
                 .padding(.bottom, 9)
         }
-        .frame(width: Self.width, height: Self.height)
+        .frame(width: Self.size.width, height: Self.size.height)
         .background(
             RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
                 .fill(DS.Palette.surface)
@@ -193,23 +253,33 @@ private struct PrivacyPhone: View {
             RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
                 .strokeBorder(DS.Palette.textPrimary, lineWidth: 3.5)
         )
+        .overlay {
+            PrivacyFlightLayer(flights: flights, restSide: Self.tile) { index, side in
+                photo(Self.samples[index], side: side)
+            }
+        }
     }
 
     private var gallery: some View {
         let columns = Array(repeating: GridItem(.fixed(Self.tile), spacing: Self.gap), count: Self.columns)
         return LazyVGrid(columns: columns, spacing: Self.gap) {
             ForEach(Array(Self.samples.prefix(Self.columns * Self.rows).enumerated()), id: \.offset) { index, sample in
-                photo(sample)
+                photo(sample, side: Self.tile)
+                    .opacity(flights.contains { $0.tile == index } ? 0 : 1)
+                    .background {
+                        RoundedRectangle(cornerRadius: Self.tile * 0.2, style: .continuous)
+                            .fill(DS.Palette.surfaceMuted)
+                    }
                     .onboardingPop(delay: 0.18 + Double(index) * 0.035, from: 0.5)
             }
         }
-        .frame(width: Self.tile * CGFloat(Self.columns) + Self.gap * CGFloat(Self.columns - 1))
+        .frame(width: Self.galleryWidth)
         .overlay { PhoneScanLine(isActive: scans) }
         .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
     }
 
-    private func photo(_ sample: Sample) -> some View {
-        RoundedRectangle(cornerRadius: 6, style: .continuous)
+    private func photo(_ sample: Sample, side: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: side * 0.2, style: .continuous)
             .fill(sample.swatch.soft)
             .overlay {
                 DSMountain(peak: sample.peak, spread: 0.62)
@@ -219,12 +289,12 @@ private struct PrivacyPhone: View {
                 if sample.sun {
                     Circle()
                         .fill(DS.Swatch.gold.fill)
-                        .frame(width: 7, height: 7)
-                        .padding(5)
+                        .frame(width: side * 0.23, height: side * 0.23)
+                        .padding(side / 6)
                 }
             }
-            .frame(width: Self.tile, height: Self.tile)
-            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .frame(width: side, height: side)
+            .clipShape(RoundedRectangle(cornerRadius: side * 0.2, style: .continuous))
     }
 }
 
@@ -251,54 +321,6 @@ private struct PhoneScanLine: View {
             withAnimation(.easeOut(duration: 0.3)) { isShown = true }
             withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: false)) { isDown = true }
         }
-    }
-}
-
-// MARK: - Uploads chip
-
-/// «Photos uploaded: 0» next to a cloud that gets crossed out; the zero lands with a little bounce.
-private struct UploadsChip: View {
-    let isCrossedOut: Bool
-
-    var body: some View {
-        HStack(spacing: DS.Spacing.xs) {
-            cloud
-            Text("Photos uploaded:")
-                .dsFont(DS.Typography.callout)
-                .fontWeight(.medium)
-                .foregroundStyle(DS.Palette.textPrimary)
-            Text(verbatim: "0")
-                .font(.system(size: 22, weight: .heavy, design: .rounded))
-                .foregroundStyle(DS.Palette.accentInk)
-                .scaleEffect(isCrossedOut ? 1 : 0.4)
-                .opacity(isCrossedOut ? 1 : 0)
-                .animation(.spring(response: 0.4, dampingFraction: 0.5), value: isCrossedOut)
-        }
-        .padding(.leading, DS.Spacing.xxs + 2)
-        .padding(.trailing, DS.Spacing.m)
-        .padding(.vertical, DS.Spacing.xxs + 2)
-        .background(Capsule().fill(DS.Palette.surface))
-        .overlay(Capsule().strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline))
-        .fixedSize()
-    }
-
-    private var cloud: some View {
-        ZStack {
-            Image(systemName: "cloud.fill")
-                .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(DS.Swatch.neutral.ink)
-
-            Capsule()
-                .fill(DS.Swatch.delete.ink)
-                .frame(width: 2.8, height: 27)
-                .scaleEffect(x: 1, y: isCrossedOut ? 1 : 0, anchor: .top)
-                .rotationEffect(.degrees(-45))
-        }
-        .frame(width: 36, height: 36)
-        .background(
-            RoundedRectangle(cornerRadius: 36 * 0.32, style: .continuous)
-                .fill(DS.Swatch.neutral.soft)
-        )
     }
 }
 

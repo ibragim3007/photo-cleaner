@@ -10862,16 +10862,6 @@
         }
       }
     },
-    "Photos uploaded:" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Загружено фото:"
-          }
-        }
-      }
-    },
     "Photos without Live will replace the originals with the same date, location, favorites and albums. Originals stay in Recently Deleted for 30 days." : {
       "localizations" : {
         "ru" : {
