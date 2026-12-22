@@ -18,12 +18,41 @@ It installs packages, applies migrations and runs the server and the web app. Ct
 
 ## Users
 
-The dashboard and the API (except `/api/health`) are open only to signed-in users. This creates
+The dashboard and the API (except `/api/health`, the app's events and the RevenueCat webhook) are open only to signed-in users. This creates
 an admin or changes the password of an existing one; it asks for the password.
 From the repository root:
 
 ```bash
 npm --prefix analytics run user:admin -w server -- admin
+```
+
+## Data
+
+The iOS app sends events to `/api/events`; what they are and how the funnels count them is in
+[EVENTS.md](EVENTS.md). A Debug build sends to `http://localhost:4000`, which works from the
+Simulator. The address for the released app is `AnalyticsConfig.endpoint` in
+`photo-cleaner/Support/AppAnalytics.swift`; until it's filled in, the release sends nothing here.
+
+### Subscriptions from RevenueCat
+
+Renewals, cancellations, refunds and revenue come from RevenueCat's webhooks (its Pro plan). The app
+writes its install to the customer attribute `analytics_install_id` and sends us RevenueCat's ID, so
+either one is enough to tell whose subscription it is. Once the server is on the internet, in
+RevenueCat → Integrations → Webhooks → Add new configuration:
+
+- URL: `https://<server>/api/revenuecat/webhook`
+- Authorization header: the value of `REVENUECAT_WEBHOOK_SECRET` from the server's environment
+- Environment: both production and sandbox; purchases are told apart by the app's build
+
+Events from before the webhook was turned on aren't sent.
+
+### Sample people
+
+To look at the dashboard with sample people (kept apart as "Демо-данные"), and to remove them:
+
+```bash
+npm --prefix analytics run demo -w server
+npm --prefix analytics run demo -w server -- clear
 ```
 
 ## Commands
@@ -36,6 +65,7 @@ Run these in `analytics/`.
 | `npm run dev` | only server and web, with reload |
 | `npm run build` | production build of both |
 | `npm run typecheck` | types in both |
+| `npm test -w server` | the reports on made-up people; adds and removes them in `DATABASE_URL` |
 | `npm run db:migrate` | create a migration after a schema change; use a development database, it can offer to reset the data |
 | `npm run db:studio` | browse the database |
 

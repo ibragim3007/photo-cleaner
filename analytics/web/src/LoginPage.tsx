@@ -28,7 +28,7 @@ export function LoginPage({ onSignIn }: { onSignIn: (user: User) => void }) {
 
   return (
     <main className="login">
-      <form className="card" onSubmit={submit}>
+      <form className="login-card" onSubmit={submit}>
         <h1>Аналитика</h1>
         <label>
           Логин

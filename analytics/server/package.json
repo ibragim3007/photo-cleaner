@@ -8,6 +8,8 @@
     "build": "prisma generate && tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "demo": "tsx src/scripts/demo.ts",
     "user:admin": "tsx src/scripts/set-admin.ts",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",

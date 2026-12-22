@@ -12,11 +12,14 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
   return response;
 }
 
+export async function get<T>(path: string): Promise<T> {
+  return (await request(path)).json();
+}
+
 /** The signed-in user, or `null`. */
 export async function fetchMe(): Promise<User | null> {
   try {
-    const response = await request("/auth/me");
-    return await response.json();
+    return await get<User>("/auth/me");
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return null;
     throw error;

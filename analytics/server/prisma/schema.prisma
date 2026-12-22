@@ -7,16 +7,78 @@ datasource db {
   provider = "postgresql"
 }
 
-/// One app event, in the shape the iOS app logs them: a name and its parameters.
-model Event {
-  id         String   @id @default(uuid(7)) @db.Uuid
-  name       String
-  params     Json     @default("{}")
-  occurredAt DateTime @map("occurred_at") @db.Timestamptz(3)
-  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+/// One installation of the app. Anonymous: the ID is random and made by the app.
+model Install {
+  id           String   @id @db.Uuid
+  /// `appstore`, `testflight`, `debug`, or `demo` for the generated sample data.
+  environment  String
+  /// The version it was first seen with.
+  appVersion   String   @map("app_version")
+  osVersion    String   @map("os_version")
+  locale       String
+  firstSeenAt  DateTime @map("first_seen_at") @db.Timestamptz(3)
+  /// The same person in RevenueCat: its anonymous ID.
+  revenueCatId String?  @map("revenuecat_id")
+  events       Event[]
 
+  @@index([environment, firstSeenAt])
+  @@index([revenueCatId])
+  @@map("installs")
+}
+
+/// One app event. The list of names and parameters is in EVENTS.md.
+model Event {
+  /// Made by the app, so a batch sent twice is stored once.
+  id            String   @id @db.Uuid
+  installId     String   @map("install_id") @db.Uuid
+  install       Install  @relation(fields: [installId], references: [id], onDelete: Cascade)
+  sessionId     String   @map("session_id") @db.Uuid
+  /// The event's number within the install: the order that doesn't depend on the clock.
+  seq           Int
+  name          String
+  params        Json     @default("{}")
+  /// Seconds the app has been on screen since it was installed; the difference between two
+  /// events is time spent, without the breaks.
+  activeSeconds Float    @map("active_seconds")
+  appVersion    String   @map("app_version")
+  occurredAt    DateTime @map("occurred_at") @db.Timestamptz(3)
+  receivedAt    DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  @@index([installId, name, seq])
   @@index([name, occurredAt])
   @@map("events")
+}
+
+/// What happened to a subscription, from RevenueCat's webhooks: the purchase itself, renewals,
+/// cancellations, refunds. Only what the reports need, none of the customer's attributes.
+model SubscriptionEvent {
+  /// RevenueCat's: a webhook sent again is stored once.
+  id                    String    @id
+  type                  String
+  /// `PRODUCTION` or `SANDBOX`.
+  environment           String
+  /// Every ID RevenueCat knows the person by.
+  userIds               String[]  @map("user_ids")
+  /// The install the app named. It may not have sent its events yet, so it isn't a reference.
+  installId             String?   @map("install_id") @db.Uuid
+  /// The same through all the renewals.
+  originalTransactionId String    @map("original_transaction_id")
+  productId             String    @map("product_id")
+  periodType            String?   @map("period_type")
+  /// In US dollars; negative for a refund.
+  price                 Float?
+  /// The share of the price that's left after the store's commission and taxes.
+  takeHome              Float?    @map("take_home")
+  /// Why it was cancelled or expired.
+  reason                String?
+  country               String?
+  purchasedAt           DateTime? @map("purchased_at") @db.Timestamptz(3)
+  expiresAt             DateTime? @map("expires_at") @db.Timestamptz(3)
+  occurredAt            DateTime  @map("occurred_at") @db.Timestamptz(3)
+  receivedAt            DateTime  @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  @@index([originalTransactionId, occurredAt])
+  @@map("subscription_events")
 }
 
 enum Role {
