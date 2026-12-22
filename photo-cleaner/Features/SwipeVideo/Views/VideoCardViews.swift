@@ -310,43 +310,18 @@ private struct VideoScrubber: View {
     }
 }
 
-// MARK: - Menu actions
-
-/// «Поделиться» row of the «…» menu: shares the original video file.
-struct VideoCardActions: View {
-    let video: LibraryVideo
-    let preview: UIImage?
-
-    var body: some View {
-        ShareLink(
-            item: ShareableVideo(asset: video.asset),
-            preview: SharePreview("Video", image: Image(uiImage: preview ?? UIImage()))
-        ) {
-            DSMenuLabel(title: String(localized: "Share"), glyph: .share)
-        }
-    }
-}
-
 // MARK: - Sharing
 
-/// The original video file, exported lazily when a share target asks for it.
-nonisolated struct ShareableVideo: Transferable, @unchecked Sendable {
+/// The original video file, copied out of the library for `SwipeSharer`.
+nonisolated struct ShareableVideo: @unchecked Sendable {
     let asset: PHAsset
 
-    static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(exportedContentType: .movie) { video in
-            SentTransferredFile(try await video.exportFile())
-        }
-    }
-
-    /// `folder` defaults to a fresh one in the temporary directory.
-    func exportFile(into folder: URL? = nil) async throws -> URL {
+    func exportFile(into folder: URL) async throws -> URL {
         let resources = PHAssetResource.assetResources(for: asset)
         guard let resource = resources.first(where: { $0.type == .fullSizeVideo })
             ?? resources.first(where: { $0.type == .video })
         else { throw CocoaError(.fileNoSuchFile) }
 
-        let folder = folder ?? FileManager.default.temporaryDirectory.appending(path: "share-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let url = folder.appending(path: resource.originalFilename)
 

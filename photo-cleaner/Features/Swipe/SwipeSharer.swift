@@ -1,11 +1,12 @@
 import Photos
 import UIKit
 
-/// «Поделиться» on a swipe: loads the photo or video, opens the system share sheet and waits.
+/// «Поделиться» everywhere in the library (swipe, «…» menu, albums): loads the photo or video, opens the system share sheet and waits.
 /// The deck holds the card meanwhile (`SwipeConfirmAction`): once it's sent the card flies
 /// off and the photo is kept; closed without sending, the card settles back on top.
 ///
-/// The copy handed to the sheet outlives it: messengers (WhatsApp, Telegram) read the file
+/// The sheet gets a finished file, not a `ShareLink` that renders on demand: Telegram's
+/// extension hung waiting for that data. The copy handed to the sheet outlives it: messengers (WhatsApp, Telegram) read the file
 /// from their own extension, sometimes after the sheet has already reported back. It's
 /// cleared when the next share starts and at launch.
 @MainActor
@@ -13,6 +14,7 @@ final class SwipeSharer {
     private var isBusy = false
 
     /// True once the share sheet sent the asset somewhere.
+    @discardableResult
     func share(_ asset: PHAsset) async -> Bool {
         guard !isBusy else { return false }
         isBusy = true

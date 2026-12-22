@@ -175,7 +175,7 @@ struct DSMenuDivider: View {
 }
 
 /// Full-width row with a soft pressed ground. Closes the menu, then runs the action.
-/// A primitive style, so it covers `ShareLink` rows as well as plain buttons.
+/// A primitive style, so it can close the menu before any row's own action.
 struct DSMenuRowButtonStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         Row(configuration: configuration)

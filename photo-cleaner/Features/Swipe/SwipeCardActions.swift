@@ -2,17 +2,16 @@ import SwiftUI
 import Photos
 import UIKit
 
-/// «Поделиться» row of the «…» menu: shares the original asset.
-/// The rendered card is only the share sheet preview.
+/// «Поделиться» row of the «…» menu, for a photo or a video. Goes through the same sharer
+/// as the swipe; the card stays on top whatever the sheet answers.
 struct SwipeCardActions: View {
     let asset: PHAsset
-    let preview: UIImage?
+    let sharer: SwipeSharer
 
     var body: some View {
-        ShareLink(
-            item: ShareablePhoto(asset: asset),
-            preview: SharePreview("Photo", image: Image(uiImage: preview ?? UIImage()))
-        ) {
+        Button {
+            Task { await sharer.share(asset) }
+        } label: {
             DSMenuLabel(title: String(localized: "Share"), glyph: .share)
         }
     }

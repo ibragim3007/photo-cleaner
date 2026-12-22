@@ -6,6 +6,7 @@ import SwiftUI
 struct AlbumScreen: View {
     @State private var model: AlbumModel
     @State private var opened: String?
+    @State private var sharer = SwipeSharer()
     @State private var cellSide: CGFloat = 120
     @Namespace private var zoom
     @Environment(\.dismiss) private var dismiss
@@ -91,7 +92,9 @@ struct AlbumScreen: View {
     @ViewBuilder
     private func menu(for asset: PHAsset) -> some View {
         if asset.mediaType == .image {
-            ShareLink(item: ShareablePhoto(asset: asset), preview: SharePreview("Photo")) {
+            Button {
+                Task { await sharer.share(asset) }
+            } label: {
                 Label("Share", systemImage: "square.and.arrow.up")
             }
         }

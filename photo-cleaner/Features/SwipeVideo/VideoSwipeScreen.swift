@@ -178,9 +178,9 @@ struct VideoSwipeScreen: View {
                 compressCount: viewModel.compressQueue.count,
                 open: { showsMarked = true }
             ),
-            accessory: { video, content in
+            accessory: { video, _ in
                 muteButton
-                VideoCardActions(video: video, preview: content?.image)
+                SwipeCardActions(asset: video.asset, sharer: sharer)
                 if viewModel.hasProgress, tour == nil {
                     DSMenuDivider()
                     Button(role: .destructive) {

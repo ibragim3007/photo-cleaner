@@ -7,6 +7,7 @@ import SwiftUI
 struct AlbumViewer: View {
     let model: AlbumModel
     @State private var selection: String?
+    @State private var sharer = SwipeSharer()
     @Environment(\.dismiss) private var dismiss
 
     init(model: AlbumModel, startID: String) {
@@ -36,7 +37,9 @@ struct AlbumViewer: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if let current {
                     if current.mediaType == .image {
-                        ShareLink(item: ShareablePhoto(asset: current), preview: SharePreview("Photo")) {
+                        Button {
+                            Task { await sharer.share(current) }
+                        } label: {
                             Image(systemName: "square.and.arrow.up")
                         }
                         .accessibilityLabel("Share")

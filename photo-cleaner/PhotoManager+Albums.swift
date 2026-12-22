@@ -2,7 +2,6 @@ import Foundation
 import Photos
 import UIKit
 import UniformTypeIdentifiers
-import CoreTransferable
 
 /// A user album that photos can be added to.
 nonisolated struct PhotoAlbum: Identifiable, Hashable, Sendable {
@@ -90,16 +89,9 @@ private nonisolated final class CreatedAlbumID: @unchecked Sendable {
 
 // MARK: - Sharing
 
-/// A library photo that the share sheet can send. The full image is only
-/// loaded (as JPEG, the most compatible format) when the user picks a destination.
-nonisolated struct ShareablePhoto: Transferable, @unchecked Sendable {
+/// A library photo as JPEG, the most compatible format, for `SwipeSharer`.
+nonisolated struct ShareablePhoto: @unchecked Sendable {
     let asset: PHAsset
-
-    static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .jpeg) { photo in
-            try await photo.jpegData()
-        }
-    }
 
     func jpegData() async throws -> Data {
         try await withCheckedThrowingContinuation { continuation in

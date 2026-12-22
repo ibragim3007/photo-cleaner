@@ -234,8 +234,8 @@ struct PhotoSwipeScreen: View {
                         compressCount: viewModel.compressQueue.count,
                         open: { showsTrash = true }
                     )
-                ) { item, content in
-                    SwipeCardActions(asset: item.asset, preview: content?.image)
+                ) { item, _ in
+                    SwipeCardActions(asset: item.asset, sharer: sharer)
                     sessionActions
                 }
                 .safeAreaInset(edge: .top, spacing: 0) {
