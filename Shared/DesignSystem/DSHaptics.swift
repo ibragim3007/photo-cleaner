@@ -6,7 +6,7 @@ import UIKit
 @MainActor
 final class DSHaptics {
     enum Pattern {
-        /// Swipe deck: one short tap as the card is thrown — nothing while dragging.
+        /// Swipe deck: one light, short tap as the card is thrown — nothing while dragging.
         /// Weight and crispness tell trash, keep and save apart.
         case swipeDelete
         case swipeKeep
@@ -101,13 +101,13 @@ final class DSHaptics {
     private func events(for pattern: Pattern) -> [CHHapticEvent] {
         switch pattern {
         case .swipeDelete:
-            [tap(at: 0, intensity: 0.8, sharpness: 0.5)]
+            [tap(at: 0, intensity: 0.5, sharpness: 0.55)]
         case .swipeKeep:
-            [tap(at: 0, intensity: 0.55, sharpness: 0.3)]
+            [tap(at: 0, intensity: 0.35, sharpness: 0.4)]
         case .swipeSave:
-            [tap(at: 0, intensity: 0.65, sharpness: 0.85)]
+            [tap(at: 0, intensity: 0.42, sharpness: 0.8)]
         case .swipeUndo:
-            [tap(at: 0, intensity: 0.4, sharpness: 0.7)]
+            [tap(at: 0, intensity: 0.3, sharpness: 0.65)]
         case .delete:
             [
                 tap(at: 0, intensity: 1, sharpness: 0.85),

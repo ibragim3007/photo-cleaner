@@ -60,7 +60,7 @@ struct SwipeDailyProgress: View {
         .animation(.snappy, value: fraction)
         .animation(.spring(response: 0.4, dampingFraction: 0.7), value: gift)
         .sensoryFeedback(trigger: filledSegments) { old, new in
-            new > old ? .impact(weight: .light) : nil
+            new > old ? .impact(weight: .light, intensity: 0.5) : nil
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
