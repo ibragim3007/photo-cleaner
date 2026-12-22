@@ -913,16 +913,6 @@
         }
       }
     },
-    "%lld deleted · %lld kept" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Удалено %lld · оставлено %lld"
-          }
-        }
-      }
-    },
     "%lld deleted forever" : {
       "localizations" : {
         "ru" : {
@@ -6996,6 +6986,33 @@
         }
       }
     },
+    "demo.sample" : {
+      "comment" : "Tag on a demo photo: it's an example, not the user's own",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sample"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пример"
+          }
+        }
+      }
+    },
+    "Demo · this isn't your gallery" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Демо · это не ваша галерея"
+          }
+        }
+      }
+    },
     "Deselect" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10624,16 +10641,6 @@
         }
       }
     },
-    "Photo, %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Фото, %@"
-          }
-        }
-      }
-    },
     "photo.blurry" : {
       "comment" : "Tag on one photo",
       "localizations" : {
@@ -11693,12 +11700,22 @@
         }
       }
     },
-    "Saved %@ · −%lld%%" : {
+    "Sample photo, %@" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сэкономлено %@ · −%lld%%"
+            "value" : "Пример фото, %@"
+          }
+        }
+      }
+    },
+    "Sample video %@, %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пример видео %@, %@"
           }
         }
       }
@@ -11950,6 +11967,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Чётко"
+          }
+        }
+      }
+    },
+    "Size −%lld%%" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Размер −%lld%%"
           }
         }
       }
@@ -12648,12 +12675,12 @@
         }
       }
     },
-    "Swipe left to delete, right to keep" : {
+    "Try it: swipe left to delete, right to keep" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Смахните влево — удалить, вправо — оставить"
+            "value" : "Влево — удалить, вправо — оставить"
           }
         }
       }
@@ -12889,12 +12916,12 @@
         }
       }
     },
-    "That's how you sort your whole library" : {
+    "That's how it works" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Так разбирается вся галерея"
+            "value" : "Вот так это работает"
           }
         }
       }
@@ -13100,12 +13127,22 @@
         }
       }
     },
-    "The copies are gone, one shot is left" : {
+    "One shot is left instead of three" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Копии ушли, остался один кадр"
+            "value" : "Вместо трёх кадров остался один"
+          }
+        }
+      }
+    },
+    "Those were samples. Your photos are untouched" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это были примеры. Ваши фото не тронуты"
           }
         }
       }
@@ -14902,12 +14939,12 @@
         }
       }
     },
-    "You kept everything" : {
+    "Your own photos sort the same way" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Всё оставили"
+            "value" : "Ваши фото разбираются так же"
           }
         }
       }

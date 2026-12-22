@@ -14,13 +14,13 @@ struct FeatureStory: Identifiable {
     static let all: [FeatureStory] = [
         FeatureStory(
             mode: .swipePhotos, title: String(localized: "Swipe Photos"),
-            task: String(localized: "Swipe left to\u{00A0}delete, right to\u{00A0}keep"),
-            done: String(localized: "That's how you sort your whole library")
+            task: String(localized: "Try it: swipe left to\u{00A0}delete, right to\u{00A0}keep"),
+            done: String(localized: "Your own photos sort the same\u{00A0}way")
         ),
         FeatureStory(
             mode: .similarPhotos, title: String(localized: "Similar"),
             task: String(localized: "The best shot is already picked. You can choose another\u{00A0}one"),
-            done: String(localized: "The copies are gone, one shot is left")
+            done: String(localized: "One shot is left instead of\u{00A0}three")
         ),
         FeatureStory(
             mode: .compressVideos, title: String(localized: "Video Compression"),
@@ -34,6 +34,7 @@ struct FeatureStory: Identifiable {
 /// where the onboarding progress usually is, next to the back button; the current one
 /// fills as the user plays. A finished demo shows its result for a moment and hands over
 /// to the next one by itself; only the last one ends with «Продолжить».
+/// A «Демо» tag stays above every title: people took the sample pictures for their own gallery.
 struct FeatureStoriesView: View {
     let onContinue: () -> Void
 
@@ -56,8 +57,11 @@ struct FeatureStoriesView: View {
             segments
                 .onboardingTopBar()
 
-            caption
-                .onboardingHeading()
+            VStack(spacing: DS.Spacing.s) {
+                demoTag
+                caption
+            }
+            .onboardingHeading()
 
             ZStack {
                 FeatureDemo(mode: story.mode, progress: $progress)
@@ -98,6 +102,28 @@ struct FeatureStoriesView: View {
         .animation(.spring(response: 0.5, dampingFraction: 0.85), value: index)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Feature \(index + 1) of \(stories.count)")
+    }
+
+    // MARK: Demo tag
+
+    /// Says outright that none of this is the user's gallery. Outside the demos' transitions,
+    /// so it holds still from the first demo to the last.
+    private var demoTag: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "hand.tap.fill")
+                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .accessibilityHidden(true)
+            Text("Demo · this isn't your gallery")
+                .dsFont(DS.Typography.caption)
+                .fontWeight(.semibold)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .foregroundStyle(DS.Swatch.ocean.ink)
+        .padding(.horizontal, DS.Spacing.s)
+        .padding(.vertical, 6)
+        .background(Capsule().fill(DS.Swatch.ocean.soft))
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Caption

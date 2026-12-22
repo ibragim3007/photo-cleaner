@@ -20,6 +20,7 @@ struct FeatureDemo: View {
 
 /// Photo filling a rounded card with a hairline edge, like the real swipe deck.
 /// `motion` plays over the picture, under the rim — a video clip, say.
+/// Full-size ones are tagged «Пример», so nobody takes the picture for one of their own.
 private struct DemoPhoto<Motion: View>: View {
     let name: String
     var radius: CGFloat
@@ -40,10 +41,26 @@ private struct DemoPhoto<Motion: View>: View {
                     .scaledToFill()
             }
             .overlay { motion }
+            .overlay(alignment: .topLeading) { sampleTag }
             .clipShape(shape)
             .overlay {
                 shape.strokeBorder(DS.Palette.hairline, lineWidth: DS.Line.hairline)
             }
+    }
+
+    /// Not on small tiles: there it would cover what the shots are compared by.
+    private var sampleTag: some View {
+        Text("demo.sample", comment: "Tag on a demo photo: it's an example, not the user's own")
+            .dsFont(DS.Typography.caption)
+            .fontWeight(.semibold)
+            .foregroundStyle(DS.Palette.textOnColor)
+            .lineLimit(1)
+            .padding(.horizontal, DS.Spacing.xs)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(DS.Palette.scrim))
+            .padding(DS.Spacing.s)
+            .opacity(radius < DS.Radius.xl ? 0 : 1)
+            .accessibilityHidden(true)
     }
 }
 
@@ -294,10 +311,11 @@ private struct SwipeDemo: View {
 
     // MARK: Chip
 
-    /// Freed space, from the first delete on. Until then its place stays empty,
+    /// Size of what was swiped away, from the first delete on. Just the minus: «освобождено»
+    /// would read as if the user's own photos were gone. Until then its place stays empty,
     /// so the pile doesn't shift when it shows up.
     private var chip: some View {
-        DemoChip(icon: .symbol("arrow.down"), swatch: .keep, text: String(localized: "\(DS.Format.bytes(freed)) freed"))
+        DemoChip(icon: .symbol("arrow.down"), swatch: .keep, text: "−\(DS.Format.bytes(freed))")
             .opacity(freed > 0 ? 1 : 0)
             .scaleEffect(freed > 0 ? 1 : 0.8)
             .animation(.spring(response: 0.4, dampingFraction: 0.7), value: freed > 0)
@@ -352,7 +370,7 @@ private struct SwipeDemo: View {
         .allowsHitTesting(isTop)
         .accessibilityElement(children: .ignore)
         .accessibilityHidden(!isTop)
-        .accessibilityLabel("Photo, \(DS.Format.bytes(card.bytes))")
+        .accessibilityLabel("Sample photo, \(DS.Format.bytes(card.bytes))")
         .accessibilityHint("Swipe left to delete, right to keep")
         .accessibilityAction(named: "Delete") { throwTop(.left) }
         .accessibilityAction(named: "Keep") { throwTop(.right) }
@@ -411,15 +429,16 @@ private struct SwipeDemo: View {
 
     // MARK: Summary
 
+    /// No «освобождено» here: it was only a try-out, and the user's own photos are as they were.
     private var summary: some View {
         VStack(spacing: DS.Spacing.l) {
-            SwipeActionBadge(icon: .symbol(freed > 0 ? "checkmark" : "heart.fill"), swatch: .keep, size: 76)
+            SwipeActionBadge(icon: .symbol("checkmark"), swatch: .keep, size: 76)
 
             VStack(spacing: DS.Spacing.xxs) {
-                Text(freed > 0 ? "\(DS.Format.bytes(freed)) freed" : "You kept everything")
+                Text("That's how it works")
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("\(deleted) deleted · \(kept) kept")
+                Text("Those were samples. Your photos are\u{00A0}untouched")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
             }
@@ -856,9 +875,9 @@ private struct VideoCompressDemo: View {
         .onDisappear { clip.stop() }
     }
 
-    /// The saving, once compressed. Until then its place stays empty, so the card doesn't shift.
+    /// How much smaller it got, once compressed. Until then its place stays empty, so the card doesn't shift.
     private var chip: some View {
-        DemoChip(icon: .symbol("arrow.down"), swatch: .keep, text: String(localized: "Saved \(DS.Format.bytes(before - after)) · −\(saving)%"))
+        DemoChip(icon: .symbol("arrow.down"), swatch: .keep, text: String(localized: "Size −\(saving)%"))
             .opacity(phase == .done ? 1 : 0)
             .scaleEffect(phase == .done ? 1 : 0.8)
             .accessibilityHidden(phase != .done)
@@ -885,7 +904,7 @@ private struct VideoCompressDemo: View {
             .contentShape(Rectangle())
             .onTapGesture { if phase == .idle { clip.toggle() } }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Video \(length), \(DS.Format.bytes(before))")
+            .accessibilityLabel("Sample video \(length), \(DS.Format.bytes(before))")
             .accessibilityAddTraits(.isButton)
             .accessibilityHint(clip.isPlaying ? Text("Pause") : Text("Play"))
             .accessibilityAction { if phase == .idle { clip.toggle() } }
