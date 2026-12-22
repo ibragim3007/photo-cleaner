@@ -13,6 +13,9 @@ nonisolated enum PremiumConfig {
     static let fallbackOfferingID = "default"
     /// How our own paywall is named in RevenueCat's impression events.
     static let paywallID = "cleanme_paywall"
+    /// The customer attribute with our analytics install. The server reads it from RevenueCat's
+    /// webhooks (`analytics/server/src/revenuecat.ts`).
+    static let installAttribute = "analytics_install_id"
 }
 
 /// How a purchase ended.
@@ -97,6 +100,7 @@ final class PremiumAccess {
         #endif
         Purchases.configure(withAPIKey: PremiumConfig.apiKey)
         isConfigured = true
+        linkAnalytics()
 
         let stream = Purchases.shared.customerInfoStream
         updates = Task { [weak self] in
@@ -107,6 +111,19 @@ final class PremiumAccess {
         // Warms the paywall up: it opens with prices, and the experiment enrolls the user
         // on this app open, as RevenueCat expects.
         Task { await loadOffer() }
+    }
+
+    // MARK: - Analytics
+
+    /// RevenueCat's anonymous ID of this customer.
+    var revenueCatID: String? { isConfigured ? Purchases.shared.appUserID : nil }
+
+    /// Tells RevenueCat which install in our analytics this customer is. Its own ID stays as it
+    /// is, so purchases and restoring aren't affected. Goes out with a purchase at the latest.
+    /// Call again once the install changes.
+    func linkAnalytics() {
+        guard isConfigured, let installID = AppAnalytics.shared.linkID else { return }
+        Purchases.shared.attribution.setAttributes([PremiumConfig.installAttribute: installID])
     }
 
     // MARK: - Entitlement

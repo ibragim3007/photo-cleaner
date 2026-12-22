@@ -57,6 +57,8 @@ enum AppAccount {
         if let domain = Bundle.main.bundleIdentifier {
             UserDefaults.standard.removePersistentDomain(forName: domain)
         }
+        AppAnalytics.shared.reset()
+        PremiumAccess.shared.linkAnalytics()
         // Wakes up `@AppStorage` observers: the root view goes back to onboarding.
         UserDefaults.standard.set(false, forKey: OnboardingView.completedKey)
     }

@@ -71,6 +71,7 @@ struct HomeView: View {
             // Back from a mode, maybe after a cleanup — fresh figures in the header.
             refreshStanding()
             refreshPremiumHook(newVisit: true)
+            HomeAnalytics.shown(gift: quota.pendingGift)
         }
         // Leaving for a mode ends a pending «Вернуть»: it shouldn't greet you on the way back.
         .onDisappear { advisor.settleSkip() }
@@ -105,11 +106,12 @@ struct HomeView: View {
     }
 
     private func closeGift(thenSwipe: Bool) {
+        HomeAnalytics.giftClosed(startsSwiping: thenSwipe, place: .home)
         withAnimation(.easeOut(duration: 0.3)) { openedGift = nil }
         guard thenSwipe else { return }
         Task {
             try? await Task.sleep(for: .milliseconds(250))
-            open(.swipePhotos)
+            open(.swipePhotos, from: .gift)
         }
     }
 
@@ -129,7 +131,7 @@ struct HomeView: View {
     @ViewBuilder
     private var recommendation: some View {
         if advisor.isVisible, !focusesGift {
-            RecommendationDeck(advisor: advisor, isFeatured: quota.pendingGift == nil, onOpen: open)
+            RecommendationDeck(advisor: advisor, isFeatured: quota.pendingGift == nil) { open($0, from: .recommendation) }
                 .transition(.asymmetric(
                     insertion: .opacity.combined(with: .scale(scale: 0.97, anchor: .top)),
                     removal: .opacity.combined(with: .scale(scale: 0.97, anchor: .top))
@@ -138,7 +140,8 @@ struct HomeView: View {
     }
 
     /// Opening a mode — from the card or a tile — tells the advisor it was used.
-    private func open(_ mode: AppMode) {
+    private func open(_ mode: AppMode, from origin: HomeAnalytics.ModeOrigin) {
+        HomeAnalytics.modeOpened(mode, from: origin)
         advisor.didOpen(mode)
         onSelect(mode)
     }
@@ -259,6 +262,7 @@ struct HomeView: View {
 
     private func openSettings() {
         DSHaptics.shared.play(.tap)
+        HomeAnalytics.tapped(.settings)
         showsSettings = true
     }
 
@@ -272,6 +276,7 @@ struct HomeView: View {
                 VaultHomeCard(
                     action: {
                         DSHaptics.shared.play(.tap)
+                        HomeAnalytics.tapped(.vault)
                         VaultLibrary.shared.isPresented = true
                     },
                     onChangeCode: { changesVaultCode = true },
@@ -312,7 +317,7 @@ struct HomeView: View {
                 mode: mode, figure: figure, swipeBalance: balance,
                 highlight: highlighted?.mode == mode ? highlighted : nil
             ) {
-                open(mode)
+                open(mode, from: .tile)
             }
         }
 

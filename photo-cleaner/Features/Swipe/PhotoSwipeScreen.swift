@@ -135,7 +135,11 @@ struct PhotoSwipeScreen: View {
         }
         .overlay {
             if let openedGift {
-                SwipeGiftReveal(gift: openedGift, onStart: closeGift, onClose: closeGift)
+                SwipeGiftReveal(
+                    gift: openedGift,
+                    onStart: { closeGift(startsSwiping: true) },
+                    onClose: { closeGift(startsSwiping: false) }
+                )
                     .transition(.opacity)
                     .zIndex(1)
             }
@@ -246,6 +250,7 @@ struct PhotoSwipeScreen: View {
                 ProgressView()
             } else if let tour {
                 tourFinish(tour)
+                    .onAppear { OnboardingAnalytics.tourCompleted(swiped: viewModel.tour?.used ?? 0) }
                     .transition(.scale(scale: 0.94).combined(with: .opacity))
             } else if viewModel.quota.isPaused, viewModel.quota.canCollectGift {
                 giftWaitingView
@@ -866,7 +871,8 @@ struct PhotoSwipeScreen: View {
         withTransaction(transaction) { showsCompressGift = true }
     }
 
-    private func closeGift() {
+    private func closeGift(startsSwiping: Bool) {
+        HomeAnalytics.giftClosed(startsSwiping: startsSwiping, place: .swipe)
         withAnimation(.easeOut(duration: 0.3)) { openedGift = nil }
     }
 

@@ -19,10 +19,15 @@ struct OnboardingProgress {
         defaults.removeObject(forKey: Self.stepKey)
     }
 
+    /// The step the flow was closed on.
+    var saved: OnboardingStep? {
+        let name = defaults.string(forKey: Self.stepKey)
+        return OnboardingStep.allCases.first { "\($0)" == name }
+    }
+
     /// The step to open on launch, given what photo access is by now.
     func resumeStep(access: PhotoAuthorizationState, isPremium: Bool) -> OnboardingStep {
-        let name = defaults.string(forKey: Self.stepKey)
-        guard let saved = OnboardingStep.allCases.first(where: { "\($0)" == name }) else { return .welcome }
+        guard let saved else { return .welcome }
         switch saved {
         case .welcome, .features, .privacy:
             return .welcome

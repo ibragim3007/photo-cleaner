@@ -40,6 +40,9 @@ final class VideoSwipeViewModel {
     private(set) var tour: SwipeTourCount?
     var toast: DSToastMessage?
 
+    /// The first swipe on this screen is an event of its own.
+    @ObservationIgnored private var hasLoggedStart = false
+
     init(tourLimit: Int? = nil) {
         tour = tourLimit.map(SwipeTourCount.init(limit:))
     }
@@ -252,6 +255,10 @@ final class VideoSwipeViewModel {
             (didChange, albumID) = file(video, into: album)
         }
         history.append(SwipeRecord(video: video, direction: direction, didChange: didChange, albumID: albumID))
+        if tour == nil, !hasLoggedStart {
+            hasLoggedStart = true
+            HomeAnalytics.swipingStarted(.videos)
+        }
         quota.consume()
         tour?.consume()
         currentIndex = min(currentIndex + 1, videos.count)

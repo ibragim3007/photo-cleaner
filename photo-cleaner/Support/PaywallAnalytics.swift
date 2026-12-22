@@ -1,6 +1,4 @@
 import Foundation
-import FirebaseCore
-import FirebaseAnalytics
 
 /// Why the paywall opened — logged with every paywall event, so each limit can be
 /// judged by how many people it brings to buy.
@@ -34,8 +32,25 @@ enum PaywallSource: String, Identifiable {
     var id: String { rawValue }
 }
 
-/// Firebase Analytics events for the swipe limit and the paywall.
+/// Events of the swipe limit and the paywall.
 enum PaywallAnalytics {
+    /// Where on the paywall the buy button was.
+    enum PurchasePlace: String {
+        case page
+        /// The sheet with every plan.
+        case otherPlans = "other_plans"
+        /// The one-time gift month.
+        case gift
+    }
+
+    /// Ties together the events of one presentation: only one paywall is up at a time.
+    private static var presentation = UUID()
+
+    /// A paywall came up; the events from here on are about it.
+    static func begin() {
+        presentation = UUID()
+    }
+
     static func limitReached(_ quota: DailySwipeQuota) {
         let mode = switch quota.kind {
         case .photos: "photos"
@@ -107,19 +122,34 @@ enum PaywallAnalytics {
         log("paywall_gift_expired", ["source": source.rawValue])
     }
 
+    /// The plans are on screen, loaded and ready to buy.
+    static func plansShown(_ source: PaywallSource, offering: String) {
+        log("paywall_plans_shown", ["source": source.rawValue, "offering": offering])
+    }
+
+    /// The buy button: the App Store sheet comes up next.
+    static func purchaseTapped(_ source: PaywallSource, plan: PremiumPlan, offering: String, place: PurchasePlace) {
+        logPurchase("premium_purchase_tapped", source, plan, offering, place)
+    }
+
+    /// The App Store sheet was closed without paying.
+    static func purchaseCancelled(_ source: PaywallSource, plan: PremiumPlan, offering: String, place: PurchasePlace) {
+        logPurchase("premium_purchase_cancelled", source, plan, offering, place)
+    }
+
     /// `offering` is the RevenueCat offering the plan came from: `default` or an experiment variant.
-    static func purchased(_ source: PaywallSource, plan: PremiumPlan, offering: String) {
-        log("premium_purchased", ["source": source.rawValue, "plan": plan.productID, "offering": offering])
+    static func purchased(_ source: PaywallSource, plan: PremiumPlan, offering: String, place: PurchasePlace) {
+        logPurchase("premium_purchased", source, plan, offering, place)
     }
 
     /// Ask to Buy or a bank confirmation: Premium turns on once it goes through.
-    static func purchasePending(_ source: PaywallSource, plan: PremiumPlan, offering: String) {
-        log("premium_purchase_pending", ["source": source.rawValue, "plan": plan.productID, "offering": offering])
+    static func purchasePending(_ source: PaywallSource, plan: PremiumPlan, offering: String, place: PurchasePlace) {
+        logPurchase("premium_purchase_pending", source, plan, offering, place)
     }
 
     /// The App Store refused the purchase (not a cancel).
-    static func purchaseFailed(_ source: PaywallSource, plan: PremiumPlan, offering: String) {
-        log("premium_purchase_failed", ["source": source.rawValue, "plan": plan.productID, "offering": offering])
+    static func purchaseFailed(_ source: PaywallSource, plan: PremiumPlan, offering: String, place: PurchasePlace) {
+        logPurchase("premium_purchase_failed", source, plan, offering, place)
     }
 
     /// «Восстановить покупки» brought Premium back.
@@ -132,8 +162,16 @@ enum PaywallAnalytics {
         log("paywall_dismissed", ["source": source.rawValue, "gift": gift ? 1 : 0])
     }
 
-    private static func log(_ name: String, _ parameters: [String: Any]) {
-        guard FirebaseApp.app() != nil else { return }
-        Analytics.logEvent(name, parameters: parameters)
+    private static func logPurchase(
+        _ name: String, _ source: PaywallSource, _ plan: PremiumPlan, _ offering: String, _ place: PurchasePlace
+    ) {
+        log(name, ["source": source.rawValue, "plan": plan.productID, "offering": offering, "place": place.rawValue])
+    }
+
+    private static func log(_ name: String, _ parameters: [String: any AnalyticsValue]) {
+        var parameters = parameters
+        // Not the limit, the gift or the Home button: those happen without a paywall.
+        if parameters["source"] != nil { parameters["paywall_id"] = presentation.uuidString }
+        AppAnalytics.shared.track(name, parameters)
     }
 }

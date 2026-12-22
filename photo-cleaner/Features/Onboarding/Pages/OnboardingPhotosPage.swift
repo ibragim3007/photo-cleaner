@@ -162,6 +162,7 @@ struct OnboardingPhotosPage: View {
         case .denied, .restricted:
             openSettings()
         case .authorized, .limited:
+            OnboardingAnalytics.photoAccessAnswered(status, .earlier)
             onContinue()
         }
     }
@@ -171,6 +172,7 @@ struct OnboardingPhotosPage: View {
             isRequesting = true
             status = await PhotoManager.shared.requestAuthorization()
             isRequesting = false
+            OnboardingAnalytics.photoAccessAnswered(status, .prompt)
             if status.isGranted {
                 await finishGranted()
             } else {
@@ -190,6 +192,7 @@ struct OnboardingPhotosPage: View {
         let wasGranted = status.isGranted
         status = PhotoManager.shared.currentAuthorization()
         guard status.isGranted, !wasGranted else { return }
+        OnboardingAnalytics.photoAccessAnswered(status, .settings)
         Task { await finishGranted() }
     }
 

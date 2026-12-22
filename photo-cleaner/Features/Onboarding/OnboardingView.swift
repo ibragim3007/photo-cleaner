@@ -31,6 +31,13 @@ struct OnboardingView: View {
         }
         .background(OnboardingBackground())
         .animation(.easeInOut(duration: 0.3), value: step)
+        .onAppear {
+            // Closed on photo access, open on the report: access was turned on in Settings meanwhile.
+            guard step == .library, OnboardingProgress().saved == .photos else { return }
+            OnboardingAnalytics.photoAccessAnswered(PhotoManager.shared.currentAuthorization(), .settings)
+            OnboardingProgress().save(.library)
+        }
+        .onChange(of: step, initial: true) { _, step in OnboardingAnalytics.shown(step) }
     }
 
     @ViewBuilder
@@ -70,6 +77,7 @@ struct OnboardingView: View {
         case .notifications:
             OnboardingNotificationsPage {
                 OnboardingProgress().clear()
+                OnboardingAnalytics.finished()
                 onFinish()
             }
         }
@@ -83,7 +91,9 @@ struct OnboardingView: View {
 
     /// Premium next; someone who already has it goes straight on.
     private func showPaywall(savesStep: Bool = true) {
-        go(to: PremiumAccess.shared.isPremium ? .notifications : .paywall, savesStep: savesStep)
+        let isPremium = PremiumAccess.shared.isPremium
+        if isPremium { OnboardingAnalytics.paywallSkipped() }
+        go(to: isPremium ? .notifications : .paywall, savesStep: savesStep)
     }
 }
 

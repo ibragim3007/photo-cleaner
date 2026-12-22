@@ -5,6 +5,7 @@ import SwiftUI
 struct PhotoCleanerApp: App {
     init() {
         FirebaseApp.configure()
+        AppAnalytics.shared.start()
         // RevenueCat: the Premium entitlement and the paywall's plans.
         PremiumAccess.shared.start()
         if !ProcessInfo.isPreviewOrTest { PaywallSchedule.shared.recordLaunch() }

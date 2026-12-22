@@ -58,7 +58,10 @@ struct OnboardingNotificationsPage: View {
                 action: enable
             ) {
                 if canAsk {
-                    Button("Not Now", action: onContinue)
+                    Button("Not Now") {
+                        OnboardingAnalytics.notificationsAnswered(.skipped)
+                        onContinue()
+                    }
                         .dsFont(DS.Typography.button)
                         .foregroundStyle(DS.Palette.textSecondary)
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -155,6 +158,7 @@ struct OnboardingNotificationsPage: View {
     private func enable() {
         guard !isRequesting else { return }
         guard canAsk else {
+            OnboardingAnalytics.notificationsAnswered(status == .authorized ? .allowed : .denied)
             onContinue()
             return
         }
@@ -162,6 +166,7 @@ struct OnboardingNotificationsPage: View {
             isRequesting = true
             let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound])) ?? false
             isRequesting = false
+            OnboardingAnalytics.notificationsAnswered(granted ? .allowed : .denied)
             if granted {
                 DSHaptics.shared.play(.save)
                 // Plan the first tips now, not only on the next trip to the background.

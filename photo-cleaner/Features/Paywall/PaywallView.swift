@@ -90,6 +90,7 @@ struct PaywallView: View {
         .onAppear {
             showsPlans = !isOnboarding
             openedLocked = needsFullAccess
+            PaywallAnalytics.begin()
             if openedLocked {
                 PaywallAnalytics.accessGateShown(source, access: effectiveAccess)
             } else {
@@ -702,6 +703,7 @@ struct PaywallView: View {
     private func trackImpression() {
         guard !didTrackImpression, showsPlans, !needsFullAccess, let offer else { return }
         didTrackImpression = true
+        PaywallAnalytics.plansShown(source, offering: offer.offeringID)
         premium.trackImpression(of: offer)
     }
 
@@ -712,21 +714,23 @@ struct PaywallView: View {
             return
         }
         let offering = offer.offeringID
+        let place: PaywallAnalytics.PurchasePlace = stage == .gift ? .gift : showsOtherPlans ? .otherPlans : .page
+        PaywallAnalytics.purchaseTapped(source, plan: plan, offering: offering, place: place)
         begin()
         Task {
             let outcome = await premium.purchase(plan)
             isWorking = false
             switch outcome {
             case .unlocked:
-                PaywallAnalytics.purchased(source, plan: plan, offering: offering)
+                PaywallAnalytics.purchased(source, plan: plan, offering: offering, place: place)
                 unlock()
             case .cancelled:
-                break
+                PaywallAnalytics.purchaseCancelled(source, plan: plan, offering: offering, place: place)
             case .pending:
-                PaywallAnalytics.purchasePending(source, plan: plan, offering: offering)
+                PaywallAnalytics.purchasePending(source, plan: plan, offering: offering, place: place)
                 note = String(localized: "Your purchase is awaiting approval. Premium turns on by itself once it goes through")
             case .failed(let message):
-                PaywallAnalytics.purchaseFailed(source, plan: plan, offering: offering)
+                PaywallAnalytics.purchaseFailed(source, plan: plan, offering: offering, place: place)
                 note = message
             }
         }

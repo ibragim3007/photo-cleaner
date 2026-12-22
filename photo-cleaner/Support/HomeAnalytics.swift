@@ -1,0 +1,37 @@
+import Foundation
+
+/// Events of Home and what people go on to from there.
+enum HomeAnalytics {
+    enum ModeOrigin: String { case tile, recommendation, gift, notification }
+    enum Button: String { case settings, vault }
+    enum GiftPlace: String { case home, swipe }
+    enum Media: String { case photos, videos }
+
+    /// Home came up; `gift` is the one waiting to be opened.
+    static func shown(gift: SwipeGift?) {
+        let kind = gift.map { $0.isWelcome ? "welcome" : "daily" } ?? "none"
+        log("home_shown", ["gift": kind])
+    }
+
+    /// The opened gift was closed: with «Начать свайпать» or the cross.
+    static func giftClosed(startsSwiping: Bool, place: GiftPlace) {
+        log("gift_closed", ["result": startsSwiping ? "start" : "closed", "place": place.rawValue])
+    }
+
+    static func modeOpened(_ mode: AppMode, from origin: ModeOrigin) {
+        log("mode_opened", ["mode": mode.rawValue, "from": origin.rawValue])
+    }
+
+    static func tapped(_ button: Button) {
+        log("home_action", ["action": button.rawValue])
+    }
+
+    /// The first swipe after opening the mode — on one's own, not in the onboarding try-out.
+    static func swipingStarted(_ media: Media) {
+        log("swipe_started", ["mode": media.rawValue])
+    }
+
+    private static func log(_ name: String, _ parameters: [String: any AnalyticsValue] = [:]) {
+        AppAnalytics.shared.track(name, parameters)
+    }
+}

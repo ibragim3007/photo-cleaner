@@ -230,7 +230,11 @@ final class PhotoManager {
         }
         // It went to «Недавно удалённые» — the space only comes back once that's emptied.
         RecentlyDeletedLedger.record(bytes: bytes)
-        if countsAsCleanup { CleanupProgress.record(bytes) }
+        guard countsAsCleanup else { return }
+        CleanupProgress.record(bytes)
+        // Before onboarding is over the only thing to clean is the try-out's cards.
+        let isTour = !UserDefaults.standard.bool(forKey: OnboardingView.completedKey)
+        AppAnalytics.shared.track("cleanup_done", ["count": assets.count, "tour": isTour ? 1 : 0])
     }
   
     // MARK: Preview helpers (not used by PhotoKit flow)

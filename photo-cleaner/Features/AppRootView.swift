@@ -104,6 +104,7 @@ struct AppRootView: View {
         }
         .onChange(of: router.pendingMode) { _, mode in
             guard let mode, onboardingCompleted else { return }
+            HomeAnalytics.modeOpened(mode, from: .notification)
             path = [mode]
             router.pendingMode = nil
         }

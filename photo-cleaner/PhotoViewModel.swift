@@ -63,6 +63,8 @@ final class PhotoViewModel: ObservableObject {
     private let progress: SwipeProgressStore
     /// Saved progress is read back once, on the first load; until then nothing overwrites it.
     private var hasRestoredProgress = false
+    /// The first swipe on this screen is an event of its own.
+    private var hasLoggedStart = false
     private static let periodKey = "swipe.photos.period"
     /// Asset ID → file size. Reading it is a PhotoKit database query, so each asset is asked once.
     private var fileSizes: [String: Int64] = [:]
@@ -450,6 +452,12 @@ final class PhotoViewModel: ObservableObject {
 
     /// Next card; every swipe goes through here.
     private func advance() {
+        if let tour, let direction = history.last?.direction {
+            OnboardingAnalytics.tourSwiped(number: tour.position, direction)
+        } else if tour == nil, !hasLoggedStart {
+            hasLoggedStart = true
+            HomeAnalytics.swipingStarted(.photos)
+        }
         tour?.consume()
         currentIndex = min(currentIndex + 1, assets.count)
     }

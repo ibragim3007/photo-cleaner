@@ -86,6 +86,9 @@ struct FeatureStoriesView: View {
                 .accessibilityHidden(!showsFooter)
                 .animation(.spring(response: 0.5, dampingFraction: 0.85), value: showsFooter)
         }
+        .onChange(of: isDone) { _, isDone in
+            if isDone { OnboardingAnalytics.demoDone(story.mode) }
+        }
         .task(id: AdvanceKey(index: index, isDone: isDone)) { await advanceWhenDone() }
     }
 
