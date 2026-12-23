@@ -52,7 +52,6 @@ export function OnboardingPage({ report }: { report: OnboardingReport }) {
       <Highlights report={report} />
 
       <Card
-        wide
         title="Путь по шагам"
         note="Каждый шаг засчитан человеку один раз и только после всех предыдущих. Время — только пока приложение на экране."
       >
@@ -208,7 +207,6 @@ function Scenarios({ scenarios }: { scenarios: Scenario[] }) {
   const top = Math.max(...scenarios.filter((row) => row.people >= fewPeople).map((row) => share(row.bought, row.people)), 0.01);
   return (
     <Card
-      wide
       title="Какой сценарий приводит к покупке"
       note="Доля купивших среди тех, кто сделал выбор так или иначе. Это связь, а не причина: кто больше заинтересован, тот и проходит дальше."
     >

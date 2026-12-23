@@ -5,28 +5,34 @@ import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 import { db } from "../src/db.js";
 import { Person, removePeople, savePeople } from "../src/person.js";
-import type { Filters } from "../src/reports/filters.js";
+import { fromLocale } from "../src/ingest.js";
+import { activityReport } from "../src/reports/activity.js";
+import { countriesReport } from "../src/reports/countries.js";
+import { filtersSchema, type Filters } from "../src/reports/filters.js";
 import { homeReport } from "../src/reports/home.js";
 import { onboardingReport } from "../src/reports/onboarding.js";
+import { overviewReport } from "../src/reports/overview.js";
 import { paywallReport } from "../src/reports/paywall.js";
+import { peopleReport } from "../src/reports/people.js";
 import { personReport } from "../src/reports/person.js";
+import { retentionReport } from "../src/reports/retention.js";
 import { subscriptionsReport } from "../src/reports/subscriptions.js";
 
 const environments: string[] = [];
 const now = () => new Date(Date.now() - 3 * 86_400_000);
 
 /** A data source with just these people in it. */
-async function source(build: (person: () => Person) => void): Promise<Filters> {
+async function source(build: (person: (date?: Date, country?: string, deviceModel?: string) => Person) => void): Promise<Filters> {
   const environment = `test-${randomUUID()}`;
   environments.push(environment);
   const people: Person[] = [];
-  build(() => {
-    const person = new Person(environment, now());
+  build((date = now(), country = "RU", deviceModel = "iPhone18,3") => {
+    const person = new Person(environment, date, "1.0", { language: "ru", country, deviceModel });
     people.push(person);
     return person;
   });
   await savePeople(people);
-  return { environment } as unknown as Filters;
+  return { environment, timeZone: "UTC" } as unknown as Filters;
 }
 
 after(async () => {
@@ -203,4 +209,121 @@ test("a person is found by either ID", async () => {
     assert.equal(found?.subscriptionEvents.length, 1);
   }
   assert.equal(await personReport("nobody"), null);
+});
+
+/** Noon UTC, `days` ago: far from midnight on either side. */
+const noon = (days: number) => {
+  const date = ago(days);
+  date.setUTCHours(12, 0, 0, 0);
+  return date;
+};
+
+test("a visit: time on screen, swipes with the ten's, what was deleted", async () => {
+  const report = await activityReport(await source((person) => {
+    person(noon(2)).log("session_start").log("tour_swipe", { number: 1 }).log("tour_swipe", { number: 2 }).spend(60)
+      .log("swipes_done", { mode: "photos", count: 25 }).log("swipes_done", { mode: "photos", count: 13 })
+      .log("cleanup_done", { count: 10 }).log("cleanup_done", { count: 2 })
+      // A short break is the same visit, and isn't time on screen; a long one starts another.
+      .leave(600).spend(40).leave(3600).spend(20).log("app_background");
+    // A made-up amount doesn't break the report.
+    person(noon(2)).log("session_start").log("cleanup_done", { count: "many" });
+  }));
+  assert.equal(report.now.people, 2);
+  assert.equal(report.now.visits, 3);
+  assert.equal(report.now.seconds * 3, 120);
+  assert.equal(report.now.swipes * 3, 40);
+  assert.equal(report.now.deleted * 3, 12);
+  assert.equal(report.now.cleanups, 1);
+  assert.equal(report.now.swipedVisits, 1);
+  assert.equal(report.now.secondsPerDay, 60);
+  assert.equal(report.before, null);
+  assert.deepEqual(Object.fromEntries(report.groups.map((row) => [row.key, row.visits])), { first: 2, later: 1, free: 3 });
+  assert.deepEqual(report.distributions.swipes.map((row) => row.visits), [2, 0, 0, 1, 0, 0, 0]);
+  assert.deepEqual(report.distributions.seconds.map((row) => row.visits), [2, 0, 1, 0, 0, 0, 0]);
+});
+
+test("the period is calendar days, next to as many before them", async () => {
+  const filters = await source((person) => {
+    person(noon(1)).log("session_start");
+    person(noon(6)).log("session_start");
+    person(noon(8)).log("session_start");
+    person(noon(9)).log("session_start");
+    person(noon(20)).log("session_start");
+  });
+  const report = await overviewReport({ ...filters, days: 7 });
+  assert.equal(report.now.newPeople, 2);
+  assert.equal(report.before?.newPeople, 2);
+  assert.equal(report.now.people, 2);
+  assert.equal(report.buckets.length, 7);
+  assert.equal(report.buckets.reduce((sum, bucket) => sum + bucket.visits, 0), 2);
+  assert.equal(report.buckets[0]?.people, 1);
+  assert.deepEqual([report.live.day <= report.live.week, report.live.week, report.live.month], [true, 2, 5]);
+  // The same moment is another day further east.
+  const east = await overviewReport({ ...filters, days: 7, timeZone: "Pacific/Kiritimati" });
+  assert.equal(east.buckets.length, 7);
+  const today = await overviewReport({ ...filters, days: 1 });
+  assert.ok(today.buckets.length >= 1 && today.buckets.length <= 24);
+});
+
+test("retention: that very day, among those whose day is over", async () => {
+  const filters = await source((person) => {
+    // Came back the next day and on day 7.
+    person(noon(10)).log("session_start").leave(86_400).leave(6 * 86_400);
+    // Only on day 2: not a day 1 return.
+    person(noon(10)).log("session_start").leave(2 * 86_400);
+    // Their day 1 is today and isn't over yet.
+    person(noon(1)).log("session_start");
+  });
+  const { curve, cohorts } = await retentionReport(filters);
+  const on = (day: number) => curve.find((row) => row.day === day);
+  assert.deepEqual(on(1), { day: 1, people: 2, returned: 1 });
+  assert.deepEqual(on(2), { day: 2, people: 2, returned: 1 });
+  assert.deepEqual(on(7), { day: 7, people: 2, returned: 1 });
+  assert.equal(on(10), undefined);
+  assert.equal(cohorts.reduce((sum, cohort) => sum + cohort.people, 0), 3);
+  assert.ok(cohorts.every((cohort) => cohort.returned[0] === cohort.people));
+  // Day 7 was three days ago: in the last week, not in the last two days.
+  const recent = await retentionReport({ ...filters, days: 2 });
+  assert.equal(recent.curve.find((row) => row.day === 7), undefined);
+  assert.equal(recent.curve.find((row) => row.day === 9)?.people, 2);
+});
+
+test("countries: each with its own figures", async () => {
+  const filters = await source((person) => {
+    person(noon(9), "PL").log("session_start").log("swipes_done", { count: 20 }).leave(86_400);
+    person(noon(9), "PL").log("session_start").openPaywall("home").paywall("premium_purchased", "home");
+    person(noon(9), "JP").log("session_start").spend(30).log("app_background");
+  });
+  const { countries } = await countriesReport(filters);
+  assert.deepEqual(countries.map((row) => [row.key, row.people, row.visits, row.bought, row.newPeople]), [["PL", 2, 3, 1, 2], ["JP", 1, 1, 0, 1]]);
+  assert.deepEqual(countries[0]?.day1, { people: 2, returned: 1 });
+  assert.equal(countries[1]?.seconds, 30);
+  assert.deepEqual((await countriesReport({ ...filters, country: "JP" })).countries.map((row) => row.key), ["JP"]);
+});
+
+test("people: the latest first, found by plan, ID and model", async () => {
+  let buyer!: Person;
+  const filters = await source((person) => {
+    buyer = person(noon(5), "PL", "iPhone18,1").log("session_start").log("premium_purchased");
+    person(noon(2), "RU", "iPhone14,5").log("session_start").leave(86_400);
+  });
+  const find = async (extra: object) => (await peopleReport({ ...filters, page: 1, ...extra })).people.map((row) => row.device);
+  assert.deepEqual(await find({}), ["iPhone 13", "iPhone 17 Pro"]);
+  assert.deepEqual(await find({ plan: "premium" }), ["iPhone 17 Pro"]);
+  assert.deepEqual(await find({ plan: "free" }), ["iPhone 13"]);
+  assert.deepEqual(await find({ search: buyer.id.slice(0, 13).toUpperCase() }), ["iPhone 17 Pro"]);
+  assert.deepEqual(await find({ search: "17 pro" }), ["iPhone 17 Pro"]);
+  assert.deepEqual(await find({ search: "%" }), []);
+  const all = await peopleReport({ ...filters, page: 1 });
+  assert.equal(all.total, 2);
+  assert.equal(all.people[0]?.visits, 2);
+  assert.deepEqual((await peopleReport({ ...filters, page: 2 })).people, []);
+});
+
+test("the region comes from the phone's settings, not from the language", () => {
+  assert.deepEqual(fromLocale("ru_RU"), { language: "ru", country: "RU" });
+  assert.deepEqual(fromLocale("zh-Hans_CN"), { language: "zh", country: "CN" });
+  assert.deepEqual(fromLocale("en_US@rg=plzzzz"), { language: "en", country: "PL" });
+  assert.deepEqual(fromLocale("en"), { language: "en", country: null });
+  assert.equal(filtersSchema.safeParse({ environment: "demo", timeZone: "Nowhere/City" }).success, false);
 });

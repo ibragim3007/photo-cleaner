@@ -1,6 +1,6 @@
 import { db } from "../db.js";
 import { Prisma } from "../generated/prisma/client.js";
-import { installFilter, periodFilter, type Filters } from "./filters.js";
+import { installFilter, local, periodFilter, type Filters } from "./filters.js";
 
 /** Counts of paywall presentations; `people` are distinct. */
 const counts = Prisma.sql`
@@ -51,7 +51,7 @@ export async function paywallReport(filters: Filters) {
       SELECT * FROM numbered WHERE ${periodFilter(filters, Prisma.sql`opened_at`)}
     )`;
 
-  const [totals, sources, numbers, days, otherPlans, outcomes, pages, gift, gate, moments, plans] = await Promise.all([
+  const [totals, sources, numbers, days, otherPlans, outcomes, pages, gift, gate, moments, plans, dates] = await Promise.all([
     db.$queryRaw<[Counts & { tapped_people: number; cancelled_people: number; changed_mind: number; bought_people: number }]>`
       ${paywalls} SELECT ${counts},
         count(DISTINCT install_id) FILTER (WHERE tapped)::int AS tapped_people,
@@ -113,6 +113,14 @@ export async function paywallReport(filters: Filters) {
       FROM paywalls p JOIN events e ON e.install_id = p.install_id AND e.params->>'paywall_id' = p.id
         AND e.name IN ('premium_purchase_tapped', 'premium_purchased')
       GROUP BY 1, 2 ORDER BY 4 DESC, 3 DESC`,
+
+    db.$queryRaw<{ at: string; people: number; bought: number }[]>`${paywalls}, dates AS (
+        SELECT ${local(filters, Prisma.sql`opened_at`)}::date AS date, install_id, bought FROM paywalls
+      )
+      SELECT to_char(d, 'YYYY-MM-DD"T"HH24:MI') AS at, count(DISTINCT p.install_id)::int AS people,
+        count(DISTINCT p.install_id) FILTER (WHERE p.bought)::int AS bought
+      FROM generate_series((SELECT min(date) FROM dates)::timestamp, (SELECT max(date) FROM dates)::timestamp, '1 day') d
+      LEFT JOIN dates p ON p.date = d GROUP BY d ORDER BY d`,
   ]);
 
   const { tapped_people, cancelled_people, changed_mind, bought_people, ...shown } = totals[0];
@@ -134,5 +142,6 @@ export async function paywallReport(filters: Filters) {
     gate: gate[0],
     moments: moments.map(({ median_seconds, ...row }) => ({ ...row, medianSeconds: median_seconds })),
     plans,
+    dates,
   };
 }

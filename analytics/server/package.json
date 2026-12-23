@@ -20,12 +20,12 @@
     "@prisma/client": "^7.10.1",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
+    "prisma": "^7.10.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.8",
-    "prisma": "^7.10.1",
     "tsx": "^4.23.16"
   }
 }

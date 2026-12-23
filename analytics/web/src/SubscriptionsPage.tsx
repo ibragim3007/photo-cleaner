@@ -42,11 +42,11 @@ export function SubscriptionsPage({ report }: { report: SubscriptionsReport }) {
         <Tile label="Вернули деньги" value={percent(totals.refunded, totals.subscriptions)} note={number(totals.refunded)} />
       </div>
 
-      <Card wide title="Где купили и как дальше платят" note="«Продлили» — доля от подписок, у которых первый период уже закончился">
+      <Card title="Где купили и как дальше платят" note="«Продлили» — доля от подписок, у которых первый период уже закончился">
         <Totals name="Место" rows={sources.map((row) => ({ ...row, label: row.key ? source(row.key) : "Неизвестно" }))} />
       </Card>
 
-      <Card wide title="В какой момент купили и как дальше платят">
+      <Card title="В какой момент купили и как дальше платят">
         <Totals
           name="Момент"
           rows={[...moments, ["unknown", "Неизвестно"] as const].flatMap(([key, label]) => {
@@ -56,7 +56,7 @@ export function SubscriptionsPage({ report }: { report: SubscriptionsReport }) {
         />
       </Card>
 
-      <Card wide title="Какой план приносит больше">
+      <Card title="Какой план приносит больше">
         <Totals name="План" rows={plans.map((row) => ({ ...row, label: plan(row.key) }))} />
       </Card>
 
@@ -69,7 +69,7 @@ export function SubscriptionsPage({ report }: { report: SubscriptionsReport }) {
         </Card>
       </div>
 
-      <Card wide title="Последние подписки" note="Дата ведёт к пути человека">
+      <Card title="Последние подписки" note="Дата ведёт к пути человека">
         <Table
           head={["Купил", "План", "Где", "Продлений", "Заплатил", "Сейчас"]}
           rows={recent.map((row) => ({

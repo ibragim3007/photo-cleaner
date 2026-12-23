@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ApiError } from "./api";
-import { Card } from "./charts";
-import { dateTime, duration, money, plural } from "./format";
+import { Card, Tile } from "./charts";
+import { country, dateTime, duration, flag, language, money, number, plural } from "./format";
 import { environments, eventText, plan, storeEventText } from "./labels";
 import { fetchPerson, type PersonReport } from "./reports";
 import { PersonSearch } from "./SubscriptionsPage";
@@ -34,7 +34,7 @@ export function PersonPage({ id, onFail }: { id: string; onFail: (reason: unknow
     );
   }
 
-  const { install, events, subscriptionEvents } = person;
+  const { install, totals, events, subscriptionEvents } = person;
   const rows = [
     ...events.map((event) => ({
       id: event.id, at: event.occurredAt, isStore: false, text: eventText(event.name, event.params), active: event.activeSeconds,
@@ -49,17 +49,25 @@ export function PersonPage({ id, onFail }: { id: string; onFail: (reason: unknow
 
   return (
     <>
-      <a className="back" href="#subscriptions">← К подпискам</a>
-      <Card title="Человек" note={`Впервые открыл приложение ${dateTime(install.firstSeenAt)}`}>
+      <a className="back" href="#people">← Все люди</a>
+      <div className="tiles">
+        <Tile isMain label="Визитов" value={number(totals.visits)} note={`последний раз ${dateTime(install.lastSeenAt)}`} />
+        <Tile label="Время в приложении" value={duration(totals.seconds)} note={`${duration(totals.visits ? totals.seconds / totals.visits : null)} за визит`} />
+        <Tile label="Свайпов" value={number(totals.swipes)} />
+        <Tile label="Удалено фото и видео" value={number(totals.deleted)} note={plural(totals.cleanups, "очистка", "очистки", "очисток")} />
+      </div>
+      <Card title={install.device ?? "Человек"} note={`Впервые открыл приложение ${dateTime(install.firstSeenAt)}`}>
         <dl className="facts">
           <div><dt>Данные</dt><dd>{environments[install.environment]}</dd></div>
           <div><dt>Версия</dt><dd>{install.appVersion}, iOS {install.osVersion}</dd></div>
-          <div><dt>Язык</dt><dd>{install.locale}</dd></div>
+          <div><dt>Страна</dt><dd>{install.country && flag(install.country)} {country(install.country)}</dd></div>
+          <div><dt>Язык iPhone</dt><dd>{language(install.language)}</dd></div>
+          <div><dt>Premium</dt><dd>{install.isPremium ? "Есть" : "Нет"}</dd></div>
           <div><dt>ID установки</dt><dd><code>{install.id}</code></dd></div>
           <div><dt>ID в RevenueCat</dt><dd>{install.revenueCatId ? <code>{install.revenueCatId}</code> : "ещё не связан"}</dd></div>
         </dl>
       </Card>
-      <Card title="Что происходило" note={`${plural(rows.length, "событие", "события", "событий")}. Синим отмечено то, что сообщил App Store. Время слева от текста — сколько приложение было на экране`}>
+      <Card title="Что происходило" note={`${plural(rows.length, "событие", "события", "событий")}. Цветом отмечено то, что сообщил App Store. Время слева от текста — сколько приложение было на экране`}>
         <ol className="timeline">
           {rows.map((row) => (
             <li key={row.id} className={row.isStore ? "store" : undefined}>

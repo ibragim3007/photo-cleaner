@@ -99,6 +99,21 @@ export const places: Record<string, string> = {
   gift: "в подарке",
 };
 
+/** Kinds of app events, for counting them. */
+const events: Record<string, string> = {
+  onboarding_step: "Шаг онбординга", onboarding_demo_done: "Прошёл демо", photo_access_answer: "Ответ о доступе к фото",
+  tour_swipe: "Свайп в десятке", tour_completed: "Десятка пройдена", notifications_answer: "Ответ об уведомлениях",
+  onboarding_finished: "Онбординг закончен", onboarding_paywall_skipped: "Пейвол пропущен", home_shown: "Главная",
+  swipe_gift_collected: "Открыл подарок", gift_closed: "Закрыл подарок", mode_opened: "Открыл режим", home_action: "Настройки или Сейф",
+  premium_button_tap: "Кнопка Premium", swipe_started: "Начал свайпать", swipes_done: "Пачка свайпов", swipe_limit_reached: "Свайпы кончились",
+  cleanup_done: "Удалил фото или видео", paywall_shown: "Пейвол", paywall_access_gate_shown: "Просьба о доступе на пейволе",
+  paywall_step: "Страница пейвола", paywall_plans_shown: "Увидел цены", paywall_other_plans: "Другие предложения",
+  paywall_dismissed: "Закрыл пейвол", paywall_gift_shown: "Подарок на пейволе", paywall_gift_opened: "Открыл подарок на пейволе",
+  premium_purchase_tapped: "Нажал «Купить»", premium_purchase_cancelled: "Передумал на оплате", premium_purchased: "Купил",
+};
+
+export const eventName = (key: string) => events[key] ?? key;
+
 const storeEvents: Record<string, string> = {
   INITIAL_PURCHASE: "Подписка оформлена",
   NON_RENEWING_PURCHASE: "Покупка",
@@ -142,6 +157,7 @@ export function eventText(name: string, params: EventParams): string {
     case "home_action": return `На главной: ${action(of("action"))}`;
     case "premium_button_tap": return "Нажал кнопку Premium";
     case "swipe_started": return of("mode") === "videos" ? "Начал свайпать видео" : "Начал свайпать фото";
+    case "swipes_done": return `Свайпов: ${of("count")}, из них на удаление ${of("to_delete")}`;
     case "swipe_limit_reached": return "Свайпы кончились";
     case "cleanup_done": return `Удалил: ${of("count")}`;
     case "paywall_shown": return `Пейвол: ${source(of("source"))}`;

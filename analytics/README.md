@@ -14,6 +14,8 @@ in `server/.env` (git ignores this file), then from the repository root:
 ./analytics/start.sh
 ```
 
+The database has to keep its time in UTC (`SHOW timezone`), as Aiven does: Prisma sends dates without a zone.
+
 It installs packages, applies migrations and runs the server and the web app. Ctrl+C stops it.
 
 ## Users
@@ -55,6 +57,18 @@ npm --prefix analytics run demo -w server
 npm --prefix analytics run demo -w server -- clear
 ```
 
+## Deploy
+
+It runs on Railway as one service: the server also gives out the built dashboard. The settings are in
+[.railway/railway.ts](.railway/railway.ts); `DATABASE_URL`, `REVENUECAT_WEBHOOK_SECRET` and
+`NODE_ENV=production` are the service's variables on Railway. In this folder, with the Railway CLI
+(`railway link` first, on a new computer):
+
+```bash
+railway up --service dashboard   # the files as they are here; migrations run before the new version starts
+railway config apply             # after a change in .railway/railway.ts
+```
+
 ## Commands
 
 Run these in `analytics/`.
@@ -69,4 +83,3 @@ Run these in `analytics/`.
 | `npm run db:migrate` | create a migration after a schema change; use a development database, it can offer to reset the data |
 | `npm run db:studio` | browse the database |
 
-On a server, migrations are applied with `npm run db:deploy -w server`.

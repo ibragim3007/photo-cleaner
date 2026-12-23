@@ -31,6 +31,11 @@ enum HomeAnalytics {
         log("swipe_started", ["mode": media.rawValue])
     }
 
+    /// Every swipe on one's own. Taking it back with «Вернуть» doesn't uncount it.
+    static func swiped(_ media: Media, _ direction: SwipeDirection) {
+        AppAnalytics.shared.countSwipe(of: media.rawValue, toDelete: direction == .left)
+    }
+
     private static func log(_ name: String, _ parameters: [String: any AnalyticsValue] = [:]) {
         AppAnalytics.shared.track(name, parameters)
     }

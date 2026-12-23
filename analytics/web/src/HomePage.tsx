@@ -22,7 +22,7 @@ export function HomePage({ report }: { report: HomeReport }) {
         <Tile label="Купили уже после онбординга" value={percent(totals.bought, totals.people)} note={people(totals.bought)} />
       </div>
 
-      <Card wide title="Первый подарок по шагам" note="Каждый шаг засчитан один раз и только после предыдущих. Время — только пока приложение на экране.">
+      <Card title="Первый подарок по шагам" note="Каждый шаг засчитан один раз и только после предыдущих. Время — только пока приложение на экране.">
         <Funnel
           funnel={funnel}
           details={{
@@ -75,7 +75,7 @@ export function HomePage({ report }: { report: HomeReport }) {
         </Card>
       </div>
 
-      <Card wide title="Частые пути первого визита" note="Первые пять действий после того, как открылась главная">
+      <Card title="Частые пути первого визита" note="Первые пять действий после того, как открылась главная">
         <ol className="paths">
           {paths.map((row) => (
             <li key={row.path.join()}>
@@ -129,7 +129,6 @@ export function HomePage({ report }: { report: HomeReport }) {
       </div>
 
       <Card
-        wide
         title="Где человек встретил первый пейвол после главной"
         note={`Его увидели ${plural(sawPaywall, "человек", "человека", "человек")} из ${number(totals.people)}. Время — сколько пользовались приложением до него.`}
       >

@@ -6,7 +6,9 @@ in `photo-cleaner/Support/`; the same events also go to Firebase.
 
 Every event carries the install (a random ID), the visit (`session_id`, a new one after 30 minutes
 away), its number within the install (`seq`, the order the funnels rely on) and `active_seconds` —
-how long the app has been on screen since it was installed. **Nothing about the library is sent**:
+how long the app has been on screen since it was installed. A batch also says which iPhone it is
+(`deviceModel`), its language, the region set in its settings (`country`, not a location) and whether
+Premium is on (`isPremium`). **Nothing about the library is sent**:
 no photos, names, counts or sizes.
 
 ## The app
@@ -40,6 +42,7 @@ no photos, names, counts or sizes.
 | `home_action` | `action`: `settings` `vault` | |
 | `premium_button_tap` | `hook` | |
 | `swipe_started` | `mode`: `photos` `videos` | the first swipe on the screen, not in the ten |
+| `swipes_done` | `mode`, `count`, `to_delete`: how many of them went left | swipes since the last event, 25 at most; not the ten. Taking one back with «Вернуть» doesn't uncount it |
 | `swipe_limit_reached` | `mode`, `limit`, `welcome_day` | |
 | `cleanup_done` | `count`, `tour`: 1 for the ten | photos or videos are deleted |
 
@@ -73,6 +76,19 @@ by a family member are dropped.
   days later finds its paywall too.
 - Revenue is in US dollars with refunds taken off; "после комиссии и налогов" uses RevenueCat's estimates.
 - "Продлили" is out of the subscriptions whose first period is over.
+
+## How visits and retention count
+
+- A visit lasts until the app has been away for 30 minutes. It counts for the day it began on. Days
+  begin at midnight in the time zone of whoever is looking at the dashboard.
+- Swipes of a visit are `swipes_done` and the ten's `tour_swipe`; deleted is the `count` of
+  `cleanup_done`; cleanups are how many of those there were. Averages are over **all** the visits, those
+  without a swipe too. Swipes in builds from before `swipes_done` aren't known.
+- How much space was freed isn't known here: it's a size of the library, and those stay on the iPhone.
+- The change next to a figure is against the same number of days before, up to the same hour.
+- Retention on day N is who opened the app exactly N calendar days after the first time, out of those
+  whose day N is over and fell in the period. The weekly table is always the last 8 weeks.
+- A country is the region set on the iPhone. For builds that didn't send it, it's taken from the locale.
 
 ## How the funnels count
 

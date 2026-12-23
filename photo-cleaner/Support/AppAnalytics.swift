@@ -84,6 +84,13 @@ final class AppAnalytics {
             let environment: String
             let osVersion: String
             let locale: String
+            /// Of the iPhone, not of the app: which translations are worth making.
+            let language: String?
+            /// The region set on the iPhone. Not a location: nothing asks where the person is.
+            let country: String?
+            /// Apple's identifier, like `iPhone18,1`.
+            let deviceModel: String
+            let isPremium: Bool
             /// `nil` until RevenueCat is running.
             let revenueCatId: String?
         }
@@ -104,6 +111,8 @@ final class AppAnalytics {
     /// Away for longer than this, coming back is a new visit.
     static let sessionBreak: TimeInterval = 30 * 60
     static let batchSize = 100
+    /// Swipes leave as one event per this many at most: a crash loses no more.
+    static let swipeTallyLimit = 25
     /// Past this the oldest events give way.
     static let queueLimit = 2000
 
@@ -113,6 +122,7 @@ final class AppAnalytics {
     private let file: URL
     private let isEnabled: Bool
     private let revenueCatID: @MainActor () -> String?
+    private let isPremium: @MainActor () -> Bool
     private let deliver: (Batch) async -> Delivery
 
     /// This install in the dashboard; `nil` while nothing is collected for it.
@@ -123,6 +133,8 @@ final class AppAnalytics {
     /// On screen since this moment of `ProcessInfo.systemUptime`; `nil` in the background.
     private var activeSince: TimeInterval?
     private var leftAt: Date?
+    /// Swipes made since the last event.
+    private var swipeTally: (media: String, count: Int, toDelete: Int)?
     private var isSending = false
     private var pendingFlush: Task<Void, Never>?
     private var observers: [NSObjectProtocol] = []
@@ -136,12 +148,14 @@ final class AppAnalytics {
         file: URL = .applicationSupportDirectory.appending(path: "analytics-queue.json"),
         isEnabled: Bool = AnalyticsConfig.endpoint != nil && !ProcessInfo.isPreviewOrTest,
         revenueCatID: @escaping @MainActor () -> String? = { PremiumAccess.shared.revenueCatID },
+        isPremium: @escaping @MainActor () -> Bool = { PremiumAccess.shared.isPremium },
         deliver: @escaping (Batch) async -> Delivery = AppAnalytics.post
     ) {
         self.defaults = defaults
         self.file = file
         self.isEnabled = isEnabled
         self.revenueCatID = revenueCatID
+        self.isPremium = isPremium
         self.deliver = deliver
         installID = Self.installID(in: defaults)
         guard isEnabled else { return }
@@ -153,6 +167,8 @@ final class AppAnalytics {
     // MARK: - Tracking
 
     func track(_ name: String, _ params: [String: any AnalyticsValue] = [:]) {
+        // First what came before it.
+        sendSwipes()
         let values = params.mapValues(\.stored)
         sendToFirebase(name, values)
         guard isEnabled else { return }
@@ -166,6 +182,23 @@ final class AppAnalytics {
         ))
         if queue.count > Self.queueLimit { queue.removeFirst(queue.count - Self.queueLimit) }
         flushSoon()
+    }
+
+    /// Counts a swipe. They're many, so they go together: with the next event, on leaving the app,
+    /// or once there are `swipeTallyLimit` of them.
+    func countSwipe(of media: String, toDelete: Bool) {
+        if swipeTally?.media != media { sendSwipes() }
+        var tally = swipeTally ?? (media, 0, 0)
+        tally.count += 1
+        if toDelete { tally.toDelete += 1 }
+        swipeTally = tally
+        if tally.count >= Self.swipeTallyLimit { sendSwipes() }
+    }
+
+    private func sendSwipes() {
+        guard let tally = swipeTally else { return }
+        swipeTally = nil
+        track("swipes_done", ["mode": tally.media, "count": tally.count, "to_delete": tally.toDelete])
     }
 
     private func sendToFirebase(_ name: String, _ params: [String: Value]) {
@@ -238,6 +271,7 @@ final class AppAnalytics {
         pendingFlush?.cancel()
         pendingFlush = nil
         queue = []
+        swipeTally = nil
         try? FileManager.default.removeItem(at: file)
         for key in [Self.installKey, Self.seqKey, Self.activeKey] { defaults.removeObject(forKey: key) }
         installID = Self.installID(in: defaults)
@@ -277,6 +311,8 @@ final class AppAnalytics {
             let install = Batch.Install(
                 id: installID, environment: Self.environment,
                 osVersion: UIDevice.current.systemVersion, locale: Locale.current.identifier,
+                language: Locale.preferredLanguages.first.flatMap { Locale.Language(identifier: $0).languageCode?.identifier },
+                country: Locale.current.region?.identifier, deviceModel: Self.deviceModel, isPremium: isPremium(),
                 revenueCatId: revenueCatID()
             )
             let result = await deliver(Batch(sentAt: .now, install: install, events: events))
@@ -322,6 +358,14 @@ final class AppAnalytics {
     }()
 
     private static let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+
+    private static let deviceModel: String = {
+        // In the Simulator `uname` names the Mac's processor.
+        if let model = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] { return model }
+        var system = utsname()
+        uname(&system)
+        return withUnsafeBytes(of: &system.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+    }()
 
     private static let environment: String = {
         #if DEBUG

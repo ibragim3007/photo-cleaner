@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "./db.js";
 import { env } from "./env.js";
 import { hashPassword, verifyPassword } from "./password.js";
+import { visitorKey } from "./visitor.js";
 
 const cookieName = "analytics_session";
 const sessionLifetime = 30 * 24 * 60 * 60 * 1000;
@@ -54,6 +55,7 @@ const loginLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
   skipSuccessfulRequests: true,
+  keyGenerator: visitorKey,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "too_many_attempts" },

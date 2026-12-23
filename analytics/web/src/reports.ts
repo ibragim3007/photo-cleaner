@@ -7,12 +7,15 @@ export interface Filters {
   /** Days back from now; `null` — all the time there is. */
   days: number | null;
   version: string | null;
+  /** `PL`. */
+  country: string | null;
 }
 
 export interface FilterOption {
   environment: Environment;
   installs: number;
   versions: string[];
+  countries: string[];
 }
 
 export interface FunnelStep {
@@ -34,6 +37,110 @@ export interface Scenario {
   people: number;
   bought: number;
   boughtInOnboarding: number;
+}
+
+/** Averages over visits. */
+export interface VisitFigures {
+  people: number;
+  visits: number;
+  seconds: number;
+  medianSeconds: number;
+  swipes: number;
+  deleted: number;
+  cleanups: number;
+  swipedVisits: number;
+  cleanedVisits: number;
+  /** On screen in a day, for a person who opened the app that day. */
+  secondsPerDay: number;
+}
+
+export interface VisitTotals extends VisitFigures {
+  newPeople: number;
+  premium: number;
+  peoplePerDay: number;
+}
+
+export interface Bucket {
+  /** Local time: `2026-12-22T00:00`. */
+  at: string;
+  people: number;
+  newPeople: number;
+  visits: number;
+  secondsPerPerson: number;
+  swipes: number;
+  deleted: number;
+  cleanups: number;
+}
+
+export interface OverTime {
+  now: VisitTotals;
+  /** As many days before the period; `null` when it's all the time there is. */
+  before: VisitTotals | null;
+  /** Days, or hours when the period is today. */
+  buckets: Bucket[];
+}
+
+type Popular = { key: string; count: number; people: number };
+
+export interface OverviewReport extends OverTime {
+  live: { online: number; day: number; week: number; month: number };
+  habit: { key: string; reached: number }[];
+  purchase: { key: string; reached: number }[];
+  modes: Popular[];
+  events: Popular[];
+  /** `weekday` 1 is Monday. */
+  hours: { weekday: number; hour: number; visits: number }[];
+  versions: Count[];
+  languages: Count[];
+  countries: Count[];
+  devices: Count[];
+}
+
+export interface ActivityReport extends OverTime {
+  groups: (VisitFigures & { key: "first" | "later" | "free" | "premium" })[];
+  /** Visits from `from` up to the next one's. */
+  distributions: Record<"seconds" | "swipes" | "deleted", { from: number; visits: number }[]>;
+}
+
+export interface RetentionReport {
+  curve: { day: number; people: number; returned: number }[];
+  /** `returned[n]` — active n weeks later; the last one is the current week. */
+  cohorts: { week: string; people: number; returned: number[] }[];
+}
+
+export interface CountryRow extends VisitFigures {
+  key: string | null;
+  newPeople: number;
+  bought: number;
+  day1: { people: number; returned: number };
+  day7: { people: number; returned: number };
+}
+
+export interface CountriesReport {
+  countries: CountryRow[];
+}
+
+export interface PeopleQuery {
+  plan: "premium" | "free" | null;
+  search: string;
+  page: number;
+}
+
+export interface PeopleReport {
+  total: number;
+  pageSize: number;
+  people: {
+    id: string;
+    device: string | null;
+    isPremium: boolean;
+    version: string;
+    language: string | null;
+    country: string | null;
+    events: number;
+    visits: number;
+    firstSeenAt: string;
+    lastSeenAt: string;
+  }[];
 }
 
 export interface OnboardingReport {
@@ -94,6 +201,8 @@ export interface PaywallReport {
   gate: { gated: number; granted: number };
   moments: { key: string; count: number; medianSeconds: number }[];
   plans: { plan: string; place: string; tapped: number; bought: number }[];
+  /** Distinct people by day. */
+  dates: { at: string; people: number; bought: number }[];
 }
 
 export interface SubscriptionTotals {
@@ -138,9 +247,15 @@ export interface PersonReport {
     appVersion: string;
     osVersion: string;
     locale: string;
+    language: string | null;
+    country: string | null;
+    device: string | null;
+    isPremium: boolean;
     firstSeenAt: string;
+    lastSeenAt: string;
     revenueCatId: string | null;
   };
+  totals: { visits: number; seconds: number; swipes: number; deleted: number; cleanups: number };
   events: { id: string; name: string; params: EventParams; activeSeconds: number; occurredAt: string }[];
   subscriptionEvents: {
     id: string;
@@ -153,6 +268,10 @@ export interface PersonReport {
 }
 
 export interface Reports {
+  overview: OverviewReport;
+  activity: ActivityReport;
+  retention: RetentionReport;
+  countries: CountriesReport;
   onboarding: OnboardingReport;
   home: HomeReport;
   paywall: PaywallReport;
@@ -163,9 +282,22 @@ export const fetchPerson = (id: string) => get<PersonReport>(`/reports/people/${
 
 export const fetchFilterOptions = () => get<FilterOption[]>("/reports/filters");
 
-export function fetchReport<Page extends keyof Reports>(page: Page, filters: Filters): Promise<Reports[Page]> {
-  const query = new URLSearchParams({ environment: filters.environment });
+function filterQuery(filters: Filters): URLSearchParams {
+  const query = new URLSearchParams({ environment: filters.environment, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
   if (filters.days) query.set("days", String(filters.days));
   if (filters.version) query.set("version", filters.version);
-  return get(`/reports/${page}?${query}`);
+  if (filters.country) query.set("country", filters.country);
+  return query;
+}
+
+export function fetchReport<Page extends keyof Reports>(page: Page, filters: Filters): Promise<Reports[Page]> {
+  return get(`/reports/${page}?${filterQuery(filters)}`);
+}
+
+export function fetchPeople(filters: Filters, { plan, search, page }: PeopleQuery): Promise<PeopleReport> {
+  const query = filterQuery(filters);
+  query.set("page", String(page));
+  if (plan) query.set("plan", plan);
+  if (search) query.set("search", search);
+  return get(`/reports/people?${query}`);
 }

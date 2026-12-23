@@ -452,11 +452,14 @@ final class PhotoViewModel: ObservableObject {
 
     /// Next card; every swipe goes through here.
     private func advance() {
-        if let tour, let direction = history.last?.direction {
-            OnboardingAnalytics.tourSwiped(number: tour.position, direction)
-        } else if tour == nil, !hasLoggedStart {
-            hasLoggedStart = true
-            HomeAnalytics.swipingStarted(.photos)
+        if let direction = history.last?.direction {
+            if let tour {
+                OnboardingAnalytics.tourSwiped(number: tour.position, direction)
+            } else {
+                if !hasLoggedStart { HomeAnalytics.swipingStarted(.photos) }
+                hasLoggedStart = true
+                HomeAnalytics.swiped(.photos, direction)
+            }
         }
         tour?.consume()
         currentIndex = min(currentIndex + 1, assets.count)

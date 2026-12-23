@@ -16,12 +16,23 @@ model Install {
   appVersion   String   @map("app_version")
   osVersion    String   @map("os_version")
   locale       String
+  /// The iPhone's language, not the app's: `ru`.
+  language     String?
+  /// The region set on the iPhone: `PL`.
+  country      String?
+  /// Apple's identifier: `iPhone18,1`.
+  deviceModel  String?  @map("device_model")
+  /// As of the last events it sent.
+  isPremium    Boolean  @default(false) @map("is_premium")
   firstSeenAt  DateTime @map("first_seen_at") @db.Timestamptz(3)
+  /// When the last of its events happened.
+  lastSeenAt   DateTime @map("last_seen_at") @db.Timestamptz(3)
   /// The same person in RevenueCat: its anonymous ID.
   revenueCatId String?  @map("revenuecat_id")
   events       Event[]
 
   @@index([environment, firstSeenAt])
+  @@index([environment, lastSeenAt])
   @@index([revenueCatId])
   @@map("installs")
 }
@@ -46,6 +57,7 @@ model Event {
 
   @@index([installId, name, seq])
   @@index([name, occurredAt])
+  @@index([occurredAt])
   @@map("events")
 }
 

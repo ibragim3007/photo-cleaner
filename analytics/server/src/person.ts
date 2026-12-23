@@ -4,6 +4,12 @@ import type { Prisma } from "./generated/prisma/client.js";
 
 type Params = Record<string, string | number>;
 
+interface Phone {
+  language: string;
+  country: string | null;
+  deviceModel: string | null;
+}
+
 interface Purchase {
   transactionId: string;
   productId: string;
@@ -32,6 +38,7 @@ export class Person {
     readonly environment: string,
     private now: Date,
     readonly appVersion = "1.0",
+    private readonly phone: Phone = { language: "ru", country: "RU", deviceModel: "iPhone18,3" },
   ) {
     this.startedAt = now;
     // Told apart from the real ones, to be removed together with the person.
@@ -66,6 +73,12 @@ export class Person {
 
   get date(): Date {
     return this.now;
+  }
+
+  /** Forgets what would have happened after `date`. */
+  cutAt(date: Date): void {
+    const index = this.events.findIndex((event) => event.occurredAt > date);
+    if (index >= 0) this.events.length = index;
   }
 
   step(step: string): this {
@@ -108,8 +121,11 @@ export class Person {
 
   get install() {
     return {
-      id: this.id, environment: this.environment, appVersion: this.appVersion, osVersion: "26.2", locale: "ru_RU",
-      firstSeenAt: this.startedAt, revenueCatId: this.revenueCatId,
+      id: this.id, environment: this.environment, appVersion: this.appVersion, osVersion: "26.2",
+      locale: this.phone.country ? `${this.phone.language}_${this.phone.country}` : this.phone.language, ...this.phone,
+      isPremium: this.events.some((event) => event.name === "premium_purchased")
+        && !this.subscriptionEvents.some((event) => event.type === "EXPIRATION"),
+      firstSeenAt: this.startedAt, lastSeenAt: this.events.at(-1)?.occurredAt ?? this.startedAt, revenueCatId: this.revenueCatId,
     };
   }
 }

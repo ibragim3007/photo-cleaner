@@ -27,7 +27,7 @@ struct AppAnalyticsTests {
 
     /// A new run of the app.
     private func launch() -> AppAnalytics {
-        AppAnalytics(defaults: defaults, file: file, isEnabled: true, revenueCatID: { "$RCAnonymousID:test" }) { [server] in server.take($0) }
+        AppAnalytics(defaults: defaults, file: file, isEnabled: true, revenueCatID: { "$RCAnonymousID:test" }, isPremium: { true }) { [server] in server.take($0) }
     }
 
     @Test func eventsLeaveInOrderAndOnlyOnce() async {
@@ -50,6 +50,34 @@ struct AppAnalyticsTests {
         let install = server.batches.first?.install
         #expect(install?.revenueCatId == "$RCAnonymousID:test")
         #expect(install?.id.uuidString.lowercased() == analytics.linkID, "the same ID goes to RevenueCat")
+    }
+
+    @Test func batchesSayWhatDeviceItIs() async throws {
+        let analytics = launch()
+        analytics.track("one")
+        await analytics.flush()
+        let install = try #require(server.batches.first?.install)
+        #expect(install.deviceModel.hasPrefix("iPhone") || install.deviceModel.hasPrefix("iPad"))
+        #expect(install.isPremium)
+    }
+
+    @Test func swipesGoTogetherBeforeTheNextEvent() {
+        let analytics = launch()
+        for number in 1...30 { analytics.countSwipe(of: "photos", toDelete: number <= 10) }
+        analytics.countSwipe(of: "videos", toDelete: true)
+        analytics.track("cleanup_done")
+        #expect(analytics.queue.map(\.name) == ["swipes_done", "swipes_done", "swipes_done", "cleanup_done"])
+        #expect(analytics.queue[0].params == ["mode": .text("photos"), "count": .number(25), "to_delete": .number(10)])
+        #expect(analytics.queue[1].params == ["mode": .text("photos"), "count": .number(5), "to_delete": .number(0)])
+        #expect(analytics.queue[2].params == ["mode": .text("videos"), "count": .number(1), "to_delete": .number(1)])
+    }
+
+    @Test func leavingTheAppSendsTheSwipes() {
+        let analytics = launch()
+        analytics.appDidOpen()
+        analytics.countSwipe(of: "photos", toDelete: false)
+        analytics.appDidLeave()
+        #expect(analytics.queue.map(\.name) == ["session_start", "swipes_done", "app_background"])
     }
 
     @Test func offlineEventsWaitThroughARestart() async {

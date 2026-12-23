@@ -2,6 +2,7 @@ import { Bars, Card, Columns, Rate, Table, Tile } from "./charts";
 import { duration, fewPeople, number, people, percent, plural, share } from "./format";
 import { moments, places, plan, source } from "./labels";
 import type { PaywallCounts, PaywallReport } from "./reports";
+import { TimeChart } from "./TimeChart";
 
 const outcomes: [key: string, label: string][] = [
   ["bought", "Оплатили сразу"],
@@ -54,6 +55,16 @@ export function PaywallPage({ report }: { report: PaywallReport }) {
         />
       </div>
 
+      <Card title="Пейвол по дням" note="Сколько человек увидели его в этот день и сколько из них купили">
+        <TimeChart
+          kind="columns" at={report.dates.map((row) => row.at)}
+          series={[
+            { label: "Увидели пейвол", tone: "violet", values: report.dates.map((row) => row.people) },
+            { label: "Купили", tone: "green", values: report.dates.map((row) => row.bought) },
+          ]}
+        />
+      </Card>
+
       <div className="cards">
         <Card title="От показа до покупки" note="По показам: один человек может увидеть пейвол много раз">
           <Bars
@@ -86,7 +97,7 @@ export function PaywallPage({ report }: { report: PaywallReport }) {
         </Card>
       </div>
 
-      <Card wide title="Где показали и где купили" note="Конверсия — доля показов, которые закончились покупкой">
+      <Card title="Где показали и где купили" note="Конверсия — доля показов, которые закончились покупкой">
         <Table
           head={["Место", "Показов", "Людей", "Нажали «Купить»", "Закрыли оплату", "Купили", "Конверсия"]}
           rows={sources.map((row) => ({
@@ -187,7 +198,7 @@ export function PaywallPage({ report }: { report: PaywallReport }) {
         </Card>
       </div>
 
-      <Card wide title="Какой план выбирают">
+      <Card title="Какой план выбирают">
         <Table
           head={["План", "Где нажали", "Нажали «Купить»", "Купили", "Оплатили из нажавших"]}
           rows={report.plans.map((row) => ({

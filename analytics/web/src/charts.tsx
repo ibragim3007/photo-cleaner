@@ -1,23 +1,88 @@
 import type { ReactNode } from "react";
 import { fewPeople, number, percent, share } from "./format";
 
-export function Card({ title, note, children, wide }: { title: string; note?: ReactNode; children: ReactNode; wide?: boolean }) {
+export function Card({ title, note, action, children }: {
+  title: string; note?: ReactNode; /** At the right end of the heading. */ action?: ReactNode; children: ReactNode;
+}) {
   return (
-    <section className={wide ? "card wide" : "card"}>
-      <h2>{title}</h2>
-      {note && <p className="note">{note}</p>}
+    <section className="card">
+      <header className="card-head">
+        <div>
+          <h2>{title}</h2>
+          {note && <p className="note">{note}</p>}
+        </div>
+        {action}
+      </header>
       {children}
     </section>
   );
 }
 
-export function Tile({ label, value, note, isMain }: { label: string; value: string; note?: ReactNode; isMain?: boolean }) {
+/** How a figure has changed since the period before. Nothing without anything to compare with. */
+function Change({ now, before }: { now: number; before: number | undefined }) {
+  if (!before) return null;
+  const change = now / before - 1;
+  const isSame = Math.abs(change) < 0.005;
+  return (
+    <span className={isSame ? "change" : change > 0 ? "change up" : "change down"} title="По сравнению с таким же отрезком перед этим">
+      {isSame ? "→" : change > 0 ? "↑" : "↓"} {percent(Math.abs(change), 1)}
+    </span>
+  );
+}
+
+export function Tile({ label, value, note, isMain, change }: {
+  label: string; value: string; note?: ReactNode; isMain?: boolean; change?: { now: number; before: number | undefined };
+}) {
   return (
     <div className={isMain ? "tile main" : "tile"}>
       <span className="tile-label">{label}</span>
       <strong className="tile-value">{value}</strong>
-      {note && <span className="tile-note">{note}</span>}
+      {(note || change?.before) && (
+        <span className="tile-note">
+          {change && <Change {...change} />}
+          {note && <span>{note}</span>}
+        </span>
+      )}
     </div>
+  );
+}
+
+/** A few views of one card, one at a time. */
+export function Switch<Key extends string>({ label, options, value, onChange }: {
+  label: string; options: readonly (readonly [Key, string])[]; value: Key; onChange: (key: Key) => void;
+}) {
+  return (
+    <div className="switch" role="group" aria-label={label}>
+      {options.map(([key, text]) => (
+        <button key={key} type="button" aria-pressed={key === value} onClick={() => onChange(key)}>{text}</button>
+      ))}
+    </div>
+  );
+}
+
+export interface Shade {
+  key: string;
+  label: ReactNode;
+  value: number;
+  /** After the value, quieter. */
+  extra: string;
+}
+
+/** Ranked rows on a tint as long as the value; the longest takes the whole row. */
+export function Shades({ rows, tone, empty = "Пока нет данных" }: { rows: Shade[]; tone: "violet" | "green" | "orange" | "yellow"; empty?: string }) {
+  const top = Math.max(...rows.map((row) => row.value), 0);
+  if (top === 0) return <p className="empty-chart">{empty}</p>;
+  return (
+    <ul className="shades" data-tint={tone}>
+      {rows.map((row) => (
+        <li key={row.key}>
+          <span className="shade" style={{ width: `${(row.value / top) * 100}%` }} />
+          <span className="shade-label">{row.label}</span>
+          <strong>{number(row.value)}</strong>
+          <span className="shade-extra">{row.extra}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -70,7 +135,7 @@ export function Columns({ columns, axis }: { columns: Column[]; axis: string }) 
   const top = Math.max(...columns.map((column) => column.value), 0);
   if (top === 0) return <p className="empty-chart">Пока нет данных</p>;
   return (
-    <>
+    <div>
       <ol className="columns" aria-label={axis}>
         {columns.map((column) => (
           <li key={column.key} className={column.isWeak ? "weak" : undefined} tabIndex={0} aria-label={`${column.label}: ${column.details.map((detail) => detail.join(" ")).join(", ")}`}>
@@ -98,7 +163,7 @@ export function Columns({ columns, axis }: { columns: Column[]; axis: string }) 
           rows={columns.map((column) => ({ key: column.key, cells: [column.label, ...column.details.map(([, value]) => value)] }))}
         />
       </details>
-    </>
+    </div>
   );
 }
 

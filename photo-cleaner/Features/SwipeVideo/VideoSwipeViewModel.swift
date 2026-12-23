@@ -255,9 +255,10 @@ final class VideoSwipeViewModel {
             (didChange, albumID) = file(video, into: album)
         }
         history.append(SwipeRecord(video: video, direction: direction, didChange: didChange, albumID: albumID))
-        if tour == nil, !hasLoggedStart {
+        if tour == nil {
+            if !hasLoggedStart { HomeAnalytics.swipingStarted(.videos) }
             hasLoggedStart = true
-            HomeAnalytics.swipingStarted(.videos)
+            HomeAnalytics.swiped(.videos, direction)
         }
         quota.consume()
         tour?.consume()

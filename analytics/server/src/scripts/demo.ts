@@ -25,6 +25,28 @@ function pick<T extends string>(weights: Record<T, number>): T {
   return entries[0]![0];
 }
 
+/** The time zone's offset is what puts evenings of different countries at different hours. */
+const countries: Record<string, { weight: number; language: string; offset: number }> = {
+  RU: { weight: 30, language: "ru", offset: 3 }, US: { weight: 22, language: "en", offset: -5 }, DE: { weight: 9, language: "de", offset: 1 },
+  KZ: { weight: 8, language: "ru", offset: 5 }, UA: { weight: 7, language: "uk", offset: 2 }, PL: { weight: 6, language: "pl", offset: 1 },
+  GB: { weight: 5, language: "en", offset: 0 }, TR: { weight: 5, language: "tr", offset: 3 }, FR: { weight: 4, language: "fr", offset: 1 },
+  ES: { weight: 3, language: "es", offset: 1 }, BR: { weight: 3, language: "pt", offset: -3 }, JP: { weight: 2, language: "ja", offset: 9 },
+};
+const models = {
+  "iPhone18,3": 14, "iPhone18,1": 13, "iPhone18,2": 11, "iPhone17,3": 12, "iPhone17,1": 10, "iPhone17,2": 8, "iPhone15,4": 9,
+  "iPhone16,1": 6, "iPhone14,5": 8, "iPhone13,2": 5, "iPhone12,1": 6, "iPhone19,2": 4, "iPhone14,6": 3,
+};
+/** How likely the app is opened at each hour of the person's day. */
+const hours = [2, 1, 1, 1, 1, 2, 4, 7, 9, 8, 7, 7, 9, 9, 8, 8, 9, 10, 12, 14, 16, 17, 13, 6];
+
+/** Somewhere in the last `days`, at an hour people use their phones. */
+function arrival(offset: number): Date {
+  for (;;) {
+    const date = new Date(Date.now() - random() * days * 86_400_000);
+    if (chance(hours[(date.getUTCHours() + offset + 24) % 24]! / 17)) return date;
+  }
+}
+
 const plans = { yearly: "photo_cleaner_yearly_regular", weekly: "photo_cleaner_weekly_regular", monthly: "photo_cleaner_monthly_regular" };
 
 /** The buy button and what the App Store sheet ended with. */
@@ -157,8 +179,12 @@ function visitHome(person: Person, visit: number, wasPremium: boolean, hasAccess
   if (swipes) {
     person.log("mode_opened", { mode: "swipePhotos", from: "gift" });
     if (!hasAccess) return isPremium;
-    person.spend(around(4)).log("swipe_started", { mode: "photos" }).spend(around(120));
-    if (chance(0.55)) person.log("cleanup_done", { count: 20, tour: 0 }).spend(3);
+    person.spend(around(4)).log("swipe_started", { mode: "photos" });
+    for (let left = Math.min(150, Math.round(around(60))); left > 0; left -= 25) {
+      const count = Math.min(25, left);
+      person.spend(around(count * 2)).log("swipes_done", { mode: "photos", count, to_delete: Math.round(count * 0.4 * random() * 2) });
+    }
+    if (chance(0.55)) person.log("cleanup_done", { count: Math.ceil(around(18)), tour: 0 }).spend(3);
     if (!isPremium && chance(0.3)) {
       person.spend(around(150)).log("swipe_limit_reached", { mode: "photos", limit: 150, welcome_day: visit === 1 ? 1 : 0 });
       if (chance(0.7)) isPremium = seePaywall(person, "daily_done", 0.14);
@@ -174,7 +200,7 @@ function visitHome(person: Person, visit: number, wasPremium: boolean, hasAccess
     person.spend(around(4)).log("mode_opened", { mode, from: pick({ recommendation: 5, tile: 5 }) }).spend(around(30));
     const source = { similarPhotos: "similar_delete", junkPhotos: "junk_delete", swipeVideos: "video_delete", compressVideos: "compress", compressPhotos: "compress" }[mode];
     if (!isPremium && hasAccess && chance(mode.startsWith("compress") ? 0.2 : 0.5)) isPremium = seePaywall(person, source, 0.17);
-    if (isPremium) person.log("cleanup_done", { count: 30, tour: 0 });
+    if (isPremium) person.log("cleanup_done", { count: Math.ceil(around(35)), tour: 0 });
   }
   return isPremium;
 }
@@ -223,8 +249,12 @@ if (process.argv[2] === "clear") {
   console.log("Demo data removed.");
 } else {
   const people = Array.from({ length: peopleCount }, () => {
-    const person = new Person("demo", new Date(Date.now() - random() * days * 86_400_000), chance(0.6) ? "1.1" : "1.0");
+    const country = pick(Object.fromEntries(Object.entries(countries).map(([key, { weight }]) => [key, weight])));
+    const { language, offset } = countries[country]!;
+    const phone = { country, language: chance(0.85) ? language : "en", deviceModel: pick(models) };
+    const person = new Person("demo", arrival(offset), chance(0.6) ? "1.1" : "1.0", phone);
     live(person);
+    person.cutAt(new Date());
     return person;
   });
   people.forEach(keepSubscription);
