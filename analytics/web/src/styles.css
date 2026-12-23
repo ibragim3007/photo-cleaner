@@ -221,10 +221,6 @@ button:disabled {
 .brand img {
   width: 42px;
   height: 42px;
-  padding: 6px;
-  object-fit: contain;
-  border-radius: 12px;
-  background: #ffffff;
 }
 
 .sidebar .country {
