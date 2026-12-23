@@ -39,6 +39,12 @@ struct SettingsScreen: View {
                     row("globe", swatch: .grape, title: "Language", value: currentLanguage, trailing: .external) {
                         openLanguageSettings()
                     }
+                    divider
+                    // For everyone, not only with Premium on: a failed payment turns it off,
+                    // and this is where it gets fixed.
+                    row("creditcard.fill", swatch: .amber, title: "Manage Subscription") {
+                        manageSubscription()
+                    }
                 }
                 .dsAppear(index: 2)
 
@@ -309,6 +315,22 @@ struct SettingsScreen: View {
     /// has more than one localization), so the row leads there.
     private func openLanguageSettings() {
         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+    }
+
+    /// The App Store's sheet over the app: change the plan or cancel. Without it, the same page
+    /// in the App Store.
+    private func manageSubscription() {
+        Task {
+            let scene = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .first { $0.activationState == .foregroundActive }
+            do {
+                guard let scene else { throw StoreKitError.unknown }
+                try await AppStore.showManageSubscriptions(in: scene)
+            } catch {
+                if let url = AppLinks.subscriptions { openURL(url) }
+            }
+        }
     }
 
     private func open(_ url: URL?) {

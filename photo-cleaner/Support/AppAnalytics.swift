@@ -6,13 +6,13 @@ import UIKit
 /// Where the events go, besides Firebase.
 enum AnalyticsConfig {
     /// The dashboard's server (`analytics/` in this repository). Without an address nothing is
-    /// collected for it. In Debug it's the one on this Mac, reached from the Simulator.
+    /// collected for it. In Debug it's the one on this Mac, reached from the Simulator; TestFlight
+    /// and the App Store send to the deployed one, which tells them apart by `environment`.
     static let endpoint: URL? = {
         #if DEBUG
         URL(string: "http://localhost:4000/api/events")
         #else
-        // TODO: the server's address, once it's deployed.
-        nil
+        URL(string: "https://clean-me.up.railway.app/api/events")
         #endif
     }()
 }

@@ -9075,6 +9075,16 @@
         }
       }
     },
+    "Manage Subscription" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Управление подпиской"
+          }
+        }
+      }
+    },
     "Mark the other shots for review before deletion" : {
       "localizations" : {
         "ru" : {

@@ -10,6 +10,9 @@ enum AppLinks {
     /// App Store ID; with it «Оценить» opens the review page, without it — the system rating sheet.
     static let appStoreID: String? = nil
 
+    /// The App Store's own page with the user's subscriptions, for when its sheet can't open in the app.
+    static let subscriptions = URL(string: "https://apps.apple.com/account/subscriptions")
+
     static var writeReview: URL? {
         appStoreID.flatMap { URL(string: "https://apps.apple.com/app/id\($0)?action=write-review") }
     }
