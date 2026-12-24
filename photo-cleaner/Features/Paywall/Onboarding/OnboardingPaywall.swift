@@ -17,11 +17,11 @@ enum OnboardingPaywallPage: String {
 
 /// The paywall that ends onboarding, told with the user's own photos. One thought per page:
 ///
-/// 1. **Found** — their heaviest videos, a real series, their screenshots, already picked out
+/// 1. **Found** — their heaviest videos, a real series, their old screenshots, already picked out
 ///    and marked. «Продолжить» sweeps them away.
 /// 2. **Result** — how much free space that leaves, against now.
-/// 3. **Plans** — the same photos once more, what Premium does with this very library, one plan;
-///    the others wait in a sheet (`PaywallPlansSheet`).
+/// 3. **Plans** — the user's best photos, the ones worth the space (`BestPhotos`), what Premium
+///    does with this very library, one plan; the others wait in a sheet (`PaywallPlansSheet`).
 ///
 /// A tidy library has nothing to show on the first two and opens on the plans.
 /// Buying, closing and the plans themselves stay with `PaywallView`: it hands over the footer.
@@ -147,7 +147,7 @@ private struct PaywallFoundPage: View {
         case .videos: samples.videos.filter { $0.bytes >= LibraryDigest.heavyVideoThreshold }
         case .compress: samples.videos.filter { $0.bytes < LibraryDigest.heavyVideoThreshold }
         case .similar: samples.series
-        case .screenshots: samples.screenshots
+        case .screenshots: samples.oldScreenshots
         case .live: samples.livePhotos
         case .junk: []
         }
@@ -555,26 +555,25 @@ private struct PaywallBeforeAfter: View {
 
 // MARK: - Plans
 
-/// The photos that would go, what Premium does with this library, and the plan.
+/// The photos worth making room for, what Premium does with this library, and the plan.
+/// Nothing here is marked to go: a bin on a loved face is no way to ask for money.
 private struct PaywallPlansPage<Footer: View>: View {
     let numbers: PaywallInsights
     let photos: PaywallPhotos
     @ViewBuilder let footer: () -> Footer
-
-    @State private var isMarked = false
 
     var body: some View {
         VStack(spacing: 0) {
             GeometryReader { geo in
                 ScrollView {
                     VStack(spacing: DS.Spacing.l) {
-                        if !cards.isEmpty {
-                            PaywallPhotoFan(cards: cards, width: 92, spread: 0.68, tilt: 7, isMarked: isMarked, markSize: 26)
-                                .animation(.spring(response: 0.4, dampingFraction: 0.55), value: isMarked)
-                                .frame(height: 142)
+                        // Their place is held while they're being picked.
+                        if photos.best == nil || !cards.isEmpty {
+                            PaywallPhotoFan(cards: cards, width: 100, spread: 0.62, tilt: 7)
+                                .frame(height: 152)
                                 .dsAppear(index: 0)
                         }
-                        Text(numbers.hasFindings ? "Clear all of this in a few taps" : "Clean without limits")
+                        Text(numbers.hasFindings && photos.best?.isEmpty != true ? "Room for more moments like these" : "Clean without limits")
                             .dsFont(DS.Typography.display)
                             .foregroundStyle(DS.Palette.textPrimary)
                             .multilineTextAlignment(.center)
@@ -599,36 +598,12 @@ private struct PaywallPlansPage<Footer: View>: View {
                 .padding(.bottom, DS.Spacing.xs)
                 .dsAppear(index: 3)
         }
-        .task {
-            try? await Task.sleep(for: .seconds(0.6))
-            isMarked = true
-        }
+        .task { await photos.settleBest(numbers.samples) }
     }
 
-    /// One of each kind first, so the fan shows the whole variety; five at most.
     private var cards: [PaywallPhotoFan.Card] {
-        let samples = numbers.samples
-        guard numbers.hasFindings else {
-            return photos.available(samples.recent).prefix(5).enumerated().map { index, sample in
-                .init(id: index, image: photos.images[sample.picture])
-            }
-        }
-        // The kept frame of the series isn't one to clear.
-        let kinds: [([LibraryCleanupEstimate.Sample], isVideo: Bool)] = [
-            (photos.available(Array(samples.series.dropFirst())), false),
-            (photos.available(samples.videos), true),
-            (photos.available(samples.screenshots), false),
-            (photos.available(samples.livePhotos), false),
-        ]
-        var picked: [(LibraryCleanupEstimate.Sample, Bool)] = []
-        for round in 0..<3 {
-            for kind in kinds where kind.0.indices.contains(round) {
-                let sample = kind.0[round]
-                if !picked.contains(where: { $0.0.picture == sample.picture }) { picked.append((sample, kind.isVideo)) }
-            }
-        }
-        return picked.prefix(5).enumerated().map { index, item in
-            .init(id: index, image: photos.images[item.0.picture], mark: .delete, isVideo: item.1)
+        photos.available(photos.best ?? []).prefix(5).enumerated().map { index, sample in
+            .init(id: index, image: photos.images[sample.picture])
         }
     }
 

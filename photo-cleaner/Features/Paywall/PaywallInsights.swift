@@ -207,6 +207,7 @@ struct PaywallInsights: Equatable {
     static var onboardingClean: PaywallInsights {
         var insights = PaywallInsights(storage: DeviceStorage(free: 90_000_000_000, total: 256_000_000_000))
         insights.samples.recent = LibraryCleanupEstimate.demo.samples.recent
+        insights.samples.best = LibraryCleanupEstimate.demo.samples.best
         insights.photoCount = 640
         return insights
     }

@@ -189,14 +189,14 @@ nonisolated enum JunkScanner {
 
     // MARK: - Vision
 
-    private struct Verdict {
+    struct Verdict {
         var aesthetics: Float?
         var isUtility = false
         var hasText = false
     }
 
     /// Aesthetics, the utility flag and a text check in one pass.
-    private static func inspect(_ image: CGImage) -> Verdict {
+    static func inspect(_ image: CGImage) -> Verdict {
         let handler = VNImageRequestHandler(cgImage: image)
         let aesthetics = VNCalculateImageAestheticsScoresRequest()
         PhotoFingerprint.runOnCPUInSimulator(aesthetics)

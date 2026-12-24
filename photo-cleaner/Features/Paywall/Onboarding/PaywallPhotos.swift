@@ -10,6 +10,8 @@ final class PaywallPhotos {
     typealias Picture = LibraryCleanupEstimate.Picture
 
     private(set) var images: [Picture: UIImage] = [:]
+    /// The user's good photos for the page with the price; `nil` while they're being picked.
+    private(set) var best: [Sample]?
     /// Deleted since the library was measured, in the try-out swipes just before the paywall.
     private var missing: Set<Picture> = []
     @ObservationIgnored private var requested: Set<Picture> = []
@@ -23,8 +25,32 @@ final class PaywallPhotos {
     }
 
     func load(_ samples: LibraryCleanupEstimate.Samples) {
-        let all = samples.videos + samples.series + samples.screenshots + samples.livePhotos + samples.recent
-        let pictures = Set(all.map(\.picture)).subtracting(requested)
+        load(samples.videos + samples.series + samples.oldScreenshots + samples.livePhotos)
+        guard best == nil else { return }
+        guard samples.best.isEmpty else { return showBest(samples.best) }
+        let pick = BestPhotos.shared.start(besides: samples)
+        Task { showBest(await pick.value, or: samples.recent) }
+    }
+
+    /// The page with the price is up and shouldn't stand without photos: past a moment's wait
+    /// the latest ones do.
+    func settleBest(_ samples: LibraryCleanupEstimate.Samples) async {
+        guard best == nil else { return }
+        try? await Task.sleep(for: .seconds(1.5))
+        guard !Task.isCancelled else { return }
+        showBest(samples.recent)
+    }
+
+    /// The first answer stays, so the photos never change before the user's eyes.
+    private func showBest(_ picked: [Sample], or spare: [Sample] = []) {
+        guard best == nil else { return }
+        load(picked + spare)
+        let left = available(picked)
+        withAnimation(.easeOut(duration: 0.3)) { best = left.isEmpty ? available(spare) : left }
+    }
+
+    private func load(_ samples: [Sample]) {
+        let pictures = Set(samples.map(\.picture)).subtracting(requested)
         requested.formUnion(pictures)
 
         var ids: [String] = []

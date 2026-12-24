@@ -169,6 +169,8 @@ struct OnboardingLibraryPage: View {
         guard !Task.isCancelled else { return }
         breakdown = measured
         estimate = await Task.detached(priority: .userInitiated) { LibraryCleanupEstimate.measure() }.value
+        // For the paywall a few pages on; nothing here waits for it.
+        if let estimate, !Task.isCancelled { BestPhotos.shared.start(besides: estimate.samples) }
 
         await pacing
         guard !Task.isCancelled else { return }

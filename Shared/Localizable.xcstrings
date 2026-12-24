@@ -5431,16 +5431,6 @@
     "CleanMe · %@" : {
       "shouldTranslate" : false
     },
-    "Clear all of this in a few taps" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Уберите всё это в пару касаний"
-          }
-        }
-      }
-    },
     "Clear out duplicates" : {
       "localizations" : {
         "ru" : {
@@ -11656,6 +11646,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Место для"
+          }
+        }
+      }
+    },
+    "Room for more moments like these" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Место для новых таких моментов"
           }
         }
       }

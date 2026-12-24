@@ -54,10 +54,17 @@ nonisolated struct LibraryCleanupEstimate: Sendable, Equatable {
         var videos: [Sample] = []
         /// Frames of one series, the one that stays first.
         var series: [Sample] = []
+        /// The latest ones: Home's «скриншоты за неделю».
         var screenshots: [Sample] = []
+        /// Ones from months ago, for the paywall: a fresh screenshot is often still needed,
+        /// and may be a chat or a bank.
+        var oldScreenshots: [Sample] = []
         var livePhotos: [Sample] = []
         /// The latest photos, for a library with nothing to clear.
         var recent: [Sample] = []
+        /// The user's good photos, for the page with the price. Only demos fill it in here:
+        /// measured libraries get theirs from `BestPhotos`, which takes a look at the pixels.
+        var best: [Sample] = []
     }
 
     private static let samplesPerKind = 4
@@ -71,6 +78,22 @@ nonisolated struct LibraryCleanupEstimate: Sendable, Equatable {
     static let compressibleVideoMinimum: Int64 = 20_000_000
     /// Share «Сжатие видео» cuts at its default setting (`VideoCompressViewModel.reduction`).
     private static let videoCompressionSaving = 0.5
+
+    /// A screenshot this old has done its job.
+    private static let oldScreenshotMonths = 3
+
+    /// Screenshots to show as clutter: the newest of the old ones, or simply the oldest there are
+    /// when too few have aged. `shots` go newest first.
+    static func oldScreenshots(
+        _ shots: [(sample: Sample, date: Date?)], now: Date = .now, calendar: Calendar = .current
+    ) -> [Sample] {
+        let cutoff = calendar.date(byAdding: .month, value: -oldScreenshotMonths, to: now) ?? now
+        let old = shots.filter { ($0.date ?? .distantPast) < cutoff }
+        let shown = old.count >= min(samplesPerKind, shots.count)
+            ? Array(old.prefix(samplesPerKind))
+            : shots.suffix(samplesPerKind).reversed()
+        return shown.map(\.sample)
+    }
 
     static func measure() -> LibraryCleanupEstimate {
         var estimate = LibraryCleanupEstimate()
@@ -102,14 +125,15 @@ nonisolated struct LibraryCleanupEstimate: Sendable, Equatable {
             PHAssetMediaType.image.rawValue, screenshot
         )
         shots.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+        var allShots: [(sample: Sample, date: Date?)] = []
         PHAsset.fetchAssets(with: shots).enumerateObjects { asset, _, _ in
             let bytes = AssetIndex.shared.bytes(of: asset)
             estimate.screenshots.count += 1
             estimate.screenshots.bytes += bytes
-            if estimate.samples.screenshots.count < samplesPerKind {
-                estimate.samples.screenshots.append(Sample(picture: .asset(asset.localIdentifier), bytes: bytes))
-            }
+            allShots.append((Sample(picture: .asset(asset.localIdentifier), bytes: bytes), asset.creationDate))
         }
+        estimate.samples.screenshots = allShots.prefix(samplesPerKind).map(\.sample)
+        estimate.samples.oldScreenshots = oldScreenshots(allShots)
 
         let photos = PHFetchOptions()
         photos.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
@@ -202,8 +226,10 @@ nonisolated struct LibraryCleanupEstimate: Sendable, Equatable {
             videos: samples(["story-sea", "story-canoe", "story-waterfall"], bytes: [1_240_000_000, 860_000_000, 710_000_000]),
             series: samples(["story-pug", "story-pug-blur", "story-pug-dark"]),
             screenshots: samples(["story-alley", "story-fjord", "story-hiker"]),
+            oldScreenshots: samples(["story-alley", "story-fjord", "story-hiker"]),
             livePhotos: samples(["intro-15", "intro-02"]),
-            recent: samples(["story-fjord", "story-pug", "story-canoe", "story-hiker", "story-sea"])
+            recent: samples(["story-fjord", "story-pug", "story-canoe", "story-hiker", "story-sea"]),
+            best: samples(["story-pug", "story-fjord", "story-hiker", "story-sea", "story-canoe"])
         )
         return estimate
     }()
