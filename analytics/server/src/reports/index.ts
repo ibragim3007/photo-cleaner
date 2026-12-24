@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { activityReport } from "./activity.js";
 import { countriesReport } from "./countries.js";
+import { feedbackReport } from "./feedback.js";
 import { filterOptions, filtersSchema, type Filters } from "./filters.js";
 import { homeReport } from "./home.js";
 import { onboardingReport } from "./onboarding.js";
@@ -36,6 +37,7 @@ const pages: Record<string, (filters: Filters) => Promise<unknown>> = {
   countries: countriesReport,
   onboarding: onboardingReport,
   home: homeReport,
+  feedback: feedbackReport,
   paywall: paywallReport,
   subscriptions: subscriptionsReport,
 };

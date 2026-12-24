@@ -3,6 +3,7 @@ import { ActivityPage } from "./ActivityPage";
 import { ApiError, signOut, type User } from "./api";
 import { CountriesPage } from "./CountriesPage";
 import { country } from "./format";
+import { FeedbackPage } from "./FeedbackPage";
 import { HomePage } from "./HomePage";
 import { Icon, type IconName } from "./icons";
 import { environments } from "./labels";
@@ -20,7 +21,7 @@ type Page = ReportPage | "people";
 
 const groups: [title: string, pages: Page[]][] = [
   ["Аналитика", ["overview", "activity", "retention", "countries", "people"]],
-  ["Путь человека", ["onboarding", "home"]],
+  ["Путь человека", ["onboarding", "home", "feedback"]],
   ["Деньги", ["paywall", "subscriptions"]],
 ];
 
@@ -33,6 +34,7 @@ const pages: Record<Page, { name: string; title: string; note?: string }> = {
   people: { name: "Люди и устройства", title: "Люди и устройства" },
   onboarding: { name: "Онбординг", title: "Онбординг", note: "Люди, которые установили приложение за этот период" },
   home: { name: "Главная", title: "Главный экран", note: "Люди, которые впервые попали на главную за этот период" },
+  feedback: { name: "Отзывы", title: "Отзывы", note: "Вопрос «Нравится ли вам CleanMe?» после очистки и отзывы, присланные за этот период" },
   paywall: { name: "Пейвол", title: "Пейвол и подарок", note: "Пейволы, показанные за этот период" },
   subscriptions: { name: "Подписки", title: "Подписки", note: "Подписки, оформленные за этот период, и всё, что с ними было потом" },
 };
@@ -227,7 +229,9 @@ function ReportView({ page, filters, onFail }: { page: ReportPage; filters: Filt
           <p>
             {page === "subscriptions"
               ? "О подписках сообщает RevenueCat: они появятся, когда в нём включён вебхук и кто-нибудь купит Premium."
-              : "Они появятся, как только приложение пришлёт первые."}{" "}
+              : page === "feedback"
+                ? "Вопрос приложение задаёт не раньше третьей очистки и не в первый день."
+                : "Они появятся, как только приложение пришлёт первые."}{" "}
             Попробуйте другой период, страну или источник данных.
           </p>
         </div>
@@ -246,6 +250,7 @@ function PageView({ page, report }: { page: ReportPage; report: Reports[ReportPa
     case "countries": return <CountriesPage report={report as Reports["countries"]} />;
     case "onboarding": return <OnboardingPage report={report as Reports["onboarding"]} />;
     case "home": return <HomePage report={report as Reports["home"]} />;
+    case "feedback": return <FeedbackPage report={report as Reports["feedback"]} />;
     case "paywall": return <PaywallPage report={report as Reports["paywall"]} />;
     case "subscriptions": return <SubscriptionsPage report={report as Reports["subscriptions"]} />;
   }
@@ -260,6 +265,10 @@ function isEmpty(page: ReportPage, report: Reports[ReportPage]): boolean {
     case "countries": return (report as Reports["countries"]).countries.length === 0;
     case "onboarding": return (report as Reports["onboarding"]).totals.started === 0;
     case "home": return (report as Reports["home"]).totals.people === 0;
+    case "feedback": {
+      const { shown, yes, no, later, sent } = (report as Reports["feedback"]).totals;
+      return shown + yes + no + later + sent === 0;
+    }
     case "paywall": {
       const { totals, gate } = report as Reports["paywall"];
       return totals.shows === 0 && gate.gated === 0;

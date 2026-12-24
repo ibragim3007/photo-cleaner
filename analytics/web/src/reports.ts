@@ -267,6 +267,16 @@ export interface PersonReport {
   }[];
 }
 
+export interface FeedbackReport {
+  totals: { shown: number; yes: number; no: number; later: number; sent: number; withText: number };
+  reasons: { key: string; count: number }[];
+  /** The latest ones. */
+  entries: {
+    id: string; installId: string; reasons: string[]; text: string | null; at: string; version: string;
+    device: string | null; country: string | null; isPremium: boolean;
+  }[];
+}
+
 export interface Reports {
   overview: OverviewReport;
   activity: ActivityReport;
@@ -274,6 +284,7 @@ export interface Reports {
   countries: CountriesReport;
   onboarding: OnboardingReport;
   home: HomeReport;
+  feedback: FeedbackReport;
   paywall: PaywallReport;
   subscriptions: SubscriptionsReport;
 }

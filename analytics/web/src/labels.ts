@@ -64,6 +64,7 @@ const modes: Record<string, string> = {
   junkPhotos: "Мусорные фото",
   compressPhotos: "Сжатие фото",
   compressVideos: "Сжатие видео",
+  livePhotos: "Live в обычные",
 };
 
 const actions: Record<string, string> = {
@@ -106,6 +107,7 @@ const events: Record<string, string> = {
   onboarding_finished: "Онбординг закончен", onboarding_paywall_skipped: "Пейвол пропущен", home_shown: "Главная",
   swipe_gift_collected: "Открыл подарок", gift_closed: "Закрыл подарок", mode_opened: "Открыл режим", home_action: "Настройки или Сейф",
   premium_button_tap: "Кнопка Premium", swipe_started: "Начал свайпать", swipes_done: "Пачка свайпов", swipe_limit_reached: "Свайпы кончились",
+  review_question_shown: "Вопрос «Нравится ли CleanMe?»", review_question_answered: "Ответ, нравится ли CleanMe", feedback_sent: "Отзыв",
   cleanup_done: "Удалил фото или видео", paywall_shown: "Пейвол", paywall_access_gate_shown: "Просьба о доступе на пейволе",
   paywall_step: "Страница пейвола", paywall_plans_shown: "Увидел цены", paywall_other_plans: "Другие предложения",
   paywall_dismissed: "Закрыл пейвол", paywall_gift_shown: "Подарок на пейволе", paywall_gift_opened: "Открыл подарок на пейволе",
@@ -135,6 +137,15 @@ const answers: Record<string, string> = { allowed: "разрешил", denied: "
 const directions: Record<string, string> = { left: "удалить", right: "оставить", up: "в альбом", down: "сжать" };
 const paywallPages: Record<string, string> = { found: "«Что нашли»", result: "«Что получится»", plans: "цена" };
 
+const likes: Record<string, string> = { yes: "да", no: "нет", later: "закрыл без ответа" };
+/** The same words as on the chips in the app. */
+const feedbackReasons: Record<string, string> = {
+  limits: "Много ограничений", price: "Дорого", confusing: "Сложно", slow: "Тормозит",
+  wrong_photos: "Не те фото", little_space: "Мало очистил", trust: "Боюсь потерять фото", missing: "Не хватает функции",
+};
+
+export const feedbackReason = (key: string) => feedbackReasons[key] ?? key;
+
 /** An app event in plain words; an unknown one (from a newer app) as it is. */
 export function eventText(name: string, params: EventParams): string {
   const of = (key: string) => String(params[key] ?? "");
@@ -159,6 +170,12 @@ export function eventText(name: string, params: EventParams): string {
     case "swipe_started": return of("mode") === "videos" ? "Начал свайпать видео" : "Начал свайпать фото";
     case "swipes_done": return `Свайпов: ${of("count")}, из них на удаление ${of("to_delete")}`;
     case "swipe_limit_reached": return "Свайпы кончились";
+    case "review_question_shown": return "Увидел вопрос «Нравится ли вам CleanMe?»";
+    case "review_question_answered": return `Нравится ли CleanMe: ${likes[of("answer")] ?? of("answer")}`;
+    case "feedback_sent": {
+      const reasons = of("reasons").split(",").filter(Boolean).map(feedbackReason).join(", ");
+      return `Отзыв: ${[reasons, of("text") && `«${of("text")}»`].filter(Boolean).join(" · ")}`;
+    }
     case "cleanup_done": return `Удалил: ${of("count")}`;
     case "paywall_shown": return `Пейвол: ${source(of("source"))}`;
     case "paywall_access_gate_shown": return "Вместо пейвола — просьба о доступе к фото";

@@ -45,6 +45,9 @@ no photos, names, counts or sizes.
 | `swipes_done` | `mode`, `count`, `to_delete`: how many of them went left | swipes since the last event, 25 at most; not the ten. Taking one back with «Вернуть» doesn't uncount it |
 | `swipe_limit_reached` | `mode`, `limit`, `welcome_day` | |
 | `cleanup_done` | `count`, `tour`: 1 for the ten | photos or videos are deleted |
+| `review_question_shown` | | «Нравится ли вам CleanMe?» comes up on Home after a cleanup |
+| `review_question_answered` | `answer`: `yes` `no` `later` | `yes` asks iOS for its rating sheet; whether it came up or was filled in isn't known |
+| `feedback_sent` | `reasons`: comma-separated `limits` `price` `confusing` `slow` `wrong_photos` `little_space` `trust` `missing`; `text`: up to 200 characters | the feedback sheet is sent. Both are optional, one is always there; `text` doesn't go to Firebase |
 
 ## Paywall
 
@@ -89,6 +92,12 @@ by a family member are dropped.
 - Retention on day N is who opened the app exactly N calendar days after the first time, out of those
   whose day N is over and fell in the period. The weekly table is always the last 8 weeks.
 - A country is the region set on the iPhone. For builds that didn't send it, it's taken from the locale.
+
+## How feedback counts
+
+- "Отзывы" counts questions and answers, not people: someone may be asked up to three times.
+- "Нравится" is out of those who answered yes or no; closing the question isn't an answer.
+- A review's version is the one it was written in, while the version filter is the one a person started with.
 
 ## How the funnels count
 

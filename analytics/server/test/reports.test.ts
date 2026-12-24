@@ -9,6 +9,7 @@ import { fromLocale } from "../src/ingest.js";
 import { activityReport } from "../src/reports/activity.js";
 import { countriesReport } from "../src/reports/countries.js";
 import { filtersSchema, type Filters } from "../src/reports/filters.js";
+import { feedbackReport } from "../src/reports/feedback.js";
 import { homeReport } from "../src/reports/home.js";
 import { onboardingReport } from "../src/reports/onboarding.js";
 import { overviewReport } from "../src/reports/overview.js";
@@ -286,6 +287,29 @@ test("retention: that very day, among those whose day is over", async () => {
   const recent = await retentionReport({ ...filters, days: 2 });
   assert.equal(recent.curve.find((row) => row.day === 7), undefined);
   assert.equal(recent.curve.find((row) => row.day === 9)?.people, 2);
+});
+
+test("feedback: answers, reasons and the latest words first", async () => {
+  const filters = await source((person) => {
+    person().log("review_question_shown").log("review_question_answered", { answer: "yes" });
+    person().log("review_question_shown").log("review_question_answered", { answer: "later" });
+    // Asked, then closed the app.
+    person().log("review_question_shown");
+    person().log("review_question_shown").log("review_question_answered", { answer: "no" })
+      .log("feedback_sent", { reasons: "limits,missing", text: "Нужен виджет" });
+    person(noon(1), "PL", "iPhone18,1").log("review_question_shown").log("review_question_answered", { answer: "no" })
+      .log("feedback_sent", { reasons: "limits" });
+    person(noon(20)).log("feedback_sent", { text: "Только слова" });
+  });
+  const report = await feedbackReport(filters);
+  assert.deepEqual(report.totals, { shown: 5, yes: 1, no: 2, later: 1, sent: 3, withText: 2 });
+  assert.deepEqual(report.reasons, [{ key: "limits", count: 2 }, { key: "missing", count: 1 }]);
+  assert.deepEqual(report.entries.map((entry) => [entry.reasons, entry.text]), [
+    [["limits"], null], [["limits", "missing"], "Нужен виджет"], [[], "Только слова"],
+  ]);
+  assert.equal(report.entries[0]?.device, "iPhone 17 Pro");
+  assert.equal((await feedbackReport({ ...filters, days: 7 })).totals.sent, 2);
+  assert.equal((await feedbackReport({ ...filters, country: "PL" })).totals.sent, 1);
 });
 
 test("countries: each with its own figures", async () => {

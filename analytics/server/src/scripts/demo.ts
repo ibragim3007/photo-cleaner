@@ -165,6 +165,26 @@ function live(person: Person): void {
   }
 }
 
+const complaints: Record<string, string[]> = {
+  limits: ["Свайпы кончаются на самом интересном", "Хотелось бы больше бесплатных сжатий"],
+  price: ["Дороговато за год"],
+  confusing: ["Не сразу понял, куда деваются удалённые фото"],
+  slow: ["Долго ищет похожие на большой галерее"],
+  wrong_photos: ["Отметил как размытое нормальное фото"],
+  little_space: ["Думал, место освободится сразу"],
+  trust: ["Страшно удалить что-то важное"],
+  missing: ["Не хватает виджета", "Добавьте поиск по скриншотам"],
+};
+
+function askForReview(person: Person): void {
+  const answer = pick({ yes: 60, no: 22, later: 18 });
+  person.log("review_question_shown").spend(around(4)).log("review_question_answered", { answer });
+  if (answer !== "no" || chance(0.3)) return;
+  const reason = pick({ limits: 30, price: 20, confusing: 10, slow: 12, wrong_photos: 9, little_space: 9, trust: 5, missing: 12 });
+  const text = pick(Object.fromEntries(complaints[reason]!.map((text) => [text, 1])));
+  person.spend(around(15)).log("feedback_sent", chance(0.5) ? { reasons: reason, text } : { reasons: reason });
+}
+
 function visitHome(person: Person, visit: number, wasPremium: boolean, hasAccess: boolean): boolean {
   let isPremium = wasPremium;
   let swipes = isPremium && chance(0.5);
@@ -190,6 +210,7 @@ function visitHome(person: Person, visit: number, wasPremium: boolean, hasAccess
       if (chance(0.7)) isPremium = seePaywall(person, "daily_done", 0.14);
     }
   }
+  if (visit > 1 && chance(0.12)) askForReview(person);
   if (chance(0.12)) person.log("home_action", { action: pick({ settings: 7, vault: 3 }) }).spend(around(12));
   if (!isPremium && chance(0.08)) {
     person.log("premium_button_tap", { hook: "premium" });
