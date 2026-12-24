@@ -57,6 +57,7 @@ enum AppAccount {
         KeptMediaStore.videos.removeAll()
         SwipeProgressStore.photos.clear()
         SwipeProgressStore.videos.clear()
+        SwipeUpNext.shared.clear()
         LibraryStats.shared.reset()
         SwipeGestures.shared.reset()
         AssetIndex.shared.removeAll()

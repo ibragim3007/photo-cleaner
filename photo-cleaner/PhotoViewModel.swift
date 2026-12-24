@@ -65,7 +65,8 @@ final class PhotoViewModel: ObservableObject {
     private var hasRestoredProgress = false
     /// The first swipe on this screen is an event of its own.
     private var hasLoggedStart = false
-    private static let periodKey = "swipe.photos.period"
+    /// The cards Home shows on the tile: the deck starts with them.
+    private let upNext: SwipeUpNext
     /// Asset ID → file size. Reading it is a PhotoKit database query, so each asset is asked once.
     private var fileSizes: [String: Int64] = [:]
 
@@ -74,6 +75,7 @@ final class PhotoViewModel: ObservableObject {
         kept: KeptMediaStore = .photos,
         progress: SwipeProgressStore = .photos,
         quota: DailySwipeQuota = .photos,
+        upNext: SwipeUpNext = .shared,
         tourLimit: Int? = nil
     ) {
         self.tour = tourLimit.map(SwipeTourCount.init(limit:))
@@ -81,10 +83,8 @@ final class PhotoViewModel: ObservableObject {
         self.kept = kept
         self.progress = progress
         self.quota = quota
-        let saved = UserDefaults.standard.data(forKey: Self.periodKey)
-            .flatMap { try? JSONDecoder().decode(SwipePeriod.self, from: $0) } ?? .all
-        // A period picked while Premium was on falls back to the whole library without it.
-        self.period = saved.isAvailable ? saved : .all
+        self.upNext = upNext
+        self.period = .savedForPhotos
         self.authorization = manager.currentAuthorization()
     }
 
@@ -341,9 +341,7 @@ final class PhotoViewModel: ObservableObject {
         guard period != self.period || !hasMoreInPeriod else { return }
         self.period = period
         nextPreview = nil
-        if let data = try? JSONEncoder().encode(period) {
-            UserDefaults.standard.set(data, forKey: Self.periodKey)
-        }
+        period.saveForPhotos()
         withAnimation(DS.Motion.standard) {
             assets = fetchAssets(excluding: kept.ids.union(queuedIDs))
             currentIndex = 0
@@ -407,8 +405,11 @@ final class PhotoViewModel: ObservableObject {
 
     private func fetchAssets(excluding excluded: Set<String>) -> [PHAsset] {
         guard let interval = period.interval() else {
-            return manager.fetchRandomPhotos(limit: 300, excluding: excluded)
+            let ids = upNext.ids(for: period, excluding: excluded)
+            let found = manager.assets(withIDs: ids)
+            return ids.compactMap { found[$0] } + manager.fetchRandomPhotos(limit: 300, excluding: excluded.union(ids))
         }
+        // Newest first, so the cards on Home are already on top.
         return manager.fetchPhotos(in: interval, excluding: excluded)
     }
 

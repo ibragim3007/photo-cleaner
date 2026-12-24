@@ -19,6 +19,7 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     private let advisor = HomeAdvisor.shared
     private let premium = PremiumAccess.shared
+    private let upNext = SwipeUpNext.shared
     @State private var quota = DailySwipeQuota.photos
     /// The gift being opened full screen.
     @State private var openedGift: SwipeGift?
@@ -70,6 +71,7 @@ struct HomeView: View {
             advisor.refresh()
             // Back from a mode, maybe after a cleanup — fresh figures in the header.
             refreshStanding()
+            upNext.refresh()
             refreshPremiumHook(newVisit: true)
             HomeAnalytics.shown(gift: quota.pendingGift)
         }
@@ -79,6 +81,7 @@ struct HomeView: View {
             guard phase == .active else { return }
             advisor.refresh()
             refreshStanding()
+            upNext.refresh()
             // A new day may have brought fresh limits — «Снять лимит» goes away.
             refreshPremiumHook(newVisit: false)
         }
