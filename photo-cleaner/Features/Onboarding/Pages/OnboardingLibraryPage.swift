@@ -2,7 +2,8 @@ import SwiftUI
 
 /// Right after photo access: a short look through the library, then the big number — how much
 /// could go, in gigabytes and in photos — and then what the library is made of (the same pie
-/// as in settings) with where the space hides.
+/// as in settings) with where the space hides. With next to nothing to free, `OnboardingTidyLibrary`
+/// praises instead.
 struct OnboardingLibraryPage: View {
     /// Says whether the library has photos to try the swipes on, and hands over the
     /// estimate as paywall numbers, so the paywall later shows the same.
@@ -15,7 +16,7 @@ struct OnboardingLibraryPage: View {
     @State private var shown: Double = 0
     @State private var phase: Phase = .loading
 
-    private enum Phase { case loading, savings, report }
+    private enum Phase { case loading, savings, report, tidy }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -38,7 +39,16 @@ struct OnboardingLibraryPage: View {
                 OnboardingLibraryReport(
                     breakdown: breakdown,
                     estimate: estimate,
-                    countsUp: !Self.hasSavings(breakdown, estimate),
+                    onContinue: { onContinue(breakdown.photoCount > 0, .onboarding(estimate)) }
+                )
+                .transition(.opacity)
+            case (.tidy, let breakdown?, let estimate?):
+                OnboardingTidyLibrary(
+                    fileCount: breakdown.totalCount,
+                    photoCount: breakdown.photoCount,
+                    cupPhotoCount: breakdown.photoCount - breakdown.bucket(.screenshots).count,
+                    samples: estimate.samples,
+                    isLimited: PhotoManager.shared.currentAuthorization() == .limited,
                     onContinue: { onContinue(breakdown.photoCount > 0, .onboarding(estimate)) }
                 )
                 .transition(.opacity)
@@ -153,10 +163,10 @@ struct OnboardingLibraryPage: View {
     private func run() async {
         guard breakdown == nil else { return }
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-demoLibraryReport") {
+        if let demo = Self.launchDemo {
             async let pacing: Void = advance()
-            breakdown = OnboardingLibraryReport.demoBreakdown
-            estimate = .demo
+            breakdown = demo.breakdown
+            estimate = demo.estimate
             await pacing
             reveal()
             return
@@ -178,11 +188,27 @@ struct OnboardingLibraryPage: View {
         reveal()
     }
 
-    /// The big number first when there's something to free; straight to the report when not.
+    #if DEBUG
+    /// `-demoLibraryReport` (full), `-demoLibraryClean`, `-demoLibrarySmall`, `-demoLibraryEmpty`.
+    private static var launchDemo: (breakdown: MediaBreakdown, estimate: LibraryCleanupEstimate)? {
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-demoLibraryReport") { return (OnboardingLibraryReport.demoBreakdown, .demo) }
+        if arguments.contains("-demoLibraryEmpty") { return (MediaBreakdown(), LibraryCleanupEstimate()) }
+        let isSmall = arguments.contains("-demoLibrarySmall")
+        guard isSmall || arguments.contains("-demoLibraryClean") else { return nil }
+        var breakdown = MediaBreakdown()
+        breakdown.buckets = [.photos: .init(count: isSmall ? 8 : 1_204, bytes: isSmall ? 21_000_000 : 2_900_000_000)]
+        var estimate = LibraryCleanupEstimate()
+        estimate.samples = LibraryCleanupEstimate.demo.samples
+        return (breakdown, estimate)
+    }
+    #endif
+
+    /// The big number first when there's something to free; praise when there isn't.
     private func reveal() {
         guard let breakdown, let estimate else { return }
-        let next: Phase = Self.hasSavings(breakdown, estimate) ? .savings : .report
-        if next == .report { DSHaptics.shared.play(.save) }
+        let next: Phase = Self.hasSavings(breakdown, estimate) ? .savings : .tidy
+        if next == .tidy { DSHaptics.shared.play(.save) }
         withAnimation(.spring(response: 0.75, dampingFraction: 0.88)) { phase = next }
     }
 
@@ -372,8 +398,6 @@ private extension MediaBreakdown {
 private struct OnboardingLibraryReport: View {
     let breakdown: MediaBreakdown
     let estimate: LibraryCleanupEstimate
-    /// The headline number counts up — off when the reveal before has just done it.
-    var countsUp = true
     let onContinue: () -> Void
 
     @State private var selection: String?
@@ -381,34 +405,30 @@ private struct OnboardingLibraryReport: View {
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                if breakdown.totalCount == 0 {
-                    emptyLibrary
-                } else {
-                    VStack(spacing: DS.Spacing.l) {
-                        OnboardingTitle(
-                            title: String(localized: "Your Library"),
-                            subtitle: "\(DS.Format.bytes(breakdown.totalBytes)) · \(String(localized: "\(breakdown.totalCount) files"))"
-                        )
-                        .padding(.horizontal, DS.Spacing.xxs)
-                        .dsAppear(index: 0)
+                VStack(spacing: DS.Spacing.l) {
+                    OnboardingTitle(
+                        title: String(localized: "Your Library"),
+                        subtitle: "\(DS.Format.bytes(breakdown.totalBytes)) · \(String(localized: "\(breakdown.totalCount) files"))"
+                    )
+                    .padding(.horizontal, DS.Spacing.xxs)
+                    .dsAppear(index: 0)
 
-                        if breakdown.totalBytes > 0 {
-                            VStack(spacing: DS.Spacing.s) {
-                                DSPie3D(slices: slices, selection: $selection)
-                                    .frame(height: 176)
-                                legend
-                                    .padding(.top, DS.Spacing.xs)
-                                    .dsAppear(index: 2)
-                            }
+                    if breakdown.totalBytes > 0 {
+                        VStack(spacing: DS.Spacing.s) {
+                            DSPie3D(slices: slices, selection: $selection)
+                                .frame(height: 176)
+                            legend
+                                .padding(.top, DS.Spacing.xs)
+                                .dsAppear(index: 2)
                         }
-
-                        OnboardingCleanupCard(breakdown: breakdown, estimate: estimate, countsUp: countsUp)
-                            .dsAppear(index: 3)
                     }
-                    .padding(.horizontal, DS.Spacing.screen)
-                    .padding(.top, DS.Spacing.l)
-                    .padding(.bottom, DS.Spacing.m)
+
+                    OnboardingCleanupCard(breakdown: breakdown, estimate: estimate)
+                        .dsAppear(index: 3)
                 }
+                .padding(.horizontal, DS.Spacing.screen)
+                .padding(.top, DS.Spacing.l)
+                .padding(.bottom, DS.Spacing.m)
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
@@ -492,21 +512,6 @@ private struct OnboardingLibraryReport: View {
         return breakdown
     }()
     #endif
-
-    // MARK: Empty
-
-    private var emptyLibrary: some View {
-        VStack(spacing: DS.Spacing.l) {
-            DSIconBadge(systemName: "photo.on.rectangle.angled", tint: DS.Palette.accentInk, size: .large)
-                .onboardingPop(delay: 0.1)
-            OnboardingTitle(
-                title: String(localized: "Your library is empty for now"),
-                subtitle: String(localized: "Once you have photos and\u{00A0}videos, we'll suggest what to clear")
-            )
-        }
-        .padding(.horizontal, DS.Spacing.screen + DS.Spacing.xxs)
-        .padding(.top, 120)
-    }
 }
 
 // MARK: - Cleanup card
@@ -515,20 +520,12 @@ private struct OnboardingLibraryReport: View {
 private struct OnboardingCleanupCard: View {
     let breakdown: MediaBreakdown
     let estimate: LibraryCleanupEstimate
-    var countsUp = true
-
-    @State private var counted: Double = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private var hasFindings: Bool { estimate.bytes >= LibraryCleanupEstimate.worthMentioning }
 
     var body: some View {
-        Group {
-            if hasFindings { findings } else { allClear }
-        }
-        .padding(DS.Spacing.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .dsSurface()
+        findings
+            .padding(DS.Spacing.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .dsSurface()
     }
 
     // MARK: Findings
@@ -553,7 +550,7 @@ private struct OnboardingCleanupCard: View {
                     Text("≈")
                         .font(.system(size: 30, weight: .semibold, design: .rounded))
                         .foregroundStyle(DS.Palette.textTertiary)
-                    CountingBytes(value: counted)
+                    Text(DS.Format.bytes(estimate.bytes))
                         .font(.system(size: 46, weight: .heavy, design: .rounded))
                         .tracking(-1.2)
                         .foregroundStyle(DS.Palette.accentInk)
@@ -575,15 +572,6 @@ private struct OnboardingCleanupCard: View {
                 ForEach(rows) { row in
                     rowView(row)
                 }
-            }
-        }
-        .onAppear {
-            guard counted == 0 else { return }
-            let target = Double(estimate.bytes)
-            if reduceMotion || !countsUp {
-                counted = target
-            } else {
-                withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 1.4).delay(0.55)) { counted = target }
             }
         }
     }
@@ -662,39 +650,6 @@ private struct OnboardingCleanupCard: View {
                 .foregroundStyle(DS.Palette.textPrimary)
         }
         .accessibilityElement(children: .combine)
-    }
-
-
-    // MARK: All clear
-
-    private var allClear: some View {
-        HStack(spacing: DS.Spacing.s) {
-            OnboardingIconBadge(icon: .symbol("checkmark"), swatch: .keep, size: 40)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Hardly any clutter")
-                    .dsFont(DS.Typography.headline)
-                    .foregroundStyle(DS.Palette.textPrimary)
-                Text("Your library is in\u{00A0}good shape. We'll let you know when there's something to clear")
-                    .dsFont(DS.Typography.callout)
-                    .foregroundStyle(DS.Palette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// Bytes that count up when `value` is animated.
-private struct CountingBytes: View, Animatable {
-    var value: Double
-
-    var animatableData: Double {
-        get { value }
-        set { value = newValue }
-    }
-
-    var body: some View {
-        Text(DS.Format.bytes(Int64(value)))
     }
 }
 

@@ -75,9 +75,10 @@ struct PhotoSwipeScreen: View {
             if !isRunningInPreviews, viewModel.authorization.isGranted {
                 if let count = viewModel.tour {
                     // The try-out has no periods: just how far along it is.
+                    // A small library may have fewer photos than the try-out deals.
                     if viewModel.hasMoreCards {
                         ToolbarItem(placement: .principal) {
-                            SwipeCountHeader(position: count.position, total: count.limit, done: count.used, swatch: .ocean, accessibilityPrefix: String(localized: "Photo "))
+                            SwipeCountHeader(position: count.position, total: min(count.limit, count.used + viewModel.remainingAssets.count), done: count.used, swatch: .ocean, accessibilityPrefix: String(localized: "Photo "))
                         }
                     } else if showsTourReview, !viewModel.deletionQueue.isEmpty {
                         ToolbarItem(placement: .topBarTrailing) {
