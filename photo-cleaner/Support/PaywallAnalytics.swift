@@ -20,10 +20,11 @@ enum PaywallSource: String, Identifiable {
     /// The end of onboarding, right after the try-out swipes.
     case onboarding
     /// «Удалить» in a mode that shows everything for free but deletes with Premium:
-    /// «Похожие», «Мусорные фото», «Свайп видео».
+    /// «Похожие», «Мусорные фото», «Свайп видео», «Турнир фото».
     case similarDelete = "similar_delete"
     case junkDelete = "junk_delete"
     case videoDelete = "video_delete"
+    case tournamentDelete = "tournament_delete"
     /// «Сжать» — compressing is Premium's.
     case compress
     /// Opened by itself over Home, on every launch after the first.

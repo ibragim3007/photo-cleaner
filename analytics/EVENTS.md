@@ -45,6 +45,7 @@ no photos, names, counts or sizes.
 | `swipes_done` | `mode`, `count`, `to_delete`: how many of them went left | swipes since the last event, 25 at most; not the ten. Taking one back with «Вернуть» doesn't uncount it |
 | `swipe_limit_reached` | `mode`, `limit`, `welcome_day` | |
 | `cleanup_done` | `count`, `tour`: 1 for the ten | photos or videos are deleted |
+| `tournament_started` `tournament_finished` | `kind`: `series` `cup`; `size`: 32, 64 or 128, cups only | a match in «Турнир фото» starts, or its best shot is chosen. A match gone on with later doesn't start again |
 | `review_question_shown` | | «Нравится ли вам CleanMe?» comes up on Home after a cleanup |
 | `review_question_answered` | `answer`: `yes` `no` `later` | `yes` asks iOS for its rating sheet; whether it came up or was filled in isn't known |
 | `feedback_sent` | `reasons`: comma-separated `limits` `price` `confusing` `slow` `wrong_photos` `little_space` `trust` `missing`; `text`: up to 200 characters | the feedback sheet is sent. Both are optional, one is always there; `text` doesn't go to Firebase |

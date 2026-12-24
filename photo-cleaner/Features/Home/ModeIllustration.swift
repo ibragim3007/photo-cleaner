@@ -26,6 +26,7 @@ struct ModeIllustration: View {
             case .similarPhotos: similar
             case .junkPhotos: junk
             case .livePhotos: live
+            case .tournament: tournament
             }
         }
         .frame(width: size, height: size)
@@ -180,6 +181,23 @@ struct ModeIllustration: View {
 
             badge("checkmark", .keep, size: size * 0.22)
                 .offset(x: size * 0.29, y: size * 0.25)
+        }
+    }
+
+    // MARK: Tournament — two photos face to face, the winner crowned
+
+    private var tournament: some View {
+        ZStack {
+            card(.photo, width: size * 0.5)
+                .rotationEffect(.degrees(-6))
+                .offset(x: -size * 0.22, y: size * 0.12)
+
+            card(.photo, width: size * 0.56)
+                .rotationEffect(.degrees(5))
+                .offset(x: size * 0.17, y: size * 0.02)
+
+            badge("crown.fill", .gold, size: size * 0.26)
+                .offset(x: size * 0.19, y: -size * 0.26)
         }
     }
 

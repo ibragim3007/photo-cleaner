@@ -524,20 +524,34 @@ final class SimilarViewModel {
     }
 
     /// A photo went into the vault from a swipe card: it leaves its group, and a group of one is over.
-    func forgetHidden(_ id: String) {
-        deletedIDs.insert(id)
-        selection.remove(id)
+    func forgetHidden(_ id: String) { forgetDeleted([id]) }
+
+    /// Photos gone from the library by another screen's hand.
+    func forgetDeleted(_ ids: Set<String>) {
+        deletedIDs.formUnion(ids)
+        selection.subtract(ids)
         func pruned(_ groups: [SimilarGroup]) -> [SimilarGroup] {
             groups.compactMap { group in
                 var group = group
-                group.photos.removeAll { $0.id == id }
+                group.photos.removeAll { ids.contains($0.id) }
                 guard group.photos.count > 1 else { return nil }
-                if group.bestID == id, let first = group.photos.first { group.bestID = first.id }
+                if ids.contains(group.bestID), let first = group.photos.first { group.bestID = first.id }
                 return group
             }
         }
         duplicates = pruned(duplicates)
         similar = pruned(similar)
+        syncSelection()
+    }
+
+    /// The photo tournament picked `winner` over `others`: it's the best of its group here too.
+    func adopt(winner: String, over others: [String]) {
+        decisions.best.subtract(others)
+        decisions.best.insert(winner)
+        decisions.selected.remove(winner)
+        saveDecisions(decisions)
+        duplicates = duplicates.compactMap(prepare)
+        similar = similar.compactMap(prepare)
         syncSelection()
     }
 

@@ -345,7 +345,7 @@ struct PaywallView: View {
             return waiting.map { String(localized: "\($0) more similar photos are locked") } ?? String(localized: "The other groups are locked")
         case .period:
             return String(localized: "Periods are available with Premium")
-        case .similarDelete, .junkDelete:
+        case .similarDelete, .junkDelete, .tournamentDelete:
             return waiting.map { String(localized: "\($0) photos marked · deleting is in Premium") } ?? String(localized: "Deleting is available with Premium")
         case .videoDelete:
             return waiting.map { String(localized: "\($0) videos marked · deleting is in Premium") } ?? String(localized: "Deleting is available with Premium")

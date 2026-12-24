@@ -56,6 +56,8 @@ enum DSGlyph: CaseIterable {
     case more
     /// Arrow rising out of an open tray — share.
     case share
+    /// Cup with two handles on a stand — the photo tournament.
+    case trophy
 }
 
 /// A `DSGlyph` stroked with any style.
@@ -393,6 +395,20 @@ struct DSGlyphShape: Shape {
             path.addLine(to: p(0.66, 0.40))
             path.addPath(polyline([p(0.5, 0.62), p(0.5, 0.10)]))
             path.addPath(polyline([p(0.35, 0.25), p(0.5, 0.10), p(0.65, 0.25)]))
+
+        case .trophy:
+            path.move(to: p(0.27, 0.12))
+            path.addLine(to: p(0.73, 0.12))
+            path.addLine(to: p(0.73, 0.36))
+            path.addCurve(to: p(0.27, 0.36), control1: p(0.73, 0.70), control2: p(0.27, 0.70))
+            path.closeSubpath()
+            for side in [CGFloat(-1), 1] {
+                path.move(to: p(0.5 + side * 0.23, 0.20))
+                path.addLine(to: p(0.5 + side * 0.41, 0.20))
+                path.addQuadCurve(to: p(0.5 + side * 0.20, 0.47), control: p(0.5 + side * 0.41, 0.46))
+            }
+            path.addPath(polyline([p(0.5, 0.62), p(0.5, 0.86)]))
+            path.addPath(polyline([p(0.31, 0.88), p(0.69, 0.88)]))
 
         case .gridSpot:
             let cell = rect.width * 0.22

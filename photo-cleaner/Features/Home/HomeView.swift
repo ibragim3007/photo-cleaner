@@ -339,6 +339,12 @@ struct HomeView: View {
                 .dsAppear(index: 4)
                 .transition(.vaultTuck)
             }
+
+            // A game rather than a cleanup: on its own, below everything else.
+            HomeModeRow(mode: .tournament) { open(.tournament, from: .tile) }
+                .background(DS.Palette.surfaceMuted)
+                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous))
+                .dsAppear(index: 5)
         }
     }
 

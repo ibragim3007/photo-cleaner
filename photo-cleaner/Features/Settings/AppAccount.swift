@@ -58,6 +58,7 @@ enum AppAccount {
         SwipeProgressStore.photos.clear()
         SwipeProgressStore.videos.clear()
         SwipeUpNext.shared.clear()
+        Tournament.shared.reset()
         LibraryStats.shared.reset()
         SwipeGestures.shared.reset()
         AssetIndex.shared.removeAll()

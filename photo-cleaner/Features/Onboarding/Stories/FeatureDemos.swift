@@ -10,7 +10,7 @@ struct FeatureDemo: View {
     var body: some View {
         switch mode {
         case .swipePhotos, .swipeVideos: SwipeDemo(progress: $progress)
-        case .similarPhotos, .junkPhotos: SimilarDemo(progress: $progress)
+        case .similarPhotos, .junkPhotos, .tournament: SimilarDemo(progress: $progress)
         case .compressPhotos, .compressVideos, .livePhotos: VideoCompressDemo(progress: $progress)
         }
     }

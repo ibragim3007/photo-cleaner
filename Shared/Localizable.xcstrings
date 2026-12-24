@@ -7,6 +7,110 @@
     "  →  " : {
       "shouldTranslate" : false
     },
+    "%lld photos left" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos left"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Осталось %lld фото"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Осталось %lld фото"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Осталось %lld фото"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Осталось %lld фото"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld wins in a row" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld win in a row"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld wins in a row"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld победа подряд"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld победы подряд"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld побед подряд"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld победы подряд"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     ":" : {
       "shouldTranslate" : false
     },
@@ -4521,6 +4625,16 @@
         }
       }
     },
+    "All time" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За всё время"
+          }
+        }
+      }
+    },
     "All Videos" : {
       "localizations" : {
         "ru" : {
@@ -4597,6 +4711,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Разрешите полный доступ к медиатеке в настройках, чтобы найти неудачные снимки"
+          }
+        }
+      }
+    },
+    "Allow full access to your library in Settings to hold a tournament" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешите полный доступ к медиатеке в настройках, чтобы провести турнир"
           }
         }
       }
@@ -4959,6 +5083,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Лучшие моменты"
+          }
+        }
+      }
+    },
+    "Back to the cup of %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернуться к кубку на %lld"
+          }
+        }
+      }
+    },
+    "Best of %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лучшее из %lld"
+          }
+        }
+      }
+    },
+    "Best of %lld, now in the hall of fame" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лучшее из %lld, теперь в зале лучших"
           }
         }
       }
@@ -6330,6 +6484,46 @@
         }
       }
     },
+    "Cup" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кубок"
+          }
+        }
+      }
+    },
+    "Cup of %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кубок на %lld"
+          }
+        }
+      }
+    },
+    "Cup winner" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Победитель"
+          }
+        }
+      }
+    },
+    "Cup winners will appear here" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здесь появятся победители кубков"
+          }
+        }
+      }
+    },
     "Current passcode" : {
       "localizations" : {
         "ru" : {
@@ -7050,6 +7244,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Снять всё"
+          }
+        }
+      }
+    },
+    "Final" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Финал"
+          }
+        }
+      }
+    },
+    "First photo" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Первое фото"
+          }
+        }
+      }
+    },
+    "For deletion" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "К удалению"
+          }
+        }
+      }
+    },
+    "For deletion: %lld · %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "К удалению: %1$lld · %2$@"
           }
         }
       }
@@ -8145,6 +8379,16 @@
         }
       }
     },
+    "Hall of fame" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зал лучших снимков"
+          }
+        }
+      }
+    },
     "Hard to use" : {
       "localizations" : {
         "ru" : {
@@ -8508,6 +8752,16 @@
         }
       }
     },
+    "It only takes a moment" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это займёт пару секунд"
+          }
+        }
+      }
+    },
     "It took too long, so we stopped it. Your photos are untouched" : {
       "localizations" : {
         "ru" : {
@@ -8624,6 +8878,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Оставить все"
+          }
+        }
+      }
+    },
+    "Keep Both" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставить оба"
+          }
+        }
+      }
+    },
+    "Kept them all" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставили всё"
           }
         }
       }
@@ -9065,6 +9339,16 @@
         }
       }
     },
+    "Looking for similar shots" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ищем похожие кадры"
+          }
+        }
+      }
+    },
     "Looking for similar…" : {
       "localizations" : {
         "ru" : {
@@ -9388,6 +9672,16 @@
         }
       }
     },
+    "Needs at least %lld photos" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нужно хотя бы %lld фото"
+          }
+        }
+      }
+    },
     "New" : {
       "localizations" : {
         "ru" : {
@@ -9404,6 +9698,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Новый альбом"
+          }
+        }
+      }
+    },
+    "New Cup" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новый кубок"
           }
         }
       }
@@ -9434,6 +9738,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "новых фотографий"
+          }
+        }
+      }
+    },
+    "New similar shots will show up here" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новые похожие кадры появятся здесь"
           }
         }
       }
@@ -9474,6 +9788,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Следующее фото"
+          }
+        }
+      }
+    },
+    "Next Series" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Следующая серия"
           }
         }
       }
@@ -9754,6 +10078,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Покупок не найдено"
+          }
+        }
+      }
+    },
+    "No series left" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все серии разобраны"
           }
         }
       }
@@ -10721,6 +11055,16 @@
         }
       }
     },
+    "Photo Tournament" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Турнир фото"
+          }
+        }
+      }
+    },
     "Photo unavailable" : {
       "localizations" : {
         "ru" : {
@@ -11002,6 +11346,16 @@
         }
       }
     },
+    "Pick the better of two until the best one is left" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбирайте лучший кадр из двух"
+          }
+        }
+      }
+    },
     "Picking the best ones" : {
       "localizations" : {
         "ru" : {
@@ -11018,6 +11372,186 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Продолжаем с того же места"
+          }
+        }
+      }
+    },
+    "Picks this photo as the better one" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбирает это фото как лучшее"
+          }
+        }
+      }
+    },
+    "Play Another Cup" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё один кубок"
+          }
+        }
+      }
+    },
+    "Quarterfinals" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Четвертьфинал"
+          }
+        }
+      }
+    },
+    "Random photos, one winner" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Случайные фото, один победитель"
+          }
+        }
+      }
+    },
+    "Remove from Hall" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Убрать из зала"
+          }
+        }
+      }
+    },
+    "Round of 128" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1/64 финала"
+          }
+        }
+      }
+    },
+    "Round of 16" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1/8 финала"
+          }
+        }
+      }
+    },
+    "Round of 32" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1/16 финала"
+          }
+        }
+      }
+    },
+    "Round of 64" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1/32 финала"
+          }
+        }
+      }
+    },
+    "Second photo" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Второе фото"
+          }
+        }
+      }
+    },
+    "Semifinals" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Полуфинал"
+          }
+        }
+      }
+    },
+    "Shows two photos at a time until the best one is left" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показывает по два фото, пока не останется лучшее"
+          }
+        }
+      }
+    },
+    "Similar shots" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Похожие кадры"
+          }
+        }
+      }
+    },
+    "Start" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать"
+          }
+        }
+      }
+    },
+    "Start Cup" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать кубок"
+          }
+        }
+      }
+    },
+    "Start Cup of %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Начать кубок на %lld"
+          }
+        }
+      }
+    },
+    "Tap the better photo, pinch to look closer" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите на фото, которое лучше. Разведите пальцы, чтобы приблизить"
+          }
+        }
+      }
+    },
+    "Two photos, pick the best" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Два фото, выберите лучшее"
           }
         }
       }

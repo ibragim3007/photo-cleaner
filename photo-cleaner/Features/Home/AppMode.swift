@@ -9,6 +9,7 @@ enum AppMode: String, CaseIterable, Identifiable, Hashable {
     case similarPhotos
     case junkPhotos
     case livePhotos
+    case tournament
 
     var id: String { rawValue }
 
@@ -22,6 +23,7 @@ enum AppMode: String, CaseIterable, Identifiable, Hashable {
         case .similarPhotos: String(localized: "Similar")
         case .junkPhotos: String(localized: "Junk Photos")
         case .livePhotos: String(localized: "Live to Still")
+        case .tournament: String(localized: "Photo Tournament")
         }
     }
 
@@ -35,6 +37,7 @@ enum AppMode: String, CaseIterable, Identifiable, Hashable {
         case .similarPhotos: String(localized: "Finds duplicates and similar photos and suggests the best one to keep")
         case .junkPhotos: String(localized: "Finds blurry, dark and accidental shots")
         case .livePhotos: String(localized: "Turns Live Photos into regular photos and frees the space their video takes")
+        case .tournament: String(localized: "Shows two photos at a time until the best one is left")
         }
     }
 
@@ -47,6 +50,7 @@ enum AppMode: String, CaseIterable, Identifiable, Hashable {
         case .similarPhotos: .lagoon
         case .junkPhotos: .amber
         case .livePhotos: .gold
+        case .tournament: .sunset
         }
     }
 
@@ -60,6 +64,7 @@ enum AppMode: String, CaseIterable, Identifiable, Hashable {
         case .similarPhotos: DS.Palette.Tint.lagoon
         case .junkPhotos: DS.Palette.Tint.amber
         case .livePhotos: DS.Palette.Tint.sun
+        case .tournament: DS.Palette.Tint.sunset
         }
     }
 

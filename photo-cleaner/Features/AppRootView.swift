@@ -132,6 +132,8 @@ struct AppRootView: View {
             SimilarScreen()
         case .junkPhotos:
             JunkScreen()
+        case .tournament:
+            TournamentScreen()
         }
     }
 }

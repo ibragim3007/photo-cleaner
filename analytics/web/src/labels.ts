@@ -46,6 +46,7 @@ export const sources: Record<string, string> = {
   similar_delete: "Удаление в «Похожих»",
   junk_delete: "Удаление мусорных фото",
   video_delete: "Удаление видео",
+  tournament_delete: "Удаление после турнира",
   compress: "Сжатие",
 };
 
@@ -65,6 +66,7 @@ const modes: Record<string, string> = {
   compressPhotos: "Сжатие фото",
   compressVideos: "Сжатие видео",
   livePhotos: "Live в обычные",
+  tournament: "Турнир фото",
 };
 
 const actions: Record<string, string> = {
@@ -108,6 +110,7 @@ const events: Record<string, string> = {
   swipe_gift_collected: "Открыл подарок", gift_closed: "Закрыл подарок", mode_opened: "Открыл режим", home_action: "Настройки или Сейф",
   premium_button_tap: "Кнопка Premium", swipe_started: "Начал свайпать", swipes_done: "Пачка свайпов", swipe_limit_reached: "Свайпы кончились",
   review_question_shown: "Вопрос «Нравится ли CleanMe?»", review_question_answered: "Ответ, нравится ли CleanMe", feedback_sent: "Отзыв",
+  tournament_started: "Начал турнир", tournament_finished: "Закончил турнир",
   cleanup_done: "Удалил фото или видео", paywall_shown: "Пейвол", paywall_access_gate_shown: "Просьба о доступе на пейволе",
   paywall_step: "Страница пейвола", paywall_plans_shown: "Увидел цены", paywall_other_plans: "Другие предложения",
   paywall_dismissed: "Закрыл пейвол", paywall_gift_shown: "Подарок на пейволе", paywall_gift_opened: "Открыл подарок на пейволе",

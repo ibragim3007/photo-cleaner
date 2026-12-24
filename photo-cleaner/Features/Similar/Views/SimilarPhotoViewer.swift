@@ -25,7 +25,7 @@ struct SimilarPhotoViewer: View {
     var body: some View {
         TabView(selection: $selection) {
             ForEach(photos) { photo in
-                ViewerPage(photo: photo)
+                ZoomablePhotoPage(asset: photo.asset)
                     .opacity(isMarked(photo) ? 1 : 0.55)
                     .animation(DS.Motion.standard, value: isMarked(photo))
                     .tag(Optional(photo.id))
@@ -109,8 +109,8 @@ struct SimilarPhotoViewer: View {
 }
 
 /// One photo, fit to the screen: the grid's thumbnail at once, the sharp one when it arrives.
-private struct ViewerPage: View {
-    let photo: SimilarPhoto
+struct ZoomablePhotoPage: View {
+    let asset: PHAsset
     @Environment(\.displayScale) private var displayScale
     @State private var image: UIImage?
     @State private var zoom: CGFloat = 1
@@ -140,14 +140,14 @@ private struct ViewerPage: View {
                         withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { zoom = 1 }
                     }
             )
-            .task(id: photo.id) {
+            .task(id: asset.localIdentifier) {
                 // The grid already has this size cached, so the page is never blank.
                 if image == nil {
-                    image = await PhotoManager.shared.requestThumbnail(for: photo.asset, targetSize: CGSize(width: 400, height: 400))
+                    image = await PhotoManager.shared.requestThumbnail(for: asset, targetSize: CGSize(width: 400, height: 400))
                 }
                 let side = max(geo.size.width, geo.size.height) * displayScale
                 if let sharp = await PhotoManager.shared.requestThumbnail(
-                    for: photo.asset,
+                    for: asset,
                     targetSize: CGSize(width: side, height: side),
                     resizeMode: .exact
                 ), !Task.isCancelled {

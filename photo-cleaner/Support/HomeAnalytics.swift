@@ -36,6 +36,13 @@ enum HomeAnalytics {
         AppAnalytics.shared.countSwipe(of: media.rawValue, toDelete: direction == .left)
     }
 
+    /// A match of the photo tournament: `cup` is its size, `nil` for a series of similar shots.
+    static func tournament(finished: Bool, cup: Int?) {
+        var parameters: [String: any AnalyticsValue] = ["kind": cup == nil ? "series" : "cup"]
+        parameters["size"] = cup
+        log(finished ? "tournament_finished" : "tournament_started", parameters)
+    }
+
     private static func log(_ name: String, _ parameters: [String: any AnalyticsValue] = [:]) {
         AppAnalytics.shared.track(name, parameters)
     }

@@ -147,6 +147,7 @@ private extension AppMode {
         case .similarPhotos: .copies
         case .junkPhotos: .trash
         case .livePhotos: .live
+        case .tournament: .trophy
         }
     }
 
@@ -158,6 +159,7 @@ private extension AppMode {
         case .similarPhotos: String(localized: "Duplicates and bursts")
         case .junkPhotos: String(localized: "Blurry and dark shots")
         case .livePhotos: String(localized: "Same shot, no video")
+        case .tournament: String(localized: "Two photos, pick the best")
         }
     }
 }
