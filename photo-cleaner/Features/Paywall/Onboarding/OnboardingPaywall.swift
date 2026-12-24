@@ -133,24 +133,12 @@ private struct PaywallFoundPage: View {
         let kinds: [PaywallInsights.Category.Kind] = [.videos, .similar, .screenshots, .live, .compress]
         let cards: [Card] = kinds.compactMap { kind in
             guard let category = numbers.categories.first(where: { $0.kind == kind }) else { return nil }
-            let samples = photos.available(samples(for: kind))
+            let samples = photos.available(numbers.samples(for: kind))
             // One frame isn't a series.
             guard samples.count >= (kind == .similar ? 2 : 1) else { return nil }
             return Card(category: category, samples: samples)
         }
         return Array(cards.prefix(3))
-    }
-
-    private func samples(for kind: PaywallInsights.Category.Kind) -> [LibraryCleanupEstimate.Sample] {
-        let samples = numbers.samples
-        return switch kind {
-        case .videos: samples.videos.filter { $0.bytes >= LibraryDigest.heavyVideoThreshold }
-        case .compress: samples.videos.filter { $0.bytes < LibraryDigest.heavyVideoThreshold }
-        case .similar: samples.series
-        case .screenshots: samples.oldScreenshots
-        case .live: samples.livePhotos
-        case .junk: []
-        }
     }
 
     private var cards: some View {
@@ -602,7 +590,7 @@ private struct PaywallPlansPage<Footer: View>: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
                             .dsAppear(index: 1)
-                        benefits
+                        PaywallBenefits(numbers: numbers)
                             .dsAppear(index: 2)
                     }
                     .padding(.horizontal, DS.Spacing.screen)
@@ -628,18 +616,22 @@ private struct PaywallPlansPage<Footer: View>: View {
             .init(id: index, image: photos.images[sample.picture])
         }
     }
+}
 
-    // MARK: Benefits
+/// What Premium does with this very library, in three lines.
+struct PaywallBenefits: View {
+    let numbers: PaywallInsights
 
-    private var benefits: some View {
+    var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
             benefit(
-                numbers.extrasCount > 0
+                // One or two are no reason to pay.
+                numbers.extrasCount >= 10
                     ? String(localized: "Delete \(numbers.extrasCount) extra photos and videos")
                     : String(localized: "All duplicates and similar photos")
             )
             benefit(
-                numbers.compressibleVideos > 0
+                numbers.compressibleVideos > 1
                     ? String(localized: "Compress \(numbers.compressibleVideos) videos to half the size")
                     : String(localized: "Compress photos and videos without limits")
             )

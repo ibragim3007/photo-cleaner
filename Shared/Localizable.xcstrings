@@ -5022,6 +5022,16 @@
         }
       }
     },
+    "And more" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "И не только"
+          }
+        }
+      }
+    },
     "Any photo can go back to your library" : {
       "localizations" : {
         "ru" : {
@@ -16073,6 +16083,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Взвешиваем фото"
+          }
+        }
+      }
+    },
+    "Welcome back!" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С возвращением!"
           }
         }
       }

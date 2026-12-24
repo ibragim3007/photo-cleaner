@@ -2,7 +2,8 @@ import SwiftUI
 
 /// «CleanMe Премиум», built on the user's own numbers. A sheet everywhere but
 /// onboarding, where it's a page of the flow (`onClose`) and has pages of its own,
-/// built around the user's photos (`OnboardingPaywall`).
+/// built around the user's photos (`OnboardingPaywall`). The one that opens by itself on launch
+/// greets the user with their photos too (`PaywallWelcomeBack`).
 ///
 /// 1. **Main** — how much the gallery could give back, two plans side by side, one button.
 /// 2. **Gift** — on every third launch (2, 5, 8…), closing the paywall brings a gift box
@@ -54,7 +55,7 @@ struct PaywallView: View {
     @State private var closeReveal: Task<Void, Never>?
     /// The plans came up: at once, or on the last page in onboarding.
     @State private var showsPlans = false
-    /// Onboarding's «Другие предложения» are up.
+    /// «Другие предложения» are up, in onboarding or on launch.
     @State private var showsOtherPlans = false
 
     var body: some View {
@@ -66,6 +67,9 @@ struct PaywallView: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 } else if isOnboarding {
                     onboardingStage
+                        .transition(.opacity)
+                } else if source == .launch {
+                    PaywallWelcomeBack(numbers: numbers, reclaimable: reclaimable) { planFooter }
                         .transition(.opacity)
                 } else {
                     mainStage
@@ -164,12 +168,12 @@ struct PaywallView: View {
             trackImpression()
             revealClose(after: 1.6)
         }) {
-            onboardingFooter
+            planFooter
         }
     }
 
-    /// One offer, the best one, so there's nothing to weigh up. The rest is behind a quiet link.
-    private var onboardingFooter: some View {
+    /// Onboarding and launch: one offer, the best one, so there's nothing to weigh up. The rest is behind a quiet link.
+    private var planFooter: some View {
         VStack(spacing: DS.Spacing.xs) {
             if let best = offer?.best {
                 PaywallPlanRow(plan: best)
@@ -182,7 +186,7 @@ struct PaywallView: View {
             VStack(spacing: DS.Spacing.xs) {
                 if !showsOtherPlans { noteView }
                 if let best = offer?.best {
-                    purchaseButton(title: onboardingButtonTitle(best), plan: best)
+                    purchaseButton(title: planButtonTitle(best), plan: best)
                 } else {
                     offerPlaceholder
                 }
@@ -204,15 +208,22 @@ struct PaywallView: View {
             showsOtherPlans = true
             PaywallAnalytics.otherPlansShown(source)
         } label: {
-            Text("See other plans")
-                .dsFont(DS.Typography.callout)
-                .fontWeight(.semibold)
-                .foregroundStyle(DS.Palette.accentInk)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .padding(.horizontal, DS.Spacing.m)
-                .frame(minHeight: 40)
-                .contentShape(Capsule())
+            HStack(spacing: DS.Spacing.xxs) {
+                Text("See other plans")
+                    .dsFont(DS.Typography.callout)
+                    .fontWeight(.semibold)
+                if !isOnboarding {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 11, weight: .bold))
+                        .accessibilityHidden(true)
+                }
+            }
+            .foregroundStyle(DS.Palette.accentInk)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, DS.Spacing.m)
+            .frame(minHeight: 40)
+            .contentShape(Capsule())
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
         .disabled(isWorking)
@@ -224,7 +235,7 @@ struct PaywallView: View {
         if let offer, let selectedPlan {
             PaywallPlansSheet(offer: offer, selectedID: selectedPlan.id, onSelect: select) {
                 noteView
-                purchaseButton(title: onboardingButtonTitle(selectedPlan), plan: selectedPlan)
+                purchaseButton(title: planButtonTitle(selectedPlan), plan: selectedPlan)
                 planTerms(selectedPlan)
                 legalPages
             }
@@ -248,7 +259,7 @@ struct PaywallView: View {
             .contentTransition(.opacity)
     }
 
-    private func onboardingButtonTitle(_ plan: PremiumPlan) -> String {
+    private func planButtonTitle(_ plan: PremiumPlan) -> String {
         if plan.hasFreeTrial { return String(localized: "Start for Free") }
         return hasFindings ? String(localized: "Free Up \(DS.Format.bytes(reclaimable))") : String(localized: "Remove Limits")
     }
@@ -833,7 +844,7 @@ struct PaywallView: View {
 }
 
 #Preview("Неделя + год") {
-    PaywallView(source: .launch, insights: .demo, previewOffer: .demo)
+    PaywallView(source: .home, insights: .demo, previewOffer: .demo)
 }
 
 #Preview("Только память") {

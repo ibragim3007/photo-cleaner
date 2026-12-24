@@ -42,7 +42,7 @@ struct PaywallInsights: Equatable {
     /// Biggest first; only the ones with something to free.
     var categories: [Category] = []
 
-    /// What the onboarding paywall shows of the user's own library; empty elsewhere.
+    /// What the onboarding and launch paywalls show of the user's own library.
     var samples = LibraryCleanupEstimate.Samples()
     /// Things Premium deletes at once: heavy videos, extra shots, screenshots.
     var extrasCount = 0
@@ -85,11 +85,23 @@ struct PaywallInsights: Equatable {
             : String(localized: "\(max(1, minutes)) min", comment: "Minutes of video")
     }
 
+    /// The user's own finds of one kind, to show next to its figure.
+    func samples(for kind: Category.Kind) -> [LibraryCleanupEstimate.Sample] {
+        switch kind {
+        case .videos: samples.videos.filter { $0.bytes >= LibraryDigest.heavyVideoThreshold }
+        case .compress: samples.videos.filter { $0.bytes < LibraryDigest.heavyVideoThreshold }
+        case .similar: samples.series
+        case .screenshots: samples.oldScreenshots
+        case .live: samples.livePhotos
+        case .junk: []
+        }
+    }
+
     // MARK: Measuring
 
     static func measure() async -> PaywallInsights {
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-demoPaywall") { return .demo }
+        if let requestedDemo { return requestedDemo }
         #endif
         async let numbers = LibraryMeasurements.shared.numbers()
         async let estimate = LibraryMeasurements.shared.cleanupEstimate()
@@ -169,16 +181,25 @@ struct PaywallInsights: Equatable {
     /// came only at the paywall's own gate.
     static func measureOnboarding() async -> PaywallInsights {
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-demoPaywall") { return .onboardingDemo }
-        if ProcessInfo.processInfo.arguments.contains("-demoPaywallRoomy") { return .onboardingRoomy }
-        if ProcessInfo.processInfo.arguments.contains("-demoPaywallClean") { return .onboardingClean }
+        if let requestedDemo { return requestedDemo }
         #endif
         return onboarding(await LibraryMeasurements.shared.cleanupEstimate())
     }
 
+    #if DEBUG
+    /// `-demoPaywall`, `-demoPaywallRoomy` or `-demoPaywallClean`, for an empty Simulator library.
+    private static var requestedDemo: PaywallInsights? {
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-demoPaywall") { return .onboardingDemo }
+        if arguments.contains("-demoPaywallRoomy") { return .onboardingRoomy }
+        if arguments.contains("-demoPaywallClean") { return .onboardingClean }
+        return nil
+    }
+    #endif
+
     // MARK: Samples
 
-    /// Full numbers for previews and `-demoPaywall` in an empty Simulator library.
+    /// Full numbers for previews.
     static let demo = PaywallInsights(
         storage: DeviceStorage(free: 21_000_000_000, total: 256_000_000_000),
         categories: [
