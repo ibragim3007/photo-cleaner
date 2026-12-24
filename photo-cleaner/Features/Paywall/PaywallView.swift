@@ -226,6 +226,7 @@ struct PaywallView: View {
                 noteView
                 purchaseButton(title: onboardingButtonTitle(selectedPlan), plan: selectedPlan)
                 planTerms(selectedPlan)
+                legalPages
             }
             .interactiveDismissDisabled(isWorking)
             .animation(DS.Motion.standard, value: note)
@@ -252,16 +253,38 @@ struct PaywallView: View {
         return hasFindings ? String(localized: "Free Up \(DS.Format.bytes(reclaimable))") : String(localized: "Remove Limits")
     }
 
-    /// Restore, and the legal pages once they have an address.
+    /// Restore and the legal pages: in a row, or in two where the words are longer.
     private var legalLinks: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: DS.Spacing.m) {
+                restoreButton
+                legalPages
+            }
+            VStack(spacing: 0) {
+                restoreButton
+                legalPages
+            }
+        }
+    }
+
+    /// Apple wants them wherever a subscription is sold (guideline 3.1.2).
+    private var legalPages: some View {
         HStack(spacing: DS.Spacing.m) {
-            restoreButton
-            if let terms = AppLinks.terms { Link("Terms", destination: terms) }
-            if let privacy = AppLinks.privacy { Link("Privacy", destination: privacy) }
+            if let terms = AppLinks.terms { legalPage("Terms", terms) }
+            if let privacy = AppLinks.privacy { legalPage("Privacy", privacy) }
+            if let eula = AppLinks.eula { legalPage("EULA", eula) }
         }
         .dsFont(DS.Typography.caption)
-        .foregroundStyle(DS.Palette.textTertiary)
         .tint(DS.Palette.textSecondary)
+    }
+
+    private func legalPage(_ title: LocalizedStringKey, _ url: URL) -> some View {
+        Link(destination: url) {
+            Text(title)
+                .lineLimit(1)
+                .padding(.vertical, DS.Spacing.xxs)
+                .contentShape(Rectangle())
+        }
     }
 
     // MARK: - Main
@@ -481,7 +504,7 @@ struct PaywallView: View {
             } else {
                 offerPlaceholder
             }
-            restoreButton
+            legalLinks
         }
         .animation(DS.Motion.standard, value: note)
         .animation(DS.Motion.standard, value: offer?.offeringID)
@@ -579,6 +602,7 @@ struct PaywallView: View {
             noteView
             purchaseButton(title: giftButtonTitle(gift), plan: gift)
             trialTerms(gift)
+            legalPages
         }
         .animation(DS.Motion.standard, value: note)
         // Burns on time: the offer really goes away.

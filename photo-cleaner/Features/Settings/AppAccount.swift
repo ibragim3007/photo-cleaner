@@ -3,11 +3,13 @@ import Foundation
 import UIKit
 import UserNotifications
 
-/// Links the settings screen opens. Fill them in once the pages are live.
+/// Links the settings screen and the paywalls open.
 enum AppLinks {
-    // TODO: real URLs before release.
-    static let privacy: URL? = nil
-    static let terms: URL? = nil
+    // Their texts are also in `docs/`.
+    static let privacy = URL(string: "https://caring-nyala-cfa.notion.site/CleanMe-Privacy-Policy-4407a5398e0c80c19338ef35bc41e485")
+    static let terms = URL(string: "https://caring-nyala-cfa.notion.site/CleanMe-Terms-of-Use-4407a5398e0c8046995de52577ba697f")
+    /// Apple's standard license agreement, which the App Store applies unless App Store Connect has another.
+    static let eula = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")
     /// Where «Написать в поддержку» sends mail. The row stays hidden until this is set.
     // TODO: real address before release.
     static let supportEmail: String? = nil
