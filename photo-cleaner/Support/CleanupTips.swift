@@ -8,9 +8,11 @@ nonisolated struct LibraryDigest: @unchecked Sendable {
     /// Videos of 100 MB and up the user hasn't marked as kept.
     var heavyVideoCount = 0
     var heavyVideoBytes: Int64 = 0
-    /// Screenshots taken in the last 7 days.
-    var weekScreenshots = 0
-    var weekScreenshotBytes: Int64 = 0
+    /// Screenshots older than a week that haven't been swiped yet.
+    var oldScreenshots = 0
+    var oldScreenshotBytes: Int64 = 0
+    /// The newest of them — the first cards of that deck.
+    var oldScreenshotSamples: [String] = []
     /// Photos (not screenshots) from the last 3 days — a trip or an event.
     var recentPhotos = 0
     /// Filled in on the main actor by the caller (`DeviceStorage` lives there).
@@ -21,20 +23,42 @@ nonisolated struct LibraryDigest: @unchecked Sendable {
     private var measuredAt = Date.distantPast
     private var expiresAt = Date.distantFuture
     private var heavyVideos: [String: Int64] = [:]
+    /// Every old screenshot, newest first, sorted ones included.
+    private var screenshots: [(id: String, bytes: Int64)] = []
 
     func isCurrent(at now: Date) -> Bool {
         measuredAt <= now && now < expiresAt
     }
 
-    /// Apply Keep and Undo to the small set of heavy videos without another PhotoKit pass.
-    func excluding(_ kept: Set<String>) -> LibraryDigest {
-        guard !kept.isEmpty else { return self }
+    /// Apply swipes and Undo to the heavy videos and old screenshots without another PhotoKit pass.
+    /// `sortedPhotos` are kept or already waiting to be deleted or compressed.
+    func excluding(keptVideos: Set<String>, sortedPhotos: Set<String>) -> LibraryDigest {
         var result = self
-        for (id, bytes) in heavyVideos where kept.contains(id) {
+        for (id, bytes) in heavyVideos where keptVideos.contains(id) {
             result.heavyVideoCount -= 1
             result.heavyVideoBytes -= bytes
         }
+        result.countScreenshots(excluding: sortedPhotos)
         return result
+    }
+
+    private mutating func countScreenshots(excluding sorted: Set<String>) {
+        let waiting = screenshots.filter { !sorted.contains($0.id) }
+        oldScreenshots = waiting.count
+        oldScreenshotBytes = waiting.reduce(0) { $0 + $1.bytes }
+        oldScreenshotSamples = waiting.prefix(3).map(\.id)
+    }
+
+    /// Splits screenshots, newest first, at a week of age: the old ones count, and the oldest
+    /// of the fresh ones sets when the digest goes stale.
+    mutating func setScreenshots(_ shots: [(id: String, bytes: Int64, date: Date)], now: Date) {
+        let cutoff = now.addingTimeInterval(-SwipePeriod.oldScreenshotAge)
+        screenshots = shots.filter { $0.date < cutoff }.map { ($0.id, $0.bytes) }
+        if let next = shots.last(where: { $0.date >= cutoff }) {
+            // Just past the week, so the new pass already counts it as old.
+            expiresAt = min(expiresAt, next.date.addingTimeInterval(SwipePeriod.oldScreenshotAge + 1))
+        }
+        countScreenshots(excluding: [])
     }
 
     static func make(now: Date = .now) -> LibraryDigest {
@@ -55,20 +79,20 @@ nonisolated struct LibraryDigest: @unchecked Sendable {
         guard !Task.isCancelled else { return digest }
 
         let screenshotSubtype = PHAssetMediaSubtype.photoScreenshot.rawValue
-        let week = PHFetchOptions()
-        week.predicate = NSPredicate(
-            format: "mediaType == %d AND (mediaSubtypes & %d) != 0 AND creationDate > %@",
-            PHAssetMediaType.image.rawValue, screenshotSubtype, now.addingTimeInterval(-7 * 86_400) as NSDate
+        let shots = PHFetchOptions()
+        shots.predicate = NSPredicate(
+            format: "mediaType == %d AND (mediaSubtypes & %d) != 0",
+            PHAssetMediaType.image.rawValue, screenshotSubtype
         )
-        let screenshots = PHAsset.fetchAssets(with: week)
-        digest.weekScreenshots = screenshots.count
-        screenshots.enumerateObjects { asset, _, stop in
+        shots.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+        var screenshots: [(id: String, bytes: Int64, date: Date)] = []
+        PHAsset.fetchAssets(with: shots).enumerateObjects { asset, _, stop in
             if Task.isCancelled { stop.pointee = true; return }
-            digest.weekScreenshotBytes += AssetIndex.shared.bytes(of: asset)
-            if let date = asset.creationDate {
-                digest.expiresAt = min(digest.expiresAt, date.addingTimeInterval(7 * 86_400))
-            }
+            guard let date = asset.creationDate else { return }
+            screenshots.append((asset.localIdentifier, AssetIndex.shared.bytes(of: asset), date))
         }
+        guard !Task.isCancelled else { return digest }
+        digest.setScreenshots(screenshots, now: now)
 
         let recent = PHFetchOptions()
         recent.predicate = NSPredicate(
@@ -243,12 +267,12 @@ struct CleanupTip: Identifiable {
             ))
         }
 
-        if digest.weekScreenshots >= 15 {
-            let count = digest.weekScreenshots
+        if digest.oldScreenshots >= 15 {
+            let count = digest.oldScreenshots
             tips.append(CleanupTip(
                 kind: .screenshots,
-                title: String(localized: "\(count)\u{00A0}screenshots this week"),
-                body: String(localized: "\(DS.Format.bytes(digest.weekScreenshotBytes)) of stuff you usually need only once. Sort them with swipes"),
+                title: String(localized: "\(count)\u{00A0}old screenshots"),
+                body: String(localized: "\(DS.Format.bytes(digest.oldScreenshotBytes)) of stuff you usually need only once. Sort them with swipes"),
                 mode: .swipePhotos,
                 fireDate: at(days: 3, hour: 11)
             ))

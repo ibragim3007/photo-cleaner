@@ -18,6 +18,9 @@ struct HomeRecommendation: Equatable, Identifiable {
             case .screenshots: .swipePhotos
             }
         }
+
+        /// The deck «Свайп фото» opens with; `nil` for the one picked last time.
+        var period: SwipePeriod? { self == .screenshots ? .oldScreenshots : nil }
     }
 
     let kind: Kind
@@ -378,12 +381,12 @@ final class HomeAdvisor {
             )))
         }
 
-        if !photosQuota.isExhausted, digest.weekScreenshots >= Threshold.screenshots {
-            let count = digest.weekScreenshots
-            options.append((digest.weekScreenshotBytes, HomeRecommendation(
+        if !photosQuota.isExhausted, digest.oldScreenshots >= Threshold.screenshots {
+            let count = digest.oldScreenshots
+            options.append((digest.oldScreenshotBytes, HomeRecommendation(
                 kind: .screenshots,
-                title: String(localized: "Clear this week's screenshots"),
-                value: DS.Format.bytes(digest.weekScreenshotBytes),
+                title: String(localized: "Clear out old screenshots"),
+                value: DS.Format.bytes(digest.oldScreenshotBytes),
                 detail: String(localized: "\(count)\u{00A0}screenshots"),
                 reason: String(localized: "Most are no longer needed")
             )))

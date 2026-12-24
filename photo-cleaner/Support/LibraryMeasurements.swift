@@ -59,7 +59,7 @@ final class LibraryMeasurements: NSObject, PHPhotoLibraryChangeObserver {
                 digestTask = nil
                 continue
             }
-            return result.excluding(KeptMediaStore.videos.ids)
+            return result.excluding(keptVideos: KeptMediaStore.videos.ids, sortedPhotos: SwipeUpNext.handled)
         }
         return LibraryDigest()
     }

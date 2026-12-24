@@ -51,14 +51,12 @@ nonisolated struct LibraryCleanupEstimate: Sendable, Equatable {
         var bytes: Int64 = 0
     }
 
-    /// What stands for each kind of clutter: the heaviest videos, one real series, the latest screenshots.
+    /// What stands for each kind of clutter: the heaviest videos, one real series, old screenshots.
     struct Samples: Sendable, Equatable {
         /// Heaviest first, from `compressibleVideoMinimum` up.
         var videos: [Sample] = []
         /// Frames of one series, the one that stays first.
         var series: [Sample] = []
-        /// The latest ones: Home's «скриншоты за неделю».
-        var screenshots: [Sample] = []
         /// Ones from months ago, for the paywall: a fresh screenshot is often still needed,
         /// and may be a chat or a bank.
         var oldScreenshots: [Sample] = []
@@ -135,7 +133,6 @@ nonisolated struct LibraryCleanupEstimate: Sendable, Equatable {
             estimate.screenshots.bytes += bytes
             allShots.append((Sample(picture: .asset(asset.localIdentifier), bytes: bytes), asset.creationDate))
         }
-        estimate.samples.screenshots = allShots.prefix(samplesPerKind).map(\.sample)
         estimate.samples.oldScreenshots = oldScreenshots(allShots)
 
         let photos = PHFetchOptions()
@@ -233,7 +230,6 @@ nonisolated struct LibraryCleanupEstimate: Sendable, Equatable {
         estimate.samples = Samples(
             videos: samples(["story-sea", "story-canoe", "story-waterfall"], bytes: [1_240_000_000, 860_000_000, 710_000_000]),
             series: samples(["story-pug", "story-pug-blur", "story-pug-dark"]),
-            screenshots: samples(["story-alley", "story-fjord", "story-hiker"]),
             oldScreenshots: samples(["story-alley", "story-fjord", "story-hiker"]),
             livePhotos: samples(["intro-15", "intro-02"]),
             recent: samples(["story-fjord", "story-pug", "story-canoe", "story-hiker", "story-sea"]),

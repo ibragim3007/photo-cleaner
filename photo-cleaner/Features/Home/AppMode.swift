@@ -1,6 +1,13 @@
 import SwiftUI
 
-/// Every mode the app offers. Used as the navigation value.
+/// Where the root navigation goes: a mode, and for «Свайп фото» the deck to open it with.
+struct AppRoute: Hashable {
+    let mode: AppMode
+    /// `nil` for the period picked last time.
+    var period: SwipePeriod?
+}
+
+/// Every mode the app offers.
 enum AppMode: String, CaseIterable, Identifiable, Hashable {
     case swipePhotos
     case swipeVideos

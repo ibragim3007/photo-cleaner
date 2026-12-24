@@ -10,7 +10,7 @@ struct RecommendationDeck: View {
     let advisor: HomeAdvisor
     var isFeatured = true
     var pictures: (HomeRecommendation.Kind) -> [HomePhotos.Picture] = { _ in [] }
-    let onOpen: (AppMode) -> Void
+    let onOpen: (HomeRecommendation) -> Void
 
     /// How long «Вернуть» stays after «Не сейчас».
     static let undoWindow: Duration = .seconds(4.5)
@@ -122,7 +122,7 @@ struct RecommendationDeck: View {
     private func open(_ card: HomeRecommendation) {
         // A swipe that ends over the card isn't a tap.
         guard dragAxis != .horizontal, Date.now.timeIntervalSince(dragEndedAt) > 0.3, !isThrowing else { return }
-        onOpen(card.mode)
+        onOpen(card)
     }
 
     private func skip() {

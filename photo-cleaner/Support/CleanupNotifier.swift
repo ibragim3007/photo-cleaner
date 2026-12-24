@@ -9,6 +9,8 @@ import UserNotifications
 /// with fresh ones, so opening the app always resets the clock and nothing goes stale.
 enum CleanupNotifier {
     private static let prefix = "cleanup."
+    /// `userInfo["deck"]` of the reminder that opens the old screenshots.
+    nonisolated static let oldScreenshotsDeck = "oldScreenshots"
 
     /// Measures the library (off the main thread) and returns the tips worth sending.
     static func currentTips(limit: Int = 2) async -> [CleanupTip] {
@@ -32,7 +34,10 @@ enum CleanupNotifier {
             content.title = tip.title
             content.body = tip.body
             content.sound = .default
-            if let mode = tip.mode { content.userInfo = ["mode": mode.rawValue] }
+            if let mode = tip.mode {
+                content.userInfo = ["mode": mode.rawValue]
+                if tip.kind == .screenshots { content.userInfo["deck"] = Self.oldScreenshotsDeck }
+            }
 
             let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: tip.fireDate)
             let request = UNNotificationRequest(
@@ -82,7 +87,7 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationRouter()
 
     /// Set when the user taps a notification; the root view consumes it.
-    var pendingMode: AppMode?
+    var pendingRoute: AppRoute?
     /// A gift reminder was tapped: back to Home, where the gift is.
     var pendingHome = false
 
@@ -101,7 +106,10 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
         }
         guard let raw = userInfo["mode"] as? String,
               let mode = AppMode(rawValue: raw) else { return }
-        await MainActor.run { pendingMode = mode }
+        let opensOldScreenshots = userInfo["deck"] as? String == CleanupNotifier.oldScreenshotsDeck
+        await MainActor.run {
+            pendingRoute = AppRoute(mode: mode, period: opensOldScreenshots ? .oldScreenshots : nil)
+        }
     }
 
     /// The app is open — the user is already cleaning, no banner needed.

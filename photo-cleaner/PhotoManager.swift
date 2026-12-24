@@ -43,13 +43,19 @@ final class PhotoManager {
 
     // MARK: Fetching (Screenshots)
 
-    /// Every screenshot, newest first, leaving out `excluded` local identifiers.
-    func fetchScreenshots(excluding excluded: Set<String> = []) -> [PHAsset] {
+    /// Screenshots, newest first, leaving out `excluded` local identifiers;
+    /// with `end`, only the ones taken before it.
+    func fetchScreenshots(before end: Date? = nil, excluding excluded: Set<String> = []) -> [PHAsset] {
         let options = PHFetchOptions()
         options.predicate = NSPredicate(
             format: "mediaType == %d AND (mediaSubtypes & %d) != 0",
             PHAssetMediaType.image.rawValue, PHAssetMediaSubtype.photoScreenshot.rawValue
         )
+        if let end, let screenshots = options.predicate {
+            options.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+                screenshots, NSPredicate(format: "creationDate < %@", end as NSDate),
+            ])
+        }
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
 
         let result = PHAsset.fetchAssets(with: options)

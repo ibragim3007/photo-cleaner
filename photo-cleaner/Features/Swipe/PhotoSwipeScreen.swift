@@ -45,8 +45,11 @@ struct PhotoSwipeScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.goHome) private var goHome
 
-    init(tour: OnboardingTour? = nil) {
-        _viewModel = StateObject(wrappedValue: PhotoViewModel(tourLimit: tour == nil ? nil : OnboardingTour.cardCount))
+    /// - Parameter period: the deck to open with; `nil` for the one picked last time.
+    init(tour: OnboardingTour? = nil, period: SwipePeriod? = nil) {
+        _viewModel = StateObject(wrappedValue: PhotoViewModel(
+            tourLimit: tour == nil ? nil : OnboardingTour.cardCount, opening: period
+        ))
         _tour = State(initialValue: tour)
     }
 
@@ -585,9 +588,11 @@ struct PhotoSwipeScreen: View {
     }
 
     private var emptyMessage: String {
-        viewModel.period == .screenshots
-            ? String(localized: "There are no screenshots in your library")
-            : String(localized: "No photos to sort for this period")
+        switch viewModel.period {
+        case .screenshots: String(localized: "There are no screenshots in your library")
+        case .oldScreenshots: String(localized: "There are no screenshots older than a week")
+        default: String(localized: "No photos to sort for this period")
+        }
     }
 
     private var pickAnotherLabel: some View {

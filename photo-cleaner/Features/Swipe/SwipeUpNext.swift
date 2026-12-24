@@ -85,7 +85,7 @@ final class SwipeUpNext {
     }
 
     /// Kept photos and the ones waiting to be deleted or compressed.
-    private static var handled: Set<String> {
+    static var handled: Set<String> {
         let progress = SwipeProgressStore.photos.snapshot
         return KeptMediaStore.photos.ids.union(progress.delete).union(progress.compress)
     }

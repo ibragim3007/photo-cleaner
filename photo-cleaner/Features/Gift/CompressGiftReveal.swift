@@ -386,7 +386,7 @@ extension CompressGiftReveal {
     /// From anywhere in the app: back to Home, then into «Сжатие видео».
     @MainActor
     static func openVideoCompression() {
-        NotificationRouter.shared.pendingMode = .compressVideos
+        NotificationRouter.shared.pendingRoute = AppRoute(mode: .compressVideos)
     }
 }
 

@@ -6,17 +6,28 @@ import Photos
 nonisolated enum SwipePeriod: Hashable, Codable {
     case all
     case screenshots
+    /// Screenshots older than a week: the fresh ones may still be needed.
+    /// Not in the menu — Home's suggestion and its reminder open it.
+    case oldScreenshots
     case lastWeek
     case lastMonth
     case month(year: Int, month: Int)
 
     static let quick: [SwipePeriod] = [.all, .screenshots, .lastWeek, .lastMonth]
 
+    /// A screenshot counts as old from this age on.
+    static let oldScreenshotAge: TimeInterval = 7 * 86_400
+
+    /// Deals only screenshots.
+    var isScreenshots: Bool { self == .screenshots || self == .oldScreenshots }
+
     /// Dates the period covers; `nil` for the whole library and for screenshots of any date.
     func interval(now: Date = .now, calendar: Calendar = .current) -> DateInterval? {
         switch self {
         case .all, .screenshots:
             return nil
+        case .oldScreenshots:
+            return DateInterval(start: .distantPast, end: now.addingTimeInterval(-Self.oldScreenshotAge))
         case .lastWeek:
             let start = calendar.date(byAdding: .day, value: -7, to: now) ?? now
             return DateInterval(start: start, end: now)
@@ -43,6 +54,7 @@ extension SwipePeriod {
         switch self {
         case .all: String(localized: "All Photos")
         case .screenshots: String(localized: "Screenshots")
+        case .oldScreenshots: String(localized: "Old Screenshots")
         case .lastWeek: String(localized: "Last 7 Days")
         case .lastMonth: String(localized: "Last 30 Days")
         case let .month(year, month): "\(DS.Format.monthName(month)) \(year)"
@@ -54,6 +66,7 @@ extension SwipePeriod {
         switch self {
         case .all: String(localized: "All Photos")
         case .screenshots: String(localized: "Screenshots")
+        case .oldScreenshots: String(localized: "Old Screenshots")
         case .lastWeek: String(localized: "Week")
         case .lastMonth: String(localized: "Month")
         case let .month(year, month):
@@ -66,7 +79,7 @@ extension SwipePeriod {
     /// Dated periods are a Premium feature; the whole library and screenshots are open to everyone.
     var requiresPremium: Bool {
         switch self {
-        case .all, .screenshots: false
+        case .all, .screenshots, .oldScreenshots: false
         case .lastWeek, .lastMonth, .month: true
         }
     }
@@ -79,6 +92,7 @@ extension SwipePeriod {
         switch self {
         case .all: String(localized: "You've gone through all your photos")
         case .screenshots: String(localized: "All your screenshots are sorted")
+        case .oldScreenshots: String(localized: "All your old screenshots are sorted")
         case .lastWeek: String(localized: "Photos from the last 7 days are sorted")
         case .lastMonth: String(localized: "Photos from the last 30 days are sorted")
         case .month: String(localized: "\(title) is all sorted")
@@ -126,6 +140,7 @@ nonisolated struct SwipePeriodCatalog: @unchecked Sendable {
 
     var all = SwipePeriodStats()
     var screenshots = SwipePeriodStats()
+    var oldScreenshots = SwipePeriodStats()
     var lastWeek = SwipePeriodStats()
     var lastMonth = SwipePeriodStats()
     /// Newest month first.
@@ -135,6 +150,7 @@ nonisolated struct SwipePeriodCatalog: @unchecked Sendable {
         switch period {
         case .all: all
         case .screenshots: screenshots
+        case .oldScreenshots: oldScreenshots
         case .lastWeek: lastWeek
         case .lastMonth: lastMonth
         case let .month(year, month): months.first { $0.year == year && $0.month == month }?.stats
@@ -153,7 +169,7 @@ nonisolated struct SwipePeriodCatalog: @unchecked Sendable {
         case .lastWeek:
             if lastMonth.remaining > 0 { return .lastMonth }
             return open.first?.period
-        case .screenshots, .lastMonth:
+        case .screenshots, .oldScreenshots, .lastMonth:
             return open.first?.period
         case let .month(year, month):
             let id = year * 100 + month
@@ -183,6 +199,7 @@ nonisolated struct SwipePeriodCatalog: @unchecked Sendable {
         let calendar = Calendar.current
         let weekStart = SwipePeriod.lastWeek.interval(now: now, calendar: calendar)?.start ?? now
         let monthStart = SwipePeriod.lastMonth.interval(now: now, calendar: calendar)?.start ?? now
+        let oldScreenshotsEnd = SwipePeriod.oldScreenshots.interval(now: now, calendar: calendar)?.end ?? now
 
         let options = PHFetchOptions()
         options.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
@@ -201,6 +218,9 @@ nonisolated struct SwipePeriodCatalog: @unchecked Sendable {
             catalog.all.add(asset, handled: isHandled)
             if asset.mediaSubtypes.contains(.photoScreenshot) { catalog.screenshots.add(asset, handled: isHandled) }
             guard let date = asset.creationDate else { return }
+            if date < oldScreenshotsEnd, asset.mediaSubtypes.contains(.photoScreenshot) {
+                catalog.oldScreenshots.add(asset, handled: isHandled)
+            }
 
             if date >= weekStart, date <= now { catalog.lastWeek.add(asset, handled: isHandled) }
             if date >= monthStart, date <= now { catalog.lastMonth.add(asset, handled: isHandled) }

@@ -76,7 +76,8 @@ final class PhotoViewModel: ObservableObject {
         progress: SwipeProgressStore = .photos,
         quota: DailySwipeQuota = .photos,
         upNext: SwipeUpNext = .shared,
-        tourLimit: Int? = nil
+        tourLimit: Int? = nil,
+        opening period: SwipePeriod? = nil
     ) {
         self.tour = tourLimit.map(SwipeTourCount.init(limit:))
         self.manager = manager
@@ -84,7 +85,8 @@ final class PhotoViewModel: ObservableObject {
         self.progress = progress
         self.quota = quota
         self.upNext = upNext
-        self.period = .savedForPhotos
+        // A deck opened for one visit: the remembered period stays as it was.
+        self.period = period ?? .savedForPhotos
         self.authorization = manager.currentAuthorization()
     }
 
@@ -405,7 +407,7 @@ final class PhotoViewModel: ObservableObject {
 
     private func fetchAssets(excluding excluded: Set<String>) -> [PHAsset] {
         // Newest first, so the cards on Home are already on top.
-        if period == .screenshots { return manager.fetchScreenshots(excluding: excluded) }
+        if period.isScreenshots { return manager.fetchScreenshots(before: period.interval()?.end, excluding: excluded) }
         guard let interval = period.interval() else {
             let ids = upNext.ids(for: period, excluding: excluded)
             let found = manager.assets(withIDs: ids)

@@ -4,7 +4,7 @@ import SwiftUI
 /// Home, from the loudest to the quietest: what can be freed, one suggestion,
 /// the two swipe decks with the user's own shots, then a list of the other modes.
 struct HomeView: View {
-    let onSelect: (AppMode) -> Void
+    let onSelect: (AppRoute) -> Void
 
     @State private var freedBytes = CleanupProgress.freedBytes
     /// The library estimate behind `standing` — also the «Свайп видео» tile's count.
@@ -155,7 +155,7 @@ struct HomeView: View {
         if advisor.isVisible, !focusesGift {
             RecommendationDeck(
                 advisor: advisor, isFeatured: quota.pendingGift == nil, pictures: pictures(for:)
-            ) { open($0, from: .recommendation) }
+            ) { open($0.mode, period: $0.kind.period, from: .recommendation) }
                 .transition(.asymmetric(
                     insertion: .opacity.combined(with: .scale(scale: 0.97, anchor: .top)),
                     removal: .opacity.combined(with: .scale(scale: 0.97, anchor: .top))
@@ -164,10 +164,10 @@ struct HomeView: View {
     }
 
     /// Opening a mode — from the card or a tile — tells the advisor it was used.
-    private func open(_ mode: AppMode, from origin: HomeAnalytics.ModeOrigin) {
+    private func open(_ mode: AppMode, period: SwipePeriod? = nil, from origin: HomeAnalytics.ModeOrigin) {
         HomeAnalytics.modeOpened(mode, from: origin)
         advisor.didOpen(mode)
-        onSelect(mode)
+        onSelect(AppRoute(mode: mode, period: period))
     }
 
     // MARK: Header
@@ -277,7 +277,7 @@ struct HomeView: View {
         case .similar: advisor.numbers?.similarSamples.map { .asset($0) } ?? []
         case .junk: advisor.numbers?.junkSamples.map { .asset($0) } ?? []
         case .heavyVideos: estimate?.samples.videos.map(\.picture) ?? []
-        case .screenshots: estimate?.samples.screenshots.map(\.picture) ?? []
+        case .screenshots: advisor.numbers?.digest.oldScreenshotSamples.map { .asset($0) } ?? []
         case .freshSeries: estimate?.samples.recent.map(\.picture) ?? []
         }
     }

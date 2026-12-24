@@ -2114,6 +2114,58 @@
         }
       }
     },
+    "%lld old screenshots" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld old screenshot"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld old screenshots"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld старых скриншота"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld старых скриншотов"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld старый скриншот"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld старого скриншота"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld photos" : {
       "localizations" : {
         "en" : {
@@ -2685,58 +2737,6 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld скриншота"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld screenshots this week" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld screenshot this week"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld screenshots this week"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld скриншота за неделю"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld скриншотов за неделю"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld скриншот за неделю"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld скриншота за неделю"
                 }
               }
             }
@@ -4658,6 +4658,16 @@
         }
       }
     },
+    "All your old screenshots are sorted" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все старые скриншоты разобраны"
+          }
+        }
+      }
+    },
     "All your screenshots are sorted" : {
       "localizations" : {
         "ru" : {
@@ -5710,12 +5720,12 @@
         }
       }
     },
-    "Clear this week's screenshots" : {
+    "Clear out old screenshots" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Удалить скриншоты недели"
+            "value" : "Удалить старые скриншоты"
           }
         }
       }
@@ -10720,6 +10730,16 @@
         }
       }
     },
+    "Old Screenshots" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Старые скриншоты"
+          }
+        }
+      }
+    },
     "On Top" : {
       "localizations" : {
         "ru" : {
@@ -14678,6 +14698,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В медиатеке нет скриншотов"
+          }
+        }
+      }
+    },
+    "There are no screenshots older than a week" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет скриншотов старше недели"
           }
         }
       }

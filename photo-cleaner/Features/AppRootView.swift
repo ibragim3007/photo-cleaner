@@ -3,7 +3,7 @@ import SwiftUI
 /// Root navigation: onboarding on first launch, then home menu → selected mode.
 struct AppRootView: View {
     @AppStorage(OnboardingView.completedKey) private var onboardingCompleted = false
-    @State private var path: [AppMode] = []
+    @State private var path: [AppRoute] = []
     @Environment(\.scenePhase) private var scenePhase
     private let router = NotificationRouter.shared
     @State private var albums = AlbumRouter.shared
@@ -16,10 +16,10 @@ struct AppRootView: View {
         ZStack {
             if onboardingCompleted {
                 NavigationStack(path: $path) {
-                    HomeView { mode in path.append(mode) }
+                    HomeView { route in path.append(route) }
                         .backgroundJobBar()
-                        .navigationDestination(for: AppMode.self) { mode in
-                            destination(for: mode)
+                        .navigationDestination(for: AppRoute.self) { route in
+                            destination(for: route)
                                 .backgroundJobBar()
                         }
                 }
@@ -61,14 +61,14 @@ struct AppRootView: View {
             guard let mode else { return }
             jobs.modeToSwitch = nil
             guard onboardingCompleted else { return }
-            path = [mode]
+            path = [AppRoute(mode: mode)]
         }
         // Snackbar tap on a finished scan: its screen.
         .onChange(of: jobs.modeToOpen) { _, mode in
             guard let mode else { return }
             jobs.modeToOpen = nil
-            guard onboardingCompleted, path.last != mode else { return }
-            path.append(mode)
+            guard onboardingCompleted, path.last?.mode != mode else { return }
+            path.append(AppRoute(mode: mode))
         }
         #if DEBUG
         .task { DemoBackgroundJob.startIfRequested() }
@@ -102,11 +102,11 @@ struct AppRootView: View {
             path = []
             router.pendingHome = false
         }
-        .onChange(of: router.pendingMode) { _, mode in
-            guard let mode, onboardingCompleted else { return }
-            HomeAnalytics.modeOpened(mode, from: .notification)
-            path = [mode]
-            router.pendingMode = nil
+        .onChange(of: router.pendingRoute) { _, route in
+            guard let route, onboardingCompleted else { return }
+            HomeAnalytics.modeOpened(route.mode, from: .notification)
+            path = [route]
+            router.pendingRoute = nil
         }
     }
 
@@ -116,10 +116,10 @@ struct AppRootView: View {
     }
 
     @ViewBuilder
-    private func destination(for mode: AppMode) -> some View {
-        switch mode {
+    private func destination(for route: AppRoute) -> some View {
+        switch route.mode {
         case .swipePhotos:
-            PhotoSwipeScreen()
+            PhotoSwipeScreen(period: route.period)
         case .swipeVideos:
             VideoSwipeScreen()
         case .compressVideos:
