@@ -1,5 +1,6 @@
 import FirebaseAnalytics
 import Foundation
+import UIKit
 import UserNotifications
 
 /// Links the settings screen opens. Fill them in once the pages are live.
@@ -7,6 +8,9 @@ enum AppLinks {
     // TODO: real URLs before release.
     static let privacy: URL? = nil
     static let terms: URL? = nil
+    /// Where «Написать в поддержку» sends mail. The row stays hidden until this is set.
+    // TODO: real address before release.
+    static let supportEmail: String? = nil
     /// App Store ID; with it «Оценить» opens the review page, without it — the system rating sheet.
     static let appStoreID: String? = nil
 
@@ -15,6 +19,22 @@ enum AppLinks {
 
     static var writeReview: URL? {
         appStoreID.flatMap { URL(string: "https://apps.apple.com/app/id\($0)?action=write-review") }
+    }
+
+    /// A new letter to `email` that already says which app version and system it's about.
+    static func supportMail(to email: String, version: String, system: String) -> URL? {
+        var parts = URLComponents()
+        parts.scheme = "mailto"
+        parts.path = email
+        parts.queryItems = [
+            URLQueryItem(name: "subject", value: "CleanMe"),
+            URLQueryItem(name: "body", value: "\n\n\nCleanMe \(version) · iOS \(system)"),
+        ]
+        return parts.url
+    }
+
+    @MainActor static func supportMail(to email: String) -> URL? {
+        supportMail(to: email, version: version, system: UIDevice.current.systemVersion)
     }
 
     /// "1.0 (12)".

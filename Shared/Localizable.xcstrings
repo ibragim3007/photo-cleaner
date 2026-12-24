@@ -5999,6 +5999,16 @@
         }
       }
     },
+    "Contact Support" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Написать в поддержку"
+          }
+        }
+      }
+    },
     "Continue" : {
       "localizations" : {
         "ru" : {
@@ -12610,6 +12620,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Изучаем снимки"
+          }
+        }
+      }
+    },
+    "Support email copied" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Почта поддержки скопирована"
           }
         }
       }

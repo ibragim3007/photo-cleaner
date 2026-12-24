@@ -11,6 +11,10 @@ struct SettingsScreen: View {
     @State private var revealsVault = false
     @State private var showsSwipes = false
     @State private var device = DeviceStorage.current()
+    @State private var premium = PremiumAccess.shared
+    @State private var isRestoring = false
+    /// How the last restore ended; stays in the row, since an error can take two lines.
+    @State private var restoreNote: String?
 
     @Environment(\.requestReview) private var requestReview
     @Environment(\.openURL) private var openURL
@@ -45,6 +49,8 @@ struct SettingsScreen: View {
                     row("creditcard.fill", swatch: .amber, title: "Manage Subscription") {
                         manageSubscription()
                     }
+                    divider
+                    restoreRow
                 }
                 .dsAppear(index: 2)
 
@@ -52,6 +58,12 @@ struct SettingsScreen: View {
                     .dsAppear(index: 3)
 
                 group {
+                    if let email = AppLinks.supportEmail {
+                        row("envelope.fill", swatch: .ocean, title: "Contact Support", trailing: .external) {
+                            writeToSupport(email)
+                        }
+                        divider
+                    }
                     row("hand.raised.fill", swatch: .lagoon, title: "Privacy Policy", trailing: .external) {
                         open(AppLinks.privacy)
                     }
@@ -168,6 +180,63 @@ struct SettingsScreen: View {
             DSHaptics.shared.play(.keep)
             withAnimation(.spring(response: 0.34, dampingFraction: 0.68)) { vaultLock.reveal() }
             toast = DSToastMessage(symbol: "lock.fill", text: String(localized: "Vault is back on the Home screen"), swatch: .vault)
+        }
+    }
+
+    // MARK: Restore purchases
+
+    /// Premium bought earlier on this Apple Account comes back; the outcome shows under the title.
+    private var restoreRow: some View {
+        Button(action: restorePurchases) {
+            HStack(spacing: DS.Spacing.s) {
+                DSIconBadge(systemName: "arrow.clockwise", tint: DS.Swatch.keep.ink)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Restore Purchases")
+                        .dsFont(DS.Typography.body)
+                        .foregroundStyle(DS.Palette.textPrimary)
+                    if let restoreNote {
+                        Text(restoreNote)
+                            .dsFont(DS.Typography.caption)
+                            .foregroundStyle(DS.Palette.textSecondary)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .transition(.opacity)
+                    }
+                }
+
+                Spacer(minLength: DS.Spacing.xs)
+
+                if isRestoring { ProgressView() }
+            }
+            .padding(.horizontal, DS.Spacing.m)
+            .padding(.vertical, DS.Spacing.xs)
+            .frame(minHeight: 60)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(SettingsRowButtonStyle())
+        .disabled(isRestoring)
+        .animation(DS.Motion.standard, value: restoreNote)
+    }
+
+    private func restorePurchases() {
+        guard !isRestoring else { return }
+        DSHaptics.shared.play(.tap)
+        isRestoring = true
+        restoreNote = nil
+        Task {
+            let outcome = await premium.restore()
+            isRestoring = false
+            switch outcome {
+            case .unlocked:
+                DSHaptics.shared.play(.save)
+                restoreNote = String(localized: "Premium is active")
+            case .nothingFound:
+                restoreNote = String(localized: "No purchases found")
+            case .failed(let message):
+                restoreNote = message
+            }
+            if let restoreNote { AccessibilityNotification.Announcement(restoreNote).post() }
         }
     }
 
@@ -330,6 +399,16 @@ struct SettingsScreen: View {
             } catch {
                 if let url = AppLinks.subscriptions { openURL(url) }
             }
+        }
+    }
+
+    /// Opens a letter in the mail app. Without one, copies the address instead.
+    private func writeToSupport(_ email: String) {
+        guard let url = AppLinks.supportMail(to: email) else { return }
+        openURL(url) { accepted in
+            guard !accepted else { return }
+            UIPasteboard.general.string = email
+            toast = DSToastMessage(symbol: "doc.on.doc.fill", text: String(localized: "Support email copied"))
         }
     }
 
