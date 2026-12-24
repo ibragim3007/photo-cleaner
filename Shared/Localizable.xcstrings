@@ -4691,16 +4691,6 @@
         }
       }
     },
-    "Already saved %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Уже сэкономлено %@"
-          }
-        }
-      }
-    },
     "Already small" : {
       "localizations" : {
         "ru" : {
@@ -6818,12 +6808,22 @@
         }
       }
     },
-    "Delete Originals · %@" : {
+    "Delete Originals" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Удалить оригиналы · %@"
+            "value" : "Удалить оригиналы"
+          }
+        }
+      }
+    },
+    "Delete the originals to free up %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалите оригиналы — освободится %@"
           }
         }
       }
@@ -8488,16 +8488,6 @@
         }
       }
     },
-    "Junk in your library" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В вашей галерее мусор на"
-          }
-        }
-      }
-    },
     "Junk photos" : {
       "localizations" : {
         "ru" : {
@@ -8907,6 +8897,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Медиатека"
+          }
+        }
+      }
+    },
+    "Library size" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Размер галереи"
           }
         }
       }
@@ -12675,6 +12675,16 @@
         }
       }
     },
+    "The copies are %@ lighter so far" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копии уже легче на %@"
+          }
+        }
+      }
+    },
     "Try it: swipe left to delete, right to keep" : {
       "localizations" : {
         "ru" : {
@@ -13565,16 +13575,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Эта покупка привязана к другому аккаунту"
-          }
-        }
-      }
-    },
-    "This week's screenshots" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скриншоты за неделю"
           }
         }
       }

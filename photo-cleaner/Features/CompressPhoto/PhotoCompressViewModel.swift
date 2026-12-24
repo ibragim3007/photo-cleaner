@@ -131,7 +131,7 @@ final class PhotoCompressViewModel {
 
         var glyph: DSGlyph {
             switch self {
-            case .gentle: .gem
+            case .gentle: .shield
             case .compact: .squeeze
             case .removeLive: .live
             }

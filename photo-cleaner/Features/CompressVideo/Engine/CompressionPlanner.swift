@@ -77,7 +77,8 @@ nonisolated extension VideoProbe.Codec {
 nonisolated enum CompressionMode: Hashable, Sendable {
     /// Same resolution and frame rate; only a more efficient codec and bitrate.
     case lossless
-    /// Cut the video bitrate by this share (0.1…0.9); resolution drops when needed.
+    /// Cut this share (0.1…0.9) on top of `lossless`, so it always frees more;
+    /// resolution drops when needed.
     case reduced(Double)
 }
 
@@ -107,22 +108,24 @@ nonisolated enum CompressionPlanner {
         let source = probe.videoBitrate
         guard source > 0, probe.duration > 0 else { return nil }
 
+        // HEVC needs ~40% fewer bits than H.264 for the same picture; ProRes is near-raw.
+        let ceiling = transparentBitsPerPixel * pixelRate(probe.naturalSize, fps: probe.frameRate)
+        let efficient: Double = switch probe.codec {
+        case .hevc: source
+        case .h264, .other: source * 0.6
+        case .prores: ceiling
+        }
+        let lossless = min(efficient, ceiling, source)
+
         let target: Double
         let size: CGSize
         switch mode {
         case .lossless:
-            // HEVC needs ~40% fewer bits than H.264 for the same picture; ProRes is near-raw.
-            let ceiling = transparentBitsPerPixel * pixelRate(probe.naturalSize, fps: probe.frameRate)
-            let efficient: Double = switch probe.codec {
-            case .hevc: source
-            case .h264, .other: source * 0.6
-            case .prores: ceiling
-            }
-            target = min(efficient, ceiling)
+            target = lossless
             size = probe.naturalSize
 
         case .reduced(let share):
-            target = max(minimumBitrate, source * (1 - min(max(share, 0), 0.95)))
+            target = min(lossless, max(minimumBitrate, lossless * (1 - min(max(share, 0), 0.95))))
             size = outputSize(for: probe.naturalSize, bitrate: target, fps: probe.frameRate)
         }
 

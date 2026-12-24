@@ -234,6 +234,8 @@ struct CompressJobRow: View {
     let job: CompressJob
     /// The row opens the before/after comparison.
     var opensComparison = false
+    /// The row says how far its own video is.
+    var showsPercent = true
 
     var body: some View {
         HStack(spacing: DS.Spacing.s) {
@@ -283,7 +285,8 @@ struct CompressJobRow: View {
         case .waiting: "\(DS.Format.bytes(job.video.bytes)) · \(String(localized: "Queued"))"
         case .downloading(let p) where p > 0: String(localized: "Downloading from iCloud · \(Int(p * 100))%")
         case .downloading: String(localized: "Preparing videos…")
-        case .compressing(let p): String(localized: "Compressing · \(Int(p * 100))%")
+        case .compressing where showsPercent: String(localized: "Compressing · \(Int(job.progress * 100))%")
+        case .compressing: String(localized: "Compressing…")
         case .saving: String(localized: "Saving to your library…")
         }
     }

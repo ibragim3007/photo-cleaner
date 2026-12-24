@@ -36,6 +36,17 @@ struct CompressResultView: View {
                         .dsFont(DS.Typography.callout)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(DS.Palette.textSecondary)
+                    // Nothing is freed until the originals go: said right under the figure.
+                    if doneCount > 0 {
+                        Text(viewModel.originalsDeleted
+                             ? "The originals are in Recently Deleted. You can restore them within 30 days."
+                             : "The compressed copies are already in your library. Space will be freed once you delete the originals.")
+                            .dsFont(DS.Typography.callout)
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(DS.Palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .contentTransition(.opacity)
+                    }
                 }
                 .dsAppear(index: 1)
 
@@ -69,22 +80,6 @@ struct CompressResultView: View {
                     .dsSurface()
                     .dsAppear(index: 3)
                 }
-
-                if doneCount > 0 {
-                    HStack(alignment: .top, spacing: DS.Spacing.s) {
-                        DSGlyphView(glyph: .shield, size: 20, color: DS.Swatch.keep.ink)
-                        Text(viewModel.originalsDeleted
-                             ? "The originals are in Recently Deleted. You can restore them within 30 days."
-                             : "The compressed copies are already in your library. Space will be freed once you delete the originals.")
-                            .dsFont(DS.Typography.caption)
-                            .foregroundStyle(DS.Palette.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .contentTransition(.opacity)
-                    }
-                    .padding(.horizontal, DS.Spacing.xs)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .dsAppear(index: 4)
-                }
             }
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.bottom, DS.Spacing.xl)
@@ -100,7 +95,7 @@ struct CompressResultView: View {
                             if viewModel.isDeletingOriginals {
                                 ProgressView().tint(DS.Swatch.delete.onFill)
                             }
-                            Text("Delete Originals · \(DS.Format.bytes(viewModel.doneJobs.reduce(0) { $0 + $1.video.bytes }))")
+                            Text("Delete Originals")
                         }
                     }
                     .buttonStyle(.dsDestructive)
@@ -131,7 +126,7 @@ struct CompressResultView: View {
 
     private func title(saved: Int64) -> String {
         if saved > 0 {
-            return viewModel.originalsDeleted ? String(localized: "\(DS.Format.bytes(saved)) freed") : "−\(DS.Format.bytes(saved))"
+            return viewModel.originalsDeleted ? String(localized: "\(DS.Format.bytes(saved)) freed") : String(localized: "You can free up \(DS.Format.bytes(saved))")
         }
         if viewModel.jobs.allSatisfy({ $0.state == .cancelled }) { return String(localized: "Cancelled") }
         return viewModel.failedCount > 0 ? String(localized: "Didn't work") : String(localized: "Already optimal")

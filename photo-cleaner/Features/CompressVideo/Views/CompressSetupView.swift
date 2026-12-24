@@ -10,12 +10,25 @@ struct CompressSetupView: View {
 
     private var isLocked: Bool { !credits.allows(viewModel.selection.count) }
 
+    /// Room above the bottom bar. The settings have to fit in it, so the pictures give way.
+    @State private var roomHeight: CGFloat = 0
+
+    private var fanSize: CGSize? {
+        switch roomHeight {
+        case 660...: CGSize(width: 112, height: 150)
+        case 540...: CGSize(width: 60, height: 80)
+        default: nil
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: DS.Spacing.l) {
-                VideoFan(videos: viewModel.selectedVideos)
-                    .padding(.top, DS.Spacing.s)
-                    .dsAppear(index: 0)
+                if let fanSize {
+                    VideoFan(videos: viewModel.selectedVideos, cardSize: fanSize)
+                        .padding(.top, DS.Spacing.s)
+                        .dsAppear(index: 0)
+                }
 
                 SizeComparisonCard(before: viewModel.selectedBytes, after: viewModel.estimatedBytes, isCounting: !viewModel.isEstimateReady)
                     .dsAppear(index: 1)
@@ -60,6 +73,7 @@ struct CompressSetupView: View {
             .padding(.bottom, DS.Spacing.xl)
         }
         .scrollIndicators(.hidden)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height - $0.safeAreaInsets.top - $0.safeAreaInsets.bottom } action: { roomHeight = $0 }
         .dsBottomBar {
             VStack(spacing: DS.Spacing.s) {
             if !premium.isPremium {
@@ -71,7 +85,7 @@ struct CompressSetupView: View {
             } label: {
                 HStack(spacing: DS.Spacing.xs) {
                     ProActionIcon(isLocked: isLocked) {
-                        DSGlyphView(glyph: viewModel.quality.glyph, size: 20, color: DS.Palette.onAccent)
+                        DSGlyphView(glyph: .squeeze, size: 20, color: DS.Palette.onAccent)
                     }
                     Text("Compress \(viewModel.selection.count) videos")
                         .contentTransition(.numericText())
@@ -107,7 +121,7 @@ struct CompressSetupView: View {
                 detail: String(localized: "Modern compression: same picture, less space")
             )
             CompressFeatureRow(
-                glyph: .gem,
+                glyph: .shield,
                 title: String(localized: "No compromises"),
                 detail: String(localized: "Already compressed videos are skipped, so they won't get worse")
             )
@@ -155,18 +169,10 @@ struct CompressSetupView: View {
         let zone = Zone(viewModel.reduction)
 
         return VStack(alignment: .leading, spacing: DS.Spacing.m) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Compression Level")
-                    .dsFont(DS.Typography.headline)
-                    .foregroundStyle(DS.Palette.textPrimary)
-                Spacer()
-                Text(DS.Format.reduction(viewModel.reduction))
-                    .dsFont(DS.Typography.title)
-                    .monospacedDigit()
-                    .contentTransition(.numericText(value: viewModel.reduction))
-                    .foregroundStyle(DS.Palette.accentInk)
-                    .animation(.snappy, value: viewModel.reduction)
-            }
+            // No percent here: the one on the size card is what the file really loses.
+            Text("Compression Level")
+                .dsFont(DS.Typography.headline)
+                .foregroundStyle(DS.Palette.textPrimary)
 
             VStack(spacing: DS.Spacing.xxs) {
                 DSSlider(
@@ -176,7 +182,7 @@ struct CompressSetupView: View {
                     swatch: .ocean,
                     marks: [0.1, 0.3, 0.5, 0.7, 0.9],
                     accessibilityLabel: String(localized: "Compression Level"),
-                    valueText: DS.Format.reduction
+                    valueText: { Zone($0).title }
                 )
                 HStack {
                     Text("Quality")
@@ -244,7 +250,7 @@ struct CompressSetupView: View {
 
         var glyph: DSGlyph {
             switch self {
-            case .subtle: .gem
+            case .subtle: .shield
             case .balanced: .sparkle
             case .compact: .squeeze
             case .maximum: .feather

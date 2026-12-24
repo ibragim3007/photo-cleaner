@@ -13,6 +13,8 @@ struct OnboardingView: View {
     @State private var step: OnboardingStep = .launchStep
     /// The library report's numbers, for the paywall; nil without photo access (it measures then).
     @State private var paywallInsights: PaywallInsights?
+    /// Freed by the time the report was counted: more than that, and its numbers are out of date.
+    @State private var freedAtReport = CleanupProgress.freedBytes
 
     var body: some View {
         VStack(spacing: 0) {
@@ -64,12 +66,17 @@ struct OnboardingView: View {
         case .library:
             OnboardingLibraryPage { hasPhotos, insights in
                 paywallInsights = insights
+                freedAtReport = CleanupProgress.freedBytes
                 if hasPhotos { go(to: .tour) } else { showPaywall() }
             }
         case .tour:
             // The real «Свайп фото», dealing just the try-out's cards; its «Продолжить» opens Premium.
             NavigationStack {
-                PhotoSwipeScreen(tour: OnboardingTour(onFinish: { showPaywall() }))
+                PhotoSwipeScreen(tour: OnboardingTour(onFinish: {
+                    // Something was deleted: the paywall measures again instead of repeating the old sum.
+                    if CleanupProgress.freedBytes != freedAtReport { paywallInsights = nil }
+                    showPaywall()
+                }))
             }
         case .paywall:
             // A page of the flow, not a sheet: closed or bought, it hands over to notifications.

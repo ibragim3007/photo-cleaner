@@ -38,10 +38,14 @@ struct CleanupStanding: Equatable {
 
     /// A round figure, since it's an estimate: 338 МБ → «340 МБ», 2,43 ГБ → «2,4 ГБ», 12,6 ГБ → «13 ГБ».
     var reclaimableFormatted: String {
-        // From 100 МБ to 1 ГБ the formatter gives whole megabytes; round those to tens.
-        guard (100_000_000..<1_000_000_000).contains(reclaimable) else { return DS.Format.bytes(reclaimable) }
-        let tens = (reclaimable + 5_000_000) / 10_000_000 * 10_000_000
-        return DS.Format.bytes(tens)
+        DS.Format.bytes(Self.rounded(reclaimable))
+    }
+
+    /// From 100 МБ to 1 ГБ the formatter gives whole megabytes; those are rounded to tens.
+    /// The paywall rounds the same way.
+    static func rounded(_ bytes: Int64) -> Int64 {
+        guard (100_000_000..<1_000_000_000).contains(bytes) else { return bytes }
+        return (bytes + 5_000_000) / 10_000_000 * 10_000_000
     }
     var percent: String { "\(Int((progress * 100).rounded()))%" }
 }

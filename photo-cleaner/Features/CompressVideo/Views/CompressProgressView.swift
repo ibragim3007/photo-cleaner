@@ -8,6 +8,7 @@ struct CompressProgressView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var leftApp = false
     @State private var returns = 0
+    @State private var swipes = DailySwipeQuota.photos
 
     var body: some View {
         VStack(spacing: 0) {
@@ -21,8 +22,10 @@ struct CompressProgressView: View {
             VStack(spacing: DS.Spacing.s) {
                 if !viewModel.isCancelling {
                     // Long runs: no need to watch the list — go swipe photos meanwhile.
-                    SwipeWhileWaitingCard(mode: .swipePhotos)
-                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    if !swipes.isExhausted {
+                        SwipeWhileWaitingCard(mode: .swipePhotos)
+                            .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    }
                     DSKeepOpenHint(swatch: .ocean, nudge: returns)
                         .transition(.opacity)
                 }
@@ -37,12 +40,14 @@ struct CompressProgressView: View {
                     .disabled(viewModel.isCancelling)
             }
         }
+        .onAppear { swipes.rollOverIfNeeded() }
         .animation(DS.Motion.standard, value: viewModel.isCancelling)
         .onChange(of: scenePhase) { _, phase in
             // Back from the background mid-run: point at the hint once.
             if phase == .background {
                 leftApp = true
             } else if phase == .active, leftApp {
+                swipes.rollOverIfNeeded()
                 leftApp = false
                 ForegroundWork.clearReminder()
                 returns += 1
@@ -102,7 +107,7 @@ struct CompressProgressView: View {
     private var statusLine: String {
         // Two heavy jobs at once would overheat the phone: this one starts after the other.
         if let waiting = viewModel.waitingBehind { return String(localized: "Starts after \(waiting) so your phone doesn't overheat") }
-        if viewModel.savedBytes > 0 { return String(localized: "Already saved \(DS.Format.bytes(viewModel.savedBytes))") }
+        if viewModel.savedBytes > 0 { return String(localized: "The copies are \(DS.Format.bytes(viewModel.savedBytes)) lighter so far") }
         return String(localized: "Copies are saved next to the originals")
     }
 
@@ -113,7 +118,8 @@ struct CompressProgressView: View {
             ScrollView {
                 LazyVStack(spacing: DS.Spacing.s) {
                     ForEach(viewModel.jobs) { job in
-                        CompressJobRow(job: job)
+                        // One video: the big number above is its progress too.
+                        CompressJobRow(job: job, showsPercent: viewModel.jobs.count > 1)
                             // The queue waits in grey; the running one and the finished stay full.
                             .opacity(job.state == .waiting ? 0.5 : 1)
                             .animation(DS.Motion.standard, value: job.state == .waiting)

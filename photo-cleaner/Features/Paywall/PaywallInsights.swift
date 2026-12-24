@@ -56,6 +56,23 @@ struct PaywallInsights: Equatable {
     /// Enough found to lead with the number; otherwise the paywall leads with the full iPhone.
     var hasFindings: Bool { reclaimable >= 150_000_000 }
 
+    /// Where the gain can be seen: added to the free space, or taken off the library.
+    /// `nil` when it would be two equal bars either way.
+    enum Gain: Equatable {
+        case freeSpace(before: Int64, after: Int64)
+        case library(before: Int64, after: Int64)
+    }
+
+    var visibleGain: Gain? {
+        if let storage, reclaimable > 0, Double(reclaimable) >= Double(storage.free) * 0.2 {
+            return .freeSpace(before: storage.free, after: storage.free + reclaimable)
+        }
+        if libraryBytes > reclaimable, Double(reclaimable) >= Double(libraryBytes) * 0.1 {
+            return .library(before: libraryBytes, after: libraryBytes - reclaimable)
+        }
+        return nil
+    }
+
     /// New photos the freed space would hold — the same count the onboarding report gives.
     var photosWorth: Int { LibraryCleanupEstimate.photosWorth(reclaimable) }
 
@@ -74,19 +91,24 @@ struct PaywallInsights: Equatable {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-demoPaywall") { return .demo }
         #endif
-        let numbers = await LibraryMeasurements.shared.numbers()
-        return PaywallInsights(storage: DeviceStorage.current(), categories: categories(from: numbers))
+        async let numbers = LibraryMeasurements.shared.numbers()
+        async let estimate = LibraryMeasurements.shared.cleanupEstimate()
+        return await home(numbers: numbers, estimate: estimate)
     }
 
-    private static func categories(from numbers: HomeLibraryNumbers) -> [Category] {
-        let digest = numbers.digest
-        let all = [
-            Category(
-                kind: .videos,
-                title: String(localized: "Large videos"),
-                detail: String(localized: "\(digest.heavyVideoCount) clips"),
-                bytes: digest.heavyVideoBytes
-            ),
+    /// The same figure as Home's header, so the paywall opened from there doesn't argue with it:
+    /// the library estimate with its parts, or a scan that alone found more than all of them.
+    static func home(numbers: HomeLibraryNumbers, estimate: LibraryCleanupEstimate) -> PaywallInsights {
+        var insights = onboarding(estimate)
+        let total = numbers.reclaimable(estimate: estimate)
+        if total > insights.reclaimable {
+            insights.categories = scanCategories(from: numbers).filter { $0.bytes == total }.prefix(1).map { $0 }
+        }
+        return insights
+    }
+
+    private static func scanCategories(from numbers: HomeLibraryNumbers) -> [Category] {
+        [
             Category(
                 kind: .similar,
                 title: String(localized: "Duplicates and similar"),
@@ -99,18 +121,11 @@ struct PaywallInsights: Equatable {
                 detail: String(localized: "\(numbers.junkCount) photos"),
                 bytes: numbers.junkBytes
             ),
-            Category(
-                kind: .screenshots,
-                title: String(localized: "This week's screenshots"),
-                detail: String(localized: "\(digest.weekScreenshots) screenshots"),
-                bytes: digest.weekScreenshotBytes
-            ),
         ]
-        return all.filter { $0.bytes > 0 }.sorted { $0.bytes > $1.bytes }
     }
 
-    /// The onboarding report's own estimate, so the paywall right after it shows the same
-    /// number and the same parts rather than the home screen's (narrower) scans.
+    /// The onboarding report's own estimate: the paywall right after it shows the same
+    /// number and the same parts.
     static func onboarding(_ estimate: LibraryCleanupEstimate) -> PaywallInsights {
         let all = [
             Category(

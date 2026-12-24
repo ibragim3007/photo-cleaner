@@ -91,14 +91,14 @@ final class VideoCompressViewModel {
 
         var glyph: DSGlyph {
             switch self {
-            case .lossless: .gem
+            case .lossless: .shield
             case .reduced: .squeeze
             }
         }
     }
 
     var quality: Quality = .lossless
-    /// Share of the video bitrate to cut in `.reduced` mode.
+    /// Share to cut in `.reduced` mode, on top of what `.lossless` saves.
     var reduction: Double = 0.5
     static let reductionRange: ClosedRange<Double> = 0.1...0.9
 
@@ -445,7 +445,7 @@ extension VideoCompressViewModel: BackgroundJob {
         case .finished:
             return BackgroundJobStatus(
                 title: savedBytes > 0 ? String(localized: "Videos compressed") : String(localized: "Compression finished"),
-                detail: savedBytes > 0 ? String(localized: "Saved \(DS.Format.bytes(savedBytes))") : String(localized: "See the result"),
+                detail: savedBytes > 0 ? String(localized: "Delete the originals to free up \(DS.Format.bytes(savedBytes))") : String(localized: "See the result"),
                 progress: nil
             )
         }

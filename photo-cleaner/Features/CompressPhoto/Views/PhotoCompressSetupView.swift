@@ -202,7 +202,7 @@ struct PhotoCompressSetupView: View {
                 swatch: .ocean
             )
             CompressFeatureRow(
-                glyph: .gem,
+                glyph: .shield,
                 title: String(localized: "No compromises"),
                 detail: String(localized: "Metadata, HDR and depth are kept. Photos that are already light get skipped"),
                 swatch: .ocean
@@ -341,7 +341,7 @@ struct PhotoCompressSetupView: View {
 
         var glyph: DSGlyph {
             switch self {
-            case .subtle: .gem
+            case .subtle: .shield
             case .balanced: .sparkle
             case .compact: .squeeze
             case .maximum: .feather
@@ -363,7 +363,7 @@ struct PhotoCompressSetupView: View {
                 trailing: "\(viewModel.selectedLiveCount) Live"
             )
             CompressFeatureRow(
-                glyph: .gem,
+                glyph: .shield,
                 title: String(localized: "Photo stays the same"),
                 detail: String(localized: "Same file: quality, resolution, format and metadata stay untouched"),
                 swatch: .ocean

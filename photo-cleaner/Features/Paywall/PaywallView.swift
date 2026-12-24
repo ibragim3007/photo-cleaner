@@ -36,6 +36,7 @@ struct PaywallView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var access = PhotoManager.shared.currentAuthorization()
     /// Opened without full access: numbers handed in were measured on a part of the gallery.
     @State private var openedLocked = false
@@ -147,7 +148,11 @@ struct PaywallView: View {
     private var isOnboarding: Bool { source == .onboarding }
 
     private var hasFindings: Bool { numbers?.hasFindings == true }
-    private var reclaimable: Int64 { numbers?.reclaimable ?? 0 }
+    /// Rounded as on Home; onboarding repeats its own report to the digit.
+    private var reclaimable: Int64 {
+        let bytes = numbers?.reclaimable ?? 0
+        return isOnboarding ? bytes : CleanupStanding.rounded(bytes)
+    }
 
     // MARK: - Onboarding
 
@@ -263,18 +268,15 @@ struct PaywallView: View {
 
     private var mainStage: some View {
         VStack(spacing: 0) {
+            topRow
             ScrollView {
                 VStack(spacing: DS.Spacing.xl) {
-                    if let context {
-                        contextPill(context)
-                            .dsAppear(index: 0)
-                    }
                     if let numbers, hasFindings {
                         findingsHero(numbers)
                         ClutterBreakdown(categories: numbers.categories)
                             .dsAppear(index: 3)
-                        if let storage = numbers.storage {
-                            FreeSpaceComparison(storage: storage, reclaimable: numbers.reclaimable)
+                        if let gain = numbers.visibleGain {
+                            GainComparison(gain: gain)
                                 .dsAppear(index: 8)
                         }
                     } else if let storage = numbers?.storage {
@@ -286,6 +288,9 @@ struct PaywallView: View {
                         benefits
                             .dsAppear(index: 3)
                     }
+                    // At the largest text sizes the plans would push everything else off
+                    // the screen: they scroll, only the button stays pinned.
+                    if typeSize.isAccessibilitySize { plans }
                 }
                 .padding(.horizontal, DS.Spacing.screen)
                 .padding(.top, DS.Spacing.s)
@@ -309,6 +314,24 @@ struct PaywallView: View {
                 .padding(.bottom, DS.Spacing.s)
         }
     }
+
+    /// Level with the cross and clear of it: nothing scrolls under the way out.
+    private var topRow: some View {
+        ZStack {
+            if let context {
+                contextPill(context)
+            } else if hasFindings, let storage = numbers?.storage {
+                StorageChip(storage: storage, mode: .alarm)
+            }
+        }
+        .dsAppear(index: 0)
+        .frame(maxWidth: .infinity, minHeight: Self.closeSize)
+        .padding(.horizontal, DS.Spacing.m + Self.closeSize + DS.Spacing.xs)
+        .padding(.top, DS.Spacing.m)
+        .padding(.bottom, DS.Spacing.xs)
+    }
+
+    private static let closeSize: CGFloat = 32
 
     /// Why the paywall is up, when it came from a limit.
     private var context: String? {
@@ -342,24 +365,26 @@ struct PaywallView: View {
                 .font(.system(size: 11, weight: .bold))
             Text(text)
                 .dsFont(DS.Typography.caption)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(DS.Palette.textSecondary)
         .padding(.horizontal, DS.Spacing.s)
         .padding(.vertical, DS.Spacing.xs)
-        .background(Capsule().fill(DS.Palette.surfaceMuted))
+        .background(RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous).fill(DS.Palette.surfaceMuted))
     }
 
     /// «11 ГБ можно освободить» — counted up, big and blue.
     private func findingsHero(_ numbers: PaywallInsights) -> some View {
         VStack(spacing: DS.Spacing.s) {
-            if let storage = numbers.storage {
+            // Without a reason on top, the chip is up there instead.
+            if context != nil, let storage = numbers.storage {
                 StorageChip(storage: storage, mode: .alarm)
                     .dsAppear(index: 0)
             }
 
             VStack(spacing: DS.Spacing.xxs) {
-                // Onboarding's sum also holds compression and Live Photos — not junk, but space.
-                Text(source == .onboarding ? "You can free up" : "Junk in your library")
+                // The sum also holds compression and Live Photos — not junk, but space.
+                Text("You can free up")
                     .dsFont(DS.Typography.headline)
                     .foregroundStyle(DS.Palette.textSecondary)
                 CountingBytesText(bytes: shownBytes)
@@ -441,9 +466,11 @@ struct PaywallView: View {
 
     private var mainFooter: some View {
         VStack(spacing: DS.Spacing.s) {
-            plans
-                .padding(.top, DS.Spacing.m)
-                .padding(.bottom, DS.Spacing.xxs)
+            if !typeSize.isAccessibilitySize {
+                plans
+                    .padding(.top, DS.Spacing.m)
+                    .padding(.bottom, DS.Spacing.xxs)
+            }
             noteView
             if let selectedPlan {
                 purchaseButton(
@@ -464,7 +491,16 @@ struct PaywallView: View {
     /// The two plans side by side; one plan takes the whole row.
     @ViewBuilder
     private var plans: some View {
-        if let offer {
+        if let offer, typeSize.isAccessibilitySize {
+            VStack(spacing: DS.Spacing.s) {
+                ForEach(offer.paywallPlans) { plan in
+                    PaywallPlanRow(plan: plan, saving: offer.saving(of: plan), isSelected: selectedPlan?.id == plan.id) {
+                        select(plan)
+                    }
+                }
+            }
+            .transition(.opacity)
+        } else if let offer {
             HStack(spacing: DS.Spacing.s) {
                 ForEach(offer.paywallPlans) { plan in
                     PaywallPlanTile(
@@ -512,7 +548,8 @@ struct PaywallView: View {
     /// the button don't spell out. Otherwise the price is on screen already: no extra line.
     @ViewBuilder
     private func trialTerms(_ plan: PremiumPlan) -> some View {
-        if plan.introText != nil {
+        // With the plans scrolled away at the largest text sizes, the price stays by the button.
+        if plan.introText != nil || (typeSize.isAccessibilitySize && stage == .main) {
             Text(plan.termsText)
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.textSecondary)
@@ -592,6 +629,8 @@ struct PaywallView: View {
         Button { purchase(plan) } label: {
             ZStack {
                 Text(title)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                     .contentTransition(.numericText())
                     .opacity(isWorking ? 0 : 1)
                 if isWorking {
@@ -619,7 +658,7 @@ struct PaywallView: View {
             Image(systemName: "xmark")
                 .font(.system(size: 13, weight: .heavy))
                 .foregroundStyle(DS.Palette.textSecondary)
-                .frame(width: 32, height: 32)
+                .frame(width: Self.closeSize, height: Self.closeSize)
                 .background(Circle().fill(DS.Palette.surfaceMuted))
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))

@@ -203,7 +203,11 @@ struct PaywallPlanTile: View {
                         .padding(.horizontal, DS.Spacing.s)
                         .padding(.vertical, 5)
                         .background(Capsule().fill(DS.Swatch.keep.fill))
-                        .offset(y: -11)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        // Straddles the edge at any text size, clear of the plan's name.
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(height: 0)
                 }
             }
         }
@@ -252,29 +256,39 @@ struct PaywallPlanTilePlaceholder: View {
 
 // MARK: - Before / after
 
-/// Free space now against after the cleanup: a short red bar grows into a long green one.
-struct FreeSpaceComparison: View {
-    let storage: DeviceStorage
-    let reclaimable: Int64
+/// Now against after the cleanup, to scale: free space growing, or the library shrinking
+/// when the gain would be lost next to plenty of free space.
+struct GainComparison: View {
+    let gain: PaywallInsights.Gain
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var grows = false
 
-    private var after: Int64 { storage.free + reclaimable }
+    private var isFreeSpace: Bool { if case .freeSpace = gain { true } else { false } }
+
+    private var values: (before: Int64, after: Int64) {
+        switch gain {
+        case .freeSpace(let before, let after), .library(let before, let after): (before, after)
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            Text("Free on iPhone")
+            Text(isFreeSpace ? "Free on iPhone" : "Library size")
                 .dsFont(DS.Typography.overline)
                 .foregroundStyle(DS.Palette.textSecondary)
-            bar(label: "Now", bytes: storage.free, swatch: .delete, delay: 0.6)
-            bar(label: "After", bytes: after, swatch: .keep, delay: 0.9)
+            bar(label: "Now", bytes: values.before, swatch: .delete, delay: 0.6)
+            bar(label: "After", bytes: values.after, swatch: .keep, delay: 0.9)
         }
         .padding(DS.Spacing.m)
         .dsSurface()
         .onAppear { grows = true }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Free now \(DS.Format.bytes(storage.free)), after cleanup \(DS.Format.bytes(after))")
+        .accessibilityLabel(
+            isFreeSpace
+                ? "Free now \(DS.Format.bytes(values.before)), after cleanup \(DS.Format.bytes(values.after))"
+                : "Your library will take up \(DS.Format.bytes(values.after)), instead of \(DS.Format.bytes(values.before)) now"
+        )
     }
 
     private func bar(label: LocalizedStringKey, bytes: Int64, swatch: DS.Swatch, delay: Double) -> some View {
@@ -282,9 +296,9 @@ struct FreeSpaceComparison: View {
             Text(label)
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.textSecondary)
-                .frame(width: 56, alignment: .leading)
+                .frame(minWidth: 56, alignment: .leading)
             GeometryReader { geo in
-                let share = CGFloat(Double(bytes) / Double(max(1, after)))
+                let share = CGFloat(Double(bytes) / Double(max(1, values.before, values.after)))
                 Capsule()
                     .fill(swatch.fill)
                     .frame(width: grows ? max(10, geo.size.width * share) : 10)
@@ -295,7 +309,8 @@ struct FreeSpaceComparison: View {
                 .dsFont(DS.Typography.headline)
                 .monospacedDigit()
                 .foregroundStyle(DS.Palette.textPrimary)
-                .frame(width: 70, alignment: .trailing)
+                .frame(minWidth: 70, alignment: .trailing)
         }
+        .lineLimit(1)
     }
 }
