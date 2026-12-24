@@ -214,12 +214,14 @@ struct SwipeCompressCounter: View {
     let media: SwipeMediaKind
     let swatch: DS.Swatch
     let tint: Color
+    /// The picks lose their Live motion instead of being compressed.
+    var removesLive = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                DSGlyphView(glyph: .squeeze, size: 17, weight: 0.11, color: swatch.ink)
+                DSGlyphView(glyph: removesLive ? .live : .squeeze, size: 17, weight: 0.11, color: swatch.ink)
                 Text("\(count)")
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(count)))
@@ -229,7 +231,12 @@ struct SwipeCompressCounter: View {
             .padding(.horizontal, 4)
             .animation(.snappy, value: count)
         }
-        .accessibilityLabel(media == .photos ? Text("\(count) photos to compress. Compress") : Text("\(count) videos to compress. Compress"))
+        .accessibilityLabel(label)
+    }
+
+    private var label: Text {
+        if removesLive { return Text("Remove Live from \(count) photos") }
+        return media == .photos ? Text("\(count) photos to compress. Compress") : Text("\(count) videos to compress. Compress")
     }
 }
 

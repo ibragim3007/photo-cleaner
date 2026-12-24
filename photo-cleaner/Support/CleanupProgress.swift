@@ -5,13 +5,30 @@ import Foundation
 nonisolated enum CleanupProgress {
     private static let key = "cleanupProgress.freedBytes"
 
-    static var freedBytes: Int64 {
-        Int64(UserDefaults.standard.integer(forKey: key))
+    private static let cleanupsKey = "cleanupProgress.cleanups"
+    private static let firstCleanupKey = "cleanupProgress.firstCleanup"
+
+    static var freedBytes: Int64 { freedBytes(in: .standard) }
+
+    static func freedBytes(in defaults: UserDefaults) -> Int64 {
+        Int64(defaults.integer(forKey: key))
     }
 
-    static func record(_ bytes: Int64) {
+    /// Cleanups and compressions that freed something, the onboarding try-out aside.
+    static func cleanups(in defaults: UserDefaults) -> Int {
+        defaults.integer(forKey: cleanupsKey)
+    }
+
+    static func firstCleanup(in defaults: UserDefaults) -> Date? {
+        defaults.object(forKey: firstCleanupKey) as? Date
+    }
+
+    static func record(_ bytes: Int64, in defaults: UserDefaults = .standard, now: Date = .now) {
         guard bytes > 0 else { return }
-        UserDefaults.standard.set(Int(freedBytes + bytes), forKey: key)
+        defaults.set(Int(freedBytes(in: defaults) + bytes), forKey: key)
+        guard defaults.bool(forKey: OnboardingView.completedKey) else { return }
+        defaults.set(cleanups(in: defaults) + 1, forKey: cleanupsKey)
+        if firstCleanup(in: defaults) == nil { defaults.set(now, forKey: firstCleanupKey) }
     }
 }
 

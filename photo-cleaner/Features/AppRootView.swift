@@ -126,6 +126,8 @@ struct AppRootView: View {
             VideoCompressScreen()
         case .compressPhotos:
             PhotoCompressScreen()
+        case .livePhotos:
+            PhotoCompressScreen(goal: .removeLive)
         case .similarPhotos:
             SimilarScreen()
         case .junkPhotos:

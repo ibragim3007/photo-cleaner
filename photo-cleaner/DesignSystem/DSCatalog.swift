@@ -275,6 +275,10 @@ private struct CatalogControls: View {
                 DSToggle(isOn: $isOn)
                 DSToggle(isOn: .constant(false))
             }
+            DSFlowLayout {
+                DSChip(title: "Chip", isOn: isOn) { isOn.toggle() }
+                DSChip(title: "Another chip", isOn: !isOn) { isOn.toggle() }
+            }
             HStack(spacing: DS.Spacing.m) {
                 DSMiniRing(progress: value).frame(width: 28, height: 28)
                 DSMiniRing(progress: value * 0.6, swatch: .sunset).frame(width: 28, height: 28)

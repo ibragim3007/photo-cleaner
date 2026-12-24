@@ -142,6 +142,7 @@ struct BackgroundJobBar: View {
     private var cancelTitle: String {
         switch mode {
         case .compressPhotos, .compressVideos: String(localized: "Stop compressing?")
+        case .livePhotos: String(localized: "Stop removing Live?")
         default: String(localized: "Stop searching?")
         }
     }
@@ -149,6 +150,7 @@ struct BackgroundJobBar: View {
     private var cancelMessage: String {
         switch mode {
         case .compressPhotos: String(localized: "Your library won't change, and the compressed copies will be discarded")
+        case .livePhotos: String(localized: "Your library won't change, and the copies without Live will be discarded")
         case .compressVideos: String(localized: "Videos already compressed will stay, the rest won't change")
         default: String(localized: "Next time, the search will start over")
         }

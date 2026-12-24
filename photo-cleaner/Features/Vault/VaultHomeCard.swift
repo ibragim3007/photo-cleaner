@@ -15,17 +15,16 @@ struct VaultHomeCard: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: DS.Spacing.m) {
-                DSGlyphView(glyph: .lock, size: 30, weight: 0.12, color: DS.Swatch.vault.fill)
-                    .frame(width: DS.Size.iconBadge, height: DS.Size.iconBadge)
+            HStack(spacing: DS.Spacing.s) {
+                HomeRowIcon(glyph: .lock, swatch: .vault)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Vault")
-                        .dsFont(DS.Typography.cardTitle)
+                        .dsFont(DS.Typography.headline)
                         .foregroundStyle(DS.Palette.textPrimary)
                     Text(subtitle)
-                        .font(.system(size: 14, weight: .medium, design: .rounded))
-                        .foregroundStyle(DS.Palette.textPrimary)
+                        .dsFont(DS.Typography.caption)
+                        .foregroundStyle(DS.Palette.textSecondary)
                         .contentTransition(.numericText())
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
@@ -34,17 +33,17 @@ struct VaultHomeCard: View {
                 Spacer(minLength: 0)
 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(DS.Palette.textPrimary)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(DS.Palette.textTertiary)
             }
-            .padding(DS.Spacing.m)
+            .homeRowPadding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .dsSurface(radius: DS.Radius.xl)
-            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+            .background(DS.Palette.surfaceMuted)
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous))
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
         // The lifted preview keeps the tile's own rounded corners.
-        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous))
         .contextMenu { menu }
         .animation(.snappy, value: library.storedCount)
         .accessibilityElement(children: .ignore)

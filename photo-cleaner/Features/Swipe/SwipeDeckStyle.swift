@@ -171,6 +171,23 @@ struct SwipeDeckStyle {
             allowsVertical: false
         )
     }
+
+    /// Swiping through Live Photos: right drops the motion, left passes.
+    static func removeLive(_ swatch: DS.Swatch) -> SwipeDeckStyle {
+        let pick = SwipeActionStyle(
+            swatch: swatch, icon: .symbol("livephoto.slash"), label: String(localized: "No Live"), accessibilityLabel: String(localized: "Remove Live")
+        )
+        return SwipeDeckStyle(
+            left: SwipeActionStyle(
+                swatch: .pass, icon: .symbol("xmark"), label: String(localized: "Keep Live"), accessibilityLabel: String(localized: "Keep Live")
+            ),
+            right: pick,
+            up: pick,
+            down: pick,
+            cardHint: String(localized: "Swipe right to remove Live, left to keep it"),
+            allowsVertical: false
+        )
+    }
 }
 
 extension DS.Swatch {

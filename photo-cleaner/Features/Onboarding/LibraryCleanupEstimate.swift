@@ -19,8 +19,11 @@ nonisolated struct LibraryCleanupEstimate: Sendable, Equatable {
     /// (bursts, «one more just in case», imported doubles). One per series is left out — the biggest.
     var series = Group()
     /// The moving part of Live Photos that stay (not already counted as extra frames):
-    /// «Сжатие фото» can drop it and keep the still. `bytes` is just the paired videos.
+    /// «Live в обычные» drops it and keeps the still. `bytes` is just the paired videos.
     var livePhotos = Group()
+    /// Every Live Photo the «Live в обычные» screen lists and what they all free — Home's row.
+    /// Extra frames of a series are in here too, so it's not part of `bytes`.
+    var allLivePhotos = Group()
     /// Every screenshot.
     var screenshots = Group()
     /// Every video, whole size — Home's «Свайп видео» tile. Not part of `bytes`.
@@ -173,6 +176,10 @@ nonisolated struct LibraryCleanupEstimate: Sendable, Equatable {
             let sizes = AssetIndex.shared.sizes(of: asset)
             photosTotal.count += 1
             photosTotal.bytes += sizes.bytes
+            if let live = PhotoLibraryScan.livePhoto(for: asset) {
+                estimate.allLivePhotos.count += 1
+                estimate.allLivePhotos.bytes += live.liveSavings
+            }
             recent.append(Sample(picture: .asset(asset.localIdentifier), bytes: sizes.bytes))
             if recent.count > samplesPerKind + 1 { recent.removeFirst() }
             guard let date = asset.creationDate else {
@@ -215,6 +222,7 @@ nonisolated struct LibraryCleanupEstimate: Sendable, Equatable {
             compressibleVideos: .init(count: 96, bytes: 2_300_000_000),
             series: .init(count: 320, bytes: 1_100_000_000),
             livePhotos: .init(count: 1_480, bytes: 2_700_000_000),
+            allLivePhotos: .init(count: 1_610, bytes: 2_900_000_000),
             screenshots: .init(count: 740, bytes: 1_900_000_000),
             videos: .init(count: 1_240, bytes: 21_400_000_000),
             library: .init(count: 13_480, bytes: 47_600_000_000)

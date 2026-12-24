@@ -32,6 +32,9 @@ struct HomeRecommendation: Equatable, Identifiable {
 
     var mode: AppMode { kind.mode }
     var id: Kind { kind }
+
+    /// The figure when it is about space: new bursts are counted in photos instead.
+    var frees: String? { kind == .freshSeries ? nil : value }
 }
 
 /// A suggestion just put off with «Не сейчас». The card says so and offers «Вернуть»
@@ -60,6 +63,10 @@ nonisolated struct HomeLibraryNumbers: @unchecked Sendable {
     var junkCount = 0
     var junkBytes: Int64 = 0
 
+    /// A few of the very photos those figures are about, for Home's card.
+    var similarSamples: [String] = []
+    var junkSamples: [String] = []
+
     /// Whether each mode has been scanned at all — zero found and never looked are told apart.
     var similarScanned = false
     var junkScanned = false
@@ -73,8 +80,8 @@ nonisolated struct HomeLibraryNumbers: @unchecked Sendable {
             (.swipeVideos, digest.heavyVideoBytes),
             (.similarPhotos, similarScanned ? similarBytes : estimate.series.bytes),
             (.junkPhotos, junkScanned ? junkBytes : 0),
-            (.compressPhotos, estimate.livePhotos.bytes),
-            (.compressVideos, estimate.compressibleVideos.bytes)
+            (.compressVideos, estimate.compressibleVideos.bytes),
+            (.livePhotos, estimate.allLivePhotos.bytes)
         ]
         // Keep grid order on ties so only one tile gets the accent.
         return savings
@@ -84,7 +91,7 @@ nonisolated struct HomeLibraryNumbers: @unchecked Sendable {
 
     /// What the header says can be freed: never less than what a tile or the card offers.
     func reclaimable(estimate: LibraryCleanupEstimate) -> Int64 {
-        max(estimate.bytes, similarBytes, junkBytes)
+        max(estimate.bytes, similarBytes, junkBytes, estimate.allLivePhotos.bytes)
     }
 
     static func measureDetails() -> HomeLibraryNumbers {
@@ -115,6 +122,7 @@ nonisolated struct HomeLibraryNumbers: @unchecked Sendable {
             let extra = group.photos.filter { decisions.suggestsDeleting($0, in: group, protected: protected) }
             guard !extra.isEmpty else { continue }
             similarGroups += 1
+            if similarSamples.isEmpty { similarSamples = [group.bestID] + extra.prefix(2).map(\.id) }
             for photo in extra where counted.insert(photo.id).inserted {
                 similarBytes += photo.bytes
             }
@@ -136,10 +144,13 @@ nonisolated struct HomeLibraryNumbers: @unchecked Sendable {
         // Only photos still in the library: deleted ones linger in the cache until the next scan.
         var count = 0
         var bytes: Int64 = 0
+        var samples: [String] = []
         PHAsset.fetchAssets(withLocalIdentifiers: Array(sizes.keys), options: nil).enumerateObjects { asset, _, _ in
             count += 1
             bytes += sizes[asset.localIdentifier] ?? 0
+            if samples.count < 3 { samples.append(asset.localIdentifier) }
         }
+        junkSamples = samples
         junkCount = count
         junkBytes = bytes
     }

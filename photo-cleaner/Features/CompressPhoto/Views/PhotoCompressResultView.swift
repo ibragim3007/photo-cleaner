@@ -12,9 +12,9 @@ struct PhotoCompressResultView: View {
 
         ScrollView {
             VStack(spacing: DS.Spacing.xl) {
-                ModeIllustration(mode: .compressPhotos, size: 132)
+                ModeIllustration(mode: viewModel.jobMode, size: 132)
                     .padding(DS.Spacing.l)
-                    .dsTile(.sky, radius: DS.Radius.xl)
+                    .dsTile(viewModel.jobMode.swatch, radius: DS.Radius.xl)
                     .padding(.top, DS.Spacing.l)
                     .dsAppear(index: 0)
 

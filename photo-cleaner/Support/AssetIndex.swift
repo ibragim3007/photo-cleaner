@@ -15,6 +15,12 @@ nonisolated struct AssetSizes: Codable, Sendable, Hashable {
     var stillType: String?
     /// Name the asset was imported with, e.g. "IMG_1234.HEIC".
     var filename: String?
+
+    /// What turning a Live Photo into its still frees: everything but that still. 0 for the rest.
+    var liveSavings: Int64 {
+        guard pairedVideoBytes > 0 else { return 0 }
+        return imageBytes > 0 ? max(0, bytes - imageBytes) : pairedVideoBytes
+    }
 }
 
 /// Sizes of every asset the scanners have seen, so settings, junk, compression

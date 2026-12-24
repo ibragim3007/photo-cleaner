@@ -27,7 +27,7 @@ struct PhotoCompressProgressView: View {
                 if showsNotice {
                     // Long runs: no need to watch the list — go swipe videos meanwhile
                     // (not photos: the ones being compressed must stay put).
-                    SwipeWhileWaitingCard(mode: .swipeVideos)
+                    SwipeWhileWaitingCard(mode: .swipeVideos, isCompressing: !viewModel.runRemovesLive)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                     DSKeepOpenHint(swatch: .ocean, nudge: returns)
                         .transition(.opacity)

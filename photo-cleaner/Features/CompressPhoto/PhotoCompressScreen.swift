@@ -1,14 +1,14 @@
 import Photos
 import SwiftUI
 
-/// "Сжать фото", step 1: pick photos — heaviest first — then go to setup.
+/// "Сжать фото" and "Live в обычные", step 1: pick photos — biggest win first — then go to setup.
 struct PhotoCompressScreen: View {
     @State private var viewModel: PhotoCompressViewModel
 
     /// A run started here that's still going (or unseen) opens straight on its progress.
-    init() {
-        let job = BackgroundJobs.shared.job(PhotoCompressViewModel.self) { $0.ownsLibrary }
-        _viewModel = State(initialValue: job ?? PhotoCompressViewModel())
+    init(goal: PhotoCompressViewModel.Goal = .compress) {
+        let job = BackgroundJobs.shared.job(PhotoCompressViewModel.self) { $0.ownsLibrary && $0.goal == goal }
+        _viewModel = State(initialValue: job ?? PhotoCompressViewModel(goal: goal))
         _showsSetup = State(initialValue: job != nil)
     }
     @State private var showsSetup: Bool
@@ -16,13 +16,16 @@ struct PhotoCompressScreen: View {
     @State private var isMenuOpen = false
     @State private var swipeSession = SwipeReviewSession<LibraryPhoto>()
 
+    private var mode: AppMode { viewModel.goal.mode }
+    private var removesLive: Bool { viewModel.goal == .removeLive }
+
     private let columns = Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 3)
 
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .swipeReviewBackground(isSwiping)
-            .navigationTitle(AppMode.compressPhotos.title)
+            .navigationTitle(mode.title)
             .navigationBarTitleDisplayMode(.inline)
             // Card swipes must never pop the screen; the back button still works.
             .disablesSwipeBack(isSwiping)
@@ -34,14 +37,17 @@ struct PhotoCompressScreen: View {
                                 position: swipeSession.done + 1,
                                 total: swipeSession.total,
                                 done: swipeSession.done,
-                                swatch: .sky,
+                                swatch: mode.swatch,
                                 accessibilityPrefix: String(localized: "Photo ")
                             )
                         }
                     }
                     if !viewModel.selection.isEmpty {
                         ToolbarItem(placement: .topBarTrailing) {
-                            SwipeCompressCounter(count: viewModel.selection.count, media: .photos, swatch: .sky, tint: DS.Palette.Tint.sky, action: openSetup)
+                            SwipeCompressCounter(
+                                count: viewModel.selection.count, media: .photos, swatch: mode.swatch, tint: mode.tint,
+                                removesLive: removesLive, action: openSetup
+                            )
                         }
                         ToolbarSpacer(.fixed, placement: .topBarTrailing)
                     }
@@ -79,7 +85,7 @@ struct PhotoCompressScreen: View {
             .overlay(alignment: .topTrailing) {
                 if viewModel.libraryState == .ready {
                     DSActionMenuLayer(isOpen: $isMenuOpen) {
-                        DSViewModeMenuRow(mode: $viewMode, swatch: .sky)
+                        DSViewModeMenuRow(mode: $viewMode, swatch: mode.swatch)
                     }
                 }
             }
@@ -87,7 +93,7 @@ struct PhotoCompressScreen: View {
             .sensoryFeedback(.selection, trigger: isSwiping ? nil : viewModel.selection) { old, new in
                 old != nil && new != nil
             }
-            .swipeModeTip(isEligible: viewModel.libraryState == .ready && viewMode == .grid, swatch: .sky, mode: viewMode)
+            .swipeModeTip(isEligible: viewModel.libraryState == .ready && viewMode == .grid, swatch: mode.swatch, mode: viewMode)
             .navigationDestination(isPresented: $showsSetup) {
                 PhotoCompressFlowScreen(viewModel: viewModel)
             }
@@ -105,13 +111,23 @@ struct PhotoCompressScreen: View {
         case .denied:
             DSEmptyState(
                 systemName: "photo.badge.exclamationmark",
-                tint: DS.Palette.Tint.sky,
+                tint: mode.tint,
                 title: String(localized: "Photo access needed"),
-                message: String(localized: "Allow full access to your library in Settings to compress photos")
+                message: removesLive
+                    ? String(localized: "Allow full access to your library in Settings to turn Live Photos into regular ones")
+                    : String(localized: "Allow full access to your library in Settings to compress photos")
             ) {
                 Button("Open Settings", action: viewModel.openSettings)
                     .buttonStyle(DSPrimaryButtonStyle())
             }
+
+        case .empty where removesLive:
+            DSEmptyState(
+                systemName: "livephoto",
+                tint: mode.tint,
+                title: String(localized: "No Live Photos"),
+                message: String(localized: "When Live Photos show up in your library, you can turn them into regular ones here")
+            )
 
         case .empty:
             DSEmptyState(
@@ -147,7 +163,7 @@ struct PhotoCompressScreen: View {
                             Button {
                                 viewModel.toggle(photo)
                             } label: {
-                                PhotoGridCell(photo: photo, isSelected: viewModel.selection.contains(photo.id))
+                                PhotoGridCell(photo: photo, isSelected: viewModel.selection.contains(photo.id), showsLiveSavings: removesLive)
                             }
                             .buttonStyle(DSPressableButtonStyle(pressedScale: 0.95))
                             .accessibilityLabel(accessibilityLabel(for: photo))
@@ -168,8 +184,12 @@ struct PhotoCompressScreen: View {
 
     private func accessibilityLabel(for photo: LibraryPhoto) -> String {
         var parts = [photo.isLive ? "Live Photo" : (photo.isScreenshot ? String(localized: "Screenshot") : String(localized: "Photo"))]
-        parts.append(DS.Format.bytes(photo.bytes))
-        parts.append(DS.Format.megapixels(photo.megapixels))
+        if removesLive {
+            parts.append(String(localized: "Frees up \(DS.Format.bytes(photo.liveSavings))"))
+        } else {
+            parts.append(DS.Format.bytes(photo.bytes))
+            parts.append(DS.Format.megapixels(photo.megapixels))
+        }
         return parts.joined(separator: ", ")
     }
 
@@ -182,7 +202,7 @@ struct PhotoCompressScreen: View {
 
     private var isSwiping: Bool { viewMode == .swipe && viewModel.libraryState == .ready }
 
-    private var swipeKey: String { "compress-photo-\(viewModel.filter.title)" }
+    private var swipeKey: String { "\(mode.rawValue)-\(viewModel.filter.title)" }
 
     private var swipeSource: SwipeReviewSource {
         SwipeReviewSource(key: swipeKey, revision: viewModel.swipeRevision)
@@ -193,7 +213,7 @@ struct PhotoCompressScreen: View {
             session: swipeSession,
             source: swipeSource,
             items: { viewModel.visiblePhotos },
-            style: .compress(.sky, media: .photos),
+            style: removesLive ? .removeLive(mode.swatch) : .compress(mode.swatch, media: .photos),
             picks: .right,
             isSelected: { viewModel.selection.contains($0.id) },
             setSelected: { photo, isOn in
@@ -207,6 +227,7 @@ struct PhotoCompressScreen: View {
             caption: { photo, direction in
                 guard direction == .right else { return nil }
                 let saved = photo.bytes - viewModel.estimatedBytes(for: photo)
+                if removesLive { return "−\(DS.Format.bytes(saved))" }
                 return saved > 0 ? "≈ −\(DS.Format.bytes(saved))" : String(localized: "Already small")
             },
             vault: .asset { viewModel.forgetHidden($0.id) },
@@ -217,11 +238,11 @@ struct PhotoCompressScreen: View {
     private var swipeFinish: some View {
         let count = viewModel.selection.count
         return SwipeReviewFinish(
-            mode: .compressPhotos,
+            mode: mode,
             title: String(localized: "You've seen all your photos"),
             message: count == 0
-                ? String(localized: "Nothing selected for compression")
-                : String(localized: "\(count) photos selected · \(DS.Format.bytes(viewModel.selectedBytes))"),
+                ? (removesLive ? String(localized: "Nothing selected") : String(localized: "Nothing selected for compression"))
+                : String(localized: "\(count) photos selected · \(DS.Format.bytes(removesLive ? viewModel.selectedLiveSavings : viewModel.selectedBytes))"),
             onUndo: swipeSession.canUndo ? { undoLastSwipe() } : nil,
             onRestart: { swipeSession.restart() },
             onGrid: { viewMode = .grid }
@@ -229,8 +250,8 @@ struct PhotoCompressScreen: View {
             if count > 0 {
                 Button(action: openSetup) {
                     HStack(spacing: DS.Spacing.xs) {
-                        DSGlyphView(glyph: .squeeze, size: 20, weight: 0.11, color: DS.Palette.onAccent)
-                        Text("Compress \(count) photos")
+                        DSGlyphView(glyph: removesLive ? .live : .squeeze, size: 20, weight: 0.11, color: DS.Palette.onAccent)
+                        Text(removesLive ? "Remove Live from \(count) photos" : "Compress \(count) photos")
                     }
                 }
                 .buttonStyle(DSPrimaryButtonStyle())
@@ -251,8 +272,8 @@ struct PhotoCompressScreen: View {
         let share = progress.total > 0 ? Double(progress.done) / Double(progress.total) : 0
 
         return VStack(spacing: DS.Spacing.l) {
-            DSProgressRing(progress: share, swatch: .sky, lineWidth: 10) {
-                ModeIllustration(mode: .compressPhotos, size: 72, ground: .surface)
+            DSProgressRing(progress: share, swatch: mode.swatch, lineWidth: 10) {
+                ModeIllustration(mode: mode, size: 72, ground: .surface)
             }
             .frame(width: 128, height: 128)
 
@@ -276,32 +297,37 @@ struct PhotoCompressScreen: View {
     // MARK: Header
 
     private var header: some View {
-        HStack(alignment: .center, spacing: DS.Spacing.s) {
+        let bytes = removesLive ? viewModel.totalLiveSavings : viewModel.totalBytes
+        return HStack(alignment: .center, spacing: DS.Spacing.s) {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text("Photos take up")
+                Text(removesLive ? "You can free up" : "Photos take up")
                     .dsFont(DS.Typography.overline)
-                    .foregroundStyle(DS.Swatch.sky.onFill.opacity(0.85))
-                Text(DS.Format.bytes(viewModel.totalBytes))
+                    .foregroundStyle(mode.swatch.onFill.opacity(0.85))
+                Text(DS.Format.bytes(bytes))
                     .dsFont(DS.Typography.display)
                     .monospacedDigit()
-                    .contentTransition(.numericText(value: Double(viewModel.totalBytes)))
-                    .foregroundStyle(DS.Swatch.sky.onFill)
-                Text("\(viewModel.photos.count) photos · largest first")
+                    .contentTransition(.numericText(value: Double(bytes)))
+                    .foregroundStyle(mode.swatch.onFill)
+                Text(removesLive ? "\(viewModel.photos.count) Live Photos" : "\(viewModel.photos.count) photos · largest first")
                     .dsFont(DS.Typography.caption)
-                    .foregroundStyle(DS.Swatch.sky.onFill.opacity(0.85))
+                    .foregroundStyle(mode.swatch.onFill.opacity(0.85))
             }
             Spacer(minLength: 0)
-            ModeIllustration(mode: .compressPhotos, size: 104)
+            ModeIllustration(mode: mode, size: 104)
         }
         .padding(.leading, DS.Spacing.l)
         .padding(.trailing, DS.Spacing.s)
         .padding(.vertical, DS.Spacing.m)
-        .dsTile(.sky, radius: DS.Radius.xl)
+        .dsTile(mode.swatch, radius: DS.Radius.xl)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Photos take up \(DS.Format.bytes(viewModel.totalBytes)), \(viewModel.photos.count) photos")
+        .accessibilityLabel(removesLive
+            ? Text(verbatim: [String(localized: "You can free up \(DS.Format.bytes(bytes))"), String(localized: "\(viewModel.photos.count) Live Photos")].joined(separator: ", "))
+            : Text("Photos take up \(DS.Format.bytes(bytes)), \(viewModel.photos.count) photos"))
     }
 
     // MARK: Selection bar
+
+    private var selectedFigure: Int64 { removesLive ? viewModel.selectedLiveSavings : viewModel.selectedBytes }
 
     private var selectionBar: some View {
         HStack(spacing: DS.Spacing.s) {
@@ -311,10 +337,10 @@ struct PhotoCompressScreen: View {
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(viewModel.selection.count)))
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text(DS.Format.bytes(viewModel.selectedBytes))
+                Text(removesLive ? String(localized: "Frees up \(DS.Format.bytes(selectedFigure))") : DS.Format.bytes(selectedFigure))
                     .dsFont(DS.Typography.caption)
                     .monospacedDigit()
-                    .contentTransition(.numericText(value: Double(viewModel.selectedBytes)))
+                    .contentTransition(.numericText(value: Double(selectedFigure)))
                     .foregroundStyle(DS.Palette.textSecondary)
             }
             .animation(.snappy, value: viewModel.selection)
@@ -347,6 +373,8 @@ struct PhotoCompressScreen: View {
 struct PhotoGridCell: View {
     let photo: LibraryPhoto
     let isSelected: Bool
+    /// All of them are Live: show what each one frees instead of its size and badge.
+    var showsLiveSavings = false
 
     var body: some View {
         Color.clear
@@ -371,10 +399,12 @@ struct PhotoGridCell: View {
 
     private var footer: some View {
         HStack(spacing: DS.Spacing.xxs) {
-            Text(DS.Format.megapixels(photo.megapixels))
-                .opacity(0.85)
+            if !showsLiveSavings {
+                Text(DS.Format.megapixels(photo.megapixels))
+                    .opacity(0.85)
+            }
             Spacer(minLength: 2)
-            Text(DS.Format.bytes(photo.bytes))
+            Text(showsLiveSavings ? "−\(DS.Format.bytes(photo.liveSavings))" : DS.Format.bytes(photo.bytes))
                 .fontWeight(.bold)
         }
         .font(.system(size: 11, weight: .semibold, design: .rounded))
@@ -389,7 +419,7 @@ struct PhotoGridCell: View {
 
     @ViewBuilder
     private var badge: some View {
-        if photo.isLive || photo.format.badge != nil {
+        if !showsLiveSavings, photo.isLive || photo.format.badge != nil {
             HStack(spacing: 3) {
                 if photo.isLive {
                     DSGlyphView(glyph: .live, size: 11, weight: 0.12, color: DS.Palette.textOnColor)

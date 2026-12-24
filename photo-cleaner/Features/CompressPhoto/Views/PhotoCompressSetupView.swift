@@ -25,19 +25,21 @@ struct PhotoCompressSetupView: View {
                     .dsAppear(index: 1)
 
                 VStack(spacing: DS.Spacing.s) {
-                    DSSegmentedPicker(
-                        selection: $viewModel.preset,
-                        options: viewModel.availablePresets,
-                        swatch: .ocean
-                    ) { preset, isSelected in
-                        HStack(spacing: DS.Spacing.xxs) {
-                            DSGlyphView(glyph: preset.glyph, size: 18, color: isSelected ? DS.Swatch.ocean.onFill : DS.Palette.textSecondary)
-                            Text(preset.title)
-                                .dsFont(DS.Typography.button)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.75)
+                    if viewModel.availablePresets.count > 1 {
+                        DSSegmentedPicker(
+                            selection: $viewModel.preset,
+                            options: viewModel.availablePresets,
+                            swatch: .ocean
+                        ) { preset, isSelected in
+                            HStack(spacing: DS.Spacing.xxs) {
+                                DSGlyphView(glyph: preset.glyph, size: 18, color: isSelected ? DS.Swatch.ocean.onFill : DS.Palette.textSecondary)
+                                Text(preset.title)
+                                    .dsFont(DS.Typography.button)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
+                            }
+                            .padding(.horizontal, DS.Spacing.xxs)
                         }
-                        .padding(.horizontal, DS.Spacing.xxs)
                     }
 
                     ZStack {

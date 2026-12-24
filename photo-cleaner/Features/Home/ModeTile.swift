@@ -1,8 +1,11 @@
 import SwiftUI
 
-/// A cleaning mode with its current scan results or swipe balance.
+/// A swipe mode on Home: its name, today's figure and the user's own shots rising from
+/// the bottom edge like a deck ready to be sorted.
 struct ModeTile: View {
     let mode: AppMode
+    /// Shots for the deck; `nil` while the library is being read, empty when there are none.
+    var pictures: [HomePhotos.Picture]? = []
     /// Scan results or availability for this mode.
     var figure: Figure? = nil
     /// Free swipes left today — «Свайп фото».
@@ -10,6 +13,8 @@ struct ModeTile: View {
     /// «Начните здесь»: the tile worth opening first, with what it may free.
     var highlight: Highlight? = nil
     let action: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var isHighlighted: Bool { highlight != nil }
 
@@ -53,12 +58,8 @@ struct ModeTile: View {
 
     private var tile: some View {
         let shape = RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
-        return VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-            ModeIllustration(
-                mode: mode, size: DS.Size.iconBadgeLarge - DS.Spacing.xs,
-                ground: isHighlighted ? .accent : .muted
-            )
-            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+        return VStack(alignment: .leading, spacing: DS.Spacing.m) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(mode.title)
                     .dsFont(DS.Typography.button)
                     .foregroundStyle(isHighlighted ? DS.Swatch.recommendation.onFill : DS.Palette.textPrimary)
@@ -67,10 +68,17 @@ struct ModeTile: View {
                     .foregroundStyle(isHighlighted ? DS.Swatch.recommendation.onFill : DS.Palette.textSecondary)
                     .contentTransition(.numericText())
             }
-            .minimumScaleFactor(0.9)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+            .minimumScaleFactor(0.8)
+            .padding(.horizontal, DS.Spacing.m)
+
+            Spacer(minLength: 0)
+            deck
         }
-        .padding(DS.Spacing.m)
+        // Clears the «Начните здесь» tab; the same on both tiles, so their titles line up.
+        .padding(.top, DS.Spacing.l)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .clipShape(shape)
         .background(shape.fill(isHighlighted ? DS.Swatch.recommendation.fill : DS.Palette.surfaceMuted))
         .dsShimmer(in: shape, isActive: isHighlighted)
         .contentShape(shape)
@@ -83,6 +91,27 @@ struct ModeTile: View {
                     .transition(.scale(scale: 0.6, anchor: .leading).combined(with: .opacity))
             }
         }
+    }
+
+    private static let card = CGSize(width: 84, height: 112)
+
+    /// The cards run past the tile's bottom edge, which cuts them off.
+    @ViewBuilder
+    private var deck: some View {
+        let ground = isHighlighted ? DS.Swatch.recommendation.fill : DS.Palette.surfaceMuted
+        Group {
+            if let pictures, pictures.isEmpty {
+                ModeIllustration(mode: mode, size: 96, ground: isHighlighted ? .accent : .muted)
+                    .padding(.bottom, DS.Spacing.xs)
+            } else {
+                HomePhotoFan(
+                    pictures: pictures ?? (0..<3).map { .bundled("loading-\($0)") },
+                    card: Self.card, isVideo: mode == .swipeVideos, spread: 0.4, tilt: 10, rim: ground
+                )
+                .frame(height: Self.card.height - DS.Spacing.m, alignment: .top)
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder
@@ -106,10 +135,7 @@ struct ModeTile: View {
             case .found(let count, let bytes):
                 Text("\(count) · \(DS.Format.bytes(bytes))")
             case .searching:
-                HStack {
-                    SearchingDots(color: mode.tint)
-                    Text("Searching…")
-                }
+                Text("Searching…")
             case .loading:
                 Text("000 photos · 0.0 GB").redacted(reason: .placeholder)
             case .clean(let text):
@@ -168,27 +194,6 @@ private struct StartHereBadge: View {
         .frame(height: 24)
         .background(Capsule().fill(DS.Swatch.recommendation.fill))
         .background(Capsule().inset(by: -3).fill(DS.Palette.background))
-        .accessibilityHidden(true)
-    }
-}
-
-/// Three dots in the mode's color, lighting up in turn — a scan at work.
-private struct SearchingDots: View {
-    let color: Color
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.3)) { context in
-            let step = Int(context.date.timeIntervalSinceReferenceDate / 0.3) % 3
-            HStack(spacing: 2.5) {
-                ForEach(0..<3, id: \.self) { index in
-                    Circle()
-                        .fill(color)
-                        .frame(width: 4.5, height: 4.5)
-                        .opacity(index == step ? 1 : 0.3)
-                }
-            }
-            .animation(.easeInOut(duration: 0.25), value: step)
-        }
         .accessibilityHidden(true)
     }
 }

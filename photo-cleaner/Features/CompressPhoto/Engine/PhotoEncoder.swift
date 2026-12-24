@@ -58,7 +58,7 @@ nonisolated enum PhotoEncoder {
         calibration: Double = 1
     ) -> Int64 {
         if settings.removesLiveOnly {
-            return photo.isLive ? min(photo.imageBytes, photo.bytes) : photo.bytes
+            return photo.bytes - photo.liveSavings
         }
         let pixelShare = settings.outputMegapixels(for: photo) / max(0.01, photo.megapixels)
         let ratio = stillRatio(for: photo.format, quality: settings.quality) * pow(pixelShare, 0.9) * calibration

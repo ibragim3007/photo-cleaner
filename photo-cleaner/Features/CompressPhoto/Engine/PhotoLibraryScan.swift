@@ -25,6 +25,8 @@ nonisolated struct LibraryPhoto: Identifiable, Hashable, @unchecked Sendable {
     let imageBytes: Int64
     /// Motion part of a Live Photo, current version; 0 for plain photos.
     let pairedVideoBytes: Int64
+    /// What dropping that motion frees.
+    let liveSavings: Int64
     let format: Format
     /// Name the photo was imported with, e.g. "IMG_1234.HEIC".
     let originalFilename: String?
@@ -78,6 +80,13 @@ nonisolated enum PhotoLibraryScan {
         return makePhoto(asset, sizes: AssetIndex.read)
     }
 
+    /// A Live Photo that turning into a still makes lighter. Home counts them with this too,
+    /// so its row promises exactly what the screen then lists.
+    static func livePhoto(for asset: PHAsset) -> LibraryPhoto? {
+        guard asset.mediaSubtypes.contains(.photoLive), let photo = makePhoto(asset), photo.liveSavings > 0 else { return nil }
+        return photo
+    }
+
     private static func makePhoto(_ asset: PHAsset, sizes read: (PHAsset) -> AssetSizes = AssetIndex.shared.sizes(of:)) -> LibraryPhoto? {
         // Synced-from-computer and shared photos can't be deleted, so they can't be replaced either.
         guard asset.canPerform(.delete), asset.canPerform(.content) else { return nil }
@@ -88,11 +97,13 @@ nonisolated enum PhotoLibraryScan {
         // Animated GIFs would lose their animation.
         if type?.conforms(to: .gif) == true { return nil }
 
+        let isLive = asset.mediaSubtypes.contains(.photoLive)
         return LibraryPhoto(
             asset: asset,
             bytes: sizes.bytes,
             imageBytes: sizes.imageBytes,
-            pairedVideoBytes: asset.mediaSubtypes.contains(.photoLive) ? sizes.pairedVideoBytes : 0,
+            pairedVideoBytes: isLive ? sizes.pairedVideoBytes : 0,
+            liveSavings: isLive ? sizes.liveSavings : 0,
             format: format(of: type),
             originalFilename: sizes.filename
         )

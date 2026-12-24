@@ -9,6 +9,7 @@ import SwiftUI
 struct RecommendationDeck: View {
     let advisor: HomeAdvisor
     var isFeatured = true
+    var pictures: (HomeRecommendation.Kind) -> [HomePhotos.Picture] = { _ in [] }
     let onOpen: (AppMode) -> Void
 
     /// How long «Вернуть» stays after «Не сейчас».
@@ -33,6 +34,7 @@ struct RecommendationDeck: View {
                 layerView(layer)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .simultaneousGesture(swipe)
         .animation(DS.Motion.standard, value: advisor.deck)
@@ -104,6 +106,7 @@ struct RecommendationDeck: View {
                 lowStorage: advisor.lowStorage,
                 page: pageIndex,
                 pageCount: advisor.deck.count,
+                pictures: pictures(card.kind),
                 isFeatured: isFeatured,
                 onOpen: { open(card) },
                 onSkip: skipAction,

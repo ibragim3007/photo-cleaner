@@ -166,11 +166,11 @@ final class AppAnalytics {
 
     // MARK: - Tracking
 
-    func track(_ name: String, _ params: [String: any AnalyticsValue] = [:]) {
+    func track(_ name: String, _ params: [String: any AnalyticsValue] = [:], notForFirebase: Set<String> = []) {
         // First what came before it.
         sendSwipes()
         let values = params.mapValues(\.stored)
-        sendToFirebase(name, values)
+        sendToFirebase(name, values.filter { !notForFirebase.contains($0.key) })
         guard isEnabled else { return }
 
         let seq = defaults.integer(forKey: Self.seqKey) + 1

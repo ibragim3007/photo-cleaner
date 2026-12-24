@@ -25,6 +25,7 @@ struct ModeIllustration: View {
             case .compressVideos: compress(kind: .video)
             case .similarPhotos: similar
             case .junkPhotos: junk
+            case .livePhotos: live
             }
         }
         .frame(width: size, height: size)
@@ -158,6 +159,27 @@ struct ModeIllustration: View {
 
             badge("trash.fill", .delete, size: size * 0.24)
                 .offset(x: size * 0.36, y: size * 0.27)
+        }
+    }
+
+    // MARK: Live — the frames around a shot fall away, the shot stays
+
+    private var live: some View {
+        ZStack {
+            ForEach([-1.0, 1.0], id: \.self) { side in
+                RoundedRectangle(cornerRadius: size * 0.1, style: .continuous)
+                    .strokeBorder(
+                        lineColor,
+                        style: StrokeStyle(lineWidth: max(1.5, size * 0.022), lineCap: .round, dash: [size * 0.055, size * 0.05])
+                    )
+                    .frame(width: size * 0.42, height: size * 0.4)
+                    .offset(x: side * size * 0.27)
+            }
+
+            card(.photo, width: size * 0.62)
+
+            badge("checkmark", .keep, size: size * 0.22)
+                .offset(x: size * 0.29, y: size * 0.25)
         }
     }
 

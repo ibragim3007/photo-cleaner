@@ -9,6 +9,8 @@ struct RecommendationCard: View {
     /// Place in the deck, for the dots. A lone card shows none.
     var page = 0
     var pageCount = 1
+    /// The very shots the suggestion is about; the mode's drawing stands in for none.
+    var pictures: [HomePhotos.Picture] = []
     /// Use the quiet card while a daily gift has the spotlight.
     var isFeatured = true
     let onOpen: () -> Void
@@ -47,7 +49,7 @@ struct RecommendationCard: View {
 
     private var featuredCard: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-            HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
+            HStack(spacing: DS.Spacing.xs) {
                 if let lowStorage {
                     Label("Only \(lowStorage.freeFormatted) left", systemImage: "exclamationmark.triangle.fill")
                 } else {
@@ -58,7 +60,6 @@ struct RecommendationCard: View {
                         count: pageCount, index: page,
                         tint: DS.Palette.onAccent, inactiveTint: DS.Palette.onAccent.opacity(0.4)
                     )
-                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.bottom] + DS.Spacing.xxs }
                 }
                 Spacer(minLength: 0)
                 // Room for the close button, which floats over this corner.
@@ -68,35 +69,67 @@ struct RecommendationCard: View {
             }
             .dsFont(DS.Typography.caption)
 
-            // The size is the hero — it's the reason to tap; the action sits under it.
             HStack(alignment: .bottom, spacing: DS.Spacing.s) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(recommendation.value)
-                        .dsFont(DS.Typography.display)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .contentTransition(.numericText())
-                    HStack(spacing: DS.Spacing.xxs) {
-                        Text(recommendation.title)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .bold, design: .rounded))
-                            .opacity(0.85)
-                    }
-                    .dsFont(DS.Typography.headline)
+                VStack(alignment: .leading, spacing: DS.Spacing.s) {
+                    Text(recommendation.title)
+                        .dsFont(DS.Typography.title)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    actionPill
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !typeSize.isAccessibilitySize {
-                    ModeIllustration(mode: mode, size: DS.Size.iconBadgeLarge, ground: .accent)
+                    art
                 }
             }
         }
+        // Cards of one deck share a height, whatever their titles take.
+        .frame(maxHeight: .infinity, alignment: .top)
         .foregroundStyle(DS.Palette.onAccent)
         .padding(.horizontal, DS.Spacing.l)
         .padding(.vertical, DS.Spacing.m)
         .dsTile(.recommendation)
         .dsShimmer(in: RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+    }
+
+    /// White like a button: what the tap gives. The title already says the verb, and the full
+    /// «Освободить до 4,2 ГБ» doesn't fit beside the photos on a 390 pt screen.
+    private var actionPill: some View {
+        HStack(spacing: 6) {
+            Group {
+                if let bytes = recommendation.frees {
+                    Text("Up to \(bytes)")
+                } else {
+                    Text("Open")
+                }
+            }
+            .monospacedDigit()
+            .contentTransition(.numericText())
+            .multilineTextAlignment(.leading)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+            .minimumScaleFactor(0.8)
+            Image(systemName: "arrow.right")
+                .font(.system(size: 13, weight: .heavy))
+        }
+        .font(.system(.subheadline, design: .rounded, weight: .heavy))
+        .foregroundStyle(DS.Swatch.recommendation.fill)
+        .padding(.horizontal, DS.Spacing.m)
+        .padding(.vertical, DS.Spacing.xs)
+        .background(RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous).fill(DS.Palette.onAccent))
+    }
+
+    @ViewBuilder
+    private var art: some View {
+        if pictures.isEmpty {
+            ModeIllustration(mode: mode, size: DS.Size.iconBadgeLarge + DS.Spacing.m, ground: .accent)
+        } else {
+            HomePhotoFan(
+                pictures: Array(pictures.prefix(2)), card: CGSize(width: 60, height: 76),
+                isVideo: mode == .swipeVideos, spread: 0.62, tilt: 16, rim: DS.Palette.onAccent, rimWidth: 2.5
+            )
+            .frame(width: 112, height: 88)
+        }
     }
 
     private var standardCard: some View {
@@ -123,16 +156,21 @@ struct RecommendationCard: View {
             }
         }
         .recommendationCardPadding()
-        .dsSurface(radius: DS.Radius.l)
+        .background(RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous).fill(DS.Palette.surfaceMuted))
     }
 
     // MARK: Parts
 
-    /// The mode's own illustration on its solid swatch.
+    /// The shot in question, or the mode's illustration on its solid swatch.
+    @ViewBuilder
     private var thumbnail: some View {
-        ModeIllustration(mode: mode, size: 46)
-            .frame(width: 60, height: 60)
-            .dsTile(mode.swatch, radius: DS.Radius.m)
+        if let picture = pictures.first {
+            HomePhotoFan(pictures: [picture], card: CGSize(width: 60, height: 60), isVideo: mode == .swipeVideos, rimWidth: 0)
+        } else {
+            ModeIllustration(mode: mode, size: 46)
+                .frame(width: 60, height: 60)
+                .dsTile(mode.swatch, radius: DS.Radius.m)
+        }
     }
 
     private var eyebrowRow: some View {
@@ -198,7 +236,7 @@ struct RecommendationCard: View {
                     .font(.system(size: 11, weight: .bold, design: .rounded))
                     .foregroundStyle(isFeatured ? DS.Palette.onAccent : DS.Palette.textSecondary)
                     .frame(width: RecommendationCardMetrics.closeSize, height: RecommendationCardMetrics.closeSize)
-                    .background(Circle().fill(isFeatured ? DS.Palette.onAccent.opacity(0.2) : DS.Palette.surfaceMuted))
+                    .background(Circle().fill(isFeatured ? DS.Palette.onAccent.opacity(0.2) : DS.Palette.surfacePressed))
                     .contentShape(Rectangle().inset(by: -10))
             }
             .buttonStyle(DSPressableButtonStyle(pressedScale: 0.9))

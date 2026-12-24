@@ -7,6 +7,8 @@ import SwiftUI
 /// the run is working on gets swiped away under it.
 struct SwipeWhileWaitingCard: View {
     let mode: AppMode
+    /// What goes on meanwhile is a compression, not dropping Live motion.
+    var isCompressing = true
 
     var body: some View {
         Button(action: open) {
@@ -19,7 +21,7 @@ struct SwipeWhileWaitingCard: View {
                     Text("Swipe while you wait")
                         .dsFont(DS.Typography.headline)
                         .foregroundStyle(DS.Palette.textPrimary)
-                    Text("\(mode.title). Compression keeps going")
+                    Text(isCompressing ? "\(mode.title). Compression keeps going" : "\(mode.title). Removing Live keeps going")
                         .dsFont(DS.Typography.caption)
                         .foregroundStyle(DS.Palette.textSecondary)
                 }
@@ -40,7 +42,7 @@ struct SwipeWhileWaitingCard: View {
         }
         .buttonStyle(DSPressableButtonStyle(pressedScale: 0.97))
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Compression keeps running while you swipe")
+        .accessibilityHint(isCompressing ? "Compression keeps running while you swipe" : "Removing Live keeps running while you swipe")
     }
 
     private func open() {

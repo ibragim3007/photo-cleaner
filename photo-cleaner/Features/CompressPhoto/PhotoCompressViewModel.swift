@@ -59,18 +59,31 @@ struct PhotoJob: Identifiable, Equatable {
 @MainActor
 @Observable
 final class PhotoCompressViewModel {
+    /// Two modes share the pipeline: re-encoding photos, and turning Live Photos into stills.
+    enum Goal {
+        case compress, removeLive
+
+        var mode: AppMode { self == .removeLive ? .livePhotos : .compressPhotos }
+    }
+
+    let goal: Goal
+
+    init(goal: Goal = .compress) {
+        self.goal = goal
+        preset = goal == .removeLive ? .removeLive : .gentle
+    }
+
     // MARK: Library
 
     enum LibraryState: Equatable { case loading, denied, empty, ready }
 
     enum Filter: Hashable, CaseIterable {
-        case all, screenshots, live
+        case all, screenshots
 
         var title: String {
             switch self {
             case .all: String(localized: "All")
             case .screenshots: String(localized: "Screenshots")
-            case .live: "Live"
             }
         }
     }
@@ -92,23 +105,22 @@ final class PhotoCompressViewModel {
     }
 
     var availableFilters: [Filter] {
-        var filters: [Filter] = [.all]
-        if photos.contains(where: \.isScreenshot) { filters.append(.screenshots) }
-        if photos.contains(where: \.isLive) { filters.append(.live) }
-        return filters
+        goal == .compress && photos.contains(where: \.isScreenshot) ? [.all, .screenshots] : [.all]
     }
 
     var visiblePhotos: [LibraryPhoto] {
         switch filter {
         case .all: photos
         case .screenshots: photos.filter(\.isScreenshot)
-        case .live: photos.filter(\.isLive)
         }
     }
 
     var totalBytes: Int64 { photos.reduce(0) { $0 + $1.bytes } }
+    /// What dropping Live from every photo here frees.
+    var totalLiveSavings: Int64 { photos.reduce(0) { $0 + $1.liveSavings } }
     var selectedPhotos: [LibraryPhoto] { photos.filter { selection.contains($0.id) } }
     var selectedBytes: Int64 { selectedPhotos.reduce(0) { $0 + $1.bytes } }
+    var selectedLiveSavings: Int64 { selectedPhotos.reduce(0) { $0 + $1.liveSavings } }
     var allVisibleSelected: Bool {
         let visible = visiblePhotos
         return !visible.isEmpty && visible.allSatisfy { selection.contains($0.id) }
@@ -138,12 +150,14 @@ final class PhotoCompressViewModel {
         }
     }
 
-    /// "Без Live" makes sense only when there's motion to drop.
+    /// Dropping Live is a mode of its own on Home. Photos handed over from «Свайп фото»
+    /// can still choose it here: they have no other way to it.
     var availablePresets: [Preset] {
-        selectionHasLive ? Preset.allCases : [.gentle, .compact]
+        if goal == .removeLive { return [.removeLive] }
+        return !ownsLibrary && selectionHasLive ? Preset.allCases : [.gentle, .compact]
     }
 
-    var preset: Preset = .gentle
+    var preset: Preset
     /// How hard to squeeze in `.compact`.
     var strength: Double = 0.5
     static let strengthRange: ClosedRange<Double> = 0.1...0.9
@@ -344,10 +358,13 @@ final class PhotoCompressViewModel {
                 Task { @MainActor in self?.scanProgress = (done, total) }
             }
         }.value
-        photos = fetched
-        selection.formIntersection(Set(fetched.map(\.id)))
+        // Biggest win first: that's the video here, not the whole photo.
+        photos = goal == .removeLive
+            ? fetched.filter { $0.liveSavings > 0 }.sorted { $0.liveSavings > $1.liveSavings }
+            : fetched
+        selection.formIntersection(Set(photos.map(\.id)))
         if !availableFilters.contains(filter) { filter = .all }
-        libraryState = fetched.isEmpty ? .empty : .ready
+        libraryState = photos.isEmpty ? .empty : .ready
     }
 
     func toggle(_ photo: LibraryPhoto) {
@@ -397,7 +414,7 @@ final class PhotoCompressViewModel {
         jobs = []
         outcome = .none
         sampleIndex = 0
-        if !availablePresets.contains(preset) { preset = .gentle }
+        if !availablePresets.contains(preset) { preset = availablePresets[0] }
         if sampleData?.id != sample?.id { resetPreview() }
     }
 
@@ -633,7 +650,7 @@ extension PhotoCompressViewModel: BackgroundJob {
     /// The run is going: leaving the screen hands it to the snackbar.
     var isBusy: Bool { phase == .running || phase == .replacing }
 
-    var jobMode: AppMode { .compressPhotos }
+    var jobMode: AppMode { runRemovesLive ? .livePhotos : goal.mode }
     var keepsResult: Bool { true }
 
     var jobStatus: BackgroundJobStatus? {
@@ -674,12 +691,17 @@ extension PhotoCompressViewModel: BackgroundJob {
                 return BackgroundJobStatus(title: String(localized: "Couldn't replace"), detail: String(localized: "See the details"), progress: nil)
             case .none, .replaced:
                 return BackgroundJobStatus(
-                    title: savedBytes > 0 ? String(localized: "Photos compressed") : String(localized: "Compression finished"),
+                    title: finishedTitle,
                     detail: savedBytes > 0 ? String(localized: "Saved \(DS.Format.bytes(savedBytes))") : String(localized: "See the result"),
                     progress: nil
                 )
             }
         }
+    }
+
+    private var finishedTitle: String {
+        if runRemovesLive { return savedBytes > 0 ? String(localized: "Live removed") : String(localized: "Done") }
+        return savedBytes > 0 ? String(localized: "Photos compressed") : String(localized: "Compression finished")
     }
 
     func cancelJob() { cancel() }
