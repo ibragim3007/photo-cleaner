@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// What the cleaning has added up to: the freed space and the next goal first,
-/// then the achievements, then the numbers. Achievements live only here for now.
+/// then the achievements, then the numbers. Outside of it only the card in Settings shows achievements.
 struct StatisticsScreen: View {
     /// Only a signal that something was freed; the figures come from `CleanupStats`.
     @AppStorage(CleanupProgress.key) private var freedBytes = 0
@@ -184,49 +184,14 @@ private struct FreedHeroCard: View {
 
     @ViewBuilder
     private var goal: some View {
-        if let next = Achievement.next(after: freed) {
-            HStack(spacing: DS.Spacing.s) {
-                AchievementBadge(achievement: next, isUnlocked: true, size: 52)
-                VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .firstTextBaseline) {
-                            goalTitle(next)
-                            Spacer(minLength: DS.Spacing.xs)
-                            goalLeft(next)
-                        }
-                        VStack(alignment: .leading, spacing: 2) {
-                            goalTitle(next)
-                            goalLeft(next)
-                        }
-                    }
-                    AchievementBar(
-                        progress: shown / Double(next.bytes),
-                        fill: .white,
-                        track: .white.opacity(0.28)
-                    )
-                }
-            }
-            .padding(DS.Spacing.s)
-            .background(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous).fill(.black.opacity(0.16)))
-            .accessibilityElement(children: .combine)
+        let row = AchievementGoal(freed: freed, shown: shown, fill: .white, track: .white.opacity(0.28))
+        if Achievement.next(after: freed) == nil {
+            row
         } else {
-            Text("All achievements earned. You're a legend!")
-                .dsFont(DS.Typography.headline)
+            row
+                .padding(DS.Spacing.s)
+                .background(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous).fill(.black.opacity(0.16)))
         }
-    }
-
-    private func goalTitle(_ next: Achievement) -> some View {
-        Text(next.title)
-            .dsFont(DS.Typography.callout)
-            .fontWeight(.semibold)
-            .lineLimit(1)
-    }
-
-    private func goalLeft(_ next: Achievement) -> some View {
-        Text("\(DS.Format.bytes(next.bytes - freed)) to go")
-            .dsFont(DS.Typography.caption)
-            .monospacedDigit()
-            .lineLimit(1)
     }
 }
 

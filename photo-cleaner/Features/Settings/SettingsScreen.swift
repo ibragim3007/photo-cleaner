@@ -4,7 +4,9 @@ import SwiftUI
 /// Settings: the way to the statistics, preferences, legal links, rating and account
 /// deletion. Quiet and list-like.
 struct SettingsScreen: View {
+    /// Only a signal that something was freed; the figures come from `CleanupStats`.
     @AppStorage(CleanupProgress.key) private var freedBytes = 0
+    @State private var stats = CleanupStats.read()
     @State private var showsStatistics = false
     @State private var toast: DSToastMessage?
     @State private var confirmsDeletion = false
@@ -23,9 +25,14 @@ struct SettingsScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
                 group {
-                    row("chart.bar.fill", swatch: .keep, title: "Statistics", value: DS.Format.bytes(Int64(freedBytes))) {
+                    Button {
+                        DSHaptics.shared.play(.tap)
                         showsStatistics = true
+                    } label: {
+                        StatisticsSummaryCard(stats: stats)
+                            .foregroundStyle(DS.Palette.textPrimary)
                     }
+                    .buttonStyle(SettingsRowButtonStyle())
                 }
                 .dsAppear(index: 0)
 
@@ -107,6 +114,7 @@ struct SettingsScreen: View {
         .onAppear {
             vaultLock.refresh()
         }
+        .onChange(of: freedBytes) { stats = CleanupStats.read() }
     }
 
     // MARK: Vault
