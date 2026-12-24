@@ -130,7 +130,7 @@ struct OnboardingLibraryPage: View {
         switch stage {
         case .library:
             guard let breakdown else { return nil }
-            return StorageBreakdownCard.filesText(breakdown.totalCount)
+            return String(localized: "\(breakdown.totalCount) files")
         case .videos:
             guard let estimate else { return nil }
             let count = estimate.heavyVideos.count + estimate.compressibleVideos.count
@@ -387,7 +387,7 @@ private struct OnboardingLibraryReport: View {
                     VStack(spacing: DS.Spacing.l) {
                         OnboardingTitle(
                             title: String(localized: "Your Library"),
-                            subtitle: "\(DS.Format.bytes(breakdown.totalBytes)) · \(StorageBreakdownCard.filesText(breakdown.totalCount))"
+                            subtitle: "\(DS.Format.bytes(breakdown.totalBytes)) · \(String(localized: "\(breakdown.totalCount) files"))"
                         )
                         .padding(.horizontal, DS.Spacing.xxs)
                         .dsAppear(index: 0)

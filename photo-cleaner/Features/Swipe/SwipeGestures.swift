@@ -25,8 +25,8 @@ enum SwipeAction: String, CaseIterable, Identifiable {
         switch self {
         case .delete: .left
         case .keep: .right
-        case .moments: .up
-        case .share: .down
+        case .share: .up
+        case .moments: .down
         case .compress: nil
         }
     }

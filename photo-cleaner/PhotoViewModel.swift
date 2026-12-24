@@ -404,12 +404,13 @@ final class PhotoViewModel: ObservableObject {
     }
 
     private func fetchAssets(excluding excluded: Set<String>) -> [PHAsset] {
+        // Newest first, so the cards on Home are already on top.
+        if period == .screenshots { return manager.fetchScreenshots(excluding: excluded) }
         guard let interval = period.interval() else {
             let ids = upNext.ids(for: period, excluding: excluded)
             let found = manager.assets(withIDs: ids)
             return ids.compactMap { found[$0] } + manager.fetchRandomPhotos(limit: 300, excluding: excluded.union(ids))
         }
-        // Newest first, so the cards on Home are already on top.
         return manager.fetchPhotos(in: interval, excluding: excluded)
     }
 
@@ -534,6 +535,14 @@ final class PhotoViewModel: ObservableObject {
     func keepFromQueue(_ asset: PHAsset) {
         unqueueFromDeletion(asset)
         kept.insert(asset.localIdentifier)
+    }
+
+    /// Ticked again after `keepFromQueue`: back among the photos to delete.
+    func requeueForDeletion(_ asset: PHAsset) {
+        kept.remove(asset.localIdentifier)
+        guard !deletionQueue.contains(where: { $0.localIdentifier == asset.localIdentifier }) else { return }
+        deletionQueue.append(asset)
+        deletionQueueBytes += fileSize(of: asset)
     }
 
     /// «Не сжимать» in the queue screen: the photo stays as it is and won't come back later.

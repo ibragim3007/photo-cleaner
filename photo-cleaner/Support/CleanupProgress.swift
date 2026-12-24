@@ -3,7 +3,8 @@ import Foundation
 /// Everything the app has freed so far: what its modes deleted, and what compression saved.
 /// Moving media into the vault isn't cleaning and doesn't count.
 nonisolated enum CleanupProgress {
-    private static let key = "cleanupProgress.freedBytes"
+    /// Written last by `record`: views that watch it find the rest already up to date.
+    static let key = "cleanupProgress.freedBytes"
 
     private static let cleanupsKey = "cleanupProgress.cleanups"
     private static let firstCleanupKey = "cleanupProgress.firstCleanup"
@@ -23,12 +24,24 @@ nonisolated enum CleanupProgress {
         defaults.object(forKey: firstCleanupKey) as? Date
     }
 
-    static func record(_ bytes: Int64, in defaults: UserDefaults = .standard, now: Date = .now) {
+    /// How the space was won: media deleted, or originals swapped for lighter copies.
+    enum Source { case deletion, compression }
+
+    static func record(
+        _ bytes: Int64,
+        files: Int = 0,
+        source: Source = .deletion,
+        in defaults: UserDefaults = .standard,
+        now: Date = .now
+    ) {
         guard bytes > 0 else { return }
-        defaults.set(Int(freedBytes(in: defaults) + bytes), forKey: key)
-        guard defaults.bool(forKey: OnboardingView.completedKey) else { return }
-        defaults.set(cleanups(in: defaults) + 1, forKey: cleanupsKey)
-        if firstCleanup(in: defaults) == nil { defaults.set(now, forKey: firstCleanupKey) }
+        let before = freedBytes(in: defaults)
+        CleanupStats.record(bytes, files: files, source: source, freedBefore: before, in: defaults, now: now)
+        if defaults.bool(forKey: OnboardingView.completedKey) {
+            defaults.set(cleanups(in: defaults) + 1, forKey: cleanupsKey)
+            if firstCleanup(in: defaults) == nil { defaults.set(now, forKey: firstCleanupKey) }
+        }
+        defaults.set(Int(before + bytes), forKey: key)
     }
 }
 

@@ -12,7 +12,8 @@ import os
 /// - **D. Bursts** — frames sharing a `burstIdentifier` always form one group.
 ///
 /// A and B only *propose* duplicates; every proposal is confirmed pixel by pixel,
-/// so two screenshots that differ by a QR code or a number stay apart.
+/// so two pictures that differ by a QR code or a number stay apart.
+/// Screenshots are left out altogether: they look alike without being retakes.
 /// Duplicates are safe to clean in bulk, similar groups get a closer look.
 nonisolated enum SimilarScanner {
     // MARK: Tuning
@@ -359,6 +360,9 @@ nonisolated enum SimilarScanner {
         var assets: [PHAsset] = []
         assets.reserveCapacity(result.count)
         result.enumerateObjects { asset, _, _ in
+            // Left out here, not in the predicate: `(mediaSubtypes & bit) == 0` also drops
+            // every plain photo, the ones Photos keeps no subtype for.
+            guard !asset.mediaSubtypes.contains(.photoScreenshot) else { return }
             // Shared and synced-from-computer photos can't be deleted, so there's nothing to offer.
             if asset.canPerform(.delete) { assets.append(asset) }
         }

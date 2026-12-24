@@ -43,22 +43,20 @@ final class PhotoManager {
 
     // MARK: Fetching (Screenshots)
 
-    func fetchScreenshots(limit: Int = 250) -> [PHAsset] {
+    /// Every screenshot, newest first, leaving out `excluded` local identifiers.
+    func fetchScreenshots(excluding excluded: Set<String> = []) -> [PHAsset] {
         let options = PHFetchOptions()
-
-        // Filter: only screenshots
-        let screenshotBit = PHAssetMediaSubtype.photoScreenshot.rawValue
-        options.predicate = NSPredicate(format: "(mediaSubtype & %d) != 0", screenshotBit)
-
+        options.predicate = NSPredicate(
+            format: "mediaType == %d AND (mediaSubtypes & %d) != 0",
+            PHAssetMediaType.image.rawValue, PHAssetMediaSubtype.photoScreenshot.rawValue
+        )
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-        options.fetchLimit = limit
 
-        let result = PHAsset.fetchAssets(with: .image, options: options)
-
+        let result = PHAsset.fetchAssets(with: options)
         var assets: [PHAsset] = []
         assets.reserveCapacity(result.count)
         result.enumerateObjects { asset, _, _ in
-            assets.append(asset)
+            if !excluded.contains(asset.localIdentifier) { assets.append(asset) }
         }
         return assets
     }
@@ -231,7 +229,7 @@ final class PhotoManager {
         // It went to «Недавно удалённые» — the space only comes back once that's emptied.
         RecentlyDeletedLedger.record(bytes: bytes)
         guard countsAsCleanup else { return }
-        CleanupProgress.record(bytes)
+        CleanupProgress.record(bytes, files: assets.count)
         // Before onboarding is over the only thing to clean is the try-out's cards.
         let isTour = !UserDefaults.standard.bool(forKey: OnboardingView.completedKey)
         AppAnalytics.shared.track("cleanup_done", ["count": assets.count, "tour": isTour ? 1 : 0])

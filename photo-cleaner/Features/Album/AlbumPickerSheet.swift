@@ -2,7 +2,7 @@ import Photos
 import SwiftUI
 
 /// «В альбом»: the user's albums in one horizontal row, the most recently used first and
-/// already picked — so the usual case is swipe up, tap the button. «+» names a new album
+/// already picked — so the usual case is swipe, tap the button. «+» names a new album
 /// right in the sheet, with this photo as its cover.
 struct AlbumPickerSheet: View {
     let asset: PHAsset

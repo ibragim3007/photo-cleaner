@@ -114,14 +114,14 @@ struct SwipeDeckStyle {
         swatch: .grape, icon: .glyph(.squeeze), label: String(localized: "Compress"), accessibilityLabel: String(localized: "Compress")
     )
 
-    /// «Свайп фото»: up keeps the photo and puts it in an album, down shares it.
+    /// «Свайп фото»: up shares the photo, down keeps it and puts it in an album.
     /// Compressing waits off the board until the user puts it on a swipe.
     static let photos = SwipeDeckStyle(
         left: delete,
         right: keep,
-        up: moments,
-        down: share,
-        cardHint: String(localized: "Swipe left to delete, right to keep, up to add to an album, down to share"),
+        up: share,
+        down: moments,
+        cardHint: String(localized: "Swipe left to delete, right to keep, up to share, down to add to an album"),
         trashHint: .photos
     )
 
@@ -129,9 +129,9 @@ struct SwipeDeckStyle {
     static let videos = SwipeDeckStyle(
         left: delete,
         right: keep,
-        up: moments,
-        down: share,
-        cardHint: String(localized: "Swipe left to delete, right to keep, up to add to an album, down to share"),
+        up: share,
+        down: moments,
+        cardHint: String(localized: "Swipe left to delete, right to keep, up to share, down to add to an album"),
         // The timeline runs along the bottom edge, under the date.
         captionLift: 18,
         // Compressing is the point of most video swipes, so it gets a button as well —

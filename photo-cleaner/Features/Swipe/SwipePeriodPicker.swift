@@ -100,7 +100,11 @@ struct SwipePeriodPanel: View {
     // MARK: Quick periods
 
     private var quickRow: some View {
-        HStack(spacing: DS.Spacing.xs) {
+        // Two by two: the free ones on top, the dated ones under them.
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 2),
+            spacing: DS.Spacing.xs
+        ) {
             ForEach(Array(SwipePeriod.quick.enumerated()), id: \.element) { index, period in
                 QuickPeriodTile(
                     period: period,
@@ -229,6 +233,7 @@ private struct QuickPeriodTile: View {
 
     private var symbol: String {
         switch period {
+        case .screenshots: "camera.viewfinder"
         case .lastWeek: "7.circle.fill"
         case .lastMonth: "30.circle.fill"
         default: "shuffle.circle.fill"
@@ -236,16 +241,14 @@ private struct QuickPeriodTile: View {
     }
 
     private var title: String {
-        switch period {
-        case .lastWeek: String(localized: "Week")
-        case .lastMonth: String(localized: "Month")
-        default: String(localized: "All Photos")
-        }
+        period.shortTitle
     }
 
     private var detail: String {
         guard let stats else { return " " }
-        if stats.total == 0 { return String(localized: "no photos") }
+        if stats.total == 0 {
+            return period == .screenshots ? String(localized: "no screenshots") : String(localized: "no photos")
+        }
         if stats.isDone { return String(localized: "sorted") }
         return String(localized: "\(stats.remaining) left")
     }
@@ -281,7 +284,7 @@ private struct QuickPeriodTile: View {
                     .redacted(reason: stats == nil ? .placeholder : [])
             }
             .padding(DS.Spacing.s)
-            .frame(maxWidth: .infinity, minHeight: 104, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 92, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
                     .fill(isSelected ? DS.Palette.accent : DS.Palette.surfaceMuted)

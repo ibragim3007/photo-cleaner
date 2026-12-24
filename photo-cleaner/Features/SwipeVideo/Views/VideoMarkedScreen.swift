@@ -85,7 +85,7 @@ struct VideoMarkedScreen: View {
                         systemName: "checkmark",
                         tint: DS.Palette.Tint.keep,
                         title: String(localized: "Empty"),
-                        message: String(localized: "Swipe a video left to delete it, or down to compress it")
+                        message: String(localized: "Swipe a video left to delete it")
                     )
                 }
             }

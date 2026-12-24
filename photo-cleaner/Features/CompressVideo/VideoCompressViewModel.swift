@@ -308,7 +308,7 @@ final class VideoCompressViewModel {
         do {
             // The originals' full size isn't freed — the compressed copies stay; only the saving is.
             try await PhotoManager.shared.delete(assets: assets, countsAsCleanup: false)
-            CleanupProgress.record(doneJobs.reduce(0) { $0 + $1.savedBytes })
+            CleanupProgress.record(doneJobs.reduce(0) { $0 + $1.savedBytes }, source: .compression)
             DSHaptics.shared.play(.delete)
             withAnimation(DS.Motion.standard) { originalsDeleted = true }
             toast = DSToastMessage(symbol: "trash.fill", text: String(localized: "The originals are in Recently Deleted"), swatch: .grape)

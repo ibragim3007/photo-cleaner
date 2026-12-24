@@ -113,26 +113,36 @@ extension SimilarScopeOption {
 
 /// Cheap PhotoKit counts — no assets are loaded, only `PHFetchResult.count`.
 nonisolated enum SimilarLibrary {
-    /// Images taken in `from ..< to`; `nil` bounds are open.
+    /// Images but screenshots (the scan skips them) taken in `from ..< to`; `nil` bounds are open.
     static func count(from start: Date? = nil, to end: Date? = nil) -> Int {
         var predicates = [NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)]
         if let start { predicates.append(NSPredicate(format: "creationDate >= %@", start as NSDate)) }
         if let end { predicates.append(NSPredicate(format: "creationDate < %@", end as NSDate)) }
-        let options = PHFetchOptions()
-        options.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
-        options.includeAllBurstAssets = true
-        return PHAsset.fetchAssets(with: options).count
+        func count(_ predicates: [NSPredicate]) -> Int {
+            let options = PHFetchOptions()
+            options.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: predicates)
+            options.includeAllBurstAssets = true
+            return PHAsset.fetchAssets(with: options).count
+        }
+        // Subtracted, because `(mediaSubtypes & bit) == 0` also drops every photo without a subtype.
+        let screenshots = NSPredicate(format: "(mediaSubtypes & %d) != 0", PHAssetMediaSubtype.photoScreenshot.rawValue)
+        return max(0, count(predicates) - count(predicates + [screenshots]))
     }
 
-    /// Date of the newest image taken before `date`.
+    /// Date of the newest image, screenshots aside, taken before `date`.
     static func newestDate(before date: Date) -> Date? {
         let options = PHFetchOptions()
         options.predicate = NSPredicate(
             format: "mediaType == %d AND creationDate < %@", PHAssetMediaType.image.rawValue, date as NSDate
         )
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-        options.fetchLimit = 1
-        return PHAsset.fetchAssets(with: options).firstObject?.creationDate
+        var newest: Date?
+        PHAsset.fetchAssets(with: options).enumerateObjects { asset, _, stop in
+            guard !asset.mediaSubtypes.contains(.photoScreenshot) else { return }
+            newest = asset.creationDate
+            stop.pointee = true
+        }
+        return newest
     }
 
     /// Photos `scope` covers that no finished scan has reached yet.

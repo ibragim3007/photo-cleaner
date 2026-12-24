@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// «Свайп видео»: the heaviest videos first, playing right on the card.
-/// Left — delete, right — keep, up — into an album (picked in a sheet), down — compress.
+/// Left — delete, right — keep, up — share, down — into an album (picked in a sheet);
+/// compress has its own button. The layout is the user's to change (`SwipeGestures`).
 /// The trash button opens «Отмеченные»: delete and compress tabs, each confirmed there.
 ///
 /// Opened from onboarding with a `tour`, it deals only `OnboardingTour.cardCount` cards,
@@ -15,11 +16,13 @@ struct VideoSwipeScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var paywall: PaywallSource?
     @State private var confirmsReset = false
-    /// «В альбом»: the sheet a swipe up opens.
+    /// «В альбом»: the sheet the album swipe opens.
     @State private var albumPicker = AlbumPicker()
     @State private var sharer = SwipeSharer()
     /// «Отмеченные»: what the swipes queued, opened from the trash button.
     @State private var showsMarked = false
+    /// «Настроить свайпы» from the «…» menu.
+    @State private var showsGestures = false
 
     init(tour: OnboardingTour? = nil) {
         _viewModel = State(initialValue: VideoSwipeViewModel(tourLimit: tour == nil ? nil : OnboardingTour.cardCount))
@@ -49,6 +52,7 @@ struct VideoSwipeScreen: View {
             .navigationDestination(isPresented: $showsMarked) {
                 VideoMarkedScreen(viewModel: viewModel)
             }
+            .navigationDestination(isPresented: $showsGestures) { SwipeGesturesScreen() }
             .dsToast($viewModel.toast)
             .swipeGuide(.videos, isEligible: viewModel.libraryState == .ready && viewModel.hasMoreCards)
             .onAppear { VideoCardPlayback.configureAudio(muted: viewModel.isMuted) }
@@ -56,7 +60,7 @@ struct VideoSwipeScreen: View {
             .albumPicker(albumPicker)
             .task {
                 await viewModel.load()
-                // Albums ready before the first swipe up: the sheet opens with them in place.
+                // Albums ready before the first album swipe: the sheet opens with them in place.
                 await AlbumShelf.shared.refresh()
             }
             .fullScreenCover(item: $paywall) { source in
@@ -181,6 +185,9 @@ struct VideoSwipeScreen: View {
             accessory: { video, _ in
                 muteButton
                 SwipeCardActions(asset: video.asset, sharer: sharer)
+                if tour == nil {
+                    SwipeCustomizeRow { showsGestures = true }
+                }
                 if viewModel.hasProgress, tour == nil {
                     DSMenuDivider()
                     Button(role: .destructive) {

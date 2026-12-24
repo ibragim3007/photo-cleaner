@@ -46,7 +46,8 @@ nonisolated struct SimilarSnapshot: Codable, Sendable {
         LibraryMeasurements.savedAnalysisChanged()
     }
 
-    /// The saved groups with their photos re-fetched; photos deleted since are dropped.
+    /// The saved groups with their photos re-fetched; photos deleted since are dropped,
+    /// and so are screenshots a scan from an older app version put in.
     static func restore() -> SimilarScanResult? {
         guard let data = try? Data(contentsOf: url),
               let snapshot = try? JSONDecoder().decode(SimilarSnapshot.self, from: data)
@@ -57,6 +58,7 @@ nonisolated struct SimilarSnapshot: Codable, Sendable {
         guard !ids.isEmpty else { return SimilarScanResult(duplicates: [], similar: []) }
         var assets: [String: PHAsset] = [:]
         PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil).enumerateObjects { asset, _, _ in
+            guard !asset.mediaSubtypes.contains(.photoScreenshot) else { return }
             assets[asset.localIdentifier] = asset
         }
 

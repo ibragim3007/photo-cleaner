@@ -1,16 +1,16 @@
 import StoreKit
 import SwiftUI
 
-/// Settings: what the photo library is made of, its stats, legal links,
-/// rating and account deletion. Quiet and list-like — nothing competes with the storage card.
+/// Settings: the way to the statistics, preferences, legal links, rating and account
+/// deletion. Quiet and list-like.
 struct SettingsScreen: View {
-    @State private var stats = LibraryStats.shared
+    @AppStorage(CleanupProgress.key) private var freedBytes = 0
+    @State private var showsStatistics = false
     @State private var toast: DSToastMessage?
     @State private var confirmsDeletion = false
     @State private var vaultLock = VaultLock.shared
     @State private var revealsVault = false
     @State private var showsSwipes = false
-    @State private var device = DeviceStorage.current()
     @State private var premium = PremiumAccess.shared
     @State private var isRestoring = false
     /// How the last restore ended; stays in the row, since an error can take two lines.
@@ -18,22 +18,16 @@ struct SettingsScreen: View {
 
     @Environment(\.requestReview) private var requestReview
     @Environment(\.openURL) private var openURL
-    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
-                StorageBreakdownCard(state: stats.state, device: device, onRequestAccess: stats.requestAccess)
-                    .padding(.horizontal, DS.Spacing.screen)
-                    .dsAppear(index: 0)
-                    .animation(DS.Motion.standard, value: stats.state)
-
-                if let breakdown = stats.breakdown, breakdown.totalCount > 0 {
-                    LibraryInsightsCard(breakdown: breakdown)
-                        .padding(.horizontal, DS.Spacing.screen)
-                        .dsAppear(index: 1)
-                        .transition(.opacity)
+                group {
+                    row("chart.bar.fill", swatch: .keep, title: "Statistics", value: DS.Format.bytes(Int64(freedBytes))) {
+                        showsStatistics = true
+                    }
                 }
+                .dsAppear(index: 0)
 
                 group {
                     row("hand.draw.fill", swatch: .ocean, title: "Swipes") { showsSwipes = true }
@@ -52,10 +46,10 @@ struct SettingsScreen: View {
                     divider
                     restoreRow
                 }
-                .dsAppear(index: 2)
+                .dsAppear(index: 1)
 
                 rateCard
-                    .dsAppear(index: 3)
+                    .dsAppear(index: 2)
 
                 group {
                     if let email = AppLinks.supportEmail {
@@ -72,17 +66,17 @@ struct SettingsScreen: View {
                         open(AppLinks.terms)
                     }
                 }
-                .dsAppear(index: 4)
+                .dsAppear(index: 3)
 
                 group {
                     row("trash.fill", swatch: .delete, title: "Delete Account", isDestructive: true, trailing: .none) {
                         confirmsDeletion = true
                     }
                 }
-                .dsAppear(index: 5)
+                .dsAppear(index: 4)
 
                 footer
-                    .dsAppear(index: 6)
+                    .dsAppear(index: 5)
             }
             .padding(.top, DS.Spacing.xs)
             .padding(.bottom, DS.Spacing.xxl)
@@ -102,6 +96,7 @@ struct SettingsScreen: View {
                 }
             }
         }
+        .navigationDestination(isPresented: $showsStatistics) { StatisticsScreen() }
         .navigationDestination(isPresented: $showsSwipes) { SwipeGesturesScreen() }
         .sheet(isPresented: $revealsVault) {
             VaultRevealSheet {
@@ -110,13 +105,7 @@ struct SettingsScreen: View {
             }
         }
         .onAppear {
-            stats.refresh()
             vaultLock.refresh()
-        }
-        .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            stats.refresh()
-            device = DeviceStorage.current()
         }
     }
 

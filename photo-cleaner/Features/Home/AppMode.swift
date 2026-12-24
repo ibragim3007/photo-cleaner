@@ -30,8 +30,8 @@ enum AppMode: String, CaseIterable, Identifiable, Hashable {
     /// One-line explanation for VoiceOver.
     var accessibilityHint: String {
         switch self {
-        case .swipePhotos: String(localized: "Swipe left to delete a photo, right to keep it, down to compress it")
-        case .swipeVideos: String(localized: "Swipe left to delete a video, right to keep it, down to compress it")
+        case .swipePhotos: String(localized: "Swipe left to delete a photo, right to keep it")
+        case .swipeVideos: String(localized: "Swipe left to delete a video, right to keep it")
         case .compressPhotos: String(localized: "Makes photos smaller and keeps them in the same place in your library")
         case .compressVideos: String(localized: "Makes videos smaller")
         case .similarPhotos: String(localized: "Finds duplicates and similar photos and suggests the best one to keep")

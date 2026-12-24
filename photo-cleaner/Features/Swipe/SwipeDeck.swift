@@ -417,8 +417,8 @@ struct SwipeDeck<Item: Identifiable, Accessory: View, Media: View>: View {
         }
     }
 
-    /// A button for an action no swipe carries (video compress while «Поделиться» sits on
-    /// the swipe down): the card leaves by that action's own side, with its own stamp.
+    /// A button for an action no swipe carries (video compress off the board
+    /// by default): the card leaves by that action's own side, with its own stamp.
     private func throwOffBoard(_ intent: SwipeDirection) {
         guard let item = visible.first, askingID == nil, liftedID == nil else { return }
         commitThrow(item, intent, velocity: .zero, intent: intent, look: SwipeAction(intent: intent).style)

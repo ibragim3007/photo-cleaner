@@ -17,6 +17,21 @@ struct SwipeCardActions: View {
     }
 }
 
+/// «Настроить свайпы» row of the «…» menu: opens the same screen as «Свайпы» in Settings.
+/// The deck reads the layout live, so it's already in place on the way back.
+struct SwipeCustomizeRow: View {
+    let open: () -> Void
+
+    var body: some View {
+        Button {
+            DSHaptics.shared.play(.tap)
+            open()
+        } label: {
+            DSMenuLabel(title: String(localized: "Customize Swipes"), glyph: .gear, swatch: .grape)
+        }
+    }
+}
+
 /// Fixed footprint so even a long queue never moves the decision buttons.
 /// Opens everything the swipes marked: the red badge counts deletions, a small violet
 /// one at the foot counts photos waiting to be compressed.

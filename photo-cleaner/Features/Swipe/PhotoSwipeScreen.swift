@@ -3,19 +3,23 @@ import Photos
 import UIKit
 
 /// "Свайп фото": swipe left to queue for deletion, right to keep,
-/// up to keep and put it in an album (picked in a sheet), down to queue for compression.
-/// Cards can also be shared.
+/// up to share, down to keep and put it in an album (picked in a sheet). Compressing waits
+/// off the board. The layout is the user's to change (`SwipeGestures`).
 ///
 /// Opened from onboarding with a `tour`, it deals only `OnboardingTour.cardCount` cards,
-/// then offers the usual cleanup and «Продолжить» on with onboarding; once the cleanup
-/// is done, onboarding goes on by itself.
+/// then opens the marked photos as a ticked grid with one delete button
+/// (`OnboardingTourReview`); once they're deleted, onboarding goes on by itself.
 struct PhotoSwipeScreen: View {
     @StateObject private var viewModel: PhotoViewModel
     /// Kept from the first init, so the try-out doesn't vanish mid-way.
     @State private var tour: OnboardingTour?
+    /// The try-out's photos marked for deletion, as they were when its review opened.
+    @State private var tourMarked: [PHAsset]?
+    @State private var isTourCleaned = false
+    @State private var isTourOver = false
     /// Space freed by «Удалить» on this screen.
     @State private var freedBytes: Int64 = 0
-    /// «В альбом»: the sheet a swipe up opens.
+    /// «В альбом»: the sheet the album swipe opens.
     @State private var albumPicker = AlbumPicker()
     @State private var sharer = SwipeSharer()
     @State private var compressModel: PhotoCompressViewModel?
@@ -24,6 +28,8 @@ struct PhotoSwipeScreen: View {
     @State private var showsCompressFromQueue = false
     private var isCompressShown: Bool { showsCompress || showsCompressFromQueue }
     @State private var showsTrash = false
+    /// «Настроить свайпы» from the «…» menu.
+    @State private var showsGestures = false
     @State private var isPickerOpen = false
     @State private var paywall: PaywallSource?
     @State private var premium = PremiumAccess.shared
@@ -70,6 +76,17 @@ struct PhotoSwipeScreen: View {
                         ToolbarItem(placement: .principal) {
                             SwipeCountHeader(position: count.position, total: count.limit, done: count.used, swatch: .ocean, accessibilityPrefix: String(localized: "Photo "))
                         }
+                    } else if showsTourReview, !viewModel.deletionQueue.isEmpty {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            // The way on without deleting; the photos stay marked for later.
+                            Button("Later") {
+                                DSHaptics.shared.play(.tap)
+                                finishTour()
+                            }
+                            .foregroundStyle(DS.Palette.textSecondary)
+                            .disabled(viewModel.isCleaning)
+                            .accessibilityLabel("Don't Delete Yet")
+                        }
                     }
                 } else {
                     ToolbarItem(placement: .principal) { periodButton }
@@ -104,6 +121,7 @@ struct PhotoSwipeScreen: View {
                 .navigationDestination(isPresented: $showsCompressFromQueue) { compressScreen }
         }
         .navigationDestination(isPresented: $showsCompress) { compressScreen }
+        .navigationDestination(isPresented: $showsGestures) { SwipeGesturesScreen() }
         .navigationDestination(item: $cleanup) { result in
             // «Продолжить» (or «Позже» on the gift) comes back here, to «До завтра».
             DeletionDoneView(count: result.count, bytes: result.bytes) { cleanup = nil }
@@ -164,7 +182,7 @@ struct PhotoSwipeScreen: View {
             await viewModel.onAppear()
             // Swiped through earlier today: the prize is still there to open.
             if tour == nil, viewModel.quota.isExhausted { compressGift.earn() }
-            // Albums ready before the first swipe up: the sheet opens with them in place.
+            // Albums ready before the first album swipe: the sheet opens with them in place.
             await AlbumShelf.shared.refresh()
             // Warm up the period counts: the picker opens with them ready.
             await viewModel.refreshCatalog()
@@ -241,6 +259,9 @@ struct PhotoSwipeScreen: View {
                     header: viewModel.tour == nil ? AnyView(dailyProgress) : nil
                 ) { item, _ in
                     SwipeCardActions(asset: item.asset, sharer: sharer)
+                    if viewModel.tour == nil {
+                        SwipeCustomizeRow { showsGestures = true }
+                    }
                     sessionActions
                 }
                 // A new period deals a fresh pile.
@@ -251,7 +272,7 @@ struct PhotoSwipeScreen: View {
             } else if let tour {
                 tourFinish(tour)
                     .onAppear { OnboardingAnalytics.tourCompleted(swiped: viewModel.tour?.used ?? 0) }
-                    .transition(.scale(scale: 0.94).combined(with: .opacity))
+                    .transition(.opacity)
             } else if viewModel.quota.isPaused, viewModel.quota.canCollectGift {
                 giftWaitingView
                     .transition(.scale(scale: 0.92).combined(with: .opacity))
@@ -407,36 +428,74 @@ struct PhotoSwipeScreen: View {
 
     // MARK: Try-out
 
-    /// The try-out's cards are swiped (or the library ran out first).
+    /// The marked photos wait for their check: shown until they're deleted.
+    private var showsTourReview: Bool {
+        tour != nil && !viewModel.hasMoreCards && viewModel.hasLoaded && !isTourCleaned && !tourReviewPhotos.isEmpty
+    }
+
+    /// Fixed once the review opens, so unticking a photo doesn't take it off the grid.
+    private var tourReviewPhotos: [PHAsset] { tourMarked ?? viewModel.deletionQueue }
+
+    /// The try-out's cards are swiped (or the library ran out first): straight to the marked
+    /// photos, or to the summary when nothing was marked or it's all deleted.
     private func tourFinish(_ tour: OnboardingTour) -> some View {
-        SwipeTourFinish(
-            mode: .swipePhotos,
-            swiped: viewModel.tour?.used ?? 0,
-            media: .photos,
-            hasQueue: !viewModel.deletionQueue.isEmpty || !viewModel.compressQueue.isEmpty,
-            pending: viewModel.deletionQueueBytes,
-            freed: freedBytes,
-            onContinue: tour.onFinish
-        ) {
-            VStack(spacing: DS.Spacing.m) {
-                queueActions
-                if !viewModel.deletionQueue.isEmpty {
-                    // The thumbnails are a way into the same check as «Проверить».
-                    NavigationLink {
-                        DeletionQueueView(viewModel: viewModel)
-                    } label: {
-                        QueueThumbStrip(assets: viewModel.deletionQueue) { asset, size in
-                            await viewModel.thumbnail(for: asset, targetSize: size, contentMode: .aspectFill)
+        ZStack {
+            if showsTourReview {
+                OnboardingTourReview(
+                    photos: tourReviewPhotos,
+                    selected: Set(viewModel.deletionQueue.map(\.localIdentifier)),
+                    bytes: viewModel.deletionQueueBytes,
+                    isDeleting: viewModel.isCleaning,
+                    onToggle: { asset in
+                        if viewModel.deletionQueue.contains(where: { $0.localIdentifier == asset.localIdentifier }) {
+                            viewModel.keepFromQueue(asset)
+                        } else {
+                            viewModel.requeueForDeletion(asset)
                         }
-                        .padding(.vertical, DS.Spacing.xs)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(DSPressableButtonStyle(pressedScale: 0.96))
-                    .simultaneousGesture(TapGesture().onEnded { DSHaptics.shared.play(.tap) })
-                    .disabled(viewModel.isCleaning)
+                    },
+                    onDelete: { Task { await cleanTour() } },
+                    onContinue: finishTour
+                )
+                .onAppear { if tourMarked == nil { tourMarked = viewModel.deletionQueue } }
+                .transition(.opacity)
+            } else {
+                SwipeTourFinish(
+                    mode: .swipePhotos,
+                    swiped: viewModel.tour?.used ?? 0,
+                    media: .photos,
+                    // After a cleanup onboarding goes on by itself; photos to compress wait in «Свайп фото».
+                    hasQueue: !isTourCleaned && !viewModel.compressQueue.isEmpty,
+                    freed: freedBytes,
+                    onContinue: finishTour
+                ) {
+                    if !isTourCleaned { queueActions }
                 }
+                .transition(.scale(scale: 0.94).combined(with: .opacity))
             }
         }
+        .animation(DS.Motion.standard, value: showsTourReview)
+    }
+
+    /// Deletes the ticked photos (one system prompt), lets «Место свободно!» land, then onboarding goes on.
+    private func cleanTour() async {
+        let bytes = viewModel.deletionQueueBytes
+        await viewModel.cleanTrash()
+        // Still queued: the system prompt was declined, the grid stays up.
+        guard viewModel.deletionQueue.isEmpty else { return }
+        DSHaptics.shared.play(.delete)
+        withAnimation(DS.Motion.standard) {
+            freedBytes += bytes
+            isTourCleaned = true
+        }
+        try? await Task.sleep(for: .seconds(1.6))
+        finishTour()
+    }
+
+    /// Once only: «Продолжить» may be tapped while the cleanup's own hand-over is on its way.
+    private func finishTour() {
+        guard !isTourOver else { return }
+        isTourOver = true
+        tour?.onFinish()
     }
 
     /// Deletes the queue (one system prompt) and remembers how much it freed.
@@ -447,13 +506,6 @@ struct PhotoSwipeScreen: View {
         guard viewModel.deletionQueue.isEmpty, bytes > 0 else { return }
         DSHaptics.shared.play(.delete)
         withAnimation(DS.Motion.standard) { freedBytes += bytes }
-        if let tour {
-            // The try-out's cleanup is done: let «Место свободно!» land, then onboarding goes on.
-            guard viewModel.compressQueue.isEmpty else { return }
-            try? await Task.sleep(for: .seconds(1.6))
-            tour.onFinish()
-            return
-        }
         // The prize waits: «Удалено» opens, with «Открыть подарок» in place of «Продолжить».
         if compressGift.isReady {
             cleanup = CleanupResult(count: count, bytes: bytes)
@@ -490,7 +542,7 @@ struct PhotoSwipeScreen: View {
                 Text(hasQueue ? "Done" : isEmpty ? "Nothing here" : "All clean")
                     .dsFont(DS.Typography.display)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text(hasQueue ? doneSummary : isEmpty ? String(localized: "No photos to sort for this period") : viewModel.period.finishedMessage)
+                Text(hasQueue ? doneSummary : isEmpty ? emptyMessage : viewModel.period.finishedMessage)
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
                     .multilineTextAlignment(.center)
@@ -530,6 +582,12 @@ struct PhotoSwipeScreen: View {
         .task(id: "\(viewModel.period.title)-\(viewModel.keptCount)-\(viewModel.deletionQueue.count)-\(viewModel.compressQueue.count)") {
             await viewModel.loadNextPreview()
         }
+    }
+
+    private var emptyMessage: String {
+        viewModel.period == .screenshots
+            ? String(localized: "There are no screenshots in your library")
+            : String(localized: "No photos to sort for this period")
     }
 
     private var pickAnotherLabel: some View {

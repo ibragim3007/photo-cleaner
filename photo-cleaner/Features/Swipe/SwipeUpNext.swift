@@ -105,12 +105,16 @@ final class SwipeUpNext {
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
         let isImage = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
 
-        // A dated deck goes newest first: its next cards are simply the first ones.
-        if let interval = period.interval() {
-            options.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-                isImage,
-                NSPredicate(format: "creationDate >= %@ AND creationDate < %@", interval.start as NSDate, interval.end as NSDate),
-            ])
+        // Every deck but «Все фото» goes newest first: its next cards are simply the first ones.
+        let part: NSPredicate? = if period == .screenshots {
+            NSPredicate(format: "(mediaSubtypes & %d) != 0", PHAssetMediaSubtype.photoScreenshot.rawValue)
+        } else {
+            period.interval().map {
+                NSPredicate(format: "creationDate >= %@ AND creationDate < %@", $0.start as NSDate, $0.end as NSDate)
+            }
+        }
+        if let part {
+            options.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [isImage, part])
             var ids: [String] = []
             PHAsset.fetchAssets(with: options).enumerateObjects { asset, _, stop in
                 if !handled.contains(asset.localIdentifier) { ids.append(asset.localIdentifier) }

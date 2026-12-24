@@ -111,6 +111,16 @@
         }
       }
     },
+    "%@ to go" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё %@"
+          }
+        }
+      }
+    },
     ":" : {
       "shouldTranslate" : false
     },
@@ -144,16 +154,6 @@
     },
     "%@ · %@" : {
       "shouldTranslate" : false
-    },
-    "%@ · %@ · %@ of library" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · %@ · %@ медиатеки"
-          }
-        }
-      }
     },
     "%@ · %lld left" : {
       "localizations" : {
@@ -420,16 +420,6 @@
         }
       }
     },
-    "%@ of %@ free on iPhone" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "На iPhone свободно %@ из %@"
-          }
-        }
-      }
-    },
     "%@ of storage used" : {
       "localizations" : {
         "ru" : {
@@ -557,58 +547,6 @@
     },
     "%@: %@, %@" : {
       "shouldTranslate" : false
-    },
-    "%@: %@, %lld files" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@: %@, %lld file"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@: %@, %lld files"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$@: %2$@, %3$lld файла"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$@: %2$@, %3$lld файлов"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$@: %2$@, %3$lld файл"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$@: %2$@, %3$lld файла"
-                }
-              }
-            }
-          }
-        }
-      }
     },
     "%@: %@. You can bring it back." : {
       "localizations" : {
@@ -1532,16 +1470,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld ч"
-          }
-        }
-      }
-    },
-    "%lld h %lld min" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ч %lld мин"
           }
         }
       }
@@ -3864,16 +3792,6 @@
         }
       }
     },
-    "< 1 min" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "< 1 мин"
-          }
-        }
-      }
-    },
     "−%@" : {
       "shouldTranslate" : false
     },
@@ -4354,12 +4272,42 @@
         }
       }
     },
+    "A hundred gigabytes. That's most of a 128 GB iPhone." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сто гигабайт. Это почти весь iPhone на 128 ГБ."
+          }
+        }
+      }
+    },
     "A new gift is waiting. Open it and tidy up your library" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Новый подарок уже ждёт. Откройте его и почистите галерею"
+          }
+        }
+      }
+    },
+    "A quarter of a terabyte. There's nowhere higher to go." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Четверть терабайта. Выше уже некуда."
+          }
+        }
+      }
+    },
+    "A whole gigabyte. Now the wind is at your back." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Целый гигабайт. Дальше понесёт само."
           }
         }
       }
@@ -4420,6 +4368,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пустой кадр"
+          }
+        }
+      }
+    },
+    "Achievements" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Достижения"
           }
         }
       }
@@ -4524,6 +4482,16 @@
         }
       }
     },
+    "After cleanup" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "После чистки"
+          }
+        }
+      }
+    },
     "After ≈" : {
       "localizations" : {
         "ru" : {
@@ -4561,6 +4529,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Все"
+          }
+        }
+      }
+    },
+    "All achievements earned. You're a legend!" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все достижения собраны. Вы легенда!"
           }
         }
       }
@@ -4645,12 +4623,12 @@
         }
       }
     },
-    "All videos back to back" : {
+    "All your screenshots are sorted" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Всех видео подряд"
+            "value" : "Все скриншоты разобраны"
           }
         }
       }
@@ -4741,16 +4719,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Нужен доступ к фото в настройках"
-          }
-        }
-      }
-    },
-    "Allow photo access to see how much space your photos and videos take up" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Разрешите доступ к фото, чтобы увидеть, сколько места занимают снимки и видео"
           }
         }
       }
@@ -4885,6 +4853,58 @@
         }
       }
     },
+    "And %lld more achievements" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "And %lld more achievement"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "And %lld more achievements"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "И ещё %lld достижения"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "И ещё %lld достижений"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "И ещё %lld достижение"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "И ещё %lld достижения"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Any photo can go back to your library" : {
       "localizations" : {
         "ru" : {
@@ -4895,22 +4915,22 @@
         }
       }
     },
-    "Average photo" : {
+    "As much as the entire free iCloud plan." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Средний снимок"
+            "value" : "Столько же, сколько во всём бесплатном iCloud."
           }
         }
       }
     },
-    "Average video" : {
+    "Awesome!" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Среднее видео"
+            "value" : "Отлично!"
           }
         }
       }
@@ -5137,6 +5157,16 @@
         }
       }
     },
+    "Biggest cleanup" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рекорд за раз"
+          }
+        }
+      }
+    },
     "Blurry" : {
       "localizations" : {
         "ru" : {
@@ -5275,16 +5305,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "В цифрах"
-          }
-        }
-      }
-    },
-    "By Year" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "По годам"
           }
         }
       }
@@ -5562,6 +5582,16 @@
         }
       }
     },
+    "Clean up a little to earn your first achievement" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалите немного лишнего и получите первое достижение"
+          }
+        }
+      }
+    },
     "Clean Up My Photos" : {
       "localizations" : {
         "ru" : {
@@ -5594,6 +5624,16 @@
     },
     "CleanMe · %@" : {
       "shouldTranslate" : false
+    },
+    "Cleanups" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очисток"
+          }
+        }
+      }
     },
     "Clear out duplicates" : {
       "localizations" : {
@@ -5631,6 +5671,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Закрыть и заблокировать"
+          }
+        }
+      }
+    },
+    "Cloud Nine" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На седьмом небе"
+          }
+        }
+      }
+    },
+    "Clutter can't keep up with you anymore." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хламу за вами уже не угнаться."
           }
         }
       }
@@ -6364,16 +6424,6 @@
         }
       }
     },
-    "Counting your library…" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Считаем медиатеку…"
-          }
-        }
-      }
-    },
     "Counting…" : {
       "localizations" : {
         "ru" : {
@@ -6530,6 +6580,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Текущий код"
+          }
+        }
+      }
+    },
+    "Customize Swipes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настроить свайпы"
           }
         }
       }
@@ -7248,12 +7308,52 @@
         }
       }
     },
+    "Endless Space" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бесконечный космос"
+          }
+        }
+      }
+    },
+    "Fair Wind" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попутный ветер"
+          }
+        }
+      }
+    },
+    "Files deleted" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалено файлов"
+          }
+        }
+      }
+    },
     "Final" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Финал"
+          }
+        }
+      }
+    },
+    "First Flight" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Первый полёт"
           }
         }
       }
@@ -7284,6 +7384,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "К удалению: %1$lld · %2$@"
+          }
+        }
+      }
+    },
+    "Free up %@ to earn it" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Освободите %@, чтобы получить"
           }
         }
       }
@@ -8034,6 +8144,16 @@
         }
       }
     },
+    "Free now" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свободно сейчас"
+          }
+        }
+      }
+    },
     "Free now %@, after cleanup %@" : {
       "localizations" : {
         "ru" : {
@@ -8379,6 +8499,16 @@
         }
       }
     },
+    "Half a gigabyte gone. You're off the ground!" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Минус полгигабайта. Отрыв от земли!"
+          }
+        }
+      }
+    },
     "Hall of fame" : {
       "localizations" : {
         "ru" : {
@@ -8658,6 +8788,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "через %lld мин"
+          }
+        }
+      }
+    },
+    "In Orbit" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На орбите"
           }
         }
       }
@@ -9083,16 +9223,6 @@
         }
       }
     },
-    "Largest: %@, %@ of library" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Тяжелее всего — %@, %@ медиатеки"
-          }
-        }
-      }
-    },
     "Last %lld Months" : {
       "localizations" : {
         "en" : {
@@ -9225,12 +9355,42 @@
         }
       }
     },
+    "Library now" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Галерея сейчас"
+          }
+        }
+      }
+    },
     "Library size" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Размер галереи"
+          }
+        }
+      }
+    },
+    "Liftoff" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поехали!"
+          }
+        }
+      }
+    },
+    "Light as a Feather" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лёгкое перо"
           }
         }
       }
@@ -9284,6 +9444,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Загружаем тарифы…"
+          }
+        }
+      }
+    },
+    "Locked" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё не получено"
           }
         }
       }
@@ -9592,6 +9762,16 @@
         }
       }
     },
+    "Moonwalk" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лунная походка"
+          }
+        }
+      }
+    },
     "More" : {
       "localizations" : {
         "ru" : {
@@ -9688,6 +9868,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Новый"
+          }
+        }
+      }
+    },
+    "New achievement" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новое достижение"
           }
         }
       }
@@ -10082,6 +10272,16 @@
         }
       }
     },
+    "no screenshots" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "нет скриншотов"
+          }
+        }
+      }
+    },
     "No series left" : {
       "localizations" : {
         "ru" : {
@@ -10352,6 +10552,16 @@
         }
       }
     },
+    "On Top" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На вершине"
+          }
+        }
+      }
+    },
     "onboarding.newPhotosWord" : {
       "comment" : "Shown after a big number; the number itself is dropped on screen",
       "localizations" : {
@@ -10441,6 +10651,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "По одной серии"
+          }
+        }
+      }
+    },
+    "One small swipe for you, one giant leap for your storage." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Маленький свайп для вас и огромный скачок для памяти."
           }
         }
       }
@@ -11426,6 +11646,68 @@
         }
       }
     },
+    "Room for a whole vacation in photos." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хватит места на целый отпуск в фотографиях."
+          }
+        }
+      }
+    },
+    "Room for about %lld new photos" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Room for about %lld new photo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Room for about %lld new photos"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Хватит примерно на %lld новых фото"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Хватит примерно на %lld новых фото"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Хватит примерно на %lld новое фото"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Хватит примерно на %lld нового фото"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Round of 128" : {
       "localizations" : {
         "ru" : {
@@ -11462,6 +11744,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1/32 финала"
+          }
+        }
+      }
+    },
+    "Saved by compressing" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сэкономило сжатие"
           }
         }
       }
@@ -11506,6 +11798,16 @@
         }
       }
     },
+    "Space freed" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Освобождено"
+          }
+        }
+      }
+    },
     "Start" : {
       "localizations" : {
         "ru" : {
@@ -11536,6 +11838,16 @@
         }
       }
     },
+    "Statistics" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Статистика"
+          }
+        }
+      }
+    },
     "Tap the better photo, pinch to look closer" : {
       "localizations" : {
         "ru" : {
@@ -11546,12 +11858,72 @@
         }
       }
     },
+    "Ten gigabytes gone. Pure lightness." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Минус десять гигабайт. Чистая лёгкость."
+          }
+        }
+      }
+    },
+    "The first clutter is gone, and your iPhone already feels lighter." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Первый хлам удалён, и iPhone уже дышит легче."
+          }
+        }
+      }
+    },
+    "There are no screenshots in your library" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В медиатеке нет скриншотов"
+          }
+        }
+      }
+    },
     "Two photos, pick the best" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Два фото, выберите лучшее"
+          }
+        }
+      }
+    },
+    "Unlocked" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получено"
+          }
+        }
+      }
+    },
+    "Up and Away" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выше крыш"
+          }
+        }
+      }
+    },
+    "Videos and photos from any month" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видео и фото за любой месяц"
           }
         }
       }
@@ -13289,22 +13661,22 @@
         }
       }
     },
-    "Swipe a photo or video up and it lands here" : {
+    "Swipe a photo or video down and it lands here" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Свайпните фото или видео вверх — оно окажется здесь"
+            "value" : "Свайпните фото или видео вниз — оно окажется здесь"
           }
         }
       }
     },
-    "Swipe a video left to delete it, or down to compress it" : {
+    "Swipe a video left to delete it" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Свайпните видео влево, чтобы удалить, или вниз, чтобы сжать"
+            "value" : "Свайпните видео влево, чтобы удалить"
           }
         }
       }
@@ -13319,22 +13691,22 @@
         }
       }
     },
-    "Swipe left to delete a photo, right to keep it, down to compress it" : {
+    "Swipe left to delete a photo, right to keep it" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Свайп влево удаляет фото, вправо — оставляет, вниз — сжимает"
+            "value" : "Свайп влево удаляет фото, вправо — оставляет"
           }
         }
       }
     },
-    "Swipe left to delete a video, right to keep it, down to compress it" : {
+    "Swipe left to delete a video, right to keep it" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Свайп влево удаляет видео, вправо — оставляет, вниз — сжимает"
+            "value" : "Свайп влево удаляет видео, вправо — оставляет"
           }
         }
       }
@@ -13430,12 +13802,12 @@
         }
       }
     },
-    "Swipe left to delete, right to keep, up to add to an album, down to share" : {
+    "Swipe left to delete, right to keep, up to share, down to add to an album" : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Свайп влево — удалить, вправо — оставить, вверх — в альбом, вниз — поделиться"
+            "value" : "Свайп влево — удалить, вправо — оставить, вверх — поделиться, вниз — в альбом"
           }
         }
       }
@@ -13536,16 +13908,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Снято почти в темноте: на фото ничего не разобрать. Мы отметили всё — снимите отметку с нужных."
-          }
-        }
-      }
-    },
-    "Taken in %@" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Снято в %@"
           }
         }
       }
@@ -14935,16 +15297,6 @@
         }
       }
     },
-    "Very first photo" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Самый первый снимок"
-          }
-        }
-      }
-    },
     "Video" : {
       "localizations" : {
         "ru" : {
@@ -15169,16 +15521,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "видео сегодня"
-          }
-        }
-      }
-    },
-    "Videos, screenshots and any month" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Видео, скриншоты и любые месяцы"
           }
         }
       }
@@ -15523,16 +15865,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Останется"
-          }
-        }
-      }
-    },
-    "With Premium" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "С Премиум"
           }
         }
       }
@@ -16580,6 +16912,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ничего не выбрано"
+          }
+        }
+      }
+    },
+    "Check before deleting" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверьте перед удалением"
+          }
+        }
+      }
+    },
+    "Tap a photo to keep it" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите на фото, чтобы оставить его"
           }
         }
       }

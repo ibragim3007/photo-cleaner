@@ -441,7 +441,7 @@ struct PaywallView: View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
             benefit("infinity", "No daily limits")
             benefit("square.on.square.fill", "All duplicates and similar photos")
-            benefit("play.rectangle.fill", "Videos, screenshots and any month")
+            benefit("play.rectangle.fill", "Videos and photos from any month")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(DS.Spacing.m)

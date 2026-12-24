@@ -58,7 +58,7 @@ struct AlbumScreen: View {
                 tint: album.isMoments ? DS.Palette.Tint.sun : DS.Palette.Tint.keep,
                 title: String(localized: "Nothing here yet"),
                 message: album.isMoments
-                    ? String(localized: "Swipe a photo or video up and it lands here")
+                    ? String(localized: "Swipe a photo or video down and it lands here")
                     : String(localized: "Add photos with the album button on the card")
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)

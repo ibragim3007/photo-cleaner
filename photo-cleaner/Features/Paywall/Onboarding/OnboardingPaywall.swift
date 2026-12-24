@@ -360,8 +360,8 @@ private struct PaywallResultPage: View {
                     VStack(spacing: DS.Spacing.xl) {
                         heading
                             .dsAppear(index: 0)
-                        PaywallBeforeAfter(before: before, after: after, isGrown: isGrown)
-                            .frame(height: min(320, max(200, geo.size.height - 320)))
+                        PaywallBeforeAfter(before: before, after: after, isFreeSpace: showsFreeSpace, isGrown: isGrown)
+                            .padding(.vertical, DS.Spacing.s)
                             .dsAppear(index: 1)
                         equivalents
                             .dsAppear(index: 3)
@@ -388,7 +388,7 @@ private struct PaywallResultPage: View {
                 return
             }
             withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 1.4).delay(0.5)) { shownBytes = Double(after) }
-            withAnimation(.spring(response: 0.9, dampingFraction: 0.72).delay(0.5)) { isGrown = true }
+            withAnimation(.spring(response: 0.9, dampingFraction: 0.9).delay(0.5)) { isGrown = true }
             DSHaptics.shared.play(script: [
                 .buzz(at: 0.5, duration: 0.6, intensity: 0.35, sharpness: 0.3),
                 .tap(at: 1.15, intensity: 0.9, sharpness: 0.45),
@@ -464,92 +464,114 @@ private struct PaywallResultPage: View {
     }
 }
 
-/// Two columns to scale: now, and after the cleanup. What changes stands out on the second —
-/// a solid blue block when space is added, a dashed outline when the library sheds it.
+/// Two bars to scale, one under the other: now, and after the cleanup. What changes stands out on
+/// the second — a blue stretch when space is added, a dashed outline when the library sheds it.
 private struct PaywallBeforeAfter: View {
     let before: Int64
     let after: Int64
+    /// The bars show free space, not the size of the library.
+    let isFreeSpace: Bool
     let isGrown: Bool
 
-    private static let columnWidth: CGFloat = 112
-    /// Room for a label inside the changed part, however small it is.
-    private static let smallestChange: CGFloat = 40
-    private static let labels: CGFloat = 30
+    @ScaledMetric(relativeTo: .headline) private var barHeight: CGFloat = 48
+
+    /// Room for the label inside the changed part, however small it is.
+    private static let smallestChange: CGFloat = 104
 
     private var gains: Bool { after > before }
     private var change: Int64 { abs(after - before) }
 
     var body: some View {
-        GeometryReader { geo in
-            let full = max(1, geo.size.height - Self.labels)
-            let top = Double(max(before, after))
-            let changed = max(Self.smallestChange, full * Double(change) / max(1, top))
-            // The part both columns share.
-            let shared = max(28, full - changed)
-
-            HStack(alignment: .bottom, spacing: DS.Spacing.l) {
-                column("Now") {
-                    bar(DS.Palette.surfacePressed, height: gains ? shared : full)
-                        .overlay { amount(before) }
-                }
-                column("With Premium") {
-                    VStack(spacing: DS.Spacing.xxs) {
-                        changeBlock
-                            .frame(height: isGrown ? changed - DS.Spacing.xxs : 0)
-                            .opacity(isGrown ? 1 : 0)
-                        bar(gains ? DS.Palette.surfacePressed : DS.Palette.accent, height: shared)
-                            .overlay { if !gains { amount(after, onAccent: true) } }
-                    }
+        VStack(spacing: DS.Spacing.l) {
+            row(isFreeSpace ? "Free now" : "Library now", bytes: before, tint: DS.Palette.textPrimary) { full, shared in
+                Capsule()
+                    .fill(DS.Palette.surfacePressed)
+                    .frame(width: gains ? shared : full)
+            }
+            row("After cleanup", bytes: after, tint: DS.Palette.accentInk) { full, shared in
+                if gains {
+                    gainBar(full: full, shared: shared)
+                } else {
+                    lossBar(full: full, shared: shared)
                 }
             }
-            .frame(width: geo.size.width, height: geo.size.height, alignment: .bottom)
         }
+        // The heading already says both figures.
         .accessibilityHidden(true)
     }
 
-    private func column(_ label: LocalizedStringKey, @ViewBuilder bar: () -> some View) -> some View {
+    /// A name and a figure over their bar. `bar` gets the full width and the part both bars share.
+    private func row(
+        _ label: LocalizedStringKey,
+        bytes: Int64,
+        tint: Color,
+        @ViewBuilder bar: @escaping (_ full: CGFloat, _ shared: CGFloat) -> some View
+    ) -> some View {
         VStack(spacing: DS.Spacing.xs) {
-            bar()
-            Text(label)
-                .dsFont(DS.Typography.caption)
-                .foregroundStyle(DS.Palette.textSecondary)
-                .frame(height: Self.labels - DS.Spacing.xs)
-        }
-        .frame(width: Self.columnWidth)
-    }
-
-    private func amount(_ bytes: Int64, onAccent: Bool = false) -> some View {
-        Text(DS.Format.bytes(bytes))
-            .dsFont(DS.Typography.headline)
-            .monospacedDigit()
-            .foregroundStyle(onAccent ? DS.Palette.onAccent : DS.Palette.textSecondary)
-            .lineLimit(1)
-            .fixedSize()
-    }
-
-    private func bar(_ color: Color, height: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: min(DS.Radius.m, height / 2), style: .continuous)
-            .fill(color)
-            .frame(width: Self.columnWidth, height: height)
-    }
-
-    private var changeBlock: some View {
-        let shape = RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous)
-        return ZStack {
-            if gains {
-                shape.fill(DS.Palette.accent)
-            } else {
-                shape.strokeBorder(DS.Palette.stroke, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+            HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.s) {
+                Text(label)
+                    .dsFont(DS.Typography.headline)
+                    .foregroundStyle(DS.Palette.textPrimary)
+                Spacer(minLength: 0)
+                Text(DS.Format.bytes(bytes))
+                    .dsFont(DS.Typography.title)
+                    .monospacedDigit()
+                    .foregroundStyle(tint)
             }
-            Text(verbatim: "\(gains ? "+" : "−")\(DS.Format.bytes(change))")
-                .dsFont(DS.Typography.headline)
-                .monospacedDigit()
-                .foregroundStyle(gains ? DS.Palette.onAccent : DS.Palette.textSecondary)
-                .lineLimit(1)
-                .fixedSize()
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+
+            GeometryReader { geo in
+                let full = geo.size.width
+                let share = Double(change) / Double(max(1, before, after))
+                let changed = max(Self.smallestChange, full * share)
+                bar(full, max(barHeight, full - changed))
+                    .frame(width: full, height: geo.size.height, alignment: .leading)
+            }
+            .frame(height: barHeight)
         }
-        .frame(width: Self.columnWidth)
-        .clipShape(shape)
+    }
+
+    /// Starts as long as the bar above and grows by what the cleanup adds.
+    private func gainBar(full: CGFloat, shared: CGFloat) -> some View {
+        ZStack(alignment: .leading) {
+            DS.Palette.accent
+            LinearGradient(colors: [.white.opacity(0), .white.opacity(0.18)], startPoint: .leading, endPoint: .trailing)
+            DS.Palette.surfacePressed
+                .frame(width: shared)
+            changeLabel(DS.Palette.onAccent)
+                .frame(width: max(0, full - shared))
+                .offset(x: shared)
+        }
+        .frame(width: isGrown ? full : shared, alignment: .leading)
+        .clipShape(Capsule())
+        // Fades in as one piece, or the blue shows through the grey.
+        .compositingGroup()
+    }
+
+    /// Starts full and shrinks, leaving the outline of what's gone.
+    private func lossBar(full: CGFloat, shared: CGFloat) -> some View {
+        ZStack(alignment: .leading) {
+            Capsule()
+                .strokeBorder(DS.Palette.textTertiary, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+            changeLabel(DS.Palette.textSecondary)
+                .frame(width: max(0, full - shared))
+                .offset(x: shared)
+                .opacity(isGrown ? 1 : 0)
+            Capsule()
+                .fill(DS.Palette.accent)
+                .frame(width: isGrown ? shared : full)
+        }
+    }
+
+    private func changeLabel(_ color: Color) -> some View {
+        Text(verbatim: "\(gains ? "+" : "−")\(DS.Format.bytes(change))")
+            .dsFont(DS.Typography.cardTitle)
+            .monospacedDigit()
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .padding(.horizontal, DS.Spacing.xs)
     }
 }
 
