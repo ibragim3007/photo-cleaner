@@ -130,10 +130,13 @@ struct JunkScreen: View {
                 title: String(localized: "No junk found"),
                 message: String(localized: "No blurry, dark or accidental shots found. Your library is in good shape")
             ) {
-                Button("Check Again") {
-                    Task { await viewModel.scan() }
+                VStack(spacing: DS.Spacing.s) {
+                    NextModeButton(from: .junkPhotos)
+                    Button("Check Again") {
+                        Task { await viewModel.scan() }
+                    }
+                    .buttonStyle(.dsSecondary)
                 }
-                .buttonStyle(.dsSecondary)
             }
 
         case .ready where viewMode == .swipe:

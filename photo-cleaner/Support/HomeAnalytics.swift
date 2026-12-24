@@ -2,7 +2,7 @@ import Foundation
 
 /// Events of Home and what people go on to from there.
 enum HomeAnalytics {
-    enum ModeOrigin: String { case tile, recommendation, gift, notification }
+    enum ModeOrigin: String { case tile, recommendation, gift, notification, emptyMode = "empty_mode" }
     enum Button: String { case settings, vault }
     enum GiftPlace: String { case home, swipe }
     enum Media: String { case photos, videos }

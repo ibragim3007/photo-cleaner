@@ -8898,6 +8898,16 @@
         }
       }
     },
+    "Hold a Photo Tournament" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Устроить турнир фото"
+          }
+        }
+      }
+    },
     "Home" : {
       "localizations" : {
         "ru" : {
@@ -13484,6 +13494,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Разобрать новые серии"
+          }
+        }
+      }
+    },
+    "Sort Photos with Swipes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разобрать фото свайпами"
           }
         }
       }

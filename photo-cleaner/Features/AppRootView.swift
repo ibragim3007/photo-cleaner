@@ -26,6 +26,7 @@ struct AppRootView: View {
                 .tint(DS.Palette.accent)
                 .fullScreenCover(isPresented: $showsLaunchPaywall) { PaywallView(source: .launch) }
                 .environment(\.goHome, GoHomeAction { path = [] })
+                .environment(\.switchMode, SwitchModeAction { path = [$0] })
                 .sensoryFeedback(.selection, trigger: path.count)
                 .transition(.opacity.combined(with: .scale(scale: 1.04)))
             } else {
