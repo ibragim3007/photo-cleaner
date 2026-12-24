@@ -378,7 +378,7 @@ struct VaultGalleryView: View {
                 Text("Nothing here yet")
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("Hide photos with the Hide button on any swipe card, or add them right from your library")
+                Text("While swiping, open the ••• menu and tap Hide in Vault, or add photos right from your library")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
                     .multilineTextAlignment(.center)
@@ -767,22 +767,20 @@ struct VaultActionBar: View {
 
 // MARK: - Hint
 
-/// Miniature swipe card with the «Спрятать» capsule — shows where the button lives.
+/// The swipe screen's «…» button with its menu row under it — shows where hiding lives.
 struct VaultHideHint: View {
     var body: some View {
-        RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous)
-            .fill(DS.Swatch.sky.fill)
-            .frame(width: 120, height: 150)
-            .overlay(alignment: .topLeading) {
-                SwipeHideLabel(isBusy: false, compact: true)
-                    .padding(DS.Spacing.xs)
-                    .environment(\.colorScheme, .dark)
-            }
-            .overlay {
-                Image(systemName: "photo")
-                    .font(.system(size: 30, weight: .medium))
-                    .foregroundStyle(DS.Swatch.sky.onFill)
-            }
-            .accessibilityHidden(true)
+        VStack(alignment: .trailing, spacing: DS.Spacing.xs) {
+            DSGlyphView(glyph: .more, size: 20, weight: 0.13, color: DS.Palette.textPrimary)
+                .frame(width: 40, height: 40)
+                .background(Circle().fill(DS.Palette.surfaceMuted))
+
+            DSMenuLabel(title: String(localized: "Hide in Vault"), glyph: .lock, swatch: .vault)
+                .foregroundStyle(DS.Palette.textPrimary)
+                .padding(DS.Spacing.s)
+                .frame(width: 248)
+                .dsSurface(radius: DS.Radius.l)
+        }
+        .accessibilityHidden(true)
     }
 }

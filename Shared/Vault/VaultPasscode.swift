@@ -22,6 +22,11 @@ nonisolated enum VaultPasscode {
         resetFailures()
     }
 
+    static func clear() {
+        VaultKeychain.delete(account)
+        resetFailures()
+    }
+
     static func matches(_ code: String) -> Bool {
         guard let stored = VaultKeychain.read(account), stored.count > 16 else { return false }
         let salt = stored.prefix(16)

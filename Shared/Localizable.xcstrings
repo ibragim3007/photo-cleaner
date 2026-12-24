@@ -5939,6 +5939,16 @@
         }
       }
     },
+    "Confirm it's you to erase the vault and delete your account" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подтвердите, что это вы, чтобы стереть сейф и удалить аккаунт"
+          }
+        }
+      }
+    },
     "Confirm it's you to set a new vault passcode" : {
       "localizations" : {
         "ru" : {
@@ -7364,6 +7374,16 @@
         }
       }
     },
+    "Erase Vault and Delete" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стереть сейф и удалить"
+          }
+        }
+      }
+    },
     "Even lighter, still fine on a phone" : {
       "localizations" : {
         "ru" : {
@@ -8215,16 +8235,6 @@
         }
       }
     },
-    "Hide photos with the Hide button on any swipe card, or add them right from your library" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Спрячьте фото кнопкой «Спрятать» на любой карточке в свайпах — или добавьте прямо из галереи"
-          }
-        }
-      }
-    },
     "Hide Vault" : {
       "localizations" : {
         "ru" : {
@@ -8368,6 +8378,16 @@
         }
       }
     },
+    "Inside: %@. Everything will be erased forever and can't be recovered. If you need something, restore it to your library first." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Внутри: %@. Всё сотрётся навсегда, вернуть будет нельзя. Если что-то нужно, сначала верните это в галерею."
+          }
+        }
+      }
+    },
     "in 3 days" : {
       "localizations" : {
         "ru" : {
@@ -8464,16 +8484,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Это не насовсем: 30 дней удалённое лежит в «Недавно удалённых» приложения «Фото», и его можно вернуть"
-          }
-        }
-      }
-    },
-    "It's waiting in the summary at the top. Delete everything at once when you're done checking." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оно ждёт в итоге вверху — удалите всё разом, когда проверите."
           }
         }
       }
@@ -9997,6 +10007,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Once you enter it, the vault and your account will be deleted" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как только введёте его, сейф и аккаунт удалятся"
           }
         }
       }
@@ -12675,6 +12695,16 @@
         }
       }
     },
+    "The card leaves the Home screen and Hide in Vault leaves the photo menus. Everything inside stays locked." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Карточка уйдёт с главного экрана, а «Спрятать в сейф» — из меню фото. Всё, что внутри, останется под замком."
+          }
+        }
+      }
+    },
     "The copies are %@ lighter so far" : {
       "localizations" : {
         "ru" : {
@@ -13063,16 +13093,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Лучшие кадры остаются, всё остальное тоже"
-          }
-        }
-      }
-    },
-    "The card leaves the Home screen and the Hide button leaves your photos. Everything inside stays locked." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Карточка уйдёт с главного экрана, а кнопка «Спрятать» — с фото. Всё, что внутри, останется под замком."
           }
         }
       }
@@ -14191,6 +14211,16 @@
         }
       }
     },
+    "Vault passcode" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Код сейфа"
+          }
+        }
+      }
+    },
     "Vault passcode changed" : {
       "localizations" : {
         "ru" : {
@@ -14639,6 +14669,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "С чего начать:"
+          }
+        }
+      }
+    },
+    "While swiping, open the ••• menu and tap Hide in Vault, or add photos right from your library" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В свайпах откройте меню ••• и нажмите «Спрятать в сейф» — или добавьте фото прямо из галереи"
           }
         }
       }
@@ -15435,6 +15475,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Серия растёт — подарок уже ждёт. Откройте его в CleanMe"
+          }
+        }
+      }
+    },
+    "Your vault will be erased too" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейф тоже полностью очистится"
           }
         }
       }

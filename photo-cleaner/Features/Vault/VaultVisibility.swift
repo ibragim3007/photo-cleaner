@@ -13,6 +13,8 @@ struct VaultCodeCheck: View {
     var opensVault = false
     /// Face ID right away — the keypad is only the fallback.
     var asksBiometricsFirst = true
+    /// Off where only the code will do: erasing the vault isn't a glance away.
+    var allowsBiometrics = true
     let onVerified: () -> Void
 
     @State private var lock = VaultLock.shared
@@ -27,14 +29,14 @@ struct VaultCodeCheck: View {
                 title: title,
                 message: paused ? pauseText(now: context.date) : message ?? prompt,
                 messageIsError: paused || isError,
-                biometry: lock.canUseBiometrics ? lock.biometry : .none,
+                biometry: allowsBiometrics && lock.canUseBiometrics ? lock.biometry : .none,
                 onBiometry: { Task { await tryBiometrics() } },
                 isPaused: paused,
                 onComplete: check
             )
         }
         .task {
-            guard asksBiometricsFirst else { return }
+            guard allowsBiometrics, asksBiometricsFirst else { return }
             // Lets the screen settle first, so the prompt doesn't land mid-animation.
             try? await Task.sleep(for: .milliseconds(450))
             await tryBiometrics()
@@ -175,7 +177,7 @@ struct VaultHideSheet: View {
                 Text("Hide Vault?")
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("The card leaves the Home screen and the Hide button leaves your photos. Everything inside stays locked.")
+                Text("The card leaves the Home screen and Hide in Vault leaves the photo menus. Everything inside stays locked.")
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
                     .multilineTextAlignment(.center)

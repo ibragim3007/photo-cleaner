@@ -325,6 +325,17 @@ final class VaultLibrary {
         )
     }
 
+    /// The whole vault: files, albums, the key and the code. Nothing can be brought back.
+    func eraseEverything() {
+        lock.reset()
+        didLock()
+        pendingRemovals = []
+        store.wipe()
+        VaultCrypto.deleteKey()
+        VaultStore.clearScratch()
+        refreshCount()
+    }
+
     // MARK: Favorites & albums
 
     func toggleFavorite(_ targets: [VaultItem]) {

@@ -27,10 +27,12 @@ enum AppLinks {
 }
 
 /// The app keeps no server account: «Удалить аккаунт» erases everything it stored on
-/// this iPhone and starts over from onboarding. Photos and videos in the library stay.
+/// this iPhone, the vault included, and starts over from onboarding. Photos and videos
+/// in the library stay. `DeleteAccountSheet` asks for the vault's code first.
 @MainActor
 enum AppAccount {
     static func deleteAll() {
+        VaultLibrary.shared.eraseEverything()
         KeptMediaStore.photos.removeAll()
         KeptMediaStore.videos.removeAll()
         SwipeProgressStore.photos.clear()

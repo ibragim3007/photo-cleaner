@@ -353,31 +353,124 @@ private struct SettingsRowButtonStyle: ButtonStyle {
 
 // MARK: - Delete confirmation
 
-/// Bottom sheet that spells out what deleting the account does before it happens.
+/// Spells out what deleting the account does before it happens. With something in the vault
+/// it takes two more steps: a warning that the vault goes too, then the vault's code.
 private struct DeleteAccountSheet: View {
+    private enum Step { case account, vault, code }
+
     let onConfirm: () -> Void
 
+    @State private var step = Step.account
     @State private var height: CGFloat = 420
+    @State private var isConfirmed = false
+    @State private var library = VaultLibrary.shared
+    @State private var lock = VaultLock.shared
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        ZStack {
+            switch step {
+            case .account:
+                warning(
+                    symbol: "trash.fill",
+                    title: "Delete Account?",
+                    message: "We'll erase your progress, cleanup history and settings on this iPhone. Photos and videos in your library will stay put.",
+                    confirm: "Delete",
+                    action: confirmAccount
+                )
+                .transition(stepTransition)
+            case .vault:
+                warning(
+                    symbol: "lock.fill",
+                    title: "Your vault will be erased too",
+                    message: "Inside: \(String(localized: "\(library.storedCount) files")). Everything will be erased forever and can't be recovered. If you need something, restore it to your library first.",
+                    confirm: "Erase Vault and Delete",
+                    action: confirmVault
+                )
+                .transition(stepTransition)
+            case .code:
+                codeCheck
+                    .transition(stepTransition)
+            }
+        }
+        .animation(.spring(response: 0.45, dampingFraction: 0.86), value: step)
+        .presentationDetents(step == .code ? [.large] : [.height(height)])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(DS.Palette.sheet)
+        .interactiveDismissDisabled(isConfirmed)
+        .onAppear {
+            library.refreshCount()
+            lock.refresh()
+        }
+    }
+
+    // MARK: Steps
+
+    private func confirmAccount() {
+        // The share extension may have added something since the sheet opened.
+        library.refreshCount()
+        lock.refresh()
+        if library.storedCount > 0 {
+            DSHaptics.shared.play(.tap)
+            step = .vault
+        } else {
+            confirm()
+        }
+    }
+
+    private func confirmVault() {
+        guard lock.isSetUp else { return confirm() }
+        DSHaptics.shared.play(.tap)
+        step = .code
+    }
+
+    private func confirm() {
+        guard !isConfirmed else { return }
+        isConfirmed = true
+        onConfirm()
+    }
+
+    /// The dots go green before the sheet leaves.
+    private func codeAccepted() {
+        guard !isConfirmed else { return }
+        isConfirmed = true
+        Task {
+            try? await Task.sleep(for: .milliseconds(520))
+            onConfirm()
+        }
+    }
+
+    private var stepTransition: AnyTransition {
+        .asymmetric(
+            insertion: .move(edge: .trailing).combined(with: .opacity),
+            removal: .move(edge: .leading).combined(with: .opacity)
+        )
+    }
+
+    private func warning(
+        symbol: String,
+        title: LocalizedStringKey,
+        message: LocalizedStringKey,
+        confirm: LocalizedStringKey,
+        action: @escaping () -> Void
+    ) -> some View {
         VStack(spacing: DS.Spacing.l) {
-            DSIconBadge(systemName: "trash.fill", tint: DS.Swatch.delete.ink, size: .large)
+            DSIconBadge(systemName: symbol, tint: DS.Swatch.delete.ink, size: .large)
                 .padding(.top, DS.Spacing.xs)
 
             VStack(spacing: DS.Spacing.xs) {
-                Text("Delete Account?")
+                Text(title)
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
-                Text("We'll erase your progress, cleanup history and settings on this iPhone. Photos and videos in your library will stay put.")
+                Text(message)
                     .dsFont(DS.Typography.callout)
                     .foregroundStyle(DS.Palette.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
             }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
 
             VStack(spacing: DS.Spacing.s) {
-                Button("Delete", action: onConfirm)
+                Button(confirm, action: action)
                     .buttonStyle(.dsDestructiveSolid)
                 Button("Cancel") { dismiss() }
                     .buttonStyle(.dsPlain)
@@ -388,9 +481,36 @@ private struct DeleteAccountSheet: View {
         .padding(.top, DS.Spacing.xl)
         .padding(.bottom, DS.Spacing.m)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-        .presentationDetents([.height(height)])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(DS.Palette.sheet)
+    }
+
+    private var codeCheck: some View {
+        VStack(spacing: DS.Spacing.xl) {
+            VaultSheetCloseButton { dismiss() }
+
+            Spacer(minLength: 0)
+
+            VaultCodeCheck(
+                title: String(localized: "Vault passcode"),
+                prompt: String(localized: "Once you enter it, the vault and your account will be deleted"),
+                reason: "",
+                allowsBiometrics: false,
+                onVerified: codeAccepted
+            )
+
+            Spacer(minLength: 0)
+
+            Button("Forgot Passcode?") {
+                Task {
+                    guard await lock.verifyOwner(reason: String(localized: "Confirm it's you to erase the vault and delete your account")) else { return }
+                    codeAccepted()
+                }
+            }
+            .dsFont(DS.Typography.caption)
+            .foregroundStyle(DS.Palette.textSecondary)
+        }
+        .disabled(isConfirmed)
+        .padding(.horizontal, DS.Spacing.screen)
+        .padding(.vertical, DS.Spacing.m)
     }
 }
 

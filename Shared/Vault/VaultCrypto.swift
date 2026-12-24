@@ -103,6 +103,9 @@ nonisolated enum VaultCrypto {
 
     static var hasKey: Bool { VaultKeychain.read(keyAccount)?.count == 32 }
 
+    /// Whatever was sealed with the key can't be opened after this.
+    static func deleteKey() { VaultKeychain.delete(keyAccount) }
+
     // MARK: Data
 
     static func seal(_ data: Data) throws -> Data {

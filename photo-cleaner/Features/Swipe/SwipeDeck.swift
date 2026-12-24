@@ -988,25 +988,24 @@ struct SwipeHideButton: View {
 
 struct SwipeHideLabel: View {
     let isBusy: Bool
-    var compact = false
 
     var body: some View {
-        HStack(spacing: compact ? 4 : 6) {
+        HStack(spacing: 6) {
             ZStack {
                 if isBusy {
                     ProgressView().controlSize(.mini).tint(DS.Palette.textOnColor)
                 } else {
-                    DSGlyphView(glyph: .lock, size: compact ? 12 : 16, weight: 0.13, color: DS.Palette.textOnColor)
+                    DSGlyphView(glyph: .lock, size: 16, weight: 0.13, color: DS.Palette.textOnColor)
                 }
             }
-            .frame(width: compact ? 12 : 16, height: compact ? 12 : 16)
+            .frame(width: 16, height: 16)
             Text(isBusy ? "Hiding…" : "Hide")
-                .font(.system(size: compact ? 10 : 15, weight: .semibold, design: .rounded))
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
                 .foregroundStyle(DS.Palette.textOnColor)
                 .contentTransition(.opacity)
         }
-        .padding(.horizontal, compact ? 8 : 12)
-        .frame(height: compact ? 22 : 40)
+        .padding(.horizontal, 12)
+        .frame(height: 40)
         // A solid scrim keeps the white label readable over bright photos and light backdrops.
         .background(Capsule().fill(DS.Palette.scrim))
         .contentShape(.capsule)

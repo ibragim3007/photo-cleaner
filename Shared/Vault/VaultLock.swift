@@ -108,6 +108,16 @@ final class VaultLock {
         VaultStore.clearScratch()
     }
 
+    /// Back to «not set up»: no code, no Face ID, on the home screen again.
+    /// Only together with erasing what's inside.
+    func reset() {
+        lock()
+        VaultPasscode.clear()
+        biometricsEnabled = false
+        isSetUp = false
+        setHidden(false)
+    }
+
     /// Another process (the share extension) may have set the vault up meanwhile.
     func refresh() {
         isSetUp = VaultPasscode.isSet

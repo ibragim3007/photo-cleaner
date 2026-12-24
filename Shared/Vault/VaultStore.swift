@@ -24,8 +24,12 @@ nonisolated final class VaultStore: Sendable {
 
     init(root: URL = VaultShared.containerURL.appending(path: "Vault", directoryHint: .isDirectory)) {
         self.root = root
+        createDirectories()
+    }
+
+    private func createDirectories() {
         let fm = FileManager.default
-        for dir in [root, root.appending(path: "items"), root.appending(path: "staging"), root.appending(path: "removals")] {
+        for dir in [root, items, staging, removals] {
             try? fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [
                 .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication,
             ])
@@ -159,9 +163,11 @@ nonisolated final class VaultStore: Sendable {
         try? FileManager.default.removeItem(at: folder(id))
     }
 
-    /// Removes everything: items, albums, pending removals.
+    /// Removes everything: items, albums, pending removals. The empty folders come back,
+    /// so the vault can be set up again right away.
     func wipe() {
         try? FileManager.default.removeItem(at: root)
+        createDirectories()
     }
 
     private func folder(_ id: UUID) -> URL {

@@ -20,7 +20,7 @@ struct SwipeTrashHint {
         storageKey: "swipeTrashHint.videos.seen",
         swatch: .sunset,
         title: String(localized: "The video isn't deleted\u{00A0}yet"),
-        message: String(localized: "It's waiting in the summary at the top. Delete everything at once when you're done checking.")
+        message: String(localized: "It's waiting in the trash at the bottom right. Empty it once you've checked everything.")
     )
 
     /// How long the hint stays up unless dismissed.
