@@ -183,7 +183,6 @@ struct VideoSwipeScreen: View {
                 open: { showsMarked = true }
             ),
             accessory: { video, _ in
-                muteButton
                 SwipeCardActions(asset: video.asset, sharer: sharer)
                 if tour == nil {
                     SwipeCustomizeRow { showsGestures = true }
@@ -199,7 +198,14 @@ struct VideoSwipeScreen: View {
                 }
             },
             media: { video, content, isTop in
-                VideoCardMedia(video: video, content: content, isTop: isTop, isMuted: viewModel.isMuted, showsChips: false)
+                VideoCardMedia(
+                    video: video,
+                    content: content,
+                    isTop: isTop,
+                    isMuted: viewModel.isMuted,
+                    showsChips: false,
+                    onToggleMute: toggleMute
+                )
             }
         )
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -214,18 +220,10 @@ struct VideoSwipeScreen: View {
         return viewModel.videos.isEmpty ? 0 : Double(viewModel.currentIndex) / Double(viewModel.videos.count)
     }
 
-    /// «Включить звук» in the «…» menu. The choice sticks, so it's rarely needed twice.
-    private var muteButton: some View {
-        Button {
-            viewModel.isMuted.toggle()
-            VideoCardPlayback.configureAudio(muted: viewModel.isMuted)
-        } label: {
-            DSMenuLabel(
-                title: viewModel.isMuted ? String(localized: "Unmute") : String(localized: "Mute"),
-                glyph: viewModel.isMuted ? .soundOn : .soundOff,
-                swatch: .sky
-            )
-        }
+    /// The speaker on the card. The choice sticks, so it's rarely needed twice.
+    private func toggleMute() {
+        viewModel.isMuted.toggle()
+        VideoCardPlayback.configureAudio(muted: viewModel.isMuted)
     }
 
     private var loadingView: some View {

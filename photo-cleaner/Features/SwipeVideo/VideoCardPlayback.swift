@@ -64,6 +64,8 @@ final class VideoCardPlayback {
         player.isMuted = isMuted
         player.preventsDisplaySleepDuringVideoPlayback = false
         player.actionAtItemEnd = .advance
+        // iOS turns on subtitles by itself, even ones transcribed from speech: not on a card.
+        player.appliesMediaSelectionCriteriaAutomatically = false
         looper = AVPlayerLooper(player: player, templateItem: item)
 
         let duration = max(video.duration, 0.1)

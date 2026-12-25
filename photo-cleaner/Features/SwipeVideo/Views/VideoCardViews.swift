@@ -14,6 +14,8 @@ struct VideoCardMedia: View {
     let isMuted: Bool
     /// Size and resolution chips in the top corner. «Свайп видео» puts them in the caption instead.
     var showsChips = true
+    /// Puts a sound button in the top trailing corner; `nil` — no button.
+    var onToggleMute: (() -> Void)? = nil
 
     @State private var playback = VideoCardPlayback()
     @Environment(\.scenePhase) private var scenePhase
@@ -65,6 +67,12 @@ struct VideoCardMedia: View {
                     .padding(.top, DS.Spacing.m)
             }
         }
+        .overlay(alignment: .topTrailing) {
+            if let onToggleMute {
+                muteButton(action: onToggleMute)
+                    .padding(DS.Spacing.xs)
+            }
+        }
         // Above the card's caption and its shade, so the line stays white.
         .preference(key: SwipeCardChromeKey.self, value: isTop ? AnyView(VideoScrubber(playback: playback)) : nil)
         // The date and length step aside while the timeline is in the finger.
@@ -82,6 +90,29 @@ struct VideoCardMedia: View {
             phase == .active ? playback.resume() : playback.suspend()
         }
         .onDisappear { playback.stop() }
+    }
+
+    // MARK: Sound
+
+    /// Shows the current state: a crossed-out speaker while muted. On every card of the pile,
+    /// so it doesn't pop in when a card comes up; only the top one takes the tap.
+    private func muteButton(action: @escaping () -> Void) -> some View {
+        Button {
+            DSHaptics.shared.play(.tap)
+            action()
+        } label: {
+            DSGlyphView(glyph: isMuted ? .soundOff : .soundOn, size: 18, color: DS.Palette.textOnColor)
+                .contentTransition(.opacity)
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(DS.Palette.scrim))
+                // A full-size target around the small circle.
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.dsPressable)
+        .allowsHitTesting(isTop)
+        .accessibilityHidden(!isTop)
+        .accessibilityLabel(isMuted ? "Unmute" : "Mute")
     }
 
     // MARK: Chips

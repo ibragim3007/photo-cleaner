@@ -93,6 +93,8 @@ final class VideoCompareController {
             player.automaticallyWaitsToMinimizeStalling = false
             player.actionAtItemEnd = .pause
             player.isMuted = true
+            // No automatic subtitles over the comparison.
+            player.appliesMediaSelectionCriteriaAutomatically = false
         }
     }
 
