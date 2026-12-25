@@ -10,9 +10,8 @@ enum AppLinks {
     static let terms = URL(string: "https://caring-nyala-cfa.notion.site/CleanMe-Terms-of-Use-4407a5398e0c8046995de52577ba697f")
     /// Apple's standard license agreement, which the App Store applies unless App Store Connect has another.
     static let eula = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")
-    /// Where «Написать в поддержку» sends mail. The row stays hidden until this is set.
-    // TODO: real address before release.
-    static let supportEmail: String? = nil
+    /// Where «Написать в поддержку» sends mail. `docs/` names the same address.
+    static let supportEmail = "contact@indare.app"
     /// App Store ID; with it «Оценить» opens the review page, without it — the system rating sheet.
     static let appStoreID: String? = nil
 

@@ -59,12 +59,10 @@ struct SettingsScreen: View {
                     .dsAppear(index: 2)
 
                 group {
-                    if let email = AppLinks.supportEmail {
-                        row("envelope.fill", swatch: .ocean, title: "Contact Support", trailing: .external) {
-                            writeToSupport(email)
-                        }
-                        divider
+                    row("envelope.fill", swatch: .ocean, title: "Contact Support", trailing: .external) {
+                        writeToSupport(AppLinks.supportEmail)
                     }
+                    divider
                     row("hand.raised.fill", swatch: .lagoon, title: "Privacy Policy", trailing: .external) {
                         open(AppLinks.privacy)
                     }
