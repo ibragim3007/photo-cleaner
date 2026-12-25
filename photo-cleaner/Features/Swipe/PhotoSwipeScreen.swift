@@ -174,7 +174,7 @@ struct PhotoSwipeScreen: View {
         .onChange(of: viewModel.quota.isExhausted) { wasExhausted, isExhausted in
             // The try-out ends on its own summary — no paywall on the way.
             guard !wasExhausted, isExhausted, tour == nil else { return }
-            // The last segment filled: the prize at the end of the bar is earned.
+            // The bar filled up: the prize at the end of the bar is earned.
             compressGift.earn()
             // Premium is offered on «До завтра», once the marked photos and the gift are dealt with.
             PaywallAnalytics.limitReached(viewModel.quota)
@@ -292,7 +292,7 @@ struct PhotoSwipeScreen: View {
 
     // MARK: Daily progress
 
-    /// Five segments for today's swipes; free users see the compression gift at the end.
+    /// One bar for today's swipes; free users see the compression gift at the end.
     private var dailyProgress: some View {
         let quota = viewModel.quota
         // Today's swipe gift is still closed: no portion yet to measure.

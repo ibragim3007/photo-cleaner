@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Under the toolbar: today's swipes as five segments, and at the end the gift they lead to.
+/// Under the toolbar: today's swipes as one solid bar, and at the end the gift they lead to.
 ///
-///  ▬▬▬▬ ▬▬▬▬ ▬▬░░ ░░░░ ░░░░  🎁
+///  ▬▬▬▬▬▬▬▬▬▬▬▬░░░░░░░░░░░░  🎁
 ///                          128 more
 ///
-/// Each segment that fills gives a light tap. With the gift earned the box turns gold and
+/// Each fifth of the way gives a light tap. With the gift earned the box turns gold and
 /// wiggles now and then; once opened it shows a check.
 struct SwipeDailyProgress: View {
     enum GiftMark: Equatable {
@@ -25,9 +25,12 @@ struct SwipeDailyProgress: View {
     /// `nil` — no gift at the end (Premium, videos).
     var gift: GiftMark? = nil
 
-    static let segments = 5
+    /// Light taps along the way; the bar itself has no divisions.
+    private static let milestones = 5
 
-    private var filledSegments: Int { Int((min(1, max(0, fraction)) * Double(Self.segments)).rounded(.down)) }
+    private var clampedFraction: Double { min(1, max(0, fraction)) }
+
+    private var reachedMilestones: Int { Int((clampedFraction * Double(Self.milestones)).rounded(.down)) }
 
     var body: some View {
         VStack(spacing: 5) {
@@ -59,7 +62,7 @@ struct SwipeDailyProgress: View {
         .padding(.bottom, DS.Spacing.xxs)
         .animation(.snappy, value: fraction)
         .animation(.spring(response: 0.4, dampingFraction: 0.7), value: gift)
-        .sensoryFeedback(trigger: filledSegments) { old, new in
+        .sensoryFeedback(trigger: reachedMilestones) { old, new in
             new > old ? .impact(weight: .light, intensity: 0.5) : nil
         }
         .accessibilityElement(children: .ignore)
@@ -67,26 +70,21 @@ struct SwipeDailyProgress: View {
     }
 
     private var bar: some View {
-        HStack(spacing: 4) {
-            ForEach(0..<Self.segments, id: \.self) { index in
-                let fill = min(1, max(0, fraction * Double(Self.segments) - Double(index)))
-                Capsule()
-                    .fill(DS.Palette.stroke)
-                    .overlay(alignment: .leading) {
-                        GeometryReader { geo in
-                            Capsule()
-                                .fill(segmentColor)
-                                .frame(width: geo.size.width * fill)
-                        }
-                    }
-                    .clipShape(Capsule())
+        Capsule()
+            .fill(DS.Palette.stroke)
+            .overlay(alignment: .leading) {
+                GeometryReader { geo in
+                    Capsule()
+                        .fill(barColor)
+                        .frame(width: geo.size.width * clampedFraction)
+                }
             }
-        }
-        .frame(height: 6)
+            .clipShape(Capsule())
+            .frame(height: 6)
     }
 
     /// Gold once the gift is earned: the bar and the box speak the same color.
-    private var segmentColor: Color {
+    private var barColor: Color {
         gift == .ready ? DS.Swatch.gold.fill : DS.Palette.accent
     }
 
