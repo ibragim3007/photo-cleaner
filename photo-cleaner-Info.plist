@@ -5,5 +5,9 @@
 	<!-- Lets SwiftUI / Core Animation run at 120 Hz on ProMotion iPhones; without it they're capped at 60. -->
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<!-- The vault only uses Apple's own encryption (CryptoKit, CommonCrypto), and the network plain HTTPS:
+	     exempt, so App Store Connect doesn't ask about it with every build. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>
