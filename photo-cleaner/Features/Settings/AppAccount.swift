@@ -22,20 +22,28 @@ enum AppLinks {
         appStoreID.flatMap { URL(string: "https://apps.apple.com/app/id\($0)?action=write-review") }
     }
 
-    /// A new letter to `email` that already says which app version and system it's about.
-    static func supportMail(to email: String, version: String, system: String) -> URL? {
+    /// A new letter to `email` that already says which app version and system it's about, and
+    /// the customer's RevenueCat ID, to find their purchases by. Without an ID, that line is left out.
+    static func supportMail(to email: String, version: String, system: String, revenueCatID: String?) -> URL? {
+        var details = "CleanMe \(version) · iOS \(system)"
+        if let revenueCatID { details += "\nRevenueCat ID: \(revenueCatID)" }
         var parts = URLComponents()
         parts.scheme = "mailto"
         parts.path = email
         parts.queryItems = [
             URLQueryItem(name: "subject", value: "CleanMe"),
-            URLQueryItem(name: "body", value: "\n\n\nCleanMe \(version) · iOS \(system)"),
+            URLQueryItem(name: "body", value: "\n\n\n\(details)"),
         ]
         return parts.url
     }
 
     @MainActor static func supportMail(to email: String) -> URL? {
-        supportMail(to: email, version: version, system: UIDevice.current.systemVersion)
+        supportMail(
+            to: email,
+            version: version,
+            system: UIDevice.current.systemVersion,
+            revenueCatID: PremiumAccess.shared.revenueCatID
+        )
     }
 
     /// "1.0 (12)".
