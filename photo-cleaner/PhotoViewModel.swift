@@ -8,16 +8,20 @@ import Combine
 final class PhotoViewModel: ObservableObject {
     @Published private(set) var authorization: PhotoAuthorizationState = .notDetermined
 
+    /// Photos still to review; the first one is the top card.
     @Published private(set) var assets: [PHAsset] = []
-    @Published private(set) var currentIndex: Int = 0
 
     @Published private(set) var deletionQueue: [PHAsset] = []
     @Published private(set) var deletionQueueBytes: Int64 = 0
 
     @Published var isCleaning: Bool = false
-    @Published private(set) var isLoading: Bool = false
+    @Published var deletionError: String?
 
     private let manager: PhotoManager
+
+    private static let pageSize = 50
+    private static let prefetchThreshold = 10
+    @Published private var feed: RandomPhotoFeed?
 
     init(manager: PhotoManager = .shared) {
         self.manager = manager
@@ -28,31 +32,40 @@ final class PhotoViewModel: ObservableObject {
         ByteCountFormatter.string(fromByteCount: deletionQueueBytes, countStyle: .file)
     }
 
-    var hasMoreCards: Bool {
-        currentIndex < assets.count
-    }
+    var isFeedLoaded: Bool { feed != nil }
+    var currentAsset: PHAsset? { assets.first }
+    var hasNextAsset: Bool { assets.count > 1 }
 
     func onAppear() async {
         authorization = manager.currentAuthorization()
         if authorization == .notDetermined {
             authorization = await manager.requestAuthorization()
         }
-        await loadIfNeeded()
+        loadIfNeeded()
     }
 
-    func loadIfNeeded() async {
+    func loadIfNeeded() {
+        guard feed == nil else { return }
+        restartFeed()
+    }
+
+    /// Starts over with a fresh snapshot of the library in a new random order.
+    func restartFeed() {
         guard authorization == .authorized || authorization == .limited else { return }
-        guard assets.isEmpty, !isLoading else { return }
+        assets.removeAll()
+        feed = manager.makeRandomPhotoFeed()
+        loadMoreIfNeeded()
+    }
 
-        isLoading = true
-        defer { isLoading = false }
+    /// Tops the stack up before it runs out, so the feed only ends with the library itself.
+    private func loadMoreIfNeeded() {
+        guard let feed else { return }
+        let queuedIDs = Set(deletionQueue.map { $0.localIdentifier })
 
-        // was: screenshots only
-        // assets = manager.fetchScreenshots(limit: 300)
-
-        // now: random photos from the whole library
-        assets = manager.fetchRandomPhotos(limit: 300)
-        currentIndex = 0
+        while assets.count <= Self.prefetchThreshold, !feed.isExhausted {
+            let page = feed.nextPage(size: Self.pageSize)
+            assets.append(contentsOf: page.filter { !queuedIDs.contains($0.localIdentifier) })
+        }
     }
 
     func thumbnail(for asset: PHAsset, targetSize: CGSize) async -> UIImage? {
@@ -68,21 +81,27 @@ final class PhotoViewModel: ObservableObject {
     }
 
     func swipeLeftDelete(_ asset: PHAsset) {
-        guard !deletionQueue.contains(where: { $0.localIdentifier == asset.localIdentifier }) else {
-            advance()
-            return
+        guard isCurrent(asset) else { return }
+        if !deletionQueue.contains(where: { $0.localIdentifier == asset.localIdentifier }) {
+            deletionQueue.append(asset)
+            deletionQueueBytes += manager.estimatedFileSizeBytes(for: asset)
         }
-        deletionQueue.append(asset)
-        deletionQueueBytes += manager.estimatedFileSizeBytes(for: asset)
         advance()
     }
 
     func swipeRightKeep(_ asset: PHAsset) {
+        guard isCurrent(asset) else { return }
         advance()
     }
 
+    /// A late or repeated swipe must not affect the card that came after it.
+    private func isCurrent(_ asset: PHAsset) -> Bool {
+        currentAsset?.localIdentifier == asset.localIdentifier
+    }
+
     private func advance() {
-        currentIndex = min(currentIndex + 1, assets.count)
+        assets.removeFirst()
+        loadMoreIfNeeded()
     }
 
     func cleanTrash() async {
@@ -92,17 +111,14 @@ final class PhotoViewModel: ObservableObject {
 
         do {
             // IMPORTANT: batch delete => one system confirmation.
+            // Deleted photos have already left the feed, so it just continues from the same place.
             try await manager.delete(assets: deletionQueue)
             deletionQueue.removeAll()
             deletionQueueBytes = 0
-
-            // Simple refresh so deleted items don't reappear in the feed.
-            assets.removeAll()
-            currentIndex = 0
-            await loadIfNeeded()
+        } catch let error as PHPhotosError where error.code == .userCancelled {
+            // The user tapped "Don't Allow" in the system dialog: keep the queue as is.
         } catch {
-            // MVP: keep it silent-ish; you can surface an alert later.
-            // print("Delete failed:", error)
+            deletionError = error.localizedDescription
         }
     }
 

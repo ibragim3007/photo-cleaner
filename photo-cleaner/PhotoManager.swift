@@ -70,101 +70,54 @@ final class PhotoManager {
 
     // MARK: Fetching (Random Photos)
 
-    /// Random images across the whole library.
-    /// Note: This returns random assets by randomly sampling indices from PHFetchResult.
-    func fetchRandomPhotos(limit: Int = 250) -> [PHAsset] {
+    /// Endless-style feed over the whole library: random order, no repeats.
+    func makeRandomPhotoFeed() -> RandomPhotoFeed {
         let options = PHFetchOptions()
         options.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
         // No sort needed for randomness.
-
-        let result = PHAsset.fetchAssets(with: options)
-        let total = result.count
-        guard total > 0 else { return [] }
-
-        let count = min(limit, total)
-        if count == total {
-            var all: [PHAsset] = []
-            all.reserveCapacity(total)
-            result.enumerateObjects { asset, _, _ in all.append(asset) }
-            all.shuffle()
-            return all
-        }
-
-        var chosen = Set<Int>()
-        chosen.reserveCapacity(count)
-        while chosen.count < count {
-            chosen.insert(Int.random(in: 0..<total))
-        }
-
-        var assets: [PHAsset] = []
-        assets.reserveCapacity(count)
-        for idx in chosen {
-            assets.append(result.object(at: idx))
-        }
-        assets.shuffle()
-        return assets
+        return RandomPhotoFeed(result: PHAsset.fetchAssets(with: options))
     }
 
     // MARK: Thumbnails
 
+    /// Returns nil if the image could not be loaded or the calling task was cancelled.
+    /// iCloud originals can take a while, so there is no short timeout here.
     func requestThumbnail(
         for asset: PHAsset,
         targetSize: CGSize,
         contentMode: PHImageContentMode = .aspectFit // <-- was .aspectFill
     ) async -> UIImage? {
-        await withCheckedContinuation { continuation in
-            let options = PHImageRequestOptions()
-            // High quality reduces (but does not eliminate) multi-callback behavior.
-            options.deliveryMode = .highQualityFormat
-            options.resizeMode = .fast
-            options.isNetworkAccessAllowed = true
+        let options = PHImageRequestOptions()
+        options.deliveryMode = .highQualityFormat
+        options.resizeMode = .fast
+        options.isNetworkAccessAllowed = true
 
-            let lock = NSLock()
-            var didResume = false
-            var bestSoFar: UIImage? = nil
+        let request = ImageRequest(imageManager: imageManager)
 
-            // Fallback: if PhotoKit only gives us a degraded image, don't hang forever.
-            let fallbackDelay: TimeInterval = 0.25
-            DispatchQueue.main.asyncAfter(deadline: .now() + fallbackDelay) {
-                lock.lock()
-                defer { lock.unlock() }
-                guard !didResume else { return }
-                didResume = true
-                continuation.resume(returning: bestSoFar)
-            }
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                guard request.begin(continuation) else { return }
 
-            _ = self.imageManager.requestImage(
-                for: asset,
-                targetSize: targetSize,
-                contentMode: contentMode,
-                options: options
-            ) { image, info in
-                let isDegraded = (info?[PHImageResultIsDegradedKey] as? Bool) ?? false
-                let isCancelled = (info?[PHImageCancelledKey] as? Bool) ?? false
-                let error = info?[PHImageErrorKey] as? NSError
+                let requestID = imageManager.requestImage(
+                    for: asset,
+                    targetSize: targetSize,
+                    contentMode: contentMode,
+                    options: options
+                ) { image, info in
+                    let isDegraded = (info?[PHImageResultIsDegradedKey] as? Bool) ?? false
+                    let hasError = info?[PHImageErrorKey] != nil
 
-                lock.lock()
-                defer { lock.unlock() }
-
-                guard !didResume else { return }
-
-                if isCancelled || error != nil {
-                    didResume = true
-                    continuation.resume(returning: nil)
-                    return
-                }
-
-                if let image {
-                    bestSoFar = image
-                    // Prefer the final (non-degraded) result.
-                    if !isDegraded {
-                        didResume = true
-                        continuation.resume(returning: image)
-                        return
+                    if isDegraded && !hasError {
+                        // The final image is still on its way.
+                        request.storeDegraded(image)
+                    } else {
+                        request.finish(with: image)
                     }
                 }
-                // If it's degraded, wait for the final callback; fallback timer handles "final never arrives".
+                request.setRequestID(requestID)
             }
+        } onCancel: {
+            request.cancel()
         }
     }
 
@@ -193,12 +146,18 @@ final class PhotoManager {
 
     /// Deletes all queued assets in ONE transaction so the system confirmation popup appears only once.
     func delete(assets: [PHAsset]) async throws {
-        guard !assets.isEmpty else { return }
+        // Skip photos that were already removed elsewhere (e.g. in the Photos app).
+        let existing = PHAsset.fetchAssets(
+            withLocalIdentifiers: assets.map { $0.localIdentifier },
+            options: nil
+        )
+        guard existing.count > 0 else { return }
 
+        // PhotoKit runs both closures on a background queue, so they must not be MainActor-isolated.
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            PHPhotoLibrary.shared().performChanges({
-                PHAssetChangeRequest.deleteAssets(assets as NSArray)
-            }, completionHandler: { success, error in
+            PHPhotoLibrary.shared().performChanges({ @Sendable in
+                PHAssetChangeRequest.deleteAssets(existing)
+            }, completionHandler: { @Sendable success, error in
                 if let error = error {
                     continuation.resume(throwing: error)
                     return
@@ -231,5 +190,96 @@ final class PhotoManager {
         let cellPoints = floor(available / columns)
         let px = cellPoints * UIScreen.main.scale
         return CGSize(width: px, height: px)
+    }
+}
+
+// MARK: - Random feed
+
+/// Walks a snapshot of the library in random order, one page at a time.
+final class RandomPhotoFeed {
+    private let result: PHFetchResult<PHAsset>
+    private var remainingIndices: [Int]
+
+    init(result: PHFetchResult<PHAsset>) {
+        self.result = result
+        self.remainingIndices = Array(0..<result.count).shuffled()
+    }
+
+    var isExhausted: Bool { remainingIndices.isEmpty }
+
+    func nextPage(size: Int) -> [PHAsset] {
+        let page = remainingIndices.suffix(size)
+        remainingIndices.removeLast(page.count)
+        guard !page.isEmpty else { return [] }
+        return result.objects(at: IndexSet(page)).shuffled()
+    }
+}
+
+// MARK: - Image request
+
+/// Bridges one PhotoKit image request to a continuation and resumes it exactly once,
+/// whichever comes first: the final image, an error or task cancellation.
+private nonisolated final class ImageRequest: @unchecked Sendable {
+    private let imageManager: PHImageManager
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<UIImage?, Never>?
+    private var requestID: PHImageRequestID?
+    private var degradedImage: UIImage?
+    private var isCancelled = false
+
+    init(imageManager: PHImageManager) {
+        self.imageManager = imageManager
+    }
+
+    /// Returns false (and resumes with nil) if the task was cancelled before the request started.
+    func begin(_ continuation: CheckedContinuation<UIImage?, Never>) -> Bool {
+        lock.lock()
+        if isCancelled {
+            lock.unlock()
+            continuation.resume(returning: nil)
+            return false
+        }
+        self.continuation = continuation
+        lock.unlock()
+        return true
+    }
+
+    func setRequestID(_ id: PHImageRequestID) {
+        lock.lock()
+        requestID = id
+        let shouldCancel = isCancelled
+        lock.unlock()
+        if shouldCancel {
+            imageManager.cancelImageRequest(id)
+        }
+    }
+
+    func storeDegraded(_ image: UIImage?) {
+        lock.lock()
+        degradedImage = image
+        lock.unlock()
+    }
+
+    func finish(with image: UIImage?) {
+        lock.lock()
+        let pending = continuation
+        continuation = nil
+        let finalImage = image ?? degradedImage
+        lock.unlock()
+        pending?.resume(returning: finalImage)
+    }
+
+    func cancel() {
+        lock.lock()
+        isCancelled = true
+        let pending = continuation
+        continuation = nil
+        let id = requestID
+        lock.unlock()
+
+        if let id {
+            imageManager.cancelImageRequest(id)
+        }
+        pending?.resume(returning: nil)
     }
 }

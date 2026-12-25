@@ -23,6 +23,17 @@ struct DeletionQueueView: View {
         }
         .navigationTitle("To Delete")
         .navigationBarTitleDisplayMode(.inline)
+        .alert(
+            "Couldn't delete photos",
+            isPresented: Binding(
+                get: { viewModel.deletionError != nil },
+                set: { if !$0 { viewModel.deletionError = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(viewModel.deletionError ?? "")
+        }
     }
 
     private var header: some View {
@@ -51,6 +62,7 @@ private struct DeletionQueueCell: View {
     @ObservedObject var viewModel: PhotoViewModel
 
     @State private var image: UIImage?
+    @State private var didFail = false
 
     var body: some View {
         ZStack {
@@ -64,6 +76,9 @@ private struct DeletionQueueCell: View {
                     .scaledToFit()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipped()
+            } else if didFail {
+                Image(systemName: "exclamationmark.triangle")
+                    .foregroundStyle(.secondary)
             } else {
                 ProgressView()
             }
@@ -86,10 +101,14 @@ private struct DeletionQueueCell: View {
         .aspectRatio(1, contentMode: .fit)
         .task(id: asset.localIdentifier) {
             image = nil
+            didFail = false
             let scale = UIScreen.main.scale
             let target = CGSize(width: 320 * scale, height: 320 * scale)
             // Для aspectFit отображения — просим PhotoKit отдать thumbnail под aspectFit.
-            image = await viewModel.thumbnail(for: asset, targetSize: target, contentMode: .aspectFit)
+            let loaded = await viewModel.thumbnail(for: asset, targetSize: target, contentMode: .aspectFit)
+            guard !Task.isCancelled else { return }
+            image = loaded
+            didFail = loaded == nil
         }
     }
 }
