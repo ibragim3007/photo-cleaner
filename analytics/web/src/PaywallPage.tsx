@@ -184,7 +184,7 @@ export function PaywallPage({ report }: { report: PaywallReport }) {
           />
         </Card>
 
-        <Card title="Подарок после закрытия" note="Месяц на 5 минут, на 2-м, 5-м, 8-м… запуске">
+        <Card title="Подарок после закрытия" note="Месяц на 1 час, на 2-м, 5-м, 8-м… запуске">
           <Bars
             whole={gift.shown}
             empty="Подарок ещё не показывали"

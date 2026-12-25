@@ -4,7 +4,7 @@ import Foundation
 ///
 /// - **Every launch** opens the paywall over Home, except the first: that one ends
 ///   onboarding with the paywall already.
-/// - **The gift** (the month, for a few minutes) follows the first closed paywall of every
+/// - **The gift** (the month, for an hour) follows the first closed paywall of every
 ///   third launch, starting with the second: launches 2, 5, 8, 11…
 @MainActor
 final class PaywallSchedule {
@@ -15,7 +15,7 @@ final class PaywallSchedule {
     /// The gift comes back every this many launches.
     static let giftEveryLaunches = 3
     /// How long the gift lasts on screen before it burns.
-    static let giftLifetime: Duration = .seconds(5 * 60)
+    static let giftLifetime: Duration = .seconds(60 * 60)
 
     private(set) var launches: Int
 

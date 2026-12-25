@@ -729,14 +729,14 @@ struct ConfettiPiece {
 }
 
 
-/// «04:59» in two big tiles, minutes and seconds, each split like a flip clock. Red in the
+/// «59:59» in two big tiles, minutes and seconds, each split like a flip clock. Red in the
 /// last minute.
 private struct GiftCountdownTiles: View {
     let deadline: Date
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            let left = deadline == .distantFuture ? 300 : max(0, Int(deadline.timeIntervalSince(context.date).rounded(.up)))
+            let left = deadline == .distantFuture ? Int(PaywallSchedule.giftLifetime.components.seconds) : max(0, Int(deadline.timeIntervalSince(context.date).rounded(.up)))
             let urgent = left < 60
             HStack(alignment: .top, spacing: DS.Spacing.xs) {
                 tile(left / 60, label: "min", urgent: urgent)
@@ -851,7 +851,7 @@ struct DriftDot {
         gift: .demo("$rc_monthly", .month, 999, "999 ₽"),
         reference: .demo("$rc_weekly", .week, 599, "599 ₽"),
         subtitle: "Free up 11 GB and clean without limits.",
-        deadline: .now + 300,
+        deadline: .now + 3600,
         onOpen: {},
         onRevealed: {}
     ) {

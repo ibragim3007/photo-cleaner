@@ -7,7 +7,7 @@ import SwiftUI
 ///
 /// 1. **Main** — how much the gallery could give back, two plans side by side, one button.
 /// 2. **Gift** — on every third launch (2, 5, 8…), closing the paywall brings a gift box
-///    (`PaywallGiftStage`). Opened, it gives the month for five minutes, with a countdown
+///    (`PaywallGiftStage`). Opened, it gives the month for an hour, with a countdown
 ///    (see `PaywallSchedule`). When the time is up or it's closed, it's gone until the next
 ///    gift launch.
 ///
@@ -605,7 +605,7 @@ struct PaywallView: View {
                 PaywallAnalytics.giftOpened(source)
             },
             onRevealed: {
-                // The five minutes start once the offer can be read.
+                // The hour starts once the offer can be read.
                 giftDeadline = .now + TimeInterval(PaywallSchedule.giftLifetime.components.seconds)
                 revealClose(after: 1.6)
             }
