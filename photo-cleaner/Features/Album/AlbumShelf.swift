@@ -137,6 +137,7 @@ final class AlbumShelf {
             album = created
         }
         markUsed(album.id)
+        ActivityLog.filedInAlbum()
         Task { await refresh() }
         return album
     }
@@ -144,6 +145,7 @@ final class AlbumShelf {
     /// Takes the asset back out (undo).
     func unfile(_ asset: PHAsset, fromAlbumWithID id: String) async {
         try? await manager.remove(asset, fromAlbumWithID: id)
+        ActivityLog.filedInAlbum(-1)
         Task { await refresh() }
     }
 

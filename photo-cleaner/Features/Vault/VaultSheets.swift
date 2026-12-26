@@ -325,7 +325,8 @@ struct VaultShareSheet: UIViewControllerRepresentable {
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
         let controller = UIActivityViewController(activityItems: urls, applicationActivities: nil)
-        controller.completionWithItemsHandler = { _, _, _, _ in
+        controller.completionWithItemsHandler = { _, completed, _, _ in
+            if completed { ActivityLog.shared(urls.count) }
             urls.forEach { try? FileManager.default.removeItem(at: $0) }
         }
         return controller

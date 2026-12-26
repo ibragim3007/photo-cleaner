@@ -3,11 +3,11 @@ import SwiftUI
 /// One achievement up close: when it was earned, or how much is left.
 struct AchievementSheet: View {
     let achievement: Achievement
-    let freed: Int64
+    let progress: AchievementProgress
 
     @State private var height: CGFloat = 420
 
-    private var isUnlocked: Bool { achievement.bytes <= freed }
+    private var isUnlocked: Bool { progress.isUnlocked(achievement) }
 
     var body: some View {
         VStack(spacing: DS.Spacing.l) {
@@ -18,7 +18,7 @@ struct AchievementSheet: View {
                     .dsFont(DS.Typography.title)
                     .foregroundStyle(DS.Palette.textPrimary)
                     .accessibilityAddTraits(.isHeader)
-                Text(isUnlocked ? achievement.detail : String(localized: "Free up \(achievement.bytesText) to earn it"))
+                Text(isUnlocked ? achievement.detail : achievement.howTo)
                     .dsFont(DS.Typography.body)
                     .foregroundStyle(DS.Palette.textSecondary)
             }
@@ -28,10 +28,10 @@ struct AchievementSheet: View {
                 Text(earned)
                     .dsFont(DS.Typography.caption)
                     .foregroundStyle(DS.Palette.textSecondary)
-            } else {
+            } else if achievement.goal > 1 {
                 VStack(spacing: DS.Spacing.xs) {
-                    AchievementBar(progress: achievement.progress(at: freed))
-                    Text("\(DS.Format.bytes(achievement.bytes - freed)) to go")
+                    AchievementBar(progress: progress.fraction(achievement))
+                    Text(achievement.standing(in: progress))
                         .dsFont(DS.Typography.caption)
                         .monospacedDigit()
                         .foregroundStyle(DS.Palette.textSecondary)
@@ -50,10 +50,9 @@ struct AchievementSheet: View {
     }
 
     private var earned: String {
-        guard let date = CleanupStats.date(of: achievement) else {
-            return String(localized: "\(achievement.bytesText) freed")
-        }
-        return "\(String(localized: "\(achievement.bytesText) freed")) · \(DS.Format.date(date))"
+        let goal = achievement.track == .space ? String(localized: "\(achievement.goalText) freed") : achievement.goalText
+        guard let date = achievement.date() else { return goal }
+        return "\(goal) · \(DS.Format.date(date))"
     }
 }
 
@@ -150,5 +149,5 @@ struct AchievementCelebration: View {
 }
 
 #Preview("Locked") {
-    AchievementSheet(achievement: .moon, freed: 12_000_000_000)
+    AchievementSheet(achievement: .moon, progress: AchievementProgress(values: [.space: 12_000_000_000]))
 }

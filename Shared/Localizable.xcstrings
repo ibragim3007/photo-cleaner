@@ -5739,16 +5739,6 @@
         }
       }
     },
-    "Clean up a little to earn your first achievement" : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Удалите немного лишнего и получите первое достижение"
-          }
-        }
-      }
-    },
     "Clean Up My Photos" : {
       "localizations" : {
         "ru" : {
@@ -17171,6 +17161,890 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Начнём с чистого листа"
+          }
+        }
+      }
+    },
+    "Days in a Row" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дни подряд"
+          }
+        }
+      }
+    },
+    "Exploring the App" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Знакомство с приложением"
+          }
+        }
+      }
+    },
+    "Sorting into Albums" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Порядок в альбомах"
+          }
+        }
+      }
+    },
+    "Sharing Photos" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поделиться фото"
+          }
+        }
+      }
+    },
+    "Hiding in the Vault" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спрятано в сейфе"
+          }
+        }
+      }
+    },
+    "First Spark" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Первая искра"
+          }
+        }
+      }
+    },
+    "Full Week" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Целая неделя"
+          }
+        }
+      }
+    },
+    "On Fire" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В огне"
+          }
+        }
+      }
+    },
+    "Thirty Sunrises" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тридцать рассветов"
+          }
+        }
+      }
+    },
+    "Iron Will" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Железная воля"
+          }
+        }
+      }
+    },
+    "Hundred Club" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клуб сотни"
+          }
+        }
+      }
+    },
+    "Curious" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Любопытство"
+          }
+        }
+      }
+    },
+    "Explorer" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Исследова­тель"
+          }
+        }
+      }
+    },
+    "Full Set" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Полный набор"
+          }
+        }
+      }
+    },
+    "Shortcut" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Короткий путь"
+          }
+        }
+      }
+    },
+    "Neat Stack" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ровная стопка"
+          }
+        }
+      }
+    },
+    "Curator" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Куратор"
+          }
+        }
+      }
+    },
+    "Archivist" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Архивариус"
+          }
+        }
+      }
+    },
+    "Look at This!" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Смотри, что есть!"
+          }
+        }
+      }
+    },
+    "Good Company" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Душа компании"
+          }
+        }
+      }
+    },
+    "To the World" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На весь мир"
+          }
+        }
+      }
+    },
+    "First Duel" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Первая дуэль"
+          }
+        }
+      }
+    },
+    "Contender" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Претендент"
+          }
+        }
+      }
+    },
+    "Champion" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чемпион"
+          }
+        }
+      }
+    },
+    "Secret Keeper" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хранитель тайн"
+          }
+        }
+      }
+    },
+    "Lock and Key" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Под замком"
+          }
+        }
+      }
+    },
+    "Top Secret" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Совсем секретно"
+          }
+        }
+      }
+    },
+    "Three days in a row. The fire has caught." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Три дня подряд. Огонёк разгорелся."
+          }
+        }
+      }
+    },
+    "Seven days without a miss." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Семь дней без единого пропуска."
+          }
+        }
+      }
+    },
+    "Two weeks in a row. Nothing can put you out." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Две недели подряд. Вас уже не потушить."
+          }
+        }
+      }
+    },
+    "A whole month, every single day." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Целый месяц, каждый день."
+          }
+        }
+      }
+    },
+    "Sixty days in a row. That's character." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шестьдесят дней подряд. Вот это характер."
+          }
+        }
+      }
+    },
+    "A hundred days in a row. Few people get here." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сто дней подряд. Сюда доходят единицы."
+          }
+        }
+      }
+    },
+    "Three modes tried. There's more to see." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Три режима уже знакомы. А ведь это не всё!"
+          }
+        }
+      }
+    },
+    "Five modes behind you. You know your way around." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пять режимов позади. Вы здесь как дома."
+          }
+        }
+      }
+    },
+    "You've tried every mode in the app." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы заглянули во все режимы приложения."
+          }
+        }
+      }
+    },
+    "You compressed right from Photos, without opening the app." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы сжали файл прямо из «Фото», не открывая приложение."
+          }
+        }
+      }
+    },
+    "The first ten are where they belong." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Первые десять лежат на своих местах."
+          }
+        }
+      }
+    },
+    "Fifty photos sorted. Your library is turning into a gallery." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пятьдесят фото разложены. Медиатека становится галереей."
+          }
+        }
+      }
+    },
+    "Two hundred photos sorted. Now you can find anything." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Двести фото разложены. Теперь найдётся всё."
+          }
+        }
+      }
+    },
+    "Good shots are meant to be seen." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хорошие кадры должны видеть."
+          }
+        }
+      }
+    },
+    "Ten photos shared. Your friends are in the picture." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Десять фото отправлены. Друзья в курсе всего."
+          }
+        }
+      }
+    },
+    "Fifty photos shared. You're a media outlet now." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пятьдесят фото отправлены. Вы уже почти телеканал."
+          }
+        }
+      }
+    },
+    "The first winner has been chosen." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Первый победитель выбран."
+          }
+        }
+      }
+    },
+    "Ten tournaments. You have an eye for a good shot." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Десять турниров. У вас глаз намётан."
+          }
+        }
+      }
+    },
+    "Thirty tournaments. The best shots all know you." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тридцать турниров. Лучшие кадры знают вас в лицо."
+          }
+        }
+      }
+    },
+    "The first ten secrets are safe." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Первые десять секретов под защитой."
+          }
+        }
+      }
+    },
+    "Fifty files under lock, and only you have the key." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пятьдесят файлов под замком, и ключ только у вас."
+          }
+        }
+      }
+    },
+    "Two hundred files that nobody else will see." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Двести файлов, которых больше никто не увидит."
+          }
+        }
+      }
+    },
+    "All modes" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все режимы"
+          }
+        }
+      }
+    },
+    "Compress from Photos" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сжать из «Фото»"
+          }
+        }
+      }
+    },
+    "Open every mode in the app" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте каждый режим приложения"
+          }
+        }
+      }
+    },
+    "In the Photos app, tap Share on a photo or video, choose CleanMe and compress it" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В приложении «Фото» нажмите «Поделиться» под фото или видео, выберите CleanMe и сожмите файл"
+          }
+        }
+      }
+    },
+    "Clean up a little, and this figure will grow" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалите немного лишнего, и эта цифра вырастет"
+          }
+        }
+      }
+    },
+    "%lld modes" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mode"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld modes"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld режима"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld режимов"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld режим"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld режима"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld tournaments" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tournament"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tournaments"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld турнира"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld турниров"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld турнир"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld турнира"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Open the app %lld days in a row" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Open the app %lld day in a row"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Open the app %lld days in a row"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Заходите в приложение %lld дня подряд"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Заходите в приложение %lld дней подряд"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Заходите в приложение %lld день подряд"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Заходите в приложение %lld дня подряд"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Open %lld different modes on the Home screen" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Open %lld mode on the Home screen"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Open %lld different modes on the Home screen"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Откройте %lld разных режима на главном экране"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Откройте %lld разных режимов на главном экране"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Откройте %lld режим на главном экране"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Откройте %lld разных режима на главном экране"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Add %lld photos or videos to albums while swiping" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %lld photo or video to an album while swiping"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %lld photos or videos to albums while swiping"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разложите %lld фото или видео по альбомам, когда свайпаете"
+          }
+        }
+      }
+    },
+    "Share %lld photos or videos from the app" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Share %lld photo or video from the app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Share %lld photos or videos from the app"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поделитесь %lld фото или видео из приложения"
+          }
+        }
+      }
+    },
+    "Finish %lld photo tournaments: a series or a cup" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Finish %lld photo tournament: a series or a cup"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Finish %lld photo tournaments: a series or a cup"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Доиграйте %lld турнира фото: серию или кубок"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Доиграйте %lld турниров фото: серии или кубки"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Доиграйте %lld турнир фото: серию или кубок"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Доиграйте %lld турнира фото: серию или кубок"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Hide %lld photos or videos in your vault" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hide %lld photo or video in your vault"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hide %lld photos or videos in your vault"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спрячьте в сейф %lld фото или видео"
           }
         }
       }

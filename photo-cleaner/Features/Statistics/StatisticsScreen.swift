@@ -1,16 +1,20 @@
 import SwiftUI
 
-/// What the cleaning has added up to: the freed space and the next goal first,
-/// then the achievements, then the numbers. Outside of it only the card in Settings shows achievements.
+/// What the cleaning has added up to: the freed space and the next goal first, then the
+/// achievements by section or the numbers. Outside of it only the card in Settings shows achievements.
 struct StatisticsScreen: View {
+    private enum Tab: CaseIterable { case achievements, numbers }
+
     /// Only a signal that something was freed; the figures come from `CleanupStats`.
     @AppStorage(CleanupProgress.key) private var freedBytes = 0
     @State private var stats = CleanupStats.read()
-    /// Badges shown in color. New ones wait for their celebration.
-    @State private var revealed = Achievement.celebratedCount()
+    @State private var progress = AchievementProgress.read()
+    @State private var tab = Tab.achievements
+    /// What has had its celebration: a new badge gets its color only after it.
+    @State private var revealed = Achievement.celebrated()
     @State private var opened: Achievement?
     @State private var celebration: Celebration?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var vaultLock = VaultLock.shared
 
     private struct Celebration: Identifiable {
         let achievement: Achievement
@@ -19,18 +23,38 @@ struct StatisticsScreen: View {
         var id: String { achievement.id }
     }
 
-    private var unlockedCount: Int { Achievement.unlocked(at: stats.freed).count }
+    private var sections: [AchievementSection] { AchievementSection.shown(isVaultHidden: vaultLock.isHidden) }
+
+    /// Earned, celebrated or not.
+    private var unlocked: Set<Achievement> {
+        Set(sections.flatMap(\.achievements).filter(progress.isUnlocked))
+    }
 
     var body: some View {
+        // An undone swipe can take a celebrated one back.
+        let unlocked = unlocked
         ScrollView {
-            VStack(spacing: DS.Spacing.xl) {
-                FreedHeroCard(freed: stats.freed)
+            VStack(spacing: DS.Spacing.l) {
+                FreedHeroCard(freed: stats.freed, progress: progress)
                     .dsAppear(index: 0)
-                achievements
-                    .dsAppear(index: 1)
+                // Before the first cleanup there are no numbers to switch to.
                 if stats.freed > 0 {
+                    DSSegmentedPicker(selection: $tab, options: Tab.allCases) { tab, _ in
+                        Text(tab == .achievements ? "Achievements" : "By the Numbers")
+                            .dsFont(DS.Typography.button)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .dsAppear(index: 1)
+                }
+                switch tab {
+                case .achievements:
+                    ForEach(Array(sections.enumerated()), id: \.element) { index, section in
+                        AchievementSectionCard(section: section, progress: progress, revealed: revealed.intersection(unlocked)) { opened = $0 }
+                            .dsAppear(index: index + 2)
+                    }
+                case .numbers:
                     CleanupNumbersCard(stats: stats)
-                        .dsAppear(index: 2)
                 }
             }
             .padding(.horizontal, DS.Spacing.screen)
@@ -42,90 +66,41 @@ struct StatisticsScreen: View {
         .navigationTitle("Statistics")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $opened) { achievement in
-            AchievementSheet(achievement: achievement, freed: stats.freed)
+            AchievementSheet(achievement: achievement, progress: progress)
         }
         .fullScreenCover(item: $celebration, onDismiss: revealNew) { celebration in
             AchievementCelebration(achievement: celebration.achievement, others: celebration.others)
         }
-        .onChange(of: freedBytes) { stats = CleanupStats.read() }
-        .task(id: unlockedCount) { await celebrateNew() }
+        .onAppear(perform: refresh)
+        .onChange(of: freedBytes, refresh)
+        .task(id: unlocked) { await celebrateNew() }
     }
 
-    // MARK: Achievements
-
-    private var achievements: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.l) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Achievements")
-                    .dsFont(DS.Typography.headline)
-                    .foregroundStyle(DS.Palette.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                Text("\(revealed) of \(Achievement.allCases.count)")
-                    .dsFont(DS.Typography.caption)
-                    .monospacedDigit()
-                    .foregroundStyle(DS.Palette.textSecondary)
-                    .contentTransition(.numericText())
-            }
-
-            LazyVGrid(
-                columns: [GridItem(.flexible(), spacing: DS.Spacing.s, alignment: .top), GridItem(.flexible(), alignment: .top)],
-                spacing: DS.Spacing.xl
-            ) {
-                ForEach(Array(Achievement.allCases.enumerated()), id: \.element) { index, achievement in
-                    cell(achievement, index: index)
-                }
-            }
-        }
-        .padding(DS.Spacing.l)
-        .dsSurface()
-    }
-
-    private func cell(_ achievement: Achievement, index: Int) -> some View {
-        let isUnlocked = index < revealed
-        return Button {
-            DSHaptics.shared.play(.tap)
-            opened = achievement
-        } label: {
-            VStack(spacing: DS.Spacing.xs) {
-                AchievementBadge(achievement: achievement, isUnlocked: isUnlocked)
-                    .animation(DS.Motion.entrance.delay(reduceMotion ? 0 : Double(index) * DS.Motion.stagger), value: isUnlocked)
-                VStack(spacing: 2) {
-                    Text(achievement.title)
-                        .dsFont(DS.Typography.callout)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(isUnlocked ? DS.Palette.textPrimary : DS.Palette.textSecondary)
-                    Text(achievement.bytesText)
-                        .dsFont(DS.Typography.caption)
-                        .foregroundStyle(DS.Palette.textSecondary)
-                }
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(DSPressableButtonStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(isUnlocked ? Text("Unlocked") : Text("Locked"))
+    private func refresh() {
+        stats = CleanupStats.read()
+        progress = AchievementProgress.read()
     }
 
     // MARK: Celebration
 
-    /// One celebration for everything earned since the last visit, for the highest of them.
+    /// One celebration for everything earned since the last visit, for the highest step of them.
     private func celebrateNew() async {
-        let unlocked = Achievement.unlocked(at: stats.freed)
-        guard unlocked.count > revealed, let top = unlocked.last else { return }
-        // The screen settles first, so the grid is seen before it changes.
+        let new = Achievement.allCases.filter { unlocked.contains($0) && !revealed.contains($0) }
+        func step(_ achievement: Achievement) -> Int {
+            Achievement.all(in: achievement.track).firstIndex(of: achievement) ?? 0
+        }
+        guard let top = new.max(by: { step($0) < step($1) }) else { return }
+        // The screen settles first, so the badges are seen before they change.
         try? await Task.sleep(for: .milliseconds(700))
         guard !Task.isCancelled else { return }
         opened = nil
-        Achievement.markCelebrated(unlocked.count)
-        celebration = Celebration(achievement: top, others: unlocked.count - revealed - 1)
+        tab = .achievements
+        Achievement.markCelebrated(revealed.union(new))
+        celebration = Celebration(achievement: top, others: new.count - 1)
     }
 
     private func revealNew() {
-        withAnimation(DS.Motion.standard) { revealed = max(revealed, Achievement.celebratedCount()) }
+        withAnimation(DS.Motion.standard) { revealed = Achievement.celebrated() }
     }
 }
 
@@ -134,6 +109,7 @@ struct StatisticsScreen: View {
 /// The one loud element: everything freed so far and the way to the next badge.
 private struct FreedHeroCard: View {
     let freed: Int64
+    let progress: AchievementProgress
 
     @State private var shown: Double = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -175,7 +151,7 @@ private struct FreedHeroCard: View {
 
     private var caption: String {
         let photos = Int(freed / Self.photoBytes)
-        guard photos >= 10 else { return String(localized: "Clean up a little to earn your first achievement") }
+        guard photos >= 10 else { return String(localized: "Clean up a little, and this figure will grow") }
         // An estimate reads better round: two leading digits are enough.
         var step = 1
         while photos / step >= 100 { step *= 10 }
@@ -184,11 +160,11 @@ private struct FreedHeroCard: View {
 
     @ViewBuilder
     private var goal: some View {
-        let row = AchievementGoal(freed: freed, shown: shown, fill: .white, track: .white.opacity(0.28))
-        if Achievement.next(after: freed) == nil {
-            row
-        } else {
-            row
+        if let next = progress.next(in: .space) {
+            AchievementGoal(
+                achievement: next, progress: progress, shown: shown / Double(next.goal),
+                fill: .white, track: .white.opacity(0.28)
+            )
                 .padding(DS.Spacing.s)
                 .background(RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous).fill(.black.opacity(0.16)))
         }

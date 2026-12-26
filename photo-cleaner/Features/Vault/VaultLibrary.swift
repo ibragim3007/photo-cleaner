@@ -156,6 +156,8 @@ final class VaultLibrary {
             }
         }
         refreshCount()
+        SharedActivity.recordHidden(added.count)
+        Achievement.dateShared(.read())
         DSHaptics.shared.play(.save)
         if announce {
             toast = DSToastMessage(

@@ -1,7 +1,6 @@
 import Foundation
 
-/// The story behind `CleanupProgress.freedBytes`: when the space was freed, by what,
-/// and when each achievement was reached. The details are kept since the statistics screen
+/// The story behind `CleanupProgress.freedBytes`: when the space was freed and by what. The details are kept since the statistics screen
 /// appeared, so on older installs they add up to less than the total.
 nonisolated struct CleanupStats: Equatable {
     struct Month: Equatable {
@@ -24,8 +23,6 @@ nonisolated struct CleanupStats: Equatable {
     private static let biggestKey = "cleanupStats.biggest"
     /// "202612" → bytes.
     private static let monthsKey = "cleanupStats.months"
-    /// `Achievement.rawValue` → date.
-    private static let achievedKey = "cleanupStats.achieved"
 
     static func read(from defaults: UserDefaults = .standard) -> CleanupStats {
         CleanupStats(
@@ -62,19 +59,10 @@ nonisolated struct CleanupStats: Equatable {
         months["\((parts.year ?? 0) * 100 + (parts.month ?? 0))", default: 0] += Int(bytes)
         defaults.set(months, forKey: monthsKey)
 
-        let reached = Achievement.allCases.filter { $0.bytes > freedBefore && $0.bytes <= freedBefore + bytes }
-        guard !reached.isEmpty else { return }
-        var dates = defaults.dictionary(forKey: achievedKey) ?? [:]
-        for achievement in reached { dates[achievement.rawValue] = now }
-        defaults.set(dates, forKey: achievedKey)
+        Achievement.date(.space, from: freedBefore, to: freedBefore + bytes, in: defaults, now: now)
     }
 
     private static func savedMonths(in defaults: UserDefaults) -> [String: Int] {
         defaults.dictionary(forKey: monthsKey) as? [String: Int] ?? [:]
-    }
-
-    /// `nil` when it was reached before dates were kept.
-    static func date(of achievement: Achievement, in defaults: UserDefaults = .standard) -> Date? {
-        defaults.dictionary(forKey: achievedKey)?[achievement.rawValue] as? Date
     }
 }

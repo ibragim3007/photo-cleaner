@@ -23,7 +23,7 @@ final class SwipeSharer {
         Self.clearLeftovers()
         guard let url = try? await Self.file(for: asset) else { return false }
 
-        return await withCheckedContinuation { continuation in
+        let isSent = await withCheckedContinuation { continuation in
             guard let presenter = Self.topViewController() else {
                 continuation.resume(returning: false)
                 return
@@ -40,6 +40,8 @@ final class SwipeSharer {
             }
             presenter.present(controller, animated: true)
         }
+        if isSent { ActivityLog.shared() }
+        return isSent
     }
 
     /// A deck's «Поделиться» swipe that asks first.

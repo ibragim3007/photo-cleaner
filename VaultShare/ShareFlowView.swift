@@ -216,6 +216,8 @@ struct ShareFlowView: View {
             return
         }
 
+        SharedActivity.recordHidden(items.count)
+
         // With library access the originals go right here (one system prompt);
         // without it, the app offers to remove them the next time the vault opens.
         let outcome = await ShareLibrary.removeOriginals(of: media)
@@ -368,6 +370,7 @@ struct ShareFlowView: View {
             progress = base + share
         }
         results = done
+        if !done.isEmpty { SharedActivity.recordCompressedFromPhotos(done.count) }
         DSHaptics.shared.play(done.isEmpty ? .tap : .save)
         step = .compressed
     }

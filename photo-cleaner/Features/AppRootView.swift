@@ -21,6 +21,7 @@ struct AppRootView: View {
                         .navigationDestination(for: AppRoute.self) { route in
                             destination(for: route)
                                 .backgroundJobBar()
+                                .onAppear { ActivityLog.opened(route.mode.rawValue) }
                         }
                 }
                 .tint(DS.Palette.accent)
@@ -85,7 +86,12 @@ struct AppRootView: View {
             guard !PremiumAccess.shared.isPremium else { return }
             showsLaunchPaywall = true
         }
-        .onChange(of: scenePhase) { _, phase in
+        // Days in a row: every return to the app, and midnight while it's open.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            if scenePhase == .active { recordVisit() }
+        }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { recordVisit() }
             if phase == .background {
                 CleanupNotifier.rescheduleInBackground()
                 Task { await SwipeGiftNotifier.reschedule() }
@@ -109,6 +115,17 @@ struct AppRootView: View {
             path = [route]
             router.pendingRoute = nil
         }
+    }
+
+    private func recordVisit() {
+        guard !ProcessInfo.isPreviewOrTest else { return }
+        ActivityLog.seedOnce(
+            streak: DailySwipeQuota.photos.streak,
+            hiddenInVault: vault.storedCount,
+            tournaments: Tournament.shared.records.hall.count
+        )
+        ActivityLog.visited()
+        Achievement.dateShared(.read())
     }
 
     private func lockVault() {

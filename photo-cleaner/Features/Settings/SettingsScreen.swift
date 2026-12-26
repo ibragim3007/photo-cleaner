@@ -7,6 +7,7 @@ struct SettingsScreen: View {
     /// Only a signal that something was freed; the figures come from `CleanupStats`.
     @AppStorage(CleanupProgress.key) private var freedBytes = 0
     @State private var stats = CleanupStats.read()
+    @State private var achievements = AchievementProgress.read()
     @State private var showsStatistics = false
     @State private var toast: DSToastMessage?
     @State private var confirmsDeletion = false
@@ -29,7 +30,7 @@ struct SettingsScreen: View {
                         DSHaptics.shared.play(.tap)
                         showsStatistics = true
                     } label: {
-                        StatisticsSummaryCard(stats: stats)
+                        StatisticsSummaryCard(stats: stats, progress: achievements, isVaultHidden: vaultLock.isHidden)
                             .foregroundStyle(DS.Palette.textPrimary)
                     }
                     .buttonStyle(SettingsRowButtonStyle())
@@ -111,8 +112,14 @@ struct SettingsScreen: View {
         }
         .onAppear {
             vaultLock.refresh()
+            readStatistics()
         }
-        .onChange(of: freedBytes) { stats = CleanupStats.read() }
+        .onChange(of: freedBytes, readStatistics)
+    }
+
+    private func readStatistics() {
+        stats = CleanupStats.read()
+        achievements = AchievementProgress.read()
     }
 
     // MARK: Vault

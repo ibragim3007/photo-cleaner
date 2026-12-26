@@ -249,6 +249,7 @@ final class Tournament {
                 records.crown(winner, cup: match.size)
                 store.save(records)
                 HomeAnalytics.tournament(finished: true, cup: match.size)
+                ActivityLog.playedTournament()
             }
         }
         store.save(matches)
@@ -262,6 +263,7 @@ final class Tournament {
         let lost = match.standing.lost
         if !lost.isEmpty { SimilarViewModel.shared.adopt(winner: winner, over: lost) }
         HomeAnalytics.tournament(finished: true, cup: nil)
+        ActivityLog.playedTournament()
         Task { await refreshMarked() }
     }
 
@@ -279,6 +281,7 @@ final class Tournament {
             records = beforeFinish
             self.beforeFinish = nil
             store.save(records)
+            ActivityLog.playedTournament(-1)
             Task { await refreshMarked() }
         }
         switch kind {

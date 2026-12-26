@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import photo_cleaner
 
-/// The statistics screen: what gets recorded, and when achievements open.
+/// The statistics screen: what gets recorded. The achievements are in `AchievementTests`.
 @MainActor
 struct CleanupStatsTests {
     private static func defaults() -> UserDefaults {
@@ -31,23 +31,14 @@ struct CleanupStatsTests {
         ))
     }
 
-    @Test func opensAtTheThreshold() {
-        #expect(Achievement.unlocked(at: 99_999_999).isEmpty)
-        #expect(Achievement.unlocked(at: 100_000_000) == [.feather])
-        #expect(Achievement.next(after: 100_000_000) == .plane)
-        #expect(Achievement.unlocked(at: 250_000_000_000).count == 10)
-        #expect(Achievement.next(after: 250_000_000_000) == nil)
-        #expect(Achievement.allCases.map(\.bytes) == Achievement.allCases.map(\.bytes).sorted())
-    }
-
     @Test func datesEachAchievementOnce() {
         let defaults = Self.defaults()
         let (first, second) = (Self.date(2026, 3), Self.date(2026, 5))
         CleanupProgress.record(600_000_000, in: defaults, now: first)
         CleanupProgress.record(600_000_000, in: defaults, now: second)
-        #expect(CleanupStats.date(of: .feather, in: defaults) == first)
-        #expect(CleanupStats.date(of: .plane, in: defaults) == first)
-        #expect(CleanupStats.date(of: .kite, in: defaults) == second)
-        #expect(CleanupStats.date(of: .balloon, in: defaults) == nil)
+        #expect(Achievement.feather.date(in: defaults) == first)
+        #expect(Achievement.plane.date(in: defaults) == first)
+        #expect(Achievement.kite.date(in: defaults) == second)
+        #expect(Achievement.balloon.date(in: defaults) == nil)
     }
 }

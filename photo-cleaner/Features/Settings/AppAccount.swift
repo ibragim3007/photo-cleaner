@@ -62,6 +62,7 @@ enum AppLinks {
 enum AppAccount {
     static func deleteAll() {
         VaultLibrary.shared.eraseEverything()
+        SharedActivity.reset()
         KeptMediaStore.photos.removeAll()
         KeptMediaStore.videos.removeAll()
         SwipeProgressStore.photos.clear()
