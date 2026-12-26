@@ -16,6 +16,7 @@ import com.cleanme.core.designsystem.Swatch
 import com.cleanme.core.designsystem.illustration.DSGlyph
 import com.cleanme.core.designsystem.illustration.DSIcon
 import com.cleanme.core.model.PaywallSource
+import com.cleanme.core.model.PaywallSubject
 import com.cleanme.core.ui.LocalAppNavigator
 import com.cleanme.core.ui.LocalIsPremium
 
@@ -24,10 +25,10 @@ import com.cleanme.core.ui.LocalIsPremium
  * is Premium's. Gate the action, not the screen:
  *
  *     val gate = rememberProGate(PaywallSource.JunkDelete)
- *     DSPrimaryButton(text, { gate(count) { model.delete() } }, icon = proIcon())
+ *     DSPrimaryButton(text, { gate(PaywallSubject.of(photos)) { model.delete() } }, icon = proIcon())
  */
-class ProGate internal constructor(private val isPremium: Boolean, private val openPaywall: (Int?) -> Unit) {
-    operator fun invoke(count: Int? = null, action: () -> Unit) = if (isPremium) action() else openPaywall(count)
+class ProGate internal constructor(private val isPremium: Boolean, private val openPaywall: (PaywallSubject?) -> Unit) {
+    operator fun invoke(subject: PaywallSubject? = null, action: () -> Unit) = if (isPremium) action() else openPaywall(subject)
 }
 
 @Composable
@@ -36,9 +37,9 @@ fun rememberProGate(source: PaywallSource): ProGate {
     val haptics = LocalHaptics.current
     val isPremium = LocalIsPremium.current
     return remember(isPremium, source, navigator) {
-        ProGate(isPremium) { count ->
+        ProGate(isPremium) { subject ->
             haptics.play(DSHaptics.Pattern.Tap)
-            navigator.openPaywall(source, count)
+            navigator.openPaywall(source, subject)
         }
     }
 }

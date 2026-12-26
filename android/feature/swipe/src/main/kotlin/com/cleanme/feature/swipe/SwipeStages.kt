@@ -62,6 +62,7 @@ import com.cleanme.core.model.AppMode
 import com.cleanme.core.model.MediaItem
 import com.cleanme.core.model.MediaKind
 import com.cleanme.core.model.PaywallSource
+import com.cleanme.core.model.PaywallSubject
 import com.cleanme.core.resources.R
 import com.cleanme.core.ui.LocalAppNavigator
 import com.cleanme.core.ui.gift.SwipeStreakLadder
@@ -354,7 +355,10 @@ private fun TomorrowStep(state: SwipeUiState, renewsAt: () -> Instant) {
             stringResource(R.string.swipe_without_limits),
             {
                 haptics.play(DSHaptics.Pattern.Tap)
-                navigator.openPaywall(PaywallSource.DailyDone, state.catalog?.stats(SwipePeriod.All)?.remaining)
+                val left = state.session.items.drop(state.session.index)
+                navigator.openPaywall(
+                    PaywallSource.DailyDone, PaywallSubject(left.take(PaywallSubject.SHOWN).map { it.id }, state.catalog?.stats(SwipePeriod.All)?.remaining ?: left.size),
+                )
             },
             swatch = Swatch.Gold, icon = DSGlyph.Gem,
         )

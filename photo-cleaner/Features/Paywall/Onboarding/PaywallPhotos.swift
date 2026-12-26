@@ -28,15 +28,20 @@ final class PaywallPhotos {
         load(samples.videos + samples.series + samples.oldScreenshots + samples.livePhotos)
         guard best == nil else { return }
         guard samples.best.isEmpty else { return showBest(samples.best) }
+        let remembered = BestPhotos.shared.remembered(besides: samples)
+        load(remembered)
+        if available(remembered).count >= BestPhotoPicker.enough { showBest(remembered) }
+        // Goes on even with photos to show: it's the pick for the next launch.
         let pick = BestPhotos.shared.start(besides: samples)
+        guard best == nil else { return }
         Task { showBest(await pick.value, or: samples.recent) }
     }
 
     /// The page with the price is up and shouldn't stand without photos: past a moment's wait
     /// the latest ones do.
-    func settleBest(_ samples: LibraryCleanupEstimate.Samples) async {
+    func settleBest(_ samples: LibraryCleanupEstimate.Samples, after wait: Double = 1.5) async {
         guard best == nil else { return }
-        try? await Task.sleep(for: .seconds(1.5))
+        try? await Task.sleep(for: .seconds(wait))
         guard !Task.isCancelled else { return }
         showBest(samples.recent)
     }
@@ -49,7 +54,7 @@ final class PaywallPhotos {
         withAnimation(.easeOut(duration: 0.3)) { best = left.isEmpty ? available(spare) : left }
     }
 
-    private func load(_ samples: [Sample]) {
+    func load(_ samples: [Sample]) {
         let pictures = Set(samples.map(\.picture)).subtracting(requested)
         requested.formUnion(pictures)
 

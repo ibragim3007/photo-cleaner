@@ -98,7 +98,7 @@ struct PhotoCompressSetupView: View {
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.bottom, DS.Spacing.xs)
         }
-        .fullScreenCover(item: $paywall) { source in PaywallView(source: source) }
+        .fullScreenCover(item: $paywall) { source in PaywallView(source: source, subject: paywallSubject) }
         .task(id: PreviewKey(sample: viewModel.sample?.id, settings: viewModel.settings)) {
             // Debounce slider drags; a new key cancels the previous render.
             try? await Task.sleep(for: .milliseconds(220))
@@ -110,6 +110,16 @@ struct PhotoCompressSetupView: View {
             guard !Task.isCancelled else { return }
             viewModel.settleEstimate()
         }
+    }
+
+    /// The photos the run would replace, and what it would free.
+    private var paywallSubject: PaywallSubject {
+        let removesMotion = viewModel.preset == .removeLive
+        let photos = removesMotion ? viewModel.selectedPhotos.filter(\.isLive) : viewModel.selectedPhotos
+        return PaywallSubject(
+            ids: photos.map(\.id), count: runCount,
+            bytes: max(0, viewModel.selectedBytes - viewModel.estimatedBytes), removesMotion: removesMotion
+        )
     }
 
     private func upgrade() {

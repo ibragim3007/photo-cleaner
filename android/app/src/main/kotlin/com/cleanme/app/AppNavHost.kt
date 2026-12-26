@@ -72,7 +72,7 @@ internal fun AppNavHost(controller: NavHostController, start: Route, /** Home ma
         cover<Route.Paywall> { entry ->
             val route = entry.toRoute<Route.Paywall>()
             val navigator = LocalAppNavigator.current
-            PaywallScreen(route.source, route.count, navigator::back)
+            PaywallScreen(route.source, route.subject, navigator::back)
         }
     }
 }

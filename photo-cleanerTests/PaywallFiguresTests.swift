@@ -2,7 +2,7 @@ import CoreGraphics
 import Testing
 @testable import photo_cleaner
 
-/// The paywall says the same number as Home, and never draws two equal bars.
+/// The paywall says the same number as Home.
 @MainActor
 struct PaywallFiguresTests {
     @Test func totalMatchesHomeHeader() {
@@ -14,18 +14,6 @@ struct PaywallFiguresTests {
         let raised = PaywallInsights.home(numbers: numbers, estimate: estimate)
         #expect(raised.reclaimable == numbers.reclaimable(estimate: estimate))
         #expect(raised.categories.map(\.kind) == [.similar])
-    }
-
-    @Test func gainIsShownOnlyWhereItCanBeSeen() {
-        var insights = PaywallInsights(storage: DeviceStorage(free: 107_000_000_000, total: 256_000_000_000))
-        insights.categories = [.init(kind: .videos, title: "", detail: "", bytes: 300_000_000)]
-        #expect(insights.visibleGain == nil)
-
-        insights.libraryBytes = 1_000_000_000
-        #expect(insights.visibleGain == .library(before: 1_000_000_000, after: 700_000_000))
-
-        insights.storage = DeviceStorage(free: 1_000_000_000, total: 256_000_000_000)
-        #expect(insights.visibleGain == .freeSpace(before: 1_000_000_000, after: 1_300_000_000))
     }
 
     /// «Компактно» frees more than «Без потерь», whatever the source.

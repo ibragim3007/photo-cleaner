@@ -40,6 +40,7 @@ import com.cleanme.core.designsystem.illustration.DSGlyph
 import com.cleanme.core.designsystem.illustration.DSGlyphBadge
 import com.cleanme.core.model.MediaKind
 import com.cleanme.core.model.PaywallSource
+import com.cleanme.core.model.PaywallSubject
 import com.cleanme.core.resources.DSFormat
 import com.cleanme.core.resources.R
 import com.cleanme.core.ui.cleanup.DeletionDone
@@ -118,7 +119,7 @@ internal fun MarkedScreen(model: SwipeViewModel, state: SwipeUiState, onCompress
         }
         DSBottomBar {
             if (active == MarkedTab.Delete) {
-                DeleteButton(state, { if (isPhoto) clean() else gate(session.deleteQueue.size) { clean() } })
+                DeleteButton(state, { if (isPhoto) clean() else gate(PaywallSubject.of(session.deleteQueue)) { clean() } })
             } else {
                 DSPrimaryButton(compressTitle(state), { haptics.play(DSHaptics.Pattern.Tap); onCompress() }, icon = DSGlyph.Squeeze, enabled = !state.isDeleting)
             }

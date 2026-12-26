@@ -31,7 +31,7 @@ struct PhotoSwipeScreen: View {
     /// «Настроить свайпы» from the «…» menu.
     @State private var showsGestures = false
     @State private var isPickerOpen = false
-    @State private var paywall: PaywallSource?
+    @State private var paywall: PaywallRequest?
     @State private var premium = PremiumAccess.shared
     @State private var confirmsReset = false
     /// Today's gift, being opened over the screen.
@@ -152,8 +152,8 @@ struct PhotoSwipeScreen: View {
             compressModel = nil
         }
         .dsToast($viewModel.toast)
-        .fullScreenCover(item: $paywall) { source in
-            PaywallView(source: source, unsortedCount: viewModel.catalog?.all.remaining)
+        .fullScreenCover(item: $paywall) { request in
+            PaywallView(source: request.source, subject: request.subject)
         }
         .overlay {
             if let openedGift {
@@ -330,7 +330,7 @@ struct PhotoSwipeScreen: View {
 
     private func choose(_ period: SwipePeriod) {
         guard period.isAvailable else {
-            offerPremium(.period)
+            offerPremium(.period, subject: .period(period, remaining: viewModel.catalog?.stats(for: period)?.remaining ?? 0))
             return
         }
         DSHaptics.shared.play(.deal)
@@ -343,16 +343,17 @@ struct PhotoSwipeScreen: View {
     }
 
     /// Folds the period panel away (if open), then shows the paywall.
-    private func offerPremium(_ source: PaywallSource) {
+    private func offerPremium(_ source: PaywallSource, subject: PaywallSubject) {
         DSHaptics.shared.play(.tap)
+        let request = PaywallRequest(source: source, subject: subject)
         guard isPickerOpen else {
-            paywall = source
+            paywall = request
             return
         }
         withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) { isPickerOpen = false }
         Task {
             try? await Task.sleep(for: .milliseconds(220))
-            paywall = source
+            paywall = request
         }
     }
 
@@ -841,7 +842,12 @@ struct PhotoSwipeScreen: View {
                         .buttonStyle(.dsPrimary)
                 } else {
                     // The free day is over: the one moment Premium is the natural next step.
-                    Button { offerPremium(.dailyDone) } label: {
+                    Button {
+                        let left = viewModel.remainingAssets
+                        offerPremium(.dailyDone, subject: PaywallSubject(
+                            ids: left.lazy.map(\.localIdentifier), count: viewModel.catalog?.all.remaining ?? left.count
+                        ))
+                    } label: {
                         HStack(spacing: DS.Spacing.xs) {
                             DSGlyphView(glyph: .gem, size: 20, weight: 0.1, color: DS.Swatch.gold.onFill)
                             Text("Swipe Without Limits")

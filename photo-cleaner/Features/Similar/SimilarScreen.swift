@@ -10,7 +10,7 @@ import SwiftUI
 /// a quiet link while something is checked for deletion, the main button once nothing is.
 struct SimilarScreen: View {
     @State private var viewModel = SimilarViewModel.shared
-    @State private var paywall: PaywallSource?
+    @State private var paywall: PaywallRequest?
     @State private var isChoosingScope = false
     @State private var viewMode: DSViewMode = .grid
     @State private var pass = SimilarSeriesPass()
@@ -122,11 +122,8 @@ struct SimilarScreen: View {
                 .presentationDetents([.fraction(0.8), .large])
                 .presentationDragIndicator(.visible)
             }
-            .fullScreenCover(item: $paywall) { source in
-                PaywallView(
-                    source: source,
-                    unsortedCount: source == .similarDelete ? deletionCount : viewModel.lockedSummary(for: viewModel.tab).photos
-                )
+            .fullScreenCover(item: $paywall) { request in
+                PaywallView(source: request.source, subject: request.subject)
             }
             // The day's last free group just got cleaned while more wait behind the lock.
             .onChange(of: viewModel.quota.isExhausted) { wasExhausted, isExhausted in
@@ -242,7 +239,9 @@ struct SimilarScreen: View {
                         if !locked.isEmpty {
                             SimilarLockedBlock(summary: locked, quota: viewModel.quota) {
                                 DSHaptics.shared.play(.tap)
-                                paywall = .similar
+                                paywall = PaywallRequest(source: .similar, subject: PaywallSubject(
+                                    ids: locked.covers.map(\.id), count: locked.photos, bytes: locked.bytes
+                                ))
                             }
                             .padding(.horizontal, DS.Spacing.screen)
                             .transition(.opacity.combined(with: .scale(scale: 0.96)))
@@ -357,7 +356,7 @@ struct SimilarScreen: View {
             VStack(spacing: DS.Spacing.xxs) {
                 if !photos.isEmpty {
                     Button {
-                        ProGate.run(.similarDelete, paywall: $paywall) {
+                        ProGate.run(.similarDelete, on: photos, paywall: $paywall) {
                             Task { await viewModel.deleteReviewed(photos, in: pass.completed) }
                         }
                     } label: {
@@ -409,7 +408,7 @@ struct SimilarScreen: View {
 
     /// Free users see every group and pick freely; deleting is Premium's.
     private func deleteSelected() {
-        ProGate.run(.similarDelete, paywall: $paywall) {
+        ProGate.run(.similarDelete, on: viewModel.deletablePhotos, paywall: $paywall) {
             Task { await viewModel.deleteSelected() }
         }
     }
@@ -433,7 +432,7 @@ struct SimilarScreen: View {
             onKeepAll: { withAnimation(DS.Motion.standard) { viewModel.keepAll(group) } },
             onMakeBest: { photo in withAnimation(DS.Motion.standard) { viewModel.makeBest(photo, in: group) } },
             onDelete: {
-                ProGate.run(.similarDelete, paywall: $paywall) {
+                ProGate.run(.similarDelete, on: viewModel.selectedPhotos(in: group), paywall: $paywall) {
                     Task { await viewModel.delete(group) }
                 }
             }

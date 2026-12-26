@@ -19,6 +19,16 @@ enum ProGate {
             paywall.wrappedValue = source
         }
     }
+
+    /// The same, for a screen where what's deleted depends on the button tapped.
+    static func run(_ source: PaywallSource, on photos: [SimilarPhoto], paywall: Binding<PaywallRequest?>, action: () -> Void) {
+        if isOpen {
+            action()
+        } else {
+            DSHaptics.shared.play(.tap)
+            paywall.wrappedValue = PaywallRequest(source: source, subject: PaywallSubject(photos: photos))
+        }
+    }
 }
 
 /// The leading icon of a Premium action: its own icon with Premium, a small gold lock without.

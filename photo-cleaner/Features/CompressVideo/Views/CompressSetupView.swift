@@ -97,7 +97,12 @@ struct CompressSetupView: View {
             .padding(.horizontal, DS.Spacing.screen)
             .padding(.bottom, DS.Spacing.xs)
         }
-        .fullScreenCover(item: $paywall) { source in PaywallView(source: source) }
+        .fullScreenCover(item: $paywall) { source in
+            PaywallView(source: source, subject: PaywallSubject(
+                ids: viewModel.selectedVideos.map(\.id), count: viewModel.selection.count,
+                bytes: viewModel.estimatedSavings, isVideo: true
+            ))
+        }
         .task { await viewModel.loadProbes() }
     }
 

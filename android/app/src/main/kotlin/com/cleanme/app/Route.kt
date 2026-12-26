@@ -4,6 +4,7 @@ import com.cleanme.core.common.AppJson
 import com.cleanme.core.data.swipe.SwipePeriod
 import com.cleanme.core.model.AppMode
 import com.cleanme.core.model.PaywallSource
+import com.cleanme.core.model.PaywallSubject
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.serializer
 
@@ -30,10 +31,12 @@ sealed interface Route {
     data class Album(val albumId: String) : Route
 
     @Serializable
-    data class Paywall(val sourceId: String, val count: Int? = null) : Route {
-        constructor(source: PaywallSource, count: Int? = null) : this(source.id, count)
+    data class Paywall(val sourceId: String, val subjectJson: String? = null) : Route {
+        constructor(source: PaywallSource, subject: PaywallSubject? = null) :
+            this(source.id, subject?.let { AppJson.encodeToString(PaywallSubject.serializer(), it) })
 
         val source: PaywallSource get() = PaywallSource.entries.first { it.id == sourceId }
+        val subject: PaywallSubject? get() = subjectJson?.let { AppJson.decodeFromString(PaywallSubject.serializer(), it) }
     }
 
     @Serializable

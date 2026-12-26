@@ -64,7 +64,7 @@ struct VideoSwipeScreen: View {
                 await AlbumShelf.shared.refresh()
             }
             .fullScreenCover(item: $paywall) { source in
-                PaywallView(source: source, unsortedCount: viewModel.remainingVideos.count)
+                PaywallView(source: source, subject: PaywallSubject(videos: Array(viewModel.remainingVideos)))
             }
             .sheet(isPresented: $confirmsReset) {
                 SwipeResetSheet(

@@ -5,6 +5,7 @@ import androidx.navigation.NavHostController
 import com.cleanme.core.data.swipe.SwipePeriod
 import com.cleanme.core.model.AppMode
 import com.cleanme.core.model.PaywallSource
+import com.cleanme.core.model.PaywallSubject
 import com.cleanme.core.ui.AppNavigator
 
 /** The features' way around, on top of the navigation library. */
@@ -23,7 +24,7 @@ internal class RouteNavigator(private val controller: NavHostController) : AppNa
     override fun switchMode(mode: AppMode, period: SwipePeriod?) =
         controller.navigate(Route.Mode(mode, period)) { popUpTo<Route.Home>() }
 
-    override fun openPaywall(source: PaywallSource, count: Int?) = open(Route.Paywall(source, count))
+    override fun openPaywall(source: PaywallSource, subject: PaywallSubject?) = open(Route.Paywall(source, subject))
     override fun openAlbum(id: String) = open(Route.Album(id))
     override fun openVault() = open(Route.Vault)
     override fun openSettings() = open(Route.Settings)

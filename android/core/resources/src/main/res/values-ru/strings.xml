@@ -78,6 +78,7 @@
     <string name="already_optimal">уже оптимальны: %1$d</string>
     <string name="already_optimal_2">Уже оптимально</string>
     <string name="already_optimally_compressed">Уже сжато оптимально</string>
+    <string name="already_picked_one_step_left">Уже отмечено, остался один шаг</string>
     <string name="already_small">Уже лёгкое</string>
     <string name="already_small_so_we_left_them">Уже лёгкие — оставили как есть</string>
     <string name="already_viewed">Просмотренные</string>
@@ -93,6 +94,7 @@
         <item quantity="other">И ещё %1$d достижения</item>
     </plurals>
     <string name="any_photo_can_go_back_to">Любое фото можно вернуть в галерею</string>
+    <string name="any_week_any_month">Любая неделя и любой месяц</string>
     <string name="archivist">Архивариус</string>
     <string name="as_much_as_the_entire_free">Треть всего бесплатного места в Google.</string>
     <string name="awesome">Отлично!</string>
@@ -135,7 +137,6 @@
     <string name="by_month">По месяцам</string>
     <string name="by_the_numbers">В цифрах</string>
     <string name="cancel">Отменить</string>
-    <string name="cancel_anytime">Отменить можно в любой момент</string>
     <string name="cancelled">отменено: %1$d</string>
     <string name="cancelled_2">Отменено</string>
     <string name="cant_connect_to_the_store_check">Нет связи с Google Play. Проверьте интернет и попробуйте ещё раз</string>
@@ -161,6 +162,7 @@
     <string name="clean_up_my_photos">Навести порядок</string>
     <string name="clean_without_limits">Чистите без ограничений</string>
     <string name="cleaning_up">Наводим порядок…</string>
+    <string name="cleanme_premium">CleanMe Премиум</string>
     <string name="cleanme_sees_only_the_files_you">CleanMe видит только выбранные файлы: %1$d</string>
     <string name="cleanups">Очисток</string>
     <string name="clear_out_duplicates">Убрать дубли</string>
@@ -211,6 +213,12 @@
         <item quantity="other">Сжать %1$d фото</item>
     </plurals>
     <string name="compress_photos_2">Сжать фото</string>
+    <plurals name="compress_photos_and_get_back">
+        <item quantity="one">Сожмите %1$d фото и верните %2$s</item>
+        <item quantity="few">Сожмите %1$d фото и верните %2$s</item>
+        <item quantity="many">Сожмите %1$d фото и верните %2$s</item>
+        <item quantity="other">Сожмите %1$d фото и верните %2$s</item>
+    </plurals>
     <string name="compress_photos_and_videos_without_limits">Сжимать фото и видео без лимитов</string>
     <plurals name="compress_videos">
         <item quantity="one">Сжать %1$d видео</item>
@@ -219,6 +227,12 @@
         <item quantity="other">Сжать %1$d видео</item>
     </plurals>
     <string name="compress_videos_2">Сжать видео</string>
+    <plurals name="compress_videos_and_get_back">
+        <item quantity="one">Сожмите %1$d видео и верните %2$s</item>
+        <item quantity="few">Сожмите %1$d видео и верните %2$s</item>
+        <item quantity="many">Сожмите %1$d видео и верните %2$s</item>
+        <item quantity="other">Сожмите %1$d видео и верните %2$s</item>
+    </plurals>
     <plurals name="compress_videos_to_half_the_size">
         <item quantity="one">Сжать %1$d видео вдвое</item>
         <item quantity="few">Сжать %1$d видео вдвое</item>
@@ -347,7 +361,12 @@
     <string name="delete_forever_2">Удалить навсегда?</string>
     <string name="delete_keep">Удалить %1$d · %2$s, оставить %3$d</string>
     <string name="delete_originals">Удалить оригиналы</string>
-    <string name="delete_photos">Удалить %1$d фото</string>
+    <plurals name="delete_photos">
+        <item quantity="one">Удалить %1$d фото</item>
+        <item quantity="few">Удалить %1$d фото</item>
+        <item quantity="many">Удалить %1$d фото</item>
+        <item quantity="other">Удалить %1$d фото</item>
+    </plurals>
     <plurals name="delete_photos_2">
         <item quantity="one">Удалить %1$d фото · %2$s</item>
         <item quantity="few">Удалить %1$d фото · %2$s</item>
@@ -360,13 +379,31 @@
         <item quantity="many">Удалить %1$d фото (%2$s)</item>
         <item quantity="other">Удалить %1$d фото (%2$s)</item>
     </plurals>
+    <plurals name="delete_photos_and_get_back">
+        <item quantity="one">Удалите %1$d фото и верните %2$s</item>
+        <item quantity="few">Удалите %1$d фото и верните %2$s</item>
+        <item quantity="many">Удалите %1$d фото и верните %2$s</item>
+        <item quantity="other">Удалите %1$d фото и верните %2$s</item>
+    </plurals>
     <string name="delete_the_originals_to_free_up">Удалите оригиналы — освободится %1$s</string>
     <string name="delete_this_album">Удалить этот альбом?</string>
+    <plurals name="delete_videos">
+        <item quantity="one">Удалить %1$d видео</item>
+        <item quantity="few">Удалить %1$d видео</item>
+        <item quantity="many">Удалить %1$d видео</item>
+        <item quantity="other">Удалить %1$d видео</item>
+    </plurals>
     <plurals name="delete_videos_2">
         <item quantity="one">Удалить %1$d видео · %2$s</item>
         <item quantity="few">Удалить %1$d видео · %2$s</item>
         <item quantity="many">Удалить %1$d видео · %2$s</item>
         <item quantity="other">Удалить %1$d видео · %2$s</item>
+    </plurals>
+    <plurals name="delete_videos_and_get_back">
+        <item quantity="one">Удалите %1$d видео и верните %2$s</item>
+        <item quantity="few">Удалите %1$d видео и верните %2$s</item>
+        <item quantity="many">Удалите %1$d видео и верните %2$s</item>
+        <item quantity="other">Удалите %1$d видео и верните %2$s</item>
     </plurals>
     <string name="deleted_forever">Удалено навсегда: %1$d</string>
     <string name="deleted_forever_2">Удалено навсегда</string>
@@ -388,7 +425,6 @@
         <item quantity="many">Удалено %1$d видео</item>
         <item quantity="other">Удалено %1$d видео</item>
     </plurals>
-    <string name="deleting_is_available_with_premium">Удаление доступно в Премиум</string>
     <string name="demo_blurry">Смазано</string>
     <string name="demo_dark">Темно</string>
     <string name="demo_sample">Пример</string>
@@ -531,12 +567,12 @@
         <item quantity="many">Внутри %1$d бесплатных сжатий</item>
         <item quantity="other">Внутри %1$d бесплатного сжатия</item>
     </plurals>
+    <string name="free_compressions_left">Бесплатных сжатий осталось: %1$d</string>
     <string name="free_instead_of_now">свободно, а сейчас %1$s</string>
-    <string name="free_left_compress_as_much_as">Бесплатно осталось %1$d · сжимайте сколько угодно с Премиум</string>
     <string name="free_now">Свободно сейчас</string>
-    <string name="free_on_phone">Свободно на телефоне</string>
     <string name="free_up">Освободить %1$s</string>
     <string name="free_up_and_clean_without_limits">Освободите %1$s и чистите без лимитов.</string>
+    <string name="free_up_for_more_moments_like">Освободите %1$s для таких моментов</string>
     <string name="free_up_space_on_your_phone">Освободите память телефона</string>
     <string name="free_up_to_earn_it">Освободите %1$s, чтобы получить</string>
     <string name="freed">Освобождено %1$s</string>
@@ -559,6 +595,7 @@
     <string name="gb">%1$s ГБ</string>
     <string name="gb_2">ГБ</string>
     <string name="gentle">Бережно</string>
+    <string name="get_back_more_from_similar_photos">Верните ещё %1$s на похожих фото</string>
     <string name="gift">Подарок</string>
     <string name="gift_opened">Подарок открыт</string>
     <string name="gift_unlocked">Подарок получен</string>
@@ -680,7 +717,6 @@
     <string name="left_of_them_bonus">Ещё %1$d · из них %2$d бонусных</string>
     <string name="less_compressed">Меньше сжато</string>
     <string name="library_now">Галерея сейчас</string>
-    <string name="library_size">Размер галереи</string>
     <string name="liftoff">Поехали!</string>
     <string name="light_as_a_feather">Лёгкое перо</string>
     <string name="lighter_nothing_deleted">Легче, без удаления</string>
@@ -879,7 +915,6 @@
     </plurals>
     <string name="one_video_takes_up_more_space">Одно видео весит больше всех. Оно ещё нужно?</string>
     <string name="only_left">Осталось %1$s</string>
-    <string name="only_left_premium_finds_and_clears">Осталось %1$s — Премиум найдёт и уберёт лишнее, пока место не кончилось</string>
     <string name="only_some_photos_are_shared">Открыта только часть фото</string>
     <string name="only_your_passcode_or_face_id">Открыть сейф можно только по коду или отпечатку</string>
     <string name="open">Открыть</string>
@@ -907,6 +942,7 @@
     <string name="open_your_vault">Откройте сейф</string>
     <string name="opening">Открываем…</string>
     <string name="opens_premium">Открывает Премиум</string>
+    <string name="opens_with_premium">%1$s: откроется с Премиум</string>
     <string name="original">Оригинал</string>
     <string name="original_and_compressed_copy_side_by">Оригинал и сжатая копия рядом · %1$d видео</string>
     <string name="original_and_compressed_copy_side_by_side">Оригинал и сжатая копия рядом, кадр в кадр</string>
@@ -924,7 +960,6 @@
     <string name="per_week">%1$s в неделю</string>
     <string name="per_week_2">в неделю</string>
     <string name="per_year">в год</string>
-    <string name="periods_are_available_with_premium">Периоды доступны в Премиум</string>
     <string name="photo_2">Фото</string>
     <string name="photo_access">Доступ к фото</string>
     <string name="photo_access_is_off_so_premium">Доступ к фото закрыт — Премиуму нечего чистить. Откройте его, это три касания</string>
@@ -966,12 +1001,6 @@
         <item quantity="many">Осталось %1$d фото</item>
         <item quantity="other">Осталось %1$d фото</item>
     </plurals>
-    <plurals name="photos_marked_deleting_is_in_premium">
-        <item quantity="one">Отмечено %1$d фото · удаление в Премиум</item>
-        <item quantity="few">Отмечено %1$d фото · удаление в Премиум</item>
-        <item quantity="many">Отмечено %1$d фото · удаление в Премиум</item>
-        <item quantity="other">Отмечено %1$d фото · удаление в Премиум</item>
-    </plurals>
     <string name="photos_never_leave_your_phone">Фото не покидают телефон</string>
     <string name="photos_not_replaced">Фото не заменены</string>
     <plurals name="photos_replaced">
@@ -992,7 +1021,19 @@
         <item quantity="many">%1$d фото разобрано</item>
         <item quantity="other">%1$d фото разобрано</item>
     </plurals>
+    <plurals name="photos_still_to_sort">
+        <item quantity="one">Осталось разобрать %1$d фото</item>
+        <item quantity="few">Осталось разобрать %1$d фото</item>
+        <item quantity="many">Осталось разобрать %1$d фото</item>
+        <item quantity="other">Осталось разобрать %1$d фото</item>
+    </plurals>
     <string name="photos_take_up">Фото занимают</string>
+    <plurals name="photos_to_sort">
+        <item quantity="one">%1$s: разберите %2$d фото</item>
+        <item quantity="few">%1$s: разберите %2$d фото</item>
+        <item quantity="many">%1$s: разберите %2$d фото</item>
+        <item quantity="other">%1$s: разберите %2$d фото</item>
+    </plurals>
     <string name="photos_without_live_will_replace_the">Фото без видео встанут на место оригиналов: та же дата, геопозиция, избранное и альбомы. Оригиналы 30 дней хранятся в корзине.</string>
     <plurals name="photos_without_motion">
         <item quantity="one">%1$d фото без движения</item>
@@ -1045,6 +1086,12 @@
         <item quantity="many">Убрать Live у %1$d фото</item>
         <item quantity="other">Убрать Live у %1$d фото</item>
     </plurals>
+    <plurals name="remove_motion_from_photos_and_get">
+        <item quantity="one">Уберите движение из %1$d фото и верните %2$s</item>
+        <item quantity="few">Уберите движение из %1$d фото и верните %2$s</item>
+        <item quantity="many">Уберите движение из %1$d фото и верните %2$s</item>
+        <item quantity="other">Уберите движение из %1$d фото и верните %2$s</item>
+    </plurals>
     <string name="removed_from">Убрано из «%1$s»</string>
     <string name="removed_from_your_library_the_original">Из галереи убрано. Оригинал ещё 30 дней лежит в корзине — его можно стереть</string>
     <string name="removed_from_your_library_the_originals">Из галереи убрано. Оригиналы ещё 30 дней лежат в корзине — их можно стереть</string>
@@ -1092,7 +1139,6 @@
     <string name="sample_photo">Пример фото, %1$s</string>
     <string name="sample_video">Пример видео %1$s, %2$s</string>
     <string name="save">Сохранить</string>
-    <string name="save_2">Выгода %1$s</string>
     <string name="save_to_library">Сохранить в галерею</string>
     <string name="saved_2">Сэкономлено %1$s</string>
     <string name="saved_by_compressing">Сэкономило сжатие</string>
@@ -1301,12 +1347,6 @@
     <string name="thats_how_it_works">Вот так это работает</string>
     <string name="thats_of_your_whole_library">Это %1$s всей медиатеки</string>
     <string name="thats_room_for">это место для</string>
-    <plurals name="thats_room_for_new_photos">
-        <item quantity="one">Это место для ≈ %1$d новых фото</item>
-        <item quantity="few">Это место для ≈ %1$d новых фото</item>
-        <item quantity="many">Это место для ≈ %1$d новых фото</item>
-        <item quantity="other">Это место для ≈ %1$d новых фото</item>
-    </plurals>
     <string name="thats_the_max_a_day_come">Это максимум — %1$d в день. Заходите завтра, чтобы его сохранить.</string>
     <string name="the_best_shot_is_already_picked">Лучший кадр уже отмечен — можно выбрать другой</string>
     <string name="the_card_leaves_the_home_screen">Карточка уйдёт с главного экрана, а «Спрятать в сейф» — из меню фото. Всё, что внутри, останется под замком.</string>
@@ -1371,18 +1411,6 @@
     <string name="to_the_world">На весь мир</string>
     <string name="today_of_2">Сегодня: %1$d из %2$d</string>
     <string name="todays_limit_is_used_up">Лимит на сегодня исчерпан</string>
-    <plurals name="todays_limit_is_used_up_more">
-        <item quantity="one">Лимит на сегодня исчерпан · ещё %1$d фото</item>
-        <item quantity="few">Лимит на сегодня исчерпан · ещё %1$d фото</item>
-        <item quantity="many">Лимит на сегодня исчерпан · ещё %1$d фото</item>
-        <item quantity="other">Лимит на сегодня исчерпан · ещё %1$d фото</item>
-    </plurals>
-    <plurals name="todays_limit_is_used_up_more_videos">
-        <item quantity="one">Лимит на сегодня исчерпан · ещё %1$d видео</item>
-        <item quantity="few">Лимит на сегодня исчерпан · ещё %1$d видео</item>
-        <item quantity="many">Лимит на сегодня исчерпан · ещё %1$d видео</item>
-        <item quantity="other">Лимит на сегодня исчерпан · ещё %1$d видео</item>
-    </plurals>
     <string name="todays_swipes">Свайпы на сегодня</string>
     <string name="todays_swipes_are_inside">Внутри свайпы на сегодня</string>
     <string name="tomorrow">завтра</string>
@@ -1420,14 +1448,14 @@
     <string name="under_a_minute">меньше минуты</string>
     <string name="undo">Отменить</string>
     <string name="undo_last">Вернуть последнее</string>
+    <string name="unlock_all">Открыть все</string>
+    <string name="unlock_deletion">Открыть удаление</string>
     <string name="unlock_the_vault_with_your_fingerprint">Открывайте сейф отпечатком</string>
     <string name="unlocked">Получено</string>
     <string name="unmute">Включить звук</string>
     <string name="up">вверх</string>
     <string name="up_and_away">Выше крыш</string>
     <string name="up_to">До %1$s</string>
-    <string name="used">%1$s занято · %2$s</string>
-    <string name="used_2">занято</string>
     <string name="vault">Сейф</string>
     <string name="vault_hidden">Сейф скрыт</string>
     <string name="vault_hidden_from_the_home_screen">Сейф скрыт с главного экрана</string>
@@ -1451,7 +1479,6 @@
     <string name="videos_4">Видео</string>
     <string name="videos_5">Видео: %1$s</string>
     <string name="videos_already_compressed_will_stay_the">Уже сжатые видео останутся, остальные — без изменений</string>
-    <string name="videos_and_photos_from_any_month">Видео и фото за любой месяц</string>
     <string name="videos_are_in_your_vault">Видео в сейфе</string>
     <plurals name="videos_compressed">
         <item quantity="one">Сжато видео: %1$d</item>
@@ -1466,17 +1493,17 @@
         <item quantity="many">%1$d видео · тяжёлые сверху</item>
         <item quantity="other">%1$d видео · тяжёлые сверху</item>
     </plurals>
-    <plurals name="videos_marked_deleting_is_in_premium">
-        <item quantity="one">Отмечено %1$d видео · удаление в Премиум</item>
-        <item quantity="few">Отмечено %1$d видео · удаление в Премиум</item>
-        <item quantity="many">Отмечено %1$d видео · удаление в Премиум</item>
-        <item quantity="other">Отмечено %1$d видео · удаление в Премиум</item>
-    </plurals>
     <plurals name="videos_selected_2">
         <item quantity="one">Выбрано %1$d видео · %2$s</item>
         <item quantity="few">Выбрано %1$d видео · %2$s</item>
         <item quantity="many">Выбрано %1$d видео · %2$s</item>
         <item quantity="other">Выбрано %1$d видео · %2$s</item>
+    </plurals>
+    <plurals name="videos_still_to_sort">
+        <item quantity="one">Осталось разобрать %1$d видео</item>
+        <item quantity="few">Осталось разобрать %1$d видео</item>
+        <item quantity="many">Осталось разобрать %1$d видео</item>
+        <item quantity="other">Осталось разобрать %1$d видео</item>
     </plurals>
     <string name="videos_take_up">Видео занимают</string>
     <plurals name="videos_take_up_the_most_space">
@@ -1579,7 +1606,6 @@
     <string name="your_library_wont_change_until_you">Медиатека не изменится, пока вы не подтвердите замену</string>
     <string name="your_old_passcode_will_stop_working">Старый код больше не подойдёт</string>
     <string name="your_own_photos_sort_the_same">Ваши фото разбираются так же</string>
-    <string name="your_phone_is_almost_full">Ваш телефон почти заполнен</string>
     <string name="your_phone_is_cooling_down_so">Телефон остывает — чуть медленнее</string>
     <string name="your_phone_is_warm_so_were">Телефон нагрелся — сканируем бережнее</string>
     <string name="your_phone_will_have">На телефоне будет</string>

@@ -76,7 +76,7 @@ struct JunkScreen: View {
             .swipeModeTip(isEligible: hasPhotos && viewMode == .grid, swatch: .amber, mode: viewMode)
             .dsToast($viewModel.toast)
             .fullScreenCover(item: $paywall) { source in
-                PaywallView(source: source, unsortedCount: viewModel.selectedInTab.count)
+                PaywallView(source: source, subject: PaywallSubject(photos: viewModel.selectedInTab.map(\.card)))
             }
             .task { await viewModel.load() }
             // The scan keeps going without the screen — the snackbar takes over.

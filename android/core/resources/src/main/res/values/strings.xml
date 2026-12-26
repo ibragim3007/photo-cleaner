@@ -74,6 +74,7 @@
     <string name="already_optimal">%1$d already optimal</string>
     <string name="already_optimal_2">Already optimal</string>
     <string name="already_optimally_compressed">Already optimally compressed</string>
+    <string name="already_picked_one_step_left">Already picked, one step left</string>
     <string name="already_small">Already small</string>
     <string name="already_small_so_we_left_them">Already small, so we left them as is</string>
     <string name="already_viewed">Already viewed</string>
@@ -87,6 +88,7 @@
         <item quantity="other">And %1$d more achievements</item>
     </plurals>
     <string name="any_photo_can_go_back_to">Any photo can go back to your library</string>
+    <string name="any_week_any_month">Any week, any month</string>
     <string name="archivist">Archivist</string>
     <string name="as_much_as_the_entire_free">A third of the entire free Google plan.</string>
     <string name="awesome">Awesome!</string>
@@ -127,7 +129,6 @@
     <string name="by_month">By Month</string>
     <string name="by_the_numbers">By the Numbers</string>
     <string name="cancel">Cancel</string>
-    <string name="cancel_anytime">Cancel anytime</string>
     <string name="cancelled">%1$d cancelled</string>
     <string name="cancelled_2">Cancelled</string>
     <string name="cant_connect_to_the_store_check">Can\'t connect to the Google Play. Check your internet connection and try again</string>
@@ -153,6 +154,7 @@
     <string name="clean_up_my_photos">Clean Up My Photos</string>
     <string name="clean_without_limits">Clean without limits</string>
     <string name="cleaning_up">Cleaning up…</string>
+    <string name="cleanme_premium">CleanMe Premium</string>
     <string name="cleanme_sees_only_the_files_you">CleanMe sees only the files you selected: %1$d</string>
     <string name="cleanups">Cleanups</string>
     <string name="clear_out_duplicates">Clear out duplicates</string>
@@ -193,12 +195,20 @@
         <item quantity="other">Compress %1$d photos</item>
     </plurals>
     <string name="compress_photos_2">Compress Photos</string>
+    <plurals name="compress_photos_and_get_back">
+        <item quantity="one">Compress %1$d photo and get back %2$s</item>
+        <item quantity="other">Compress %1$d photos and get back %2$s</item>
+    </plurals>
     <string name="compress_photos_and_videos_without_limits">Compress photos and videos without limits</string>
     <plurals name="compress_videos">
         <item quantity="one">Compress %1$d video</item>
         <item quantity="other">Compress %1$d videos</item>
     </plurals>
     <string name="compress_videos_2">Compress Videos</string>
+    <plurals name="compress_videos_and_get_back">
+        <item quantity="one">Compress %1$d video and get back %2$s</item>
+        <item quantity="other">Compress %1$d videos and get back %2$s</item>
+    </plurals>
     <plurals name="compress_videos_to_half_the_size">
         <item quantity="one">Compress %1$d video to half the size</item>
         <item quantity="other">Compress %1$d videos to half the size</item>
@@ -307,7 +317,10 @@
     <string name="delete_forever_2">Delete forever?</string>
     <string name="delete_keep">Delete %1$d · %2$s, keep %3$d</string>
     <string name="delete_originals">Delete Originals</string>
-    <string name="delete_photos">Delete %1$d photos</string>
+    <plurals name="delete_photos">
+        <item quantity="one">Delete %1$d photo</item>
+        <item quantity="other">Delete %1$d photos</item>
+    </plurals>
     <plurals name="delete_photos_2">
         <item quantity="one">Delete %1$d photo · %2$s</item>
         <item quantity="other">Delete %1$d photos · %2$s</item>
@@ -316,11 +329,23 @@
         <item quantity="one">Delete %1$d photo (%2$s)</item>
         <item quantity="other">Delete %1$d photos (%2$s)</item>
     </plurals>
+    <plurals name="delete_photos_and_get_back">
+        <item quantity="one">Delete %1$d photo and get back %2$s</item>
+        <item quantity="other">Delete %1$d photos and get back %2$s</item>
+    </plurals>
     <string name="delete_the_originals_to_free_up">Delete the originals to free up %1$s</string>
     <string name="delete_this_album">Delete this album?</string>
+    <plurals name="delete_videos">
+        <item quantity="one">Delete %1$d video</item>
+        <item quantity="other">Delete %1$d videos</item>
+    </plurals>
     <plurals name="delete_videos_2">
         <item quantity="one">Delete %1$d video · %2$s</item>
         <item quantity="other">Delete %1$d videos · %2$s</item>
+    </plurals>
+    <plurals name="delete_videos_and_get_back">
+        <item quantity="one">Delete %1$d video and get back %2$s</item>
+        <item quantity="other">Delete %1$d videos and get back %2$s</item>
     </plurals>
     <string name="deleted_forever">%1$d deleted forever</string>
     <string name="deleted_forever_2">Deleted forever</string>
@@ -336,7 +361,6 @@
         <item quantity="one">Deleted %1$d video</item>
         <item quantity="other">Deleted %1$d videos</item>
     </plurals>
-    <string name="deleting_is_available_with_premium">Deleting is available with Premium</string>
     <string name="demo_blurry">Blurry</string>
     <string name="demo_dark">Dark</string>
     <string name="demo_sample">Sample</string>
@@ -459,12 +483,12 @@
         <item quantity="one">%1$d free compression inside</item>
         <item quantity="other">%1$d free compressions inside</item>
     </plurals>
+    <string name="free_compressions_left">Free compressions left: %1$d</string>
     <string name="free_instead_of_now">free, instead of %1$s now</string>
-    <string name="free_left_compress_as_much_as">%1$d free left · compress as much as you want with Premium</string>
     <string name="free_now">Free now</string>
-    <string name="free_on_phone">Free on your phone</string>
     <string name="free_up">Free Up %1$s</string>
     <string name="free_up_and_clean_without_limits">Free up %1$s and clean without limits.</string>
+    <string name="free_up_for_more_moments_like">Free up %1$s for more moments like these</string>
     <string name="free_up_space_on_your_phone">Free Up Space on Your Phone</string>
     <string name="free_up_to_earn_it">Free up %1$s to earn it</string>
     <string name="freed">%1$s freed</string>
@@ -485,6 +509,7 @@
     <string name="gb">%1$s GB</string>
     <string name="gb_2">GB</string>
     <string name="gentle">Gentle</string>
+    <string name="get_back_more_from_similar_photos">Get back %1$s more from similar photos</string>
     <string name="gift">Gift</string>
     <string name="gift_opened">Gift opened</string>
     <string name="gift_unlocked">Gift unlocked</string>
@@ -598,7 +623,6 @@
     <string name="left_of_them_bonus">%1$d left · %2$d of them bonus</string>
     <string name="less_compressed">Less compressed</string>
     <string name="library_now">Library now</string>
-    <string name="library_size">Library size</string>
     <string name="liftoff">Liftoff</string>
     <string name="light_as_a_feather">Light as a Feather</string>
     <string name="lighter_nothing_deleted">Lighter, nothing deleted</string>
@@ -775,7 +799,6 @@
     </plurals>
     <string name="one_video_takes_up_more_space">One video takes up more space than anything else. Do you still need it?</string>
     <string name="only_left">Only %1$s left</string>
-    <string name="only_left_premium_finds_and_clears">Only %1$s left. Premium finds and clears the clutter before you run out of space</string>
     <string name="only_some_photos_are_shared">Only some photos are shared</string>
     <string name="only_your_passcode_or_face_id">Only your passcode or fingerprint can open the vault</string>
     <string name="open">Open</string>
@@ -799,6 +822,7 @@
     <string name="open_your_vault">Open your vault</string>
     <string name="opening">Opening…</string>
     <string name="opens_premium">Opens Premium</string>
+    <string name="opens_with_premium">%1$s opens with Premium</string>
     <string name="original">Original</string>
     <string name="original_and_compressed_copy_side_by">Original and compressed copy side by side · %1$d videos</string>
     <string name="original_and_compressed_copy_side_by_side">Original and compressed copy side by side, frame by frame</string>
@@ -816,7 +840,6 @@
     <string name="per_week">%1$s per week</string>
     <string name="per_week_2">per week</string>
     <string name="per_year">per year</string>
-    <string name="periods_are_available_with_premium">Periods are available with Premium</string>
     <string name="photo_2">Photo</string>
     <string name="photo_access">Photo Access</string>
     <string name="photo_access_is_off_so_premium">Photo access is off, so Premium has nothing to clean. Turn it on, it only takes three taps</string>
@@ -852,10 +875,6 @@
         <item quantity="one">%1$d photo left</item>
         <item quantity="other">%1$d photos left</item>
     </plurals>
-    <plurals name="photos_marked_deleting_is_in_premium">
-        <item quantity="one">%1$d photo marked · deleting is in Premium</item>
-        <item quantity="other">%1$d photos marked · deleting is in Premium</item>
-    </plurals>
     <string name="photos_never_leave_your_phone">Photos never leave your phone</string>
     <string name="photos_not_replaced">Photos not replaced</string>
     <plurals name="photos_replaced">
@@ -870,7 +889,15 @@
         <item quantity="one">%1$d photo sorted</item>
         <item quantity="other">%1$d photos sorted</item>
     </plurals>
+    <plurals name="photos_still_to_sort">
+        <item quantity="one">%1$d photo still to sort</item>
+        <item quantity="other">%1$d photos still to sort</item>
+    </plurals>
     <string name="photos_take_up">Photos take up</string>
+    <plurals name="photos_to_sort">
+        <item quantity="one">%1$s: %2$d photo to sort</item>
+        <item quantity="other">%1$s: %2$d photos to sort</item>
+    </plurals>
     <string name="photos_without_live_will_replace_the">Photos without motion will replace the originals with the same date, location, favorites and albums. Originals stay in the trash for 30 days.</string>
     <plurals name="photos_without_motion">
         <item quantity="one">%1$d photo without motion</item>
@@ -919,6 +946,10 @@
         <item quantity="one">Remove Live from %1$d photo</item>
         <item quantity="other">Remove Live from %1$d photos</item>
     </plurals>
+    <plurals name="remove_motion_from_photos_and_get">
+        <item quantity="one">Remove motion from %1$d photo and get back %2$s</item>
+        <item quantity="other">Remove motion from %1$d photos and get back %2$s</item>
+    </plurals>
     <string name="removed_from">Removed from “%1$s”</string>
     <string name="removed_from_your_library_the_original">Removed from your library. The original stays in the trash for 30 days, and you can clear it from there</string>
     <string name="removed_from_your_library_the_originals">Removed from your library. The originals stay in the trash for 30 days, and you can clear them from there</string>
@@ -962,7 +993,6 @@
     <string name="sample_photo">Sample photo, %1$s</string>
     <string name="sample_video">Sample video %1$s, %2$s</string>
     <string name="save">Save</string>
-    <string name="save_2">Save %1$s</string>
     <string name="save_to_library">Save to Library</string>
     <string name="saved_2">Saved %1$s</string>
     <string name="saved_by_compressing">Saved by compressing</string>
@@ -1149,10 +1179,6 @@
     <string name="thats_how_it_works">That\'s how it works</string>
     <string name="thats_of_your_whole_library">That\'s %1$s of your whole library</string>
     <string name="thats_room_for">that\'s room for</string>
-    <plurals name="thats_room_for_new_photos">
-        <item quantity="one">That\'s room for ≈ %1$d new photo</item>
-        <item quantity="other">That\'s room for ≈ %1$d new photos</item>
-    </plurals>
     <string name="thats_the_max_a_day_come">That\'s the max: %1$d a day. Come back tomorrow to keep it.</string>
     <string name="the_best_shot_is_already_picked">The best shot is already picked. You can choose another one</string>
     <string name="the_card_leaves_the_home_screen">The card leaves the Home screen and Hide in Vault leaves the photo menus. Everything inside stays locked.</string>
@@ -1217,14 +1243,6 @@
     <string name="to_the_world">To the World</string>
     <string name="today_of_2">Today: %1$d of %2$d</string>
     <string name="todays_limit_is_used_up">Today\'s limit is used up</string>
-    <plurals name="todays_limit_is_used_up_more">
-        <item quantity="one">Today\'s limit is used up · %1$d more photo</item>
-        <item quantity="other">Today\'s limit is used up · %1$d more photos</item>
-    </plurals>
-    <plurals name="todays_limit_is_used_up_more_videos">
-        <item quantity="one">Today\'s limit is used up · %1$d more video</item>
-        <item quantity="other">Today\'s limit is used up · %1$d more videos</item>
-    </plurals>
     <string name="todays_swipes">Today\'s swipes</string>
     <string name="todays_swipes_are_inside">Today\'s swipes are inside</string>
     <string name="tomorrow">tomorrow</string>
@@ -1258,14 +1276,14 @@
     <string name="under_a_minute">under a minute</string>
     <string name="undo">Undo</string>
     <string name="undo_last">Undo Last</string>
+    <string name="unlock_all">Unlock All</string>
+    <string name="unlock_deletion">Unlock Deletion</string>
     <string name="unlock_the_vault_with_your_fingerprint">Unlock the vault with your fingerprint</string>
     <string name="unlocked">Unlocked</string>
     <string name="unmute">Unmute</string>
     <string name="up">up</string>
     <string name="up_and_away">Up and Away</string>
     <string name="up_to">Up to %1$s</string>
-    <string name="used">%1$s used · %2$s</string>
-    <string name="used_2">used</string>
     <string name="vault">Vault</string>
     <string name="vault_hidden">Vault hidden</string>
     <string name="vault_hidden_from_the_home_screen">Vault hidden from the Home screen</string>
@@ -1287,7 +1305,6 @@
     <string name="videos_4">Videos</string>
     <string name="videos_5">Videos: %1$s</string>
     <string name="videos_already_compressed_will_stay_the">Videos already compressed will stay, the rest won\'t change</string>
-    <string name="videos_and_photos_from_any_month">Videos and photos from any month</string>
     <string name="videos_are_in_your_vault">Videos are in your vault</string>
     <plurals name="videos_compressed">
         <item quantity="one">%1$d video compressed</item>
@@ -1298,13 +1315,13 @@
         <item quantity="one">%1$d video · largest first</item>
         <item quantity="other">%1$d videos · largest first</item>
     </plurals>
-    <plurals name="videos_marked_deleting_is_in_premium">
-        <item quantity="one">%1$d video marked · deleting is in Premium</item>
-        <item quantity="other">%1$d videos marked · deleting is in Premium</item>
-    </plurals>
     <plurals name="videos_selected_2">
         <item quantity="one">%1$d video selected · %2$s</item>
         <item quantity="other">%1$d videos selected · %2$s</item>
+    </plurals>
+    <plurals name="videos_still_to_sort">
+        <item quantity="one">%1$d video still to sort</item>
+        <item quantity="other">%1$d videos still to sort</item>
     </plurals>
     <string name="videos_take_up">Videos take up</string>
     <plurals name="videos_take_up_the_most_space">
@@ -1395,7 +1412,6 @@
     <string name="your_library_wont_change_until_you">Your library won\'t change until you confirm the replacement</string>
     <string name="your_old_passcode_will_stop_working">Your old passcode will stop working</string>
     <string name="your_own_photos_sort_the_same">Your own photos sort the same way</string>
-    <string name="your_phone_is_almost_full">Your phone is almost full</string>
     <string name="your_phone_is_cooling_down_so">Your phone is cooling down, so it\'s a bit slower</string>
     <string name="your_phone_is_warm_so_were">Your phone is warm, so we\'re scanning more gently</string>
     <string name="your_phone_will_have">Your phone will have</string>

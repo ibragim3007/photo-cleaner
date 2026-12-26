@@ -17,6 +17,21 @@ final class BestPhotos {
     /// What the pick was made with: full access given later is worth another look.
     private var access: PHAuthorizationStatus?
 
+    private nonisolated static let rememberedKey = "paywall.bestPhotos"
+
+    /// The last pick, kept between launches: the paywall that opens by itself on launch has no time
+    /// for a new one. Leaves out the finds shown as clutter; some may be deleted since.
+    func remembered(besides samples: LibraryCleanupEstimate.Samples) -> [Sample] {
+        let clutter = Self.clutter(samples)
+        return (UserDefaults.standard.stringArray(forKey: Self.rememberedKey) ?? [])
+            .map { Sample(picture: .asset($0)) }
+            .filter { !clutter.contains($0.picture) }
+    }
+
+    private static func clutter(_ samples: LibraryCleanupEstimate.Samples) -> Set<LibraryCleanupEstimate.Picture> {
+        Set((samples.series.dropFirst() + samples.livePhotos).map(\.picture))
+    }
+
     /// The pick, started now if the library page hasn't already.
     /// - Parameter samples: the finds shown as clutter — those don't come back as the best ones.
     @discardableResult
@@ -30,8 +45,17 @@ final class BestPhotos {
             task = none
             return none
         }
-        let clutter = Set((samples.series.dropFirst() + samples.livePhotos).map(\.picture))
-        let started = Task.detached(priority: .utility) { BestPhotoPicker.pick(besides: clutter) }
+        let clutter = Self.clutter(samples)
+        let started = Task.detached(priority: .utility) {
+            let picked = BestPhotoPicker.pick(besides: clutter)
+            if !Task.isCancelled, !picked.isEmpty {
+                let ids = picked.compactMap { sample -> String? in
+                    if case .asset(let id) = sample.picture { id } else { nil }
+                }
+                UserDefaults.standard.set(ids, forKey: Self.rememberedKey)
+            }
+            return picked
+        }
         task = started
         return started
     }

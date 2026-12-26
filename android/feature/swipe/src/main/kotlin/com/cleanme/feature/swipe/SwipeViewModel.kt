@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.cleanme.core.analysis.BestPhotos
 import com.cleanme.core.analysis.JunkCategory
 import com.cleanme.core.analysis.JunkScanner
 import com.cleanme.core.analytics.HomeEvents
@@ -38,6 +39,7 @@ import com.cleanme.core.designsystem.illustration.DSGlyph
 import com.cleanme.core.media.MediaLibrary
 import com.cleanme.core.model.MediaItem
 import com.cleanme.core.model.MediaKind
+import com.cleanme.core.model.PaywallSubject
 import com.cleanme.core.model.SwipeDirection
 import com.cleanme.core.model.SwipeGift
 import com.cleanme.core.resources.DSFormat
@@ -207,6 +209,18 @@ class SwipeViewModel @AssistedInject constructor(
         }
         val interval = period.interval(now(), time.zone())
         return snapshot.photos.filter { it.id !in handled && period.matches(it, interval) }
+    }
+
+    /** A locked period for the paywall: photos from all over it, one per shoot, and how many wait there. */
+    fun locked(period: SwipePeriod): PaywallSubject {
+        val interval = period.interval(now(), time.zone())
+        val all = library.cached()?.photos.orEmpty().filter { period.matches(it, interval) }
+        val photos = all.filter { !it.isScreenshot }.ifEmpty { all }
+        val shoots = BestPhotos.onePerShoot(photos).takeIf { it.size >= 3 } ?: photos
+        val remaining = screen.value.catalog?.stats(period)?.remaining ?: 0
+        // No more photos than the headline promises.
+        val shown = BestPhotos.spread(shoots, PaywallSubject.SHOWN).take(if (remaining > 0) minOf(PaywallSubject.SHOWN, remaining) else PaywallSubject.SHOWN)
+        return PaywallSubject(shown.map { it.id }, remaining, period = period.title(strings.resources))
     }
 
     fun onResume() = quota.rollOver()

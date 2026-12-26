@@ -2,6 +2,7 @@ package com.cleanme.core.analysis
 
 import com.cleanme.core.common.AppDispatchers
 import com.cleanme.core.common.AppTime
+import com.cleanme.core.common.KeyValueStore
 import com.cleanme.core.media.MediaLibrary
 import com.cleanme.core.media.MediaPixels
 import com.cleanme.core.model.MediaItem
@@ -27,6 +28,7 @@ class BestPhotos @Inject internal constructor(
     private val thermals: ScanThermals,
     private val dispatchers: AppDispatchers,
     private val time: AppTime,
+    private val store: KeyValueStore,
 ) {
     data class Shot(val id: Long, val takenAt: Long, val isFavorite: Boolean = false, /** 0…1. */ val score: Float = 0f)
 
@@ -47,7 +49,20 @@ class BestPhotos @Inject internal constructor(
             }
             val shots = candidates.mapNotNull { item -> scores[item.id]?.let { Shot(item.id, item.takenAt, item.isFavorite, it) } }
             snapshot.items(best(shots, time.zone()).map { it.id })
-        }.also { picked = snapshot.revision to it }
+        }.also { items ->
+            picked = snapshot.revision to items
+            if (items.isNotEmpty()) store.put(REMEMBERED, items.joinToString(",") { it.id.toString() })
+        }
+    }
+
+    /**
+     * The last pick, kept between launches: the paywall that opens by itself on launch has no time for
+     * a new one. Only the photos still there; empty when too few are left for a fan.
+     */
+    suspend fun remembered(besides: Set<Long> = emptySet()): List<MediaItem> {
+        val ids = store.string(REMEMBERED)?.split(",")?.mapNotNull { it.toLongOrNull() }.orEmpty().filter { it !in besides }
+        if (ids.size < ENOUGH) return emptyList()
+        return library.snapshot().items(ids).takeIf { it.size >= ENOUGH }.orEmpty()
     }
 
     private fun isCandidate(item: MediaItem): Boolean {
@@ -72,6 +87,8 @@ class BestPhotos @Inject internal constructor(
     }
 
     companion object {
+        private const val REMEMBERED = "paywall.bestPhotos"
+
         /** A few more than a fan holds: some may be deleted in the try-out swipes. */
         const val COUNT = 7
 
@@ -108,7 +125,7 @@ class BestPhotos @Inject internal constructor(
         }
 
         /** The first photo of every shoot; [items] go in order of time. */
-        internal fun onePerShoot(items: List<MediaItem>): List<MediaItem> {
+        fun onePerShoot(items: List<MediaItem>): List<MediaItem> {
             var last = Long.MAX_VALUE
             return items.filter { item -> (last == Long.MAX_VALUE || abs(last - item.takenAt) > SHOOT_GAP_MS).also { if (it) last = item.takenAt } }
         }

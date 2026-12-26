@@ -56,23 +56,6 @@ struct PaywallInsights: Equatable {
     /// Enough found to lead with the number; otherwise the paywall leads with the full iPhone.
     var hasFindings: Bool { reclaimable >= 150_000_000 }
 
-    /// Where the gain can be seen: added to the free space, or taken off the library.
-    /// `nil` when it would be two equal bars either way.
-    enum Gain: Equatable {
-        case freeSpace(before: Int64, after: Int64)
-        case library(before: Int64, after: Int64)
-    }
-
-    var visibleGain: Gain? {
-        if let storage, reclaimable > 0, Double(reclaimable) >= Double(storage.free) * 0.2 {
-            return .freeSpace(before: storage.free, after: storage.free + reclaimable)
-        }
-        if libraryBytes > reclaimable, Double(reclaimable) >= Double(libraryBytes) * 0.1 {
-            return .library(before: libraryBytes, after: libraryBytes - reclaimable)
-        }
-        return nil
-    }
-
     /// New photos the freed space would hold — the same count the onboarding report gives.
     var photosWorth: Int { LibraryCleanupEstimate.photosWorth(reclaimable) }
 

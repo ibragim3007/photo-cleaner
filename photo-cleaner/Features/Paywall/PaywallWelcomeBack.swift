@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The paywall over Home on every launch after the first: a greeting, the user's best photos and
-/// what the cleanup would give back, each find with its own picture. One plan is on offer, the
+/// The paywall over Home, on every launch after the first and from its Premium button: a greeting, the user's best photos, the
+/// same as in onboarding, and the space to free for more of them, each find with its own picture. One plan is on offer, the
 /// others wait in the same sheet as in onboarding.
 ///
 /// Everything fits without scrolling: a shorter screen gets smaller photos, then fewer rows.
@@ -11,6 +11,8 @@ struct PaywallWelcomeBack<Footer: View>: View {
     let numbers: PaywallInsights?
     /// The figure to lead with, rounded as on Home.
     let reclaimable: Int64
+    /// On launch it says hello; from Home it says what it is.
+    var isGreeting = true
     /// The plan and the buy button.
     @ViewBuilder let footer: () -> Footer
 
@@ -39,7 +41,8 @@ struct PaywallWelcomeBack<Footer: View>: View {
             if let numbers { photos.load(numbers.samples) }
         }
         .task(id: numbers == nil) {
-            if let numbers { await photos.settleBest(numbers.samples) }
+            // Nothing was picked in advance, unlike in onboarding: good photos are worth a longer wait.
+            if let numbers { await photos.settleBest(numbers.samples, after: 6) }
         }
     }
 
@@ -71,17 +74,18 @@ struct PaywallWelcomeBack<Footer: View>: View {
 
     private var heading: some View {
         VStack(spacing: DS.Spacing.xxs) {
-            Text("Welcome back!")
-                .dsFont(DS.Typography.display)
-                .foregroundStyle(DS.Palette.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .accessibilityAddTraits(.isHeader)
+            Text(isGreeting ? "Welcome back!" : "CleanMe Premium")
+                .dsFont(DS.Typography.headline)
+                .foregroundStyle(DS.Palette.textSecondary)
             Group {
                 if let numbers {
                     if numbers.hasFindings {
                         let amount = Text(DS.Format.bytes(reclaimable)).foregroundStyle(DS.Palette.accentInk)
-                        Text("You can free up \(amount)")
+                        if photos.best?.isEmpty == true {
+                            Text("You can free up \(amount)")
+                        } else {
+                            Text("Free up \(amount) for more moments like these")
+                        }
                     } else {
                         Text("Clean without limits")
                     }
@@ -89,9 +93,10 @@ struct PaywallWelcomeBack<Footer: View>: View {
                     Text("Looking through your library")
                 }
             }
-            .dsFont(DS.Typography.title)
-            .foregroundStyle(DS.Palette.textSecondary)
+            .dsFont(DS.Typography.display)
+            .foregroundStyle(DS.Palette.textPrimary)
             .contentTransition(.opacity)
+            .accessibilityAddTraits(.isHeader)
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)

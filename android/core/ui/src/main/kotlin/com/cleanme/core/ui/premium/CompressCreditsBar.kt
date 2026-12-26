@@ -37,6 +37,7 @@ import com.cleanme.core.designsystem.dsFormat
 import com.cleanme.core.designsystem.dsTile
 import com.cleanme.core.designsystem.illustration.DSGlyph
 import com.cleanme.core.model.PaywallSource
+import com.cleanme.core.model.PaywallSubject
 import com.cleanme.core.resources.R
 import com.cleanme.core.ui.LocalAppNavigator
 import com.cleanme.core.ui.LocalIsPremium
@@ -47,7 +48,7 @@ import kotlin.math.min
  * batch would use, and what to do when it asks for more. Nothing with Premium.
  */
 @Composable
-fun CompressCreditsBar(credits: CompressCredits, selected: Int, swatch: Swatch, modifier: Modifier = Modifier) {
+fun CompressCreditsBar(credits: CompressCredits, selected: Int, swatch: Swatch, subject: PaywallSubject, modifier: Modifier = Modifier) {
     if (LocalIsPremium.current) return
     val navigator = LocalAppNavigator.current
     val balance by credits.balance.collectAsStateWithLifecycle()
@@ -75,7 +76,7 @@ fun CompressCreditsBar(credits: CompressCredits, selected: Int, swatch: Swatch, 
         AnimatedContent(isOver, label = "credits") { over ->
             if (over) {
                 DSPillButton(
-                    stringResource(if (balance > 0) R.string.all_2 else R.string.premium_3), { navigator.openPaywall(PaywallSource.Compress, selected) },
+                    stringResource(if (balance > 0) R.string.all_2 else R.string.premium_3), { navigator.openPaywall(PaywallSource.Compress, subject) },
                     ground = Swatch.Gold.fill, ink = Swatch.Gold.onFill, icon = DSGlyph.Gem, height = 34.dp,
                 )
             } else {

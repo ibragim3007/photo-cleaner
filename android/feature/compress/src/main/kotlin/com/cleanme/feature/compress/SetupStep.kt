@@ -81,6 +81,7 @@ import com.cleanme.core.designsystem.illustration.DSGlyphBadge
 import com.cleanme.core.designsystem.illustration.DSIcon
 import com.cleanme.core.model.MediaItem
 import com.cleanme.core.model.PaywallSource
+import com.cleanme.core.model.PaywallSubject
 import com.cleanme.core.resources.DSFormat
 import com.cleanme.core.resources.R
 import com.cleanme.core.ui.LocalAppNavigator
@@ -135,13 +136,15 @@ internal fun SetupStep(model: CompressViewModel, state: CompressUiState, onBack:
             }
         }
         DSBottomBar(spacing = DS.Space.s) {
-            CompressCreditsBar(model.credits, count, Swatch.Ocean)
+            // The files the run would replace, and what it would free.
+            val subject = PaywallSubject.of(state.selected.map { it.media }, (state.before - state.after).coerceAtLeast(0), removesMotion)
+            CompressCreditsBar(model.credits, count, Swatch.Ocean, subject)
             DSPrimaryButton(
                 runTitle(state, count, removesMotion),
                 {
                     if (isLocked) {
                         haptics.play(DSHaptics.Pattern.Tap)
-                        navigator.openPaywall(PaywallSource.Compress, count)
+                        navigator.openPaywall(PaywallSource.Compress, subject)
                     } else {
                         haptics.play(DSHaptics.Pattern.Deal)
                         model.start()

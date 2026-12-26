@@ -67,6 +67,7 @@ import com.cleanme.core.jobs.BackgroundJobs
 import com.cleanme.core.model.AppMode
 import com.cleanme.core.model.MediaItem
 import com.cleanme.core.model.PaywallSource
+import com.cleanme.core.model.PaywallSubject
 import com.cleanme.core.model.SwipeDirection
 import com.cleanme.core.resources.R
 import com.cleanme.core.resources.Strings
@@ -142,7 +143,7 @@ private fun JunkContent() {
     val hasPhotos = state.phase == JunkState.Phase.Ready && !state.isEmpty
     val swipes = isSwiping && hasPhotos
     val key = "junk-${state.category}"
-    val delete = { gate(state.selected.size) { model.delete { haptics.play(DSHaptics.Pattern.Delete) } } }
+    val delete = { gate(PaywallSubject.of(state.selected.map { it.item })) { model.delete { haptics.play(DSHaptics.Pattern.Delete) } } }
 
     Box(Modifier.dsScreen()) {
         Column(Modifier.fillMaxSize()) {
@@ -301,7 +302,7 @@ private fun JunkSwipe(model: JunkViewModel, state: JunkState, key: String, onDel
             val next = state.next
             if (selected > 0) {
                 DSPrimaryButton(
-                    stringResource(R.string.delete_photos, selected), onDelete, swatch = Swatch.Delete, icon = proIcon(), enabled = !state.isDeleting, isLoading = state.isDeleting,
+                    pluralStringResource(R.plurals.delete_photos, selected, selected), onDelete, swatch = Swatch.Delete, icon = proIcon(), enabled = !state.isDeleting, isLoading = state.isDeleting,
                 )
             } else if (next != null) {
                 DSPrimaryButton(

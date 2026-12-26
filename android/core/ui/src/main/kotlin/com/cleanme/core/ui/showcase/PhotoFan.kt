@@ -77,7 +77,7 @@ fun PhotoTile(
     }
 }
 
-data class FanCard(val picture: Picture?, val mark: PhotoMark? = null)
+data class FanCard(val picture: Picture?, val mark: PhotoMark? = null, val isVideo: Boolean = false)
 
 /** Photos spread like a hand of cards, the first one in the middle and on top. */
 @Composable
@@ -108,7 +108,7 @@ fun PhotoFan(
                     scaleX = 1 - 0.1f * abs(slot)
                     scaleY = scaleX
                 }.sweptAway(index) { if (card.mark == PhotoMark.Keep) 0f else leaving(index) },
-                card.mark, { marked(index) }, markSize = markSize, isMarkLeading = slot < 0, rim = rim,
+                card.mark, { marked(index) }, markSize = markSize, isMarkLeading = slot < 0, isVideo = card.isVideo, rim = rim,
             )
         }
     }

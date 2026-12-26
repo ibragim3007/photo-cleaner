@@ -5,6 +5,7 @@ import com.cleanme.core.common.KeyValueStore
 import com.cleanme.core.data.swipe.SwipePeriod
 import com.cleanme.core.model.AppMode
 import com.cleanme.core.model.PaywallSource
+import com.cleanme.core.model.PaywallSubject
 
 /**
  * Where screens can lead. Features never see each other: they ask for a place, the app module knows
@@ -22,8 +23,8 @@ interface AppNavigator {
     /** Leaves the mode on screen for another one, with Home right behind it. */
     fun switchMode(mode: AppMode, period: SwipePeriod? = null)
 
-    /** [count]: what's waiting to be sorted or deleted, for the paywall's words. */
-    fun openPaywall(source: PaywallSource, count: Int? = null)
+    /** [subject]: what the user was about to do, for a paywall over a locked action. */
+    fun openPaywall(source: PaywallSource, subject: PaywallSubject? = null)
     fun openAlbum(id: String)
     fun openVault()
     fun openSettings()

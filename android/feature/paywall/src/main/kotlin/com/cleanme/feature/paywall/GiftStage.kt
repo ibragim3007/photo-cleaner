@@ -189,7 +189,7 @@ internal fun GiftStage(state: PaywallUiState, gift: PremiumPlan, actions: Paywal
                 Column(Modifier.landing(landed[2]).navigationBarsPadding().padding(horizontal = DS.Space.screen).padding(bottom = DS.Space.xs), Arrangement.spacedBy(DS.Space.xs)) {
                     NoteText(state.note)
                     PurchaseButton(if (gift.intro == null) stringResource(R.string.claim_for, gift.priceText) else stringResource(R.string.start_for_free), gift, state, actions)
-                    if (gift.intro != null) PlanTerms(gift)
+                    PlanTerms(gift)
                     LegalLinks(actions, showsRestore = false)
                 }
             }

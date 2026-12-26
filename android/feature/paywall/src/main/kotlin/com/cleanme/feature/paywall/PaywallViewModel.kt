@@ -14,7 +14,9 @@ import com.cleanme.core.data.swipe.CompressCredits
 import com.cleanme.core.data.swipe.SwipeLimitsSource
 import com.cleanme.core.media.DeviceStorage
 import com.cleanme.core.media.MediaAccess
+import com.cleanme.core.media.MediaLibrary
 import com.cleanme.core.model.PaywallSource
+import com.cleanme.core.model.PaywallSubject
 import com.cleanme.core.model.PhotoAccess
 import com.cleanme.core.model.Picture
 import com.cleanme.core.premium.BillingError
@@ -33,6 +35,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,6 +57,8 @@ data class PaywallUiState(
     val insights: PaywallInsights? = null,
     /** The user's good photos; `null` while they're being picked. */
     val best: List<Picture>? = null,
+    /** What the user was about to clean, compress or sort. */
+    val subjectPhotos: List<Picture> = emptyList(),
     val offer: PremiumOffer? = null,
     val offerError: BillingError? = null,
     val selectedPlan: String? = null,
@@ -77,12 +82,14 @@ data class PaywallUiState(
 @HiltViewModel(assistedFactory = PaywallViewModel.Factory::class)
 class PaywallViewModel @AssistedInject constructor(
     @Assisted private val source: PaywallSource,
+    @Assisted private val subject: PaywallSubject?,
     private val premium: PremiumAccess,
     private val schedule: PaywallSchedule,
     private val events: PaywallEvents,
     private val measurements: LibraryMeasurements,
     private val advisor: HomeAdvisor,
     private val bestPhotos: BestPhotos,
+    private val library: MediaLibrary,
     private val time: AppTime,
     private val strings: Strings,
     val mediaAccess: MediaAccess,
@@ -92,7 +99,7 @@ class PaywallViewModel @AssistedInject constructor(
 ) : ViewModel() {
     @AssistedFactory
     interface Factory {
-        fun create(source: PaywallSource): PaywallViewModel
+        fun create(source: PaywallSource, subject: PaywallSubject?): PaywallViewModel
     }
 
     private val flow = MutableStateFlow(PaywallUiState(source, access = mediaAccess.current))
@@ -104,6 +111,10 @@ class PaywallViewModel @AssistedInject constructor(
 
     init {
         events.begin()
+        if (subject != null) viewModelScope.launch {
+            val photos = library.snapshot().items(subject.ids).map { Picture.Library(it) }
+            flow.update { it.copy(subjectPhotos = photos) }
+        }
         if (flow.value.needsAccess) events.accessGateShown(source, flow.value.access) else {
             events.shown(source)
             measure()
@@ -137,10 +148,16 @@ class PaywallViewModel @AssistedInject constructor(
             val numbers = if (source == PaywallSource.Onboarding) null else advisor.advice.value.numbers
             val insights = if (numbers != null) PaywallInsights.home(numbers.copy(estimate = estimate), storage, strings) else PaywallInsights.of(estimate, storage, strings)
             flow.update { it.copy(insights = insights) }
-            if (source != PaywallSource.Onboarding && source != PaywallSource.Launch) return@launch
+            // A locked action shows its own photos.
+            if (subject != null) return@launch
             // The page with the price shouldn't stand without photos for long.
             val clutter = (estimate.samples.series.drop(1) + estimate.samples.motionPhotos).mapNotNull { (it.picture as? Picture.Library)?.item?.id }.toSet()
-            val best = estimate.samples.best.map { it.picture }.ifEmpty { withTimeoutOrNull(4000) { bestPhotos.pick(clutter) }.orEmpty().map { Picture.Library(it) } }
+            val best = estimate.samples.best.map { it.picture }.ifEmpty {
+                val remembered = bestPhotos.remembered(clutter)
+                // Goes on even with photos to show: it's the pick for the next launch.
+                val pick = viewModelScope.async { bestPhotos.pick(clutter) }
+                remembered.ifEmpty { withTimeoutOrNull(6000) { pick.await() }.orEmpty() }.map { Picture.Library(it) }
+            }
             flow.update { it.copy(best = best.ifEmpty { estimate.samples.recent.map { sample -> sample.picture } }) }
         }
     }

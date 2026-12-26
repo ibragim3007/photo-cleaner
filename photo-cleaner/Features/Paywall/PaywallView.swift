@@ -2,10 +2,11 @@ import SwiftUI
 
 /// «CleanMe Премиум», built on the user's own numbers. A sheet everywhere but
 /// onboarding, where it's a page of the flow (`onClose`) and has pages of its own,
-/// built around the user's photos (`OnboardingPaywall`). The one that opens by itself on launch
-/// greets the user with their photos too (`PaywallWelcomeBack`).
+/// built around the user's photos (`OnboardingPaywall`). On launch and from Home it shows their
+/// best photos (`PaywallWelcomeBack`); over a locked action, the photos it was about
+/// (`PaywallActionPage`).
 ///
-/// 1. **Main** — how much the gallery could give back, two plans side by side, one button.
+/// 1. **Main** — the user's photos, the yearly plan, one button. The other plans wait in a sheet.
 /// 2. **Gift** — on every third launch (2, 5, 8…), closing the paywall brings a gift box
 ///    (`PaywallGiftStage`). Opened, it gives the month for an hour, with a countdown
 ///    (see `PaywallSchedule`). When the time is up or it's closed, it's gone until the next
@@ -19,8 +20,8 @@ import SwiftUI
 /// photos picked) the plans give way to `PaywallAccessGate` until it's on.
 struct PaywallView: View {
     let source: PaywallSource
-    /// Photos (or videos, for the video sources) still waiting to be swiped, when known.
-    var unsortedCount: Int?
+    /// What the user was about to do, for a paywall over a locked action.
+    var subject: PaywallSubject?
     /// Starting numbers, for previews. Measured on appear otherwise.
     var insights: PaywallInsights?
     /// Plans, for previews. Loaded from RevenueCat otherwise.
@@ -37,14 +38,12 @@ struct PaywallView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var access = PhotoManager.shared.currentAuthorization()
     /// Opened without full access: numbers handed in were measured on a part of the gallery.
     @State private var openedLocked = false
     @State private var premium = PremiumAccess.shared
     @State private var stage = Stage.main
     @State private var numbers: PaywallInsights?
-    @State private var shownBytes: Double = 0
     @State private var showsClose = false
     @State private var selectedPlanID: String?
     @State private var isWorking = false
@@ -55,7 +54,7 @@ struct PaywallView: View {
     @State private var closeReveal: Task<Void, Never>?
     /// The plans came up: at once, or on the last page in onboarding.
     @State private var showsPlans = false
-    /// «Другие предложения» are up, in onboarding or on launch.
+    /// «Другие предложения» are up.
     @State private var showsOtherPlans = false
 
     var body: some View {
@@ -68,15 +67,12 @@ struct PaywallView: View {
                 } else if isOnboarding {
                     onboardingStage
                         .transition(.opacity)
-                } else if source == .launch {
-                    PaywallWelcomeBack(numbers: numbers, reclaimable: reclaimable) { planFooter }
+                } else if let subject, subject.count > 0 || subject.period != nil {
+                    PaywallActionPage(source: source, subject: subject, numbers: numbers) { planFooter }
                         .transition(.opacity)
                 } else {
-                    mainStage
-                        .transition(.asymmetric(
-                            insertion: .opacity.combined(with: .scale(scale: 1.03)),
-                            removal: .opacity.combined(with: .scale(scale: 0.94))
-                        ))
+                    PaywallWelcomeBack(numbers: numbers, reclaimable: reclaimable, isGreeting: source == .launch) { planFooter }
+                        .transition(.opacity)
                 }
             case .gift:
                 if let gift = offer?.giftPlan {
@@ -109,10 +105,9 @@ struct PaywallView: View {
         // Measured once the whole gallery is in view — again, if it only just came into view.
         .task(id: needsFullAccess) {
             guard !needsFullAccess else { return }
-            if insights != nil, !openedLocked { return countUp() }
+            if insights != nil, !openedLocked { return }
             let measured = isOnboarding ? await PaywallInsights.measureOnboarding() : await PaywallInsights.measure()
             withAnimation(DS.Motion.standard) { numbers = measured }
-            countUp()
         }
         .task { await loadOffer() }
         // Back from Settings or the iOS prompt with (maybe) a new answer.
@@ -172,7 +167,7 @@ struct PaywallView: View {
         }
     }
 
-    /// Onboarding and launch: one offer, the best one, so there's nothing to weigh up. The rest is behind a quiet link.
+    /// The same everywhere: one offer, the best one, so there's nothing to weigh up. The rest is behind a quiet link.
     private var planFooter: some View {
         VStack(spacing: DS.Spacing.xs) {
             if let best = offer?.best {
@@ -182,6 +177,7 @@ struct PaywallView: View {
                 PaywallPlanRow.placeholder
                     .accessibilityHidden(true)
             }
+            if hasOtherPlans { otherPlansButton }
 
             VStack(spacing: DS.Spacing.xs) {
                 if !showsOtherPlans { noteView }
@@ -191,15 +187,17 @@ struct PaywallView: View {
                     offerPlaceholder
                 }
             }
-            .padding(.top, DS.Spacing.xs)
+            // The link brings air of its own.
+            .padding(.top, hasOtherPlans ? 0 : DS.Spacing.xs)
 
-            if let offer, offer.paywallPlans.count > 1 { otherPlansButton }
             legalLinks
         }
         .animation(DS.Motion.standard, value: note)
         .animation(DS.Motion.standard, value: offer?.offeringID)
         .sheet(isPresented: $showsOtherPlans, onDismiss: resetChoice) { otherPlansSheet }
     }
+
+    private var hasOtherPlans: Bool { (offer?.paywallPlans.count ?? 0) > 1 }
 
     private var otherPlansButton: some View {
         Button {
@@ -250,17 +248,27 @@ struct PaywallView: View {
         note = nil
     }
 
-    /// «Отменить можно в любой момент», or what comes after the free days.
+    /// What comes after the free days; without them the plan's row says it all.
+    @ViewBuilder
     private func planTerms(_ plan: PremiumPlan) -> some View {
-        Text(plan.introText == nil ? String(localized: "Cancel anytime") : plan.termsText)
-            .dsFont(DS.Typography.caption)
-            .foregroundStyle(DS.Palette.textSecondary)
-            .multilineTextAlignment(.center)
-            .contentTransition(.opacity)
+        if plan.introText != nil {
+            Text(plan.termsText)
+                .dsFont(DS.Typography.caption)
+                .foregroundStyle(DS.Palette.textSecondary)
+                .multilineTextAlignment(.center)
+                .contentTransition(.opacity)
+        }
     }
 
     private func planButtonTitle(_ plan: PremiumPlan) -> String {
         if plan.hasFreeTrial { return String(localized: "Start for Free") }
+        // Over a locked action the button opens that action.
+        switch source {
+        case .junkDelete, .similarDelete, .tournamentDelete, .videoDelete: return String(localized: "Unlock Deletion")
+        case .similar: return String(localized: "Unlock All")
+        case .period, .compress, .dailyLimit, .dailyDone, .videoLimit, .videoDone: return String(localized: "Remove Limits")
+        case .home, .launch, .onboarding: break
+        }
         return hasFindings ? String(localized: "Free Up \(DS.Format.bytes(reclaimable))") : String(localized: "Remove Limits")
     }
 
@@ -298,265 +306,6 @@ struct PaywallView: View {
         }
     }
 
-    // MARK: - Main
-
-    private var mainStage: some View {
-        VStack(spacing: 0) {
-            topRow
-            ScrollView {
-                VStack(spacing: DS.Spacing.xl) {
-                    if let numbers, hasFindings {
-                        findingsHero(numbers)
-                        ClutterBreakdown(categories: numbers.categories)
-                            .dsAppear(index: 3)
-                        if let gain = numbers.visibleGain {
-                            GainComparison(gain: gain)
-                                .dsAppear(index: 8)
-                        }
-                    } else if let storage = numbers?.storage {
-                        storageHero(storage)
-                        benefits
-                            .dsAppear(index: 3)
-                    } else {
-                        plainHero
-                        benefits
-                            .dsAppear(index: 3)
-                    }
-                    // At the largest text sizes the plans would push everything else off
-                    // the screen: they scroll, only the button stays pinned.
-                    if typeSize.isAccessibilitySize { plans }
-                }
-                .padding(.horizontal, DS.Spacing.screen)
-                .padding(.top, DS.Spacing.s)
-                .padding(.bottom, DS.Spacing.l)
-                .animation(DS.Motion.standard, value: hasFindings)
-            }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
-            // What scrolls under the plans fades out instead of being cut.
-            .overlay(alignment: .bottom) {
-                LinearGradient(
-                    colors: [DS.Palette.background.opacity(0), DS.Palette.background],
-                    startPoint: .top, endPoint: .bottom
-                )
-                .frame(height: DS.Spacing.xl)
-                .allowsHitTesting(false)
-            }
-
-            mainFooter
-                .padding(.horizontal, DS.Spacing.screen)
-                .padding(.bottom, DS.Spacing.s)
-        }
-    }
-
-    /// Level with the cross and clear of it: nothing scrolls under the way out.
-    private var topRow: some View {
-        ZStack {
-            if let context {
-                contextPill(context)
-            } else if hasFindings, let storage = numbers?.storage {
-                StorageChip(storage: storage, mode: .alarm)
-            }
-        }
-        .dsAppear(index: 0)
-        .frame(maxWidth: .infinity, minHeight: Self.closeSize)
-        .padding(.horizontal, DS.Spacing.m + Self.closeSize + DS.Spacing.xs)
-        .padding(.top, DS.Spacing.m)
-        .padding(.bottom, DS.Spacing.xs)
-    }
-
-    private static let closeSize: CGFloat = 32
-
-    /// Why the paywall is up, when it came from a limit.
-    private var context: String? {
-        let waiting = unsortedCount.flatMap { $0 > 0 ? $0 : nil }
-        switch source {
-        case .dailyLimit, .dailyDone:
-            return waiting.map { String(localized: "Today's limit is used up · \($0) more photos") } ?? String(localized: "Today's limit is used up")
-        case .videoLimit, .videoDone:
-            return waiting.map { String(localized: "Today's limit is used up · \($0) more videos") } ?? String(localized: "Today's limit is used up")
-        case .similar:
-            return waiting.map { String(localized: "\($0) more similar photos are locked") } ?? String(localized: "The other groups are locked")
-        case .period:
-            return String(localized: "Periods are available with Premium")
-        case .similarDelete, .junkDelete, .tournamentDelete:
-            return waiting.map { String(localized: "\($0) photos marked · deleting is in Premium") } ?? String(localized: "Deleting is available with Premium")
-        case .videoDelete:
-            return waiting.map { String(localized: "\($0) videos marked · deleting is in Premium") } ?? String(localized: "Deleting is available with Premium")
-        case .compress:
-            let left = CompressCredits.shared.balance
-            return left > 0
-                ? String(localized: "\(left) free left · compress as much as you want with Premium")
-                : String(localized: "No free compressions left today")
-        case .home, .onboarding, .launch:
-            return nil
-        }
-    }
-
-    private func contextPill(_ text: String) -> some View {
-        HStack(spacing: DS.Spacing.xs) {
-            Image(systemName: "lock.fill")
-                .font(.system(size: 11, weight: .bold))
-            Text(text)
-                .dsFont(DS.Typography.caption)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .foregroundStyle(DS.Palette.textSecondary)
-        .padding(.horizontal, DS.Spacing.s)
-        .padding(.vertical, DS.Spacing.xs)
-        .background(RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous).fill(DS.Palette.surfaceMuted))
-    }
-
-    /// «11 ГБ можно освободить» — counted up, big and blue.
-    private func findingsHero(_ numbers: PaywallInsights) -> some View {
-        VStack(spacing: DS.Spacing.s) {
-            // Without a reason on top, the chip is up there instead.
-            if context != nil, let storage = numbers.storage {
-                StorageChip(storage: storage, mode: .alarm)
-                    .dsAppear(index: 0)
-            }
-
-            VStack(spacing: DS.Spacing.xxs) {
-                // The sum also holds compression and Live Photos — not junk, but space.
-                Text("You can free up")
-                    .dsFont(DS.Typography.headline)
-                    .foregroundStyle(DS.Palette.textSecondary)
-                CountingBytesText(bytes: shownBytes)
-                    .font(.system(size: 72, weight: .heavy, design: .rounded))
-                    .tracking(-2)
-                    .foregroundStyle(DS.Palette.accentInk)
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-                Text("That's room for ≈\u{00A0}\(numbers.photosWorth) new photos")
-                    .dsFont(DS.Typography.callout)
-                    .foregroundStyle(DS.Palette.textSecondary)
-                    .multilineTextAlignment(.center)
-            }
-            .dsAppear(index: 1)
-            .accessibilityElement(children: .combine)
-        }
-    }
-
-    /// Nothing scanned yet: lead with how full the iPhone is.
-    private func storageHero(_ storage: DeviceStorage) -> some View {
-        VStack(spacing: DS.Spacing.l) {
-            StorageGauge(storage: storage)
-                .dsAppear(index: 1)
-            VStack(spacing: DS.Spacing.xs) {
-                Text(storage.usedFraction > 0.7 ? "Your iPhone is almost full" : "Clean without limits")
-                    .dsFont(DS.Typography.display)
-                    .foregroundStyle(DS.Palette.textPrimary)
-                    .multilineTextAlignment(.center)
-                Text("Only \(storage.freeFormatted) left. Premium finds and clears the clutter before you run out of space")
-                    .dsFont(DS.Typography.callout)
-                    .foregroundStyle(DS.Palette.textSecondary)
-                    .multilineTextAlignment(.center)
-            }
-            .dsAppear(index: 2)
-        }
-    }
-
-    private var plainHero: some View {
-        VStack(spacing: DS.Spacing.l) {
-            DSGlyphView(glyph: .gem, size: 56, weight: 0.08, color: DS.Swatch.gold.onFill)
-                .frame(width: 104, height: 104)
-                .dsTile(.gold, radius: DS.Radius.xl)
-                .accessibilityHidden(true)
-                .dsAppear(index: 1)
-            Text("Clean without limits")
-                .dsFont(DS.Typography.display)
-                .foregroundStyle(DS.Palette.textPrimary)
-                .multilineTextAlignment(.center)
-                .dsAppear(index: 2)
-        }
-    }
-
-    private var benefits: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            benefit("infinity", "No daily limits")
-            benefit("square.on.square.fill", "All duplicates and similar photos")
-            benefit("play.rectangle.fill", "Videos and photos from any month")
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(DS.Spacing.m)
-        .dsSurface()
-    }
-
-    private func benefit(_ symbol: String, _ text: LocalizedStringKey) -> some View {
-        HStack(spacing: DS.Spacing.s) {
-            Image(systemName: symbol)
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(DS.Palette.accentInk)
-                .frame(width: 32, height: 32)
-                .background(
-                    RoundedRectangle(cornerRadius: DS.Radius.s + 2, style: .continuous)
-                        .fill(DS.Palette.accentSoft)
-                )
-            Text(text)
-                .dsFont(DS.Typography.headline)
-                .foregroundStyle(DS.Palette.textPrimary)
-        }
-    }
-
-    private var mainFooter: some View {
-        VStack(spacing: DS.Spacing.s) {
-            if !typeSize.isAccessibilitySize {
-                plans
-                    .padding(.top, DS.Spacing.m)
-                    .padding(.bottom, DS.Spacing.xxs)
-            }
-            noteView
-            if let selectedPlan {
-                purchaseButton(
-                    title: hasFindings ? String(localized: "Free Up \(DS.Format.bytes(reclaimable))") : String(localized: "Remove Limits"),
-                    plan: selectedPlan
-                )
-                trialTerms(selectedPlan)
-            } else {
-                offerPlaceholder
-            }
-            legalLinks
-        }
-        .animation(DS.Motion.standard, value: note)
-        .animation(DS.Motion.standard, value: offer?.offeringID)
-        .animation(DS.Motion.standard, value: selectedPlan?.id)
-    }
-
-    /// The two plans side by side; one plan takes the whole row.
-    @ViewBuilder
-    private var plans: some View {
-        if let offer, typeSize.isAccessibilitySize {
-            VStack(spacing: DS.Spacing.s) {
-                ForEach(offer.paywallPlans) { plan in
-                    PaywallPlanRow(plan: plan, saving: offer.saving(of: plan), isSelected: selectedPlan?.id == plan.id) {
-                        select(plan)
-                    }
-                }
-            }
-            .transition(.opacity)
-        } else if let offer {
-            HStack(spacing: DS.Spacing.s) {
-                ForEach(offer.paywallPlans) { plan in
-                    PaywallPlanTile(
-                        plan: plan,
-                        saving: offer.saving(of: plan),
-                        isSelected: selectedPlan?.id == plan.id
-                    ) {
-                        select(plan)
-                    }
-                }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .transition(.opacity)
-        } else {
-            HStack(spacing: DS.Spacing.s) {
-                PaywallPlanTilePlaceholder()
-                PaywallPlanTilePlaceholder()
-            }
-            .accessibilityHidden(true)
-        }
-    }
-
     /// While the plans load: a busy button. If they didn't: why, and a retry.
     @ViewBuilder
     private var offerPlaceholder: some View {
@@ -575,20 +324,6 @@ struct PaywallView: View {
             Text("Loading plans…")
                 .dsFont(DS.Typography.caption)
                 .foregroundStyle(DS.Palette.textSecondary)
-        }
-    }
-
-    /// «3 дня бесплатно, затем 599 ₽ в неделю» — only for a free trial, which the plans and
-    /// the button don't spell out. Otherwise the price is on screen already: no extra line.
-    @ViewBuilder
-    private func trialTerms(_ plan: PremiumPlan) -> some View {
-        // With the plans scrolled away at the largest text sizes, the price stays by the button.
-        if plan.introText != nil || (typeSize.isAccessibilitySize && stage == .main) {
-            Text(plan.termsText)
-                .dsFont(DS.Typography.caption)
-                .foregroundStyle(DS.Palette.textSecondary)
-                .multilineTextAlignment(.center)
-                .contentTransition(.opacity)
         }
     }
 
@@ -612,7 +347,7 @@ struct PaywallView: View {
         ) {
             noteView
             purchaseButton(title: giftButtonTitle(gift), plan: gift)
-            trialTerms(gift)
+            planTerms(gift)
             legalPages
         }
         .animation(DS.Motion.standard, value: note)
@@ -688,6 +423,8 @@ struct PaywallView: View {
         .disabled(isWorking)
     }
 
+    private static let closeSize: CGFloat = 32
+
     private var closeButton: some View {
         Button(action: close) {
             Image(systemName: "xmark")
@@ -718,11 +455,6 @@ struct PaywallView: View {
     private func hideClose() {
         closeReveal?.cancel()
         showsClose = false
-    }
-
-    private func countUp() {
-        guard hasFindings else { return }
-        withAnimation(.easeOut(duration: 1.4).delay(0.25)) { shownBytes = Double(reclaimable) }
     }
 
     private func close() {
@@ -843,16 +575,17 @@ struct PaywallView: View {
     }
 }
 
+#if DEBUG
 #Preview("Неделя + год") {
     PaywallView(source: .home, insights: .demo, previewOffer: .demo)
 }
 
 #Preview("Только память") {
-    PaywallView(source: .dailyLimit, unsortedCount: 8_340, insights: .storageOnly, previewOffer: .demo)
+    PaywallView(source: .dailyLimit, subject: .demo(for: .dailyLimit), insights: .storageOnly, previewOffer: .demo)
 }
 
 #Preview("Тёмная") {
-    PaywallView(source: .similar, unsortedCount: 120, insights: .demo, previewOffer: .demo)
+    PaywallView(source: .similar, subject: .demo(for: .similar), insights: .demo, previewOffer: .demo)
         .preferredColorScheme(.dark)
 }
 
@@ -870,3 +603,4 @@ struct PaywallView: View {
 #Preview("Тарифы загружаются") {
     PaywallView(source: .home, insights: .demo)
 }
+#endif

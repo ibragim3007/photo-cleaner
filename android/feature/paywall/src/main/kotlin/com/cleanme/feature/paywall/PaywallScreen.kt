@@ -23,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -37,6 +36,7 @@ import com.cleanme.core.designsystem.component.DSSpinner
 import com.cleanme.core.designsystem.dsScreen
 import com.cleanme.core.designsystem.illustration.DSGlyph
 import com.cleanme.core.model.PaywallSource
+import com.cleanme.core.model.PaywallSubject
 import com.cleanme.core.premium.PremiumPlan
 import com.cleanme.core.resources.R
 import kotlinx.coroutines.delay
@@ -53,14 +53,14 @@ internal class PaywallActions(
 
 /**
  * “CleanMe Premium”, built on the user's own numbers. A cover everywhere but onboarding, where it's a
- * page of the flow and has pages of its own. The one that opens by itself on launch greets the user
- * with their photos. On every third launch, closing it brings a gift.
+ * page of the flow and has pages of its own. On launch and from Home it shows the user's best photos;
+ * over a locked action, the photos it was about. On every third launch, closing it brings a gift.
  *
  * Premium cleans the whole library, so without full photo access the plans give way to a gate.
  */
 @Composable
-fun PaywallScreen(source: PaywallSource, /** What's waiting to be sorted or deleted, when known. */ count: Int? = null, onClose: () -> Unit) {
-    val model = hiltViewModel<PaywallViewModel, PaywallViewModel.Factory>(key = "paywall-${source.id}-${rememberSaveable { System.nanoTime() }}") { it.create(source) }
+fun PaywallScreen(source: PaywallSource, /** What the user was about to do, over a locked action. */ subject: PaywallSubject? = null, onClose: () -> Unit) {
+    val model = hiltViewModel<PaywallViewModel, PaywallViewModel.Factory>(key = "paywall-${source.id}-${rememberSaveable { System.nanoTime() }}") { it.create(source, subject) }
     val state by model.state.collectAsStateWithLifecycle()
     val limits by model.limits.limits.collectAsStateWithLifecycle()
     val credits by model.credits.balance.collectAsStateWithLifecycle()
@@ -119,8 +119,8 @@ fun PaywallScreen(source: PaywallSource, /** What's waiting to be sorted or dele
                     null -> Unit
                 }
                 state.isOnboarding -> Box(Modifier.fillMaxSize(), Alignment.Center) { DSSpinner(size = 32.dp) }
-                source == PaywallSource.Launch -> WelcomeBackPage(state, limits.freeDaily) { OfferFooter(state, actions) }
-                else -> MainPage(state, context(source, count, credits), actions)
+                subject != null && (subject.count > 0 || subject.period != null) -> ActionPage(state, subject, credits, limits.freeDaily) { OfferFooter(state, actions) }
+                else -> WelcomeBackPage(state, limits.freeDaily) { OfferFooter(state, actions) }
             }
         }
         AnimatedVisibility(showsClose, Modifier.align(Alignment.TopEnd).statusBarsPadding(), fadeIn(tween(400)), fadeOut()) {
@@ -135,27 +135,5 @@ fun PaywallScreen(source: PaywallSource, /** What's waiting to be sorted or dele
             showsOtherPlans = false
             model.otherPlansClosed()
         }
-    }
-}
-
-/** Why the paywall is up, when it came from a limit. */
-@Composable
-private fun context(source: PaywallSource, count: Int?, freeCompressions: Int): String? {
-    val waiting = count?.takeIf { it > 0 }
-    return when (source) {
-        PaywallSource.DailyLimit, PaywallSource.DailyDone ->
-            if (waiting != null) pluralStringResource(R.plurals.todays_limit_is_used_up_more, waiting, waiting) else stringResource(R.string.todays_limit_is_used_up)
-        PaywallSource.VideoLimit, PaywallSource.VideoDone ->
-            if (waiting != null) pluralStringResource(R.plurals.todays_limit_is_used_up_more_videos, waiting, waiting) else stringResource(R.string.todays_limit_is_used_up)
-        PaywallSource.Similar -> if (waiting != null) pluralStringResource(R.plurals.more_similar_photos_are_locked, waiting, waiting) else stringResource(R.string.the_other_groups_are_locked)
-        PaywallSource.Period -> stringResource(R.string.periods_are_available_with_premium)
-        PaywallSource.SimilarDelete, PaywallSource.JunkDelete, PaywallSource.TournamentDelete ->
-            if (waiting != null) pluralStringResource(R.plurals.photos_marked_deleting_is_in_premium, waiting, waiting) else stringResource(R.string.deleting_is_available_with_premium)
-        PaywallSource.VideoDelete ->
-            if (waiting != null) pluralStringResource(R.plurals.videos_marked_deleting_is_in_premium, waiting, waiting) else stringResource(R.string.deleting_is_available_with_premium)
-        PaywallSource.Compress ->
-            if (freeCompressions > 0) stringResource(R.string.free_left_compress_as_much_as, freeCompressions)
-            else stringResource(R.string.no_free_compressions_left_today)
-        PaywallSource.Home, PaywallSource.Onboarding, PaywallSource.Launch -> null
     }
 }

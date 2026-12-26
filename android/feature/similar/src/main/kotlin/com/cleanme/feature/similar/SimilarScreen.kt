@@ -88,6 +88,7 @@ import com.cleanme.core.jobs.BackgroundJobs
 import com.cleanme.core.model.AppMode
 import com.cleanme.core.model.MediaItem
 import com.cleanme.core.model.PaywallSource
+import com.cleanme.core.model.PaywallSubject
 import com.cleanme.core.resources.R
 import com.cleanme.core.resources.Strings
 import com.cleanme.core.ui.LocalAppNavigator
@@ -248,7 +249,7 @@ private fun SimilarContent() {
     }
     LaunchedEffect(isReady, model.isSeriesMode) { if (isReady && model.pass == SeriesPass()) model.restartPass() }
     val delete = { groups: List<SimilarGroup> ->
-        gate(board.deletable(groups).size) { model.delete(groups) { haptics.play(DSHaptics.Pattern.Delete); showsReview = false } }
+        gate(PaywallSubject.of(board.deletable(groups))) { model.delete(groups) { haptics.play(DSHaptics.Pattern.Delete); showsReview = false } }
     }
 
     Box(Modifier.dsScreen()) {

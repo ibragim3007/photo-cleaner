@@ -12,6 +12,20 @@ struct AppRootView: View {
     /// The paywall that opens by itself on launch.
     @State private var showsLaunchPaywall = false
 
+    @ViewBuilder
+    private var launchPaywall: some View {
+        #if DEBUG
+        // `-paywallSource junk_delete` opens that paywall instead, on sample photos.
+        if let name = UserDefaults.standard.string(forKey: "paywallSource"), let source = PaywallSource(rawValue: name) {
+            PaywallView(source: source, subject: .demo(for: source))
+        } else {
+            PaywallView(source: .launch)
+        }
+        #else
+        PaywallView(source: .launch)
+        #endif
+    }
+
     var body: some View {
         ZStack {
             if onboardingCompleted {
@@ -25,7 +39,7 @@ struct AppRootView: View {
                         }
                 }
                 .tint(DS.Palette.accent)
-                .fullScreenCover(isPresented: $showsLaunchPaywall) { PaywallView(source: .launch) }
+                .fullScreenCover(isPresented: $showsLaunchPaywall) { launchPaywall }
                 .environment(\.goHome, GoHomeAction { path = [] })
                 .environment(\.switchMode, SwitchModeAction { path = [$0] })
                 .sensoryFeedback(.selection, trigger: path.count)

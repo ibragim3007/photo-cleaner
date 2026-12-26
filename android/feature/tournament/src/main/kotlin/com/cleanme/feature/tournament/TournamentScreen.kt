@@ -80,6 +80,7 @@ import com.cleanme.core.designsystem.illustration.DSGlyphBadge
 import com.cleanme.core.designsystem.illustration.DSIcon
 import com.cleanme.core.model.AppMode
 import com.cleanme.core.model.PaywallSource
+import com.cleanme.core.model.PaywallSubject
 import com.cleanme.core.resources.R
 import com.cleanme.core.resources.Strings
 import com.cleanme.core.ui.LocalAppNavigator
@@ -377,7 +378,7 @@ internal fun ReviewCover(model: TournamentViewModel, state: TournamentState, onC
             DSBottomBar {
                 DSPrimaryButton(
                     pluralStringResource(R.plurals.delete_photos_2, photos.size, photos.size, dsFormat.bytes(state.markedBytes)),
-                    { gate(photos.size) { model.deleteMarked { haptics.play(DSHaptics.Pattern.Delete); onClose() } } }, swatch = Swatch.Delete, icon = proIcon(),
+                    { gate(PaywallSubject.of(photos)) { model.deleteMarked { haptics.play(DSHaptics.Pattern.Delete); onClose() } } }, swatch = Swatch.Delete, icon = proIcon(),
                     enabled = !state.isDeleting, isLoading = state.isDeleting,
                 )
             }

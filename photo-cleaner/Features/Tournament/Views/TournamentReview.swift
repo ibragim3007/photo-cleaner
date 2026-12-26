@@ -84,7 +84,7 @@ struct TournamentReview: View {
             .navigationTransition(.zoom(sourceID: previewID ?? "", in: previewZoom))
         }
         .fullScreenCover(item: $paywall) { source in
-            PaywallView(source: source, unsortedCount: photos.count)
+            PaywallView(source: source, subject: PaywallSubject(photos: photos))
         }
     }
 

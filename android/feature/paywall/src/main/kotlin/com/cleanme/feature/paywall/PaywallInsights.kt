@@ -39,15 +39,7 @@ data class PaywallInsights(
     /** Free space or the library, now and after. */
     data class Gain(val isFreeSpace: Boolean, val before: Long, val after: Long)
 
-    /** Where the gain can be seen; `null` when it would be two equal bars either way. */
-    val visibleGain: Gain?
-        get() = when {
-            storage != null && reclaimable > 0 && reclaimable >= storage.free * VISIBLE_SHARE -> Gain(true, storage.free, storage.free + reclaimable)
-            libraryBytes > reclaimable && reclaimable >= libraryBytes * 0.1 -> Gain(false, libraryBytes, libraryBytes - reclaimable)
-            else -> null
-        }
-
-    /** The same, always told: by the free space when the gain shows there, by the library otherwise. */
+    /** Told by the free space when the gain shows there, by the library otherwise. */
     val gain: Gain
         get() {
             val free = storage?.free

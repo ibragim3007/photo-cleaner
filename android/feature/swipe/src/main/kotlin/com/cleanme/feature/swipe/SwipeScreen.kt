@@ -63,6 +63,7 @@ import com.cleanme.core.model.AppMode
 import com.cleanme.core.model.MediaItem
 import com.cleanme.core.model.MediaKind
 import com.cleanme.core.model.PaywallSource
+import com.cleanme.core.model.PaywallSubject
 import com.cleanme.core.model.SwipeAction
 import com.cleanme.core.model.SwipeDirection
 import com.cleanme.core.model.SwipeGift
@@ -157,7 +158,7 @@ private fun SwipeDeckScreen(model: SwipeViewModel, state: SwipeUiState, onTourFi
             // Let the panel fold away before the new pile is dealt.
             scope.launch { delay(160); model.select(chosen) }
         } else {
-            navigator.openPaywall(PaywallSource.Period, state.catalog?.stats(SwipePeriod.All)?.remaining)
+            navigator.openPaywall(PaywallSource.Period, model.locked(chosen))
         }
     }
     var cleaned by rememberSaveable { mutableStateOf<Pair<Int, Long>?>(null) }
@@ -173,7 +174,7 @@ private fun SwipeDeckScreen(model: SwipeViewModel, state: SwipeUiState, onTourFi
             else model.toast.show(DSToast(DSGlyph.Trash, trashed, Swatch.Grape, open) { model.openGallery() })
         }
     }
-    val actions = StageActions({ if (isPhoto) clean() else gate(state.session.deleteQueue.size) { clean() } }, { compress(model, kind, navigator) }, onOpenMarked)
+    val actions = StageActions({ if (isPhoto) clean() else gate(PaywallSubject.of(state.session.deleteQueue)) { clean() } }, { compress(model, kind, navigator) }, onOpenMarked)
 
     Box(Modifier.fillMaxSize().background(DS.Palette.background)) {
         Column(Modifier.fillMaxSize()) {
