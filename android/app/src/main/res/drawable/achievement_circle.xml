@@ -1,0 +1,24 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp" android:height="120dp" android:viewportWidth="120" android:viewportHeight="120">
+    <path android:pathData="M48.57 6.6Q60 0 71.43 6.6L100.53 23.4Q111.96 30 111.96 43.2L111.96 76.8Q111.96 90 100.53 96.6L71.43 113.4Q60 120 48.57 113.4L19.47 96.6Q8.04 90 8.04 76.8L8.04 43.2Q8.04 30 19.47 23.4Z" android:fillColor="#AE3EC9" />
+    <path android:pathData="M50.09 13.72Q60 8 69.91 13.72L95.13 28.28Q105.03 34 105.03 45.44L105.03 74.56Q105.03 86 95.13 91.72L69.91 106.28Q60 112 50.09 106.28L24.87 91.72Q14.97 86 14.97 74.56L14.97 45.44Q14.97 34 24.87 28.28Z" android:strokeColor="#D08FE0" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M44 60L76 40M44 60L76 80" android:strokeColor="#EBC4F4" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M28 60a14 14 0 1 1 28 0a14 14 0 1 1 -28 0z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M65.5 38a12.5 12.5 0 1 1 25 0a12.5 12.5 0 1 1 -25 0z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M65.5 82a12.5 12.5 0 1 1 25 0a12.5 12.5 0 1 1 -25 0z" android:fillColor="#FFFFFF" />
+    <group android:translateX="42" android:translateY="60.6">
+    <group android:scaleX="0.72" android:scaleY="0.72">
+        <path android:pathData="M0 9C-13 0 -10 -10 -4.5 -10C-2 -10 -0.7 -8.6 0 -7C0.7 -8.6 2 -10 4.5 -10C10 -10 13 0 0 9Z" android:fillColor="#AE3EC9" />
+    </group>
+    </group>
+    <group android:translateX="78" android:translateY="38.6">
+    <group android:scaleX="0.62" android:scaleY="0.62">
+        <path android:pathData="M0 9C-13 0 -10 -10 -4.5 -10C-2 -10 -0.7 -8.6 0 -7C0.7 -8.6 2 -10 4.5 -10C10 -10 13 0 0 9Z" android:fillColor="#FFC94D" />
+    </group>
+    </group>
+    <group android:translateX="78" android:translateY="82.6">
+    <group android:scaleX="0.62" android:scaleY="0.62">
+        <path android:pathData="M0 9C-13 0 -10 -10 -4.5 -10C-2 -10 -0.7 -8.6 0 -7C0.7 -8.6 2 -10 4.5 -10C10 -10 13 0 0 9Z" android:fillColor="#FFC94D" />
+    </group>
+    </group>
+</vector>

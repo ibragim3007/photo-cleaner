@@ -1,0 +1,396 @@
+{
+ "replace": {
+  "en": [
+   [
+    "on iPhone",
+    "on your phone"
+   ],
+   [
+    "iPhone",
+    "phone"
+   ],
+   [
+    "App Store",
+    "Google Play"
+   ],
+   [
+    "the iOS prompt, choose “Allow Full Access”",
+    "the system prompt, choose “Allow all”"
+   ],
+   [
+    "iOS(\\s)keeps",
+    "Your phone\\1keeps"
+   ],
+   [
+    "iOS pauses",
+    "Android pauses"
+   ],
+   [
+    "Recently Deleted",
+    "Trash"
+   ],
+   [
+    "(go to|in|stays? in|are in|waiting in) Trash",
+    "\\1 the trash"
+   ],
+   [
+    "Face ID",
+    "fingerprint"
+   ],
+   [
+    "Live Photo",
+    "Motion Photo"
+   ],
+   [
+    "without Live\\b",
+    "without motion"
+   ],
+   [
+    "the Photos app",
+    "your gallery app"
+   ],
+   [
+    "iCloud",
+    "the cloud"
+   ]
+  ],
+  "ru": [
+   [
+    "App Store",
+    "Google Play"
+   ],
+   [
+    "Live-фото",
+    "живые фото"
+   ],
+   [
+    "^живые фото",
+    "Живые фото"
+   ],
+   [
+    "Live Photo",
+    "живое фото"
+   ],
+   [
+    "^живое фото",
+    "Живое фото"
+   ],
+   [
+    "в «Недавно удал[её]нных»( приложения «Фото»)?",
+    "в корзине"
+   ],
+   [
+    "в «Недавно удал[её]нные»",
+    "в корзину"
+   ],
+   [
+    "«Недавно удал[её]нные»",
+    "корзину"
+   ],
+   [
+    "Недавно удал[её]нные",
+    "Корзина"
+   ],
+   [
+    "без Live\\b",
+    "без видео"
+   ],
+   [
+    "на этом iPhone",
+    "на этом телефоне"
+   ],
+   [
+    "на iPhone",
+    "на телефоне"
+   ],
+   [
+    "На iPhone",
+    "На телефоне"
+   ],
+   [
+    "(покидают|память) iPhone",
+    "\\1 телефона"
+   ],
+   [
+    "покидают ваш iPhone",
+    "покидают ваш телефон"
+   ],
+   [
+    "вашем iPhone",
+    "вашем телефоне"
+   ],
+   [
+    "весь iPhone",
+    "весь телефон"
+   ],
+   [
+    "iPhone",
+    "телефон"
+   ],
+   [
+    "Face ID",
+    "отпечатку"
+   ],
+   [
+    "В окне iOS выберите «Полный доступ»",
+    "В системном окне выберите «Разрешить все»"
+   ],
+   [
+    "приложения iOS ставит на паузу",
+    "приложения Android ставит на паузу"
+   ],
+   [
+    "Оригинал iOS ещё",
+    "Оригинал ещё"
+   ],
+   [
+    "из iCloud",
+    "из облака"
+   ],
+   [
+    "бесплатном iCloud",
+    "бесплатном облаке"
+   ],
+   [
+    "приложение «Фото»",
+    "галерею"
+   ],
+   [
+    "(Открыть|в) «?Фото»?$",
+    "\\1 галерею"
+   ]
+  ]
+ },
+ "strings": {
+  "They're waiting in Recently Deleted. Photos → Collections → Recently Deleted → Delete All": {
+   "en": "They're waiting in the trash. Open your gallery → Trash → Empty trash",
+   "ru": "Они ждут в корзине. Откройте галерею → Корзина → Очистить корзину"
+  },
+  "Empty Recently Deleted": {
+   "en": "Empty the trash",
+   "ru": "Очистите корзину"
+  },
+  "Collections": {
+   "en": "Library",
+   "ru": "Библиотека"
+  },
+  "View in Photos": {
+   "en": "View in Gallery",
+   "ru": "Посмотреть в галерее"
+  },
+  "Open in Photos": {
+   "en": "Open in Gallery",
+   "ru": "Открыть в галерее"
+  },
+  "Open Photos": {
+   "en": "Open Gallery",
+   "ru": "Открыть галерею"
+  },
+  "It's not permanent: deleted items stay in Recently Deleted in the Photos app for 30 days, and you can restore them": {
+   "en": "It's not permanent: deleted items stay in your gallery's trash for 30 days, and you can restore them",
+   "ru": "Это не насовсем: 30 дней удалённое лежит в корзине галереи, и его можно вернуть"
+  },
+  "Photos are in the same place in your library. The originals are in Recently Deleted: empty that album to free up space right away, or restore them within 30 days.": {
+   "en": "Photos are in the same place in your library. The originals are in the trash: empty it to free up space right away, or restore them within 30 days.",
+   "ru": "Фото на прежних местах в галерее. Оригиналы — в корзине: очистите её, чтобы место освободилось сразу, или верните их в течение 30 дней."
+  },
+  "Removed from your library. The original stays in Recently Deleted for 30 days, and you can clear it from there": {
+   "en": "Removed from your library. The original stays in the trash for 30 days, and you can clear it from there",
+   "ru": "Из галереи убрано. Оригинал ещё 30 дней лежит в корзине — его можно стереть"
+  },
+  "Removed from your library. The originals stay in Recently Deleted for 30 days, and you can clear them from there": {
+   "en": "Removed from your library. The originals stay in the trash for 30 days, and you can clear them from there",
+   "ru": "Из галереи убрано. Оригиналы ещё 30 дней лежат в корзине — их можно стереть"
+  },
+  "Private photos behind a passcode and Face ID": {
+   "en": "Private photos behind a passcode and fingerprint",
+   "ru": "Личные фото под кодом и отпечатком"
+  },
+  "Purchases are blocked on this iPhone. Check your Screen Time restrictions": {
+   "en": "Purchases are blocked on this phone. Check your Google Play settings",
+   "ru": "Покупки на этом телефоне запрещены. Проверьте настройки Google Play"
+  },
+  "Free Up Space on Your iPhone": {
+   "en": "Free Up Space on Your Phone",
+   "ru": "Освободите память телефона"
+  },
+  "The first clutter is gone, and your iPhone already feels lighter.": {
+   "en": "The first clutter is gone, and your phone already feels lighter.",
+   "ru": "Первый хлам удалён, и телефон уже дышит легче."
+  },
+  "A hundred gigabytes. That's most of a 128 GB iPhone.": {
+   "en": "A hundred gigabytes. That's most of a 128 GB phone.",
+   "ru": "Сто гигабайт. Это почти весь телефон на 128 ГБ."
+  },
+  "As much as the entire free iCloud plan.": {
+   "en": "A third of the entire free Google plan.",
+   "ru": "Треть всего бесплатного места в Google."
+  },
+  "Live Photo processing": {
+   "en": "Motion Photo processing",
+   "ru": "обработки живых фото"
+  },
+  "Couldn't save the Live Photo": {
+   "en": "Couldn't save the Motion Photo",
+   "ru": "Не удалось сохранить живое фото"
+  },
+  "We'll remove the video from the Live Photo and keep a regular photo": {
+   "en": "We'll remove the video from the Motion Photo and keep a regular photo",
+   "ru": "Уберём видео из живого фото — останется обычное"
+  },
+  "%lld Live Photos": {
+   "en": {
+    "one": "%lld Motion Photo",
+    "other": "%lld Motion Photos"
+   },
+   "ru": {
+    "one": "%lld живое фото",
+    "few": "%lld живых фото",
+    "many": "%lld живых фото",
+    "other": "%lld живых фото"
+   }
+  },
+  "🔥 Day %lld: %lld swipes": {
+   "en": {
+    "one": "🔥 Day %1$lld: %2$lld swipe",
+    "other": "🔥 Day %1$lld: %2$lld swipes"
+   },
+   "ru": {
+    "one": "🔥 День %1$lld: %2$lld свайп",
+    "few": "🔥 День %1$lld: %2$lld свайпа",
+    "many": "🔥 День %1$lld: %2$lld свайпов",
+    "other": "🔥 День %1$lld: %2$lld свайпа"
+   }
+  },
+  "In the iOS prompt, choose “Allow Full Access”": {
+   "en": "In the system prompt, choose “Allow all”",
+   "ru": "В системном окне выберите «Разрешить все»"
+  },
+  "iOS keeps the original in Recently Deleted for 30 days": {
+   "en": "The original stays in the trash for 30 days",
+   "ru": "Оригинал ещё 30 дней хранится в корзине"
+  },
+  "Photos never leave your iPhone": {
+   "ru": "Фото не покидают телефон"
+  },
+  "Premium looks for duplicates, large videos and junk across your whole library. In the iOS prompt, choose “Allow Full Access”": {
+   "en": "Premium looks for duplicates, large videos and junk across your whole library. In the system prompt, choose “Allow all”",
+   "ru": "Премиум ищет дубликаты, тяжёлые видео и мусор во всей галерее. В системном окне выберите «Разрешить все»"
+  },
+  "Premium looks for duplicates, large videos and junk across your whole library. Without full access, it can not see them": {
+   "en": "Premium looks for duplicates, large videos and junk across your whole library. In the system prompt, choose “Allow all”",
+   "ru": "Премиум ищет дубликаты, тяжёлые видео и мусор во всей галерее. В системном окне выберите «Разрешить все»"
+  },
+  "HEIC format": {
+   "en": "Smart repacking",
+   "ru": "Умная упаковка"
+  },
+  "Metadata, HDR and depth are kept. Photos that are already light get skipped": {
+   "en": "Date, place and camera details are kept. Photos that are already light get skipped",
+   "ru": "Дата, место и данные съёмки сохраняются. Уже лёгкие фото пропустим"
+  },
+  "Tap **“%@”** to open Settings": {
+   "en": "Tap **“%@”** and choose **Permissions**",
+   "ru": "Нажмите **«%@»** и выберите **Разрешения**"
+  },
+  "Choose **Photos**": {
+   "en": "Choose **Photos and videos**",
+   "ru": "Выберите **Фото и видео**"
+  },
+  "Select **Full Access** and come back here": {
+   "en": "Select **Always allow all** and come back here",
+   "ru": "Отметьте **Разрешить все** и вернитесь сюда"
+  },
+  "In the Photos app, tap Share on a photo or video, choose CleanMe and compress it": {
+   "en": "In your gallery app, tap Share on a photo or video, choose CleanMe and compress it",
+   "ru": "В галерее нажмите «Поделиться» на фото или видео, выберите CleanMe и сожмите"
+  }
+ },
+ "extra": {
+  "Works in the background": {
+   "ru": "Работает в фоне"
+  },
+  "You can leave the app: we'll finish and let you know": {
+   "ru": "Приложение можно свернуть — мы закончим и сообщим"
+  },
+  "Progress": {
+   "ru": "Ход работы"
+  },
+  "Long jobs in progress": {
+   "ru": "Долгие задачи в работе"
+  },
+  "Reminders": {
+   "ru": "Напоминания"
+  },
+  "Gifts and tidying tips": {
+   "ru": "Подарки и советы по уборке"
+  },
+  "Finished": {
+   "ru": "Готово"
+  },
+  "%@ · %lld%%": {
+   "ru": "%1$@ · %2$lld%%"
+  },
+  "Gallery": {
+   "ru": "Галерея"
+  },
+  "Fingerprint": {
+   "ru": "Отпечаток"
+  },
+  "your fingerprint": {
+   "ru": "отпечатку"
+  },
+  "Open with your fingerprint?": {
+   "ru": "Открывать по отпечатку?"
+  },
+  "Turn On Fingerprint": {
+   "ru": "Включить отпечаток"
+  },
+  "Your vault will open with your fingerprint": {
+   "ru": "Сейф будет открываться по отпечатку"
+  },
+  "Requires your passcode or fingerprint": {
+   "ru": "Нужен код или отпечаток"
+  },
+  "Copied to the vault": {
+   "ru": "Скопировано в сейф"
+  },
+  "Delete this album?": {
+   "ru": "Удалить этот альбом?"
+  },
+  "The photos stay in your library": {
+   "ru": "Фото останутся в галерее"
+  },
+  "waiting to be sorted": {
+   "ru": "ждут разбора"
+  },
+  "Swipe a photo left to delete it": {
+   "ru": "Смахните фото влево, чтобы удалить его"
+  },
+  "Current": {
+   "ru": "Сейчас"
+  },
+  "Sort with Swipes": {
+   "ru": "Разобрать свайпами"
+  },
+  "Live Photo": {
+   "en": "Motion Photo",
+   "ru": "Живое фото"
+  },
+  "Passcode and fingerprint · only on this phone": {
+   "ru": "Код и отпечаток · только на этом телефоне"
+  },
+  "Unlock the vault with your fingerprint": {
+   "ru": "Открывайте сейф отпечатком"
+  },
+  "Turn Off Fingerprint": {
+   "ru": "Выключить отпечаток"
+  },
+  "Only some photos are shared": {
+   "ru": "Открыта только часть фото"
+  },
+  "Hide %@": {
+   "ru": "Спрятать %@"
+  }
+ }
+}

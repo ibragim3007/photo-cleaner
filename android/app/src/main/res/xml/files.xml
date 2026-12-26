@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plain copies on their way to another app; the folder is wiped at every launch. -->
+<paths>
+    <cache-path name="scratch" path="vault-scratch/" />
+</paths>

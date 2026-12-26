@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pictures found by name: `bundledPicture`, the intro and the demo clip. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/story_*,@drawable/intro_*,@drawable/achievement_*,@drawable/brand_mark,@raw/story_waterfall" />
